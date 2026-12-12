@@ -532,6 +532,8 @@ It checks:
 | Red flags | Penalize unpaid, commission-only, no-budget, homework, or exposure posts |
 | Company/context | Penalize missing company or unclear source context |
 
+[Try the separate v1.7.0 quality gate demo](https://www.siddhvasudev.com/lab/gate) with synthetic job postings to see how each check affects the score.
+
 ### Ranking
 
 Ranking combines:
