@@ -1,6 +1,6 @@
 # JustHireMe — Feature Test Matrix
 
-This matrix maps every feature in the [GOAL.md](../GOAL.md) inventory to the
+This matrix maps every feature in the product inventory to the
 automated verification that proves it works — field- and location-agnostic,
 zero-config, and keyless. It is the SOTA-initiative acceptance artifact.
 
