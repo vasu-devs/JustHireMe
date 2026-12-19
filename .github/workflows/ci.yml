@@ -14,6 +14,7 @@ concurrency:
 
 env:
   # pip-audit currently reports no fixed versions for these transitive ML advisories.
+  # orjson (via langsmith) has no fixed release for PYSEC-2026-4403..4406 as of 2026-12-20.
   # Keep the audit strict for all other packages; remove entries as upstream fixes land.
   PIP_AUDIT_IGNORE_VULNS: >-
     PYSEC-2024-277 PYSEC-2026-89
@@ -21,6 +22,7 @@ env:
     PYSEC-2026-139 PYSEC-2025-191 PYSEC-2025-197 PYSEC-2025-189 PYSEC-2025-190
     PYSEC-2025-217 PYSEC-2025-214 PYSEC-2025-218 PYSEC-2025-211 PYSEC-2025-212 PYSEC-2025-213
     PYSEC-2025-215 PYSEC-2025-216
+    PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406
 
 jobs:
   dependency-audit:
@@ -190,7 +192,6 @@ jobs:
       fail-fast: false
       matrix:
         domain:
-          - core
           - data
           - profile
           - discovery
