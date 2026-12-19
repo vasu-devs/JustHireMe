@@ -11,7 +11,7 @@ These documents are the **single source of truth** for JustHireMe's legal and da
 
 ## Relationship to the software license
 
-These policies govern **use** of the distributed app and the Site. The **source code** is licensed separately under [AGPL-3.0-only](../../LICENSE), with a commercial option in [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md). For security reporting see [SECURITY.md](../../SECURITY.md).
+These policies govern **use** of the distributed app and the Site. The **source code** is licensed separately under [AGPL-3.0-only](../../LICENSE), with a commercial option in [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md). For security reporting see [SECURITY.md](../../.github/SECURITY.md).
 
 ## Maintainer notes
 

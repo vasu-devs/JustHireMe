@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/vasu-devs/JustHireMe/blob/main/docs/source-adapters.md
     about: Read this before requesting or contributing a new scraper source.
   - name: Security policy
-    url: https://github.com/vasu-devs/JustHireMe/blob/main/SECURITY.md
+    url: https://github.com/vasu-devs/JustHireMe/blob/main/.github/SECURITY.md
     about: Please do not disclose secrets or private user data in public issues.

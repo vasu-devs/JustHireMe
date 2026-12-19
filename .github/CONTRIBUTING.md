@@ -36,11 +36,11 @@ Contributors are expected to follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). In
 
 ## License And CLA
 
-JustHireMe is licensed under [AGPL-3.0-only](LICENSE). By contributing, you
+JustHireMe is licensed under [AGPL-3.0-only](../LICENSE). By contributing, you
 agree that your contribution may be distributed under AGPL-3.0-only and under
 separate commercial licenses offered by Vasudev Siddh / vasu-devs.
 
-Read [CLA.md](CLA.md) before submitting a pull request. Maintainers may require
+Read [CLA.md](../CLA.md) before submitting a pull request. Maintainers may require
 CLA assistant or another signoff workflow before merging.
 
 ## How To Contribute
@@ -160,7 +160,7 @@ Before opening a PR:
 - [ ] I did not commit local app data, databases, generated PDFs, API keys, cookies, or resumes.
 - [ ] I made experimental automation changes opt-in and clearly labeled.
 - [ ] I explained the user impact in the PR description.
-- [ ] I understand contributions are covered by [CLA.md](CLA.md).
+- [ ] I understand contributions are covered by [CLA.md](../CLA.md).
 
 ## Testing Expectations
 
@@ -200,7 +200,7 @@ Add backend regression tests and explain migration behavior. Avoid breaking exis
 
 ## Source Adapter Contribution Guide
 
-The easiest way to contribute is adding a scraper source. Read [docs/source-adapters.md](docs/source-adapters.md) before implementing.
+The easiest way to contribute is adding a scraper source. Read [docs/source-adapters.md](../docs/source-adapters.md) before implementing.
 
 ### Preferred Sources
 
@@ -363,7 +363,7 @@ PRs may be asked to split scope, add tests, or update docs. That is normal.
 
 ## Release Contributions
 
-Windows release work should follow [docs/windows-release.md](docs/windows-release.md).
+Windows release work should follow [docs/windows-release.md](../docs/windows-release.md).
 
 Release-related PRs should mention:
 
