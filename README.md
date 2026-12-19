@@ -58,6 +58,8 @@ JustHireMe is an AGPL-licensed, local-first desktop workbench for people who are
 
 JustHireMe is built and maintained by Vasudev Siddh - full-stack AI engineer, open-source builder, and the person who got tired of bad job boards and built something better.
 
+I take on small paid projects to fix slow or unreliable AI agents. [Email me one example](mailto:siddhvasudev1402@gmail.com?subject=Paid%20agent%20fix%20via%20JustHireMe&body=Please%20use%20made-up%20details.%20Leave%20out%20names%2C%20logs%2C%20recordings%20and%20API%20keys.%0D%0A%0D%0AWhat%20I%20expected%20the%20agent%20to%20do%0D%0A%0D%0AWhat%20happened%20instead%0D%0A%0D%0AStack%20or%20deadline%20%28optional%29%0D%0A) with private details removed.
+
 **Sponsor the project** - Sponsorship keeps JustHireMe actively maintained, funds source adapter coverage, and supports the local-first architecture that makes this different from every cloud-first alternative.
 
 ## Current Status
@@ -531,6 +533,8 @@ It checks:
 | Seniority | Reject senior-only roles in beginner-focused feeds |
 | Red flags | Penalize unpaid, commission-only, no-budget, homework, or exposure posts |
 | Company/context | Penalize missing company or unclear source context |
+
+[Try the separate v1.7.0 quality gate demo](https://www.siddhvasudev.com/lab/gate) with synthetic job postings to see how each check affects the score.
 
 ### Ranking
 
