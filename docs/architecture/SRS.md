@@ -3,7 +3,7 @@
 **Version:** 1.4.0 · Follows the IEEE 830 structure, trimmed to what is actually useful for this product.
 
 Requirements are traceable: each carries an ID, and the **Verified by** column
-names the test that proves it. `docs/FEATURE_TEST_MATRIX.md` is the companion
+names the test that proves it. `docs/release/FEATURE_TEST_MATRIX.md` is the companion
 coverage view.
 
 ---

@@ -215,7 +215,7 @@ def classify_pending_seniority(classify_fn, db_path: str = DEFAULT_DB_PATH) -> i
 
     `classify_fn(lead_dict) -> str` is injected by the caller (leads.service)
     rather than imported here: this module is in the `data` layer, which
-    docs/LAYERS.md forbids from importing `discovery`/`gateway` (business
+    docs/architecture/LAYERS.md forbids from importing `discovery`/`gateway` (business
     layer). Mirrors reporting.service._classify_pending_leads' geo_band/
     ai_relevant backfill -- unbounded on purpose, the cost is paid once per
     lead ever (the first request after this ships classifies the whole

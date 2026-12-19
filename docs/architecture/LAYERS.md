@@ -6,7 +6,7 @@ a module lives in* and *what it is allowed to import* — not by a folder called
 `Business/`.
 
 The rule is enforced, not documented-and-hoped-for:
-[`backend/tests/unit/architecture/test_import_boundaries.py`](../backend/tests/unit/architecture/test_import_boundaries.py)
+[`backend/tests/unit/architecture/test_import_boundaries.py`](../../backend/tests/unit/architecture/test_import_boundaries.py)
 fails CI on any violation.
 
 ## The layers

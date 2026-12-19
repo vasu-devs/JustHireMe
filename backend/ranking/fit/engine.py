@@ -1,6 +1,6 @@
 """Coverage-Grounded Fit Engine (CGFE) — the field-agnostic candidate↔job scorer.
 
-See docs/FIT_EVALUATION_ALGORITHM.md for the full design. This module is the
+See docs/architecture/FIT_EVALUATION_ALGORITHM.md for the full design. This module is the
 deterministic, keyless flagship path (Stages A-F): parse → facets → confidence-
 weighted fusion → smooth gates → seeded calibration → bands → ScoreResult.
 
