@@ -5,7 +5,10 @@ import json
 import html
 import re
 
+from core.tenancy import LOCAL_TENANT_ID
+from core.scoring_version import MATCH_SCORING_VERSION, is_match_score_stale
 from data.sqlite.connection import DEFAULT_DB_PATH, get_connection
+from data.sqlite.events import record_event
 
 # Compatibility for older tests and integrations that monkeypatch this module's
 # connection factory. Runtime code uses get_connection directly.
@@ -18,7 +21,8 @@ LEAD_SELECT_COLUMNS = (
     "signal_reason,signal_tags,outreach_reply,outreach_dm,source_meta,feedback,"
     "feedback_note,followup_due_at,last_contacted_at,outreach_email,proposal_draft,"
     "fit_bullets,followup_sequence,proof_snippet,tech_stack,location,urgency,"
-    "base_signal_score,learning_delta,learning_reason,created_at,resume_version,base_score"
+    "base_signal_score,learning_delta,learning_reason,created_at,resume_version,base_score,"
+    "seniority_level,opportunity_id"
 )
 LEAD_COLUMN_NAMES = tuple(part.strip() for part in LEAD_SELECT_COLUMNS.split(","))
 
@@ -85,14 +89,21 @@ def json_dumps_list(items: list | str | None) -> str:
 def lead_row_dict(row) -> dict:
     source_meta = json_dict(row_get(row, "source_meta") or "{}")
     asset_path = row_get(row, "asset_path") or ""
+    stored_score = int(row_get(row, "score") or 0)
+    score_stale = is_match_score_stale(stored_score, source_meta)
     return {
         "job_id": row_get(row, "job_id"), "title": row_get(row, "title"), "company": row_get(row, "company"), "url": row_get(row, "url"),
-        "platform": row_get(row, "platform"), "status": row_get(row, "status"), "score": row_get(row, "score") or 0,
-        "reason": row_get(row, "reason") or "",
-        "match_points": json_list(row_get(row, "match_points") or "[]"),
+        "platform": row_get(row, "platform"), "status": row_get(row, "status"),
+        # Never present a result from a superseded algorithm as current fit.
+        # The stored value is preserved in SQLite and becomes current again only
+        # after update_lead_score records this release's scoring version.
+        "score": 0 if score_stale else stored_score,
+        "score_stale": score_stale,
+        "reason": "Score needs re-evaluation after a matching-engine update." if score_stale else (row_get(row, "reason") or ""),
+        "match_points": [] if score_stale else json_list(row_get(row, "match_points") or "[]"),
         "asset": asset_path,
         "description": row_get(row, "description") or "",
-        "gaps": json_list(row_get(row, "gaps") or "[]"),
+        "gaps": [] if score_stale else json_list(row_get(row, "gaps") or "[]"),
         "resume_asset": asset_path,
         "cover_letter_asset": row_get(row, "cover_letter_path") or "",
         "selected_projects": json_list(row_get(row, "selected_projects") or "[]"),
@@ -106,6 +117,7 @@ def lead_row_dict(row) -> dict:
         "source_meta": source_meta,
         "lead_quality_score": source_meta.get("lead_quality_score") or 0,
         "lead_quality_reason": source_meta.get("lead_quality_reason") or "",
+        "scored_by": source_meta.get("scored_by") or "",
         "keyword_coverage": source_meta.get("keyword_coverage") or {},
         "contact_lookup": source_meta.get("contact_lookup") or {},
         "feedback": row_get(row, "feedback") or "",
@@ -126,6 +138,8 @@ def lead_row_dict(row) -> dict:
         "created_at": row_get(row, "created_at") or "",
         "resume_version": row_get(row, "resume_version") or 0,
         "base_score": row_get(row, "base_score") or 0,
+        "seniority_level": row_get(row, "seniority_level") or "",
+        "opportunity_id": row_get(row, "opportunity_id") or "",
     }
 
 
@@ -141,7 +155,7 @@ def url_exists(job_id: str, db_path: str = DEFAULT_DB_PATH) -> bool:
 def save_lead(lead: dict, db_path: str = DEFAULT_DB_PATH) -> None:
     conn = get_connection(db_path)
     try:
-        conn.execute(
+        cur = conn.execute(
             """
             INSERT OR IGNORE INTO leads(
                 job_id,title,company,url,platform,description,kind,budget,
@@ -179,7 +193,63 @@ def save_lead(lead: dict, db_path: str = DEFAULT_DB_PATH) -> None:
                 json.dumps(lead.get("source_meta") or {}, ensure_ascii=False),
             ),
         )
+        # Audit trail: only the leads genuinely INSERTed (rowcount==1) are new --
+        # INSERT OR IGNORE silently no-ops on a job_id already known, and logging
+        # an event for every re-scrape of an already-seen lead would make
+        # "lead discovered" meaningless noise in the activity feed. Routed
+        # through record_event() (tenant-scoped, see event_store.py) rather
+        # than a raw INSERT so this doesn't grow the unscoped-query count
+        # tests/unit/architecture/test_tenant_scoping.py ratchets down.
+        if getattr(cur, "rowcount", 0) == 1:
+            record_event(lead.get("job_id") or "", f"discovered platform={lead.get('platform') or 'unknown'}", db_path)
         conn.commit()
+    finally:
+        conn.close()
+
+
+def classify_pending_seniority(classify_fn, db_path: str = DEFAULT_DB_PATH) -> int:
+    """Persist seniority_level for every job lead that doesn't have one yet
+    (newly scraped, or predating this column) -- classifying is a pure
+    function of title/description, so caching it in a column means GET
+    /api/v1/leads pays the cost once per lead instead of on every request.
+
+    `classify_fn(lead_dict) -> str` is injected by the caller (leads.service)
+    rather than imported here: this module is in the `data` layer, which
+    docs/LAYERS.md forbids from importing `discovery`/`gateway` (business
+    layer). Mirrors reporting.service._classify_pending_leads' geo_band/
+    ai_relevant backfill -- unbounded on purpose, the cost is paid once per
+    lead ever (the first request after this ships classifies the whole
+    existing backlog; every request after that only classifies whatever the
+    last scrape cycle added). Returns the number of leads classified.
+    """
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT job_id, title, description, source_meta FROM leads "
+            "WHERE seniority_level IS NULL AND (kind IS NULL OR kind = '' OR kind = 'job') "
+            "AND tenant_id = ?",
+            (LOCAL_TENANT_ID,),
+        ).fetchall()
+        if not rows:
+            return 0
+        updates = []
+        for row in rows:
+            meta = json_dict(row_get(row, "source_meta") or "{}")
+            cached = str(meta.get("seniority_level") or "").strip().lower()
+            if cached in {"fresher", "junior", "mid", "senior", "unknown"}:
+                level = cached
+            else:
+                level = classify_fn({
+                    "title": row_get(row, "title") or "",
+                    "description": row_get(row, "description") or "",
+                })
+            updates.append((level, row_get(row, "job_id")))
+        conn.executemany(
+            "UPDATE leads SET seniority_level = ? WHERE job_id = ? AND tenant_id = ?",
+            [(level, job_id, LOCAL_TENANT_ID) for level, job_id in updates],
+        )
+        conn.commit()
+        return len(updates)
     finally:
         conn.close()
 
@@ -476,6 +546,7 @@ def update_lead_score(
         source_meta = json_dict(row["source_meta"] if row else "{}")
         if scored_by:
             source_meta["scored_by"] = scored_by
+        source_meta["match_scoring_version"] = MATCH_SCORING_VERSION
 
         # Two settable bands so the loop surfaces genuine matches in EVERY field: the
         # deterministic rubric scores non-software roles lower, so a single hard 76 bar
@@ -517,6 +588,7 @@ def update_lead_status(job_id: str, status: str, db_path: str = DEFAULT_DB_PATH)
         "discovered", "evaluating", "tailoring", "approved",
         "applied", "interviewing", "rejected", "accepted", "discarded",
         "matched", "bidding", "proposal_sent", "awarded", "completed",
+        "draft_ready", "offer",
     }
     if status not in valid:
         raise ValueError(f"Invalid status: {status}")
@@ -674,6 +746,11 @@ def save_lead_feedback(
         "not_freelance", "already_contacted",
         "relevant", "not_relevant", "duplicate",
         "low_quality", "incorrect_category",
+        # Real application outcomes, written by scripts/review.py -- feeds the
+        # SAME feedback-learning model (ranking/feedback_ranker.py) as the
+        # manual lead-quality labels above, so "roles like ones that reached
+        # interview rank higher" without a second ranking system.
+        "interview", "offer", "app_rejected",
     }
     if feedback not in valid:
         raise ValueError(f"Invalid feedback: {feedback}")
@@ -782,35 +859,14 @@ def get_lead_by_id(job_id: str, db_path: str = DEFAULT_DB_PATH) -> dict:
 
 
 def get_lead_for_fire_base(job_id: str, db_path: str = DEFAULT_DB_PATH) -> tuple[dict, str]:
-    conn = get_connection(db_path)
-    try:
-        row = conn.execute(
-            "SELECT job_id,title,company,url,platform,status,score,reason,match_points,asset_path,description,gaps,cover_letter_path,selected_projects,kind,budget FROM leads WHERE job_id=?",
-            (job_id,),
-        ).fetchone()
-    finally:
-        conn.close()
-    if not row:
+    # Reuse the canonical row mapper so automation cannot see a stale pre-upgrade
+    # score that the normal leads API correctly hides.
+    lead = get_lead_by_id(job_id, db_path)
+    if not lead:
         return {}, ""
-
-    path = row["asset_path"] or ""
-    cover_path = row["cover_letter_path"] or ""
-    lead = {
-        "job_id": row["job_id"], "title": row["title"], "company": row["company"], "url": row["url"],
-        "platform": row["platform"], "status": row["status"], "score": row["score"] or 0,
-        "reason": row["reason"] or "",
-        "match_points": json_list(row["match_points"] or "[]"),
-        "asset": path,
-        "resume_asset": path,
-        "asset_path": path,
-        "description": row["description"] or "",
-        "gaps": json_list(row["gaps"] or "[]"),
-        "cover_letter_asset": cover_path,
-        "cover_letter_path": cover_path,
-        "selected_projects": json_list(row["selected_projects"] or "[]"),
-        "kind": row["kind"] or "job",
-        "budget": row["budget"] or "",
-    }
+    path = str(lead.get("resume_asset") or lead.get("asset") or "")
+    lead["asset_path"] = path
+    lead["cover_letter_path"] = str(lead.get("cover_letter_asset") or "")
     return lead, path
 
 

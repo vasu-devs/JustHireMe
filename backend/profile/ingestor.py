@@ -114,8 +114,9 @@ def run(raw: str = "", pdf: str | None = None) -> C:
             '  \"skills\": [{\"n\": \"skill name\", \"cat\": \"category\"}],\n'
             '    \u2014 cat is one of: \"language\", \"framework\", \"database\", \"cloud\", \"tool\", \"ai\", \"general\"\n'
             '    \u2014 use \"general\" for any non-software skill (or the closest fit)\n'
-            '  \"exp\": [{\"role\": \"Job Title\", \"co\": \"Company Name\", \"period\": \"Jan 2022 - Present\", \"d\": \"responsibilities and achievements\", \"s\": [\"skill1\", \"skill2\"]}],\n'
+            '  \"exp\": [{\"role\": \"Job Title\", \"co\": \"Company Name\", \"period\": \"Jan 2022 - Present\", \"location\": \"City, Region if stated for this role (else empty)\", \"d\": \"responsibilities and achievements\", \"s\": [\"skill1\", \"skill2\"]}],\n'
             '    \u2014 one entry per job; include every role, not just recent ones\n'
+            '    \u2014 \"period\": copy the dates exactly as written (both endpoints, e.g. \"May 2020 - Aug 2022\"); never shorten them\n'
             '    \u2014 \"s\": skills actually used in that role\n'
             '  \"projects\": [{\"title\": \"Project Name\", \"stack\": [\"React\", \"Node.js\"], \"repo\": \"https://...\", \"impact\": \"what it does and measurable outcomes\", \"s\": [\"skill1\"]}],\n'
             '    \u2014 one entry per project, from both the projects section and experience bullets\n'
@@ -208,3 +209,24 @@ def ingest(raw: str = "", pdf: str | None = None) -> C:
     except Exception as exc:
         _log.warning("vector write skipped: %s", exc)
     return p
+
+
+def parse_only(raw: str = "", document_path: str | None = None) -> C:
+    """Parse one resume locally without graph writes, settings writes, or LLM calls."""
+    document_text = _document(document_path) if document_path else ""
+    txt = (raw + " " + document_text).strip() if document_text else raw
+    if not txt.strip():
+        raise ValueError(
+            "Could not read any text from the uploaded document. If it is a scanned "
+            "or image-only PDF, upload a text-based PDF, DOCX, TXT, or Markdown resume."
+        )
+    if len(txt) > MAX_INGEST_CHARS:
+        _log.warning("candidate resume exceeds %d characters; truncating", MAX_INGEST_CHARS)
+        txt = txt[:MAX_INGEST_CHARS]
+    # Candidate pilot consent promises that this evidence stays local. Do not
+    # reuse ``run`` here: it may call a configured cloud LLM. The deterministic
+    # parser is intentionally the only parser on this privacy-sensitive path.
+    parsed = _parse_local(txt)
+    from profile.normalization import normalize_candidate_model
+
+    return normalize_candidate_model(parsed)

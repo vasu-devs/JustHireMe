@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from core import env as jhm_env
 
 # Codex's own default model (chosen by the user's `codex` config / ChatGPT plan)
 # is the only reliable choice for subscription auth. JustHireMe's hardcoded
@@ -41,7 +42,7 @@ _DEFAULT_TIMEOUT = 120
 # global ~/.codex setting. At "xhigh" a 140-job feed takes ~169s and blows the
 # 120s timeout (and burns ~16K tokens on a 4KB input); "low" keeps it fast enough
 # and still extracts/scores correctly. Override via env if ever needed.
-_CODEX_REASONING = (os.environ.get("JHM_CODEX_REASONING", "").strip() or "low")
+_CODEX_REASONING = jhm_env.codex_reasoning()
 
 # substrings that classify a failure (checked case-insensitively, login first)
 _LOGIN_HINTS = ("not logged in", "please run /login", "/login", "invalid api key",
@@ -82,6 +83,7 @@ _EXE = {
     "claude_cli": "claude",
     "codex_cli": "codex",
     "gemini_cli": "gemini",
+    "antigravity_cli": "antigravity",
     "copilot_cli": "copilot",
 }
 
@@ -91,7 +93,7 @@ def _exe(provider: str) -> str:
 
 
 def _child_env() -> dict:
-    env = dict(os.environ)
+    env = jhm_env.snapshot()
     for k in _SCRUB:
         env.pop(k, None)
     return env
@@ -258,19 +260,32 @@ def _codex_exec(exe_path: str, prompt: str, *, model, timeout: int) -> str:
     WITHOUT -m so the call still succeeds on the user's default model.
     """
     try:
-        return _codex_run_once(exe_path, prompt, model=model, timeout=timeout)
-    except CliModelUnsupported:
-        # Only retry if we actually forwarded a model; otherwise the account's
-        # own default is the problem and there's nothing to drop.
-        if model and str(model) not in _CODEX_REJECTED_MODELS:
-            return _codex_run_once(exe_path, prompt, model=None, timeout=timeout)
+        try:
+            return _codex_run_once(exe_path, prompt, model=model, timeout=timeout)
+        except CliModelUnsupported:
+            # Only retry if we actually forwarded a model; otherwise the account's
+            # own default is the problem and there's nothing to drop.
+            if model and str(model) not in _CODEX_REJECTED_MODELS:
+                return _codex_run_once(exe_path, prompt, model=None, timeout=timeout)
+            raise
+    except (CliTimeout, CliNotInstalled, CliNotLoggedIn, CliCreditExhausted, CliModelUnsupported):
+        raise
+    except CliError as exc:
+        # Reasoning models occasionally end a turn without emitting the final
+        # text (seen on the large scout prompts as "no response from codex" in
+        # packaged builds). That outcome is usually transient — give it exactly
+        # one fresh attempt before surfacing the error.
+        if "without a final text message" in str(exc) or "no response from codex" in str(exc):
+            return _codex_run_once(exe_path, prompt, model=model, timeout=timeout)
         raise
 
 
-def _gemini_exec(exe_path: str, system: str, user: str, *, model, timeout: int) -> str:
-    """Gemini CLI in headless mode: `gemini --output-format json [-m M]`, prompt on
-    STDIN (non-TTY stdin = non-interactive), clean text read from the JSON
-    `response` field. Auth is the user's Google account / Gemini plan OAuth."""
+def _gemini_exec(exe_path: str, system: str, user: str, *, model, timeout: int, provider: str = "gemini_cli") -> str:
+    """Gemini-family CLI in headless mode: `<exe> --output-format json [-m M]`,
+    prompt on STDIN (non-TTY stdin = non-interactive), clean text read from the
+    JSON `response` field. Auth is the user's Google account / plan OAuth.
+    Also serves `antigravity_cli` (#147): the Antigravity CLI is Google's
+    successor to gemini-cli and keeps the same headless contract."""
     prompt = (system + "\n\n" + user) if system else user
     argv = [exe_path, "--output-format", "json"]
     if model:
@@ -281,9 +296,9 @@ def _gemini_exec(exe_path: str, system: str, user: str, *, model, timeout: int) 
             encoding="utf-8", errors="replace", env=_child_env(), timeout=timeout,
         )
     except subprocess.TimeoutExpired as exc:
-        raise CliTimeout(f"gemini_cli timed out after {timeout}s") from exc
+        raise CliTimeout(f"{provider} timed out after {timeout}s") from exc
     except FileNotFoundError as exc:
-        raise CliNotInstalled("gemini CLI vanished from PATH") from exc
+        raise CliNotInstalled(f"{_exe(provider)} CLI vanished from PATH") from exc
     out = (r.stdout or "").strip()
     # Preferred path: structured JSON {"response": "...", "error": {...}}.
     try:
@@ -343,8 +358,8 @@ def complete_text(provider: str, system: str, user: str, *, model=None, timeout:
     if provider == "codex_cli":
         prompt = (system + "\n\n" + user) if system else user
         return _codex_exec(exe_path, prompt, model=model, timeout=timeout)
-    if provider == "gemini_cli":
-        return _gemini_exec(exe_path, system, user, model=model, timeout=timeout)
+    if provider in ("gemini_cli", "antigravity_cli"):
+        return _gemini_exec(exe_path, system, user, model=model, timeout=timeout, provider=provider)
     if provider == "copilot_cli":
         return _copilot_exec(exe_path, system, user, model=model, timeout=timeout)
 
@@ -463,14 +478,25 @@ def _gemini_logged_in() -> bool:
         os.path.exists(os.path.join(gemini_dir, "oauth_creds.json"))
         or os.path.exists(os.path.join(gemini_dir, "google_accounts.json"))
         or os.path.isdir(gemini_dir)
-        or bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+        or jhm_env.any_set(jhm_env.GEMINI_API_KEY, jhm_env.GOOGLE_API_KEY)
+    )
+
+
+def _antigravity_logged_in() -> bool:
+    """Antigravity CLI (Google's gemini-cli successor) stores OAuth under
+    ~/.antigravity; it also honors existing ~/.gemini credentials and the
+    Google API-key env vars, so accept any of those as signed-in."""
+    home = os.path.expanduser("~")
+    return (
+        os.path.isdir(os.path.join(home, ".antigravity"))
+        or _gemini_logged_in()
     )
 
 
 def _copilot_logged_in() -> bool:
     """Copilot CLI authenticates with the user's GitHub Copilot subscription via a
     GitHub token (env or the gh CLI's stored login)."""
-    if any(os.environ.get(v) for v in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")):
+    if jhm_env.any_set(*jhm_env.COPILOT_TOKEN_NAMES):
         return True
     home = os.path.expanduser("~")
     if os.path.exists(os.path.join(home, ".config", "gh", "hosts.yml")) or os.path.isdir(os.path.join(home, ".copilot")):
@@ -502,11 +528,13 @@ def status(provider: str) -> dict:
             info.update(rich)
         else:
             home = os.path.expanduser("~")
-            info["logged_in"] = bool(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")) \
+            info["logged_in"] = jhm_env.is_set(jhm_env.CLAUDE_CODE_OAUTH_TOKEN) \
                 or os.path.exists(os.path.join(home, ".claude", ".credentials.json")) \
                 or os.path.isdir(os.path.join(home, ".claude"))
     elif provider == "gemini_cli":
         info["logged_in"] = _gemini_logged_in()
+    elif provider == "antigravity_cli":
+        info["logged_in"] = _antigravity_logged_in()
     elif provider == "copilot_cli":
         info["logged_in"] = _copilot_logged_in()
     else:  # codex_cli — show the signed-in ChatGPT account + plan, like Claude
@@ -554,6 +582,10 @@ def install_hint(provider: str) -> dict:
     if provider == "gemini_cli":
         return {"name": "Gemini CLI", "cmd": "npm install -g @google/gemini-cli",
                 "url": "https://github.com/google-gemini/gemini-cli",
+                "after": "then click Sign in and authorize your Google account"}
+    if provider == "antigravity_cli":
+        return {"name": "Antigravity CLI", "cmd": "npm install -g @google/antigravity",
+                "url": "https://antigravity.google",
                 "after": "then click Sign in and authorize your Google account"}
     if provider == "copilot_cli":
         return {"name": "GitHub Copilot CLI", "cmd": "npm install -g @github/copilot",

@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { SectionLabel } from "./shared";
+import { settingsApi, templatesApi } from "../../../api";
 import type { ApiFetch } from "../../../types";
+
+/** Visual looks for the generated resume PDF (backend STYLE_PRESETS, #90). */
+const STYLE_PRESETS = [
+  { id: "classic", label: "Classic", sub: "navy · centered" },
+  { id: "harvard", label: "Harvard", sub: "serif · traditional" },
+  { id: "modern", label: "Modern", sub: "warm · left-aligned" },
+] as const;
 
 export interface ResumeTemplate {
   id: string;
@@ -17,12 +25,38 @@ export function ResumeTemplatesPanel({ api }: { api: ApiFetch }) {
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const [stylePreset, setStylePreset] = useState("classic");
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    settingsApi.get(api)
+      .then(res => res.json())
+      .then(body => {
+        if (!cancelled && typeof body?.resume_style_preset === "string" && body.resume_style_preset) {
+          setStylePreset(body.resume_style_preset);
+        }
+      })
+      .catch(() => { /* keep the classic default when settings can't load */ });
+    return () => { cancelled = true; };
+  }, [api]);
+
+  const chooseStyle = async (id: string) => {
+    const previous = stylePreset;
+    setStylePreset(id);
+    try {
+      const res = await settingsApi.save(api, { resume_style_preset: id });
+      if (!res.ok) throw new Error(`Save failed (${res.status})`);
+    } catch (err) {
+      setStylePreset(previous);
+      setError(err instanceof Error ? err.message : "Could not save style");
+    }
+  };
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await api("/api/v1/templates");
+      const res = await templatesApi.list(api);
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.detail || "Could not load templates");
       setTemplates(body.templates || []);
@@ -43,7 +77,7 @@ export function ResumeTemplatesPanel({ api }: { api: ApiFetch }) {
       const form = new FormData();
       form.append("file", file);
       form.append("make_default", templates.length === 0 ? "true" : "false");
-      const res = await api("/api/v1/templates/upload", { method: "POST", body: form, timeoutMs: 60000 });
+      const res = await templatesApi.upload(api, form, { timeoutMs: 60000 });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.detail || `Upload failed (${res.status})`);
       await load();
@@ -72,11 +106,30 @@ export function ResumeTemplatesPanel({ api }: { api: ApiFetch }) {
     }
   };
 
-  const setDefault = (id: string) => act(id, () => api(`/api/v1/templates/${id}/default`, { method: "POST" }));
-  const remove = (id: string) => act(id, () => api(`/api/v1/templates/${id}`, { method: "DELETE" }));
+  const setDefault = (id: string) => act(id, () => templatesApi.setDefault(api, id));
+  const remove = (id: string) => act(id, () => templatesApi.delete(api, id));
 
   return (
     <div>
+      <SectionLabel label="Visual style" sub="how the generated resume PDF looks — colors, typeface, and alignment" />
+      <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+        {STYLE_PRESETS.map(p => (
+          <button
+            key={p.id}
+            onClick={() => void chooseStyle(p.id)}
+            aria-pressed={stylePreset === p.id}
+            style={{
+              padding: "10px 16px", borderRadius: 12, cursor: "pointer", textAlign: "left",
+              border: stylePreset === p.id ? "1.5px solid var(--accent)" : "1px solid var(--line)",
+              background: stylePreset === p.id ? "var(--accent-soft)" : "var(--paper)",
+            }}
+          >
+            <div style={{ fontWeight: 700, fontSize: 13 }}>{p.label}</div>
+            <div style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 2 }}>{p.sub}</div>
+          </button>
+        ))}
+      </div>
+
       <SectionLabel label="Resume Templates" sub="upload your own resumes (PDF/DOCX) as reusable style guides — the generator mimics the one you pick per job" />
 
       <input

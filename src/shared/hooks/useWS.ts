@@ -34,11 +34,35 @@ export function nextProgressFromAgentEvent(
   message: string | undefined,
   now = Date.now(),
 ): OperationProgress {
+  // The scan is "running" from its first phase, not just once evaluation
+  // starts — otherwise the topbar stop control and the dashboard meter sit
+  // dead through the whole scouting stretch (the longest part of a scan).
+  if (event === "x_scout_start" || event === "free_scout_start" || event === "query_gen_start") {
+    return { active: true, mode: "scan", total: 0, completed: 0, current: message ?? "", unit: "sources", updatedAt: now };
+  }
+  if (event === "scout_start") {
+    return { active: true, mode: "scan", total: firstNumber(message), completed: 0, current: message ?? "", unit: "sources", updatedAt: now };
+  }
+  if (event === "scout_progress") {
+    const slice = String(message || "").match(/\[(\d+)\/(\d+)\]/);
+    return {
+      active: true,
+      mode: "scan",
+      total: slice ? Number(slice[2]) : previous.total,
+      completed: slice ? Number(slice[1]) : previous.completed,
+      current: message ?? "",
+      unit: "sources",
+      updatedAt: now,
+    };
+  }
+  if (event === "scout_done") {
+    return { ...previous, active: true, mode: "scan", completed: previous.total || previous.completed, current: message ?? "", unit: "sources", updatedAt: now };
+  }
   if (event === "eval_start") {
-    return { active: true, mode: "scan", total: firstNumber(message), completed: 0, current: "", updatedAt: now };
+    return { active: true, mode: "scan", total: firstNumber(message), completed: 0, current: "", unit: "leads", updatedAt: now };
   }
   if (event === "eval_scored") {
-    return { active: true, mode: "scan", total: previous.total, completed: previous.completed + 1, current: message ?? "", updatedAt: now };
+    return { active: true, mode: "scan", total: previous.total, completed: previous.completed + 1, current: message ?? "", unit: "leads", updatedAt: now };
   }
   if (event === "reeval_start") {
     return { active: true, mode: "reevaluate", total: firstNumber(message), completed: 0, current: "", updatedAt: now };
@@ -159,23 +183,18 @@ export function useWS() {
             addLog(`Heartbeat #${d.beat} - uptime ${d.uptime_seconds.toFixed(0)}s`, "heartbeat", "hb");
         } else if (d.type === "agent") {
           addLog(d.msg ?? d.event ?? "agent", "agent", d.event ?? "agent");
-          if (d.event === "eval_start" || d.event === "eval_scored") {
-            setProgress(prev => nextProgressFromAgentEvent(prev, d.event, d.msg));
-          }
+          // Every agent event goes through the progress reducer — it ignores
+          // events it doesn't know. Filtering here is how the topbar stop
+          // control and dashboard meter sat dead through the scouting phase.
+          setProgress(prev => nextProgressFromAgentEvent(prev, d.event, d.msg));
           if (d.event === "eval_done") {
-            setProgress(prev => nextProgressFromAgentEvent(prev, d.event, d.msg));
             window.dispatchEvent(new CustomEvent("scan-done"));
           }
-          if (d.event === "reeval_start" || d.event === "reeval_scored") {
-            setProgress(prev => nextProgressFromAgentEvent(prev, d.event, d.msg));
-          }
           if (d.event === "reeval_done") {
-            setProgress(prev => nextProgressFromAgentEvent(prev, d.event, d.msg));
             window.dispatchEvent(new CustomEvent("reevaluate-done"));
             window.dispatchEvent(new CustomEvent("leads-refresh"));
           }
           if (d.event === "cleanup_done") {
-            setProgress(prev => nextProgressFromAgentEvent(prev, d.event, d.msg));
             window.dispatchEvent(new CustomEvent("cleanup-done"));
             window.dispatchEvent(new CustomEvent("leads-refresh"));
           }
@@ -204,7 +223,7 @@ export function useWS() {
           window.dispatchEvent(new CustomEvent("hot-x-lead", { detail: d.data }));
           if ("Notification" in window && Notification.permission === "granted") {
             const lead = d.data as Lead;
-            new Notification("Hot X lead", { body: `${lead.company}: ${lead.title}` });
+            new Notification("High-confidence X source", { body: `${lead.company}: ${lead.title} · candidate fit not scored yet` });
           }
         }
       } catch (err) {

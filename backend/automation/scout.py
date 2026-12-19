@@ -1,6 +1,7 @@
 import asyncio
 import re
 import threading
+from collections.abc import Callable
 from contextvars import ContextVar
 from datetime import datetime, timezone, timedelta
 from typing import Any
@@ -309,8 +310,8 @@ def _parse_wellfound(md: str, src: str) -> list:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def apify(actor: str, inp: dict, tok: str) -> list:
@@ -397,8 +398,8 @@ def scrape(u: str, headed: bool = False) -> list:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def _scrape_rss(u: str) -> list:
@@ -407,8 +408,8 @@ async def _scrape_rss(u: str) -> list:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def _scrape_remoteok() -> list:
@@ -417,8 +418,8 @@ async def _scrape_remoteok() -> list:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def _scrape_remotive(u: str) -> list:
@@ -427,12 +428,22 @@ async def _scrape_remotive(u: str) -> list:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def _scrape_jobicy_api(u: str) -> list:
     return await rss_sources.scrape_jobicy_api(u)
+
+
+@retry(
+    retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
+    reraise=True,
+)
+async def _scrape_working_nomads() -> list:
+    return await rss_sources.scrape_working_nomads()
 
 
 def _strip_html_text(text: str) -> str:
@@ -453,8 +464,8 @@ def _hn_company_role(text: str, author: str = "") -> tuple[str, str]:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def _scrape_hn_hiring() -> list:
@@ -468,6 +479,7 @@ def run(
     apify_actor: str | None = None,
     headed: bool = False,
     min_quality: int = MIN_DEFAULT_QUALITY,
+    should_stop: Callable[[], bool] | None = None,
 ) -> list:
     errors: list[str] = []
     leads = []
@@ -488,6 +500,9 @@ def run(
     }
 
     for target in all_targets:
+        if should_stop and should_stop():
+            errors.append("stopped by user")
+            break
         target = _ensure_scheme(target)
         try:
             before = len(processed_leads)
@@ -503,6 +518,8 @@ def run(
                 processed_leads.extend(asyncio.run(_scrape_remotive(target)))
             elif "jobicy.com/api" in target:
                 processed_leads.extend(asyncio.run(_scrape_jobicy_api(target)))
+            elif "workingnomads.com/api" in target:
+                processed_leads.extend(asyncio.run(_scrape_working_nomads()))
             elif _is_rss_target(target):
                 processed_leads.extend(asyncio.run(_scrape_rss(target)))
             elif target.startswith("site:"):
@@ -527,7 +544,7 @@ def run(
     # populated by any caller, so this branch was dead and the actor never ran.
     # Derive queries from the `site:` dork targets — exactly the targets the
     # keyless API/RSS path cannot serve — so Apify becomes the engine for them.
-    if apify_token and apify_actor:
+    if apify_token and apify_actor and not (should_stop and should_stop()):
         actor_queries = queries or [
             target[len("site:"):].strip()
             for target in all_targets

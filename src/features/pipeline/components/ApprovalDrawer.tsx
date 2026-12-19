@@ -4,10 +4,21 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { openExternalUrl } from "../../../shared/lib/openExternal";
 import Icon from "../../../shared/components/Icon";
 import type { ApiFetch, KeywordCoverage, Lead } from "../../../types";
-import { isAbortLikeError } from "../../../api/client";
-import { GENERATION_TIMEOUT_MS } from "../../../api/generation";
+import { GENERATION_TIMEOUT_MS, generationApi, isAbortLikeError, leadsApi, templatesApi } from "../../../api";
 import { cleanLeadText, getTone, leadDisplayHeading } from "../../../shared/lib/leadUtils";
 import { FormReader } from "../../apply/components/FormReader";
+
+// Score provenance, shown beside the match score: SOTA scoring means the user
+// can always see WHAT judged a lead. Empty string = legacy row, show nothing.
+export function scoredByLabel(scoredBy?: string): string {
+  switch (scoredBy || "") {
+    case "llm": return "AI evaluated";
+    case "llm_score_fallback": return "AI evidence · rubric score";
+    case "deterministic_fallback": return "rubric scored";
+    case "prefiltered_off_field": return "off-field prefilter";
+    default: return "";
+  }
+}
 
 export function ApprovalDrawer({ j: initialLead, api, onClose }: {
   j: Lead; api: ApiFetch; onClose: () => void;
@@ -36,7 +47,24 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
   const [templateId, setTemplateId] = useState<string>("");
   const generateControllerRef = useRef<AbortController | null>(null);
   const pipelineControllerRef = useRef<AbortController | null>(null);
+  const [fullDescription, setFullDescription] = useState<string | null>(null);
   const j = generatedLead ? { ...initialLead, ...generatedLead } : initialLead;
+
+  // GET /api/v1/leads truncates `description` to a short preview (see
+  // leads/service.py's _preview_lead -- the list payload was ~50MB, mostly
+  // full job descriptions the list view never renders past a 3-line clamp).
+  // The drawer is the real detail view, so fetch the untruncated lead once
+  // per job_id opened; falls back to the (possibly truncated) preview text
+  // until this resolves, and silently keeps the preview if the fetch fails.
+  useEffect(() => {
+    let alive = true;
+    setFullDescription(null);
+    leadsApi.get(api, initialLead.job_id)
+      .then(r => r.ok ? r.json() : null)
+      .then(full => { if (alive && full?.description) setFullDescription(full.description); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [api, initialLead.job_id]);
 
   useEffect(() => () => {
     generateControllerRef.current?.abort();
@@ -67,7 +95,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
   // backend resolves default -> legacy setting -> built-in layout).
   useEffect(() => {
     let alive = true;
-    api("/api/v1/templates")
+    templatesApi.list(api)
       .then(r => r.json())
       .then(d => {
         if (!alive) return;
@@ -90,7 +118,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
     ? Boolean(activeDoc === "resume" ? selectedVersionRecord.resume : selectedVersionRecord.cover_letter)
     : activeDoc === "resume" ? resumeReady : coverReady;
   const activeDocPath = activeReady
-    ? `/api/v1/leads/${j.job_id}/pdf?kind=${activeDoc === "resume" ? "resume" : "cover_letter"}${selectedVersionRecord ? `&version=${selectedVersionRecord.version}` : ""}`
+    ? leadsApi.pdfPath(j.job_id, activeDoc === "resume" ? "resume" : "cover_letter", selectedVersionRecord?.version)
     : null;
   const selectedProjects = j.selected_projects || [];
   const coverage = (j.keyword_coverage || j.source_meta?.keyword_coverage || {}) as KeywordCoverage;
@@ -99,14 +127,17 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
   const coveredTerms: string[] = Array.isArray(coverage.covered_terms) ? coverage.covered_terms : [];
   const coveragePct = typeof coverage.coverage_pct === "number" ? coverage.coverage_pct : null;
   const hasCoverage = missingTerms.length > 0 || incorporatedTerms.length > 0 || coveredTerms.length > 0;
-  const qualityScore = Number(j.lead_quality_score || j.source_meta?.lead_quality_score || 0);
   const qualityReason = String(j.lead_quality_reason || j.source_meta?.lead_quality_reason || "");
+  const sourceValidationReason = qualityReason.replace(
+    /freshness assumed \(recency-constrained source\)/i,
+    "Posting date unverified; recency was inferred from the source query",
+  );
   const visibleGenerateErr = generateErr && !/request\s+cancel(?:led|ed)|abort/i.test(generateErr)
     ? generateErr
     : null;
   const display = leadDisplayHeading(j);
   const originalTitle = cleanLeadText(j.title);
-  const descriptionText = cleanLeadText(j.description);
+  const descriptionText = cleanLeadText(fullDescription ?? j.description);
   const jobDescription = [
     originalTitle && originalTitle !== display.role ? `Original listing title:\n${originalTitle}` : "",
     descriptionText ? `Description:\n${descriptionText}` : "",
@@ -115,7 +146,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
   const loadVersions = useCallback(async (signal?: AbortSignal) => {
     setVersionErr(null);
     try {
-      const r = await api(`/api/v1/leads/${j.job_id}/versions`, { signal });
+      const r = await leadsApi.versions(api, j.job_id, { signal });
       if (!r.ok) throw new Error(`Server returned ${r.status}`);
       const items = await r.json() as VersionEntry[];
       setVersions(items);
@@ -129,7 +160,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
   }, [api, j.job_id]);
 
   const refreshLead = useCallback(async (signal?: AbortSignal) => {
-    const r = await api(`/api/v1/leads/${initialLead.job_id}`, { signal });
+    const r = await leadsApi.get(api, initialLead.job_id, { signal });
     if (!r.ok) throw new Error(`Lead refresh returned ${r.status}`);
     const lead = await r.json() as Lead;
     setGeneratedLead(lead);
@@ -196,8 +227,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
     const controller = new AbortController();
     generateControllerRef.current = controller;
     try {
-      const query = templateId ? `?template_id=${encodeURIComponent(templateId)}` : "";
-      const r = await api(`/api/v1/leads/${j.job_id}/generate${query}`, { method: "POST", signal: controller.signal, timeoutMs: GENERATION_TIMEOUT_MS });
+      const r = await generationApi.generate(api, j.job_id, templateId, { signal: controller.signal, timeoutMs: GENERATION_TIMEOUT_MS });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.detail || `Server returned ${r.status}`);
       if (body.lead) setGeneratedLead(body.lead as Lead);
@@ -225,7 +255,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
     const controller = new AbortController();
     pipelineControllerRef.current = controller;
     try {
-      const r = await api(`/api/v1/leads/${j.job_id}/pipeline/run`, { method: "POST", signal: controller.signal, timeoutMs: 15000 });
+      const r = await generationApi.runPipeline(api, j.job_id, { signal: controller.signal, timeoutMs: 15000 });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.detail || `Server returned ${r.status}`);
       setPipelineMsg("Pipeline started. You can keep working while it finishes.");
@@ -253,11 +283,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
     setFeedbackBusy(feedback);
     setFeedbackErr(null);
     try {
-      const r = await api(`/api/v1/leads/${j.job_id}/feedback`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feedback }),
-      });
+      const r = await leadsApi.saveFeedback(api, j.job_id, feedback);
       if (!r.ok) {
         const detail = await r.json().then(d => d.detail).catch(() => "");
         throw new Error(detail || `Server returned ${r.status}`);
@@ -278,11 +304,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
     setStatusBusy(status);
     setStatusErr(null);
     try {
-      const r = await api(`/api/v1/leads/${j.job_id}/status`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
+      const r = await leadsApi.updateStatus(api, j.job_id, status);
       if (!r.ok) {
         const detail = await r.json().then(d => d.detail).catch(() => "");
         throw new Error(detail || `Server returned ${r.status}`);
@@ -300,11 +322,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
     setFollowupBusy(days);
     setFeedbackErr(null);
     try {
-      const r = await api(`/api/v1/leads/${j.job_id}/followup`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ days }),
-      });
+      const r = await leadsApi.setFollowup(api, j.job_id, days);
       if (!r.ok) {
         const detail = await r.json().then(d => d.detail).catch(() => "");
         throw new Error(detail || `Server returned ${r.status}`);
@@ -334,23 +352,24 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
   ) : null;
 
   return (
-    <div className="drawer-backdrop" onClick={onClose} style={{ zIndex: 100, display: "grid", placeItems: "center", padding: 12, overflow: "hidden" }}>
-      <motion.div className="card"
-        initial={{ opacity: 0, y: 24, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 18, scale: 0.985 }}
-        transition={{ type: "spring", damping: 28, stiffness: 260 }}
+    <div className="drawer-backdrop production-drawer-backdrop" onClick={onClose} style={{ zIndex: 100, display: "grid", placeItems: "center", padding: 12, overflow: "hidden" }}>
+      <motion.div className="card production-approval-modal"
+        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
+        transition={{ duration: .18, ease: [.22, 1, .36, 1] }}
         onClick={e => e.stopPropagation()}
         style={{ width: "min(1480px, calc(100vw - 24px))", height: "calc(100dvh - 24px)", maxHeight: "calc(100dvh - 24px)", display: "flex", flexDirection: "column", background: "var(--paper)", zIndex: 101, overflow: "hidden", borderRadius: 18 }}>
 
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", padding: "18px 22px 16px", borderBottom: "1px solid var(--line)", flexShrink: 0, gap: 16, background: "var(--paper)", flexWrap: "wrap" }}>
+        <div className="production-approval-head" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", padding: "18px 22px 16px", borderBottom: "1px solid var(--line)", flexShrink: 0, gap: 16, background: "var(--paper)", flexWrap: "wrap" }}>
           <div style={{ minWidth: 0 }}>
             <div className="row gap-2" style={{ marginBottom: 7, flexWrap: "wrap" }}>
               <span className="pill" style={{ background: `var(--${getTone(j.status)})`, color: `var(--${getTone(j.status)}-ink)` }}>{j.status}</span>
               <span className="pill mono" style={{ background: "var(--paper-3)", color: "var(--ink-3)" }}>{j.platform}</span>
               {j.budget && <span className="pill mono" style={{ background: "var(--green-soft)", color: "var(--green-ink)", border: "1px solid var(--green)" }}>{j.budget}</span>}
-              {(j.signal_score || 0) > 0 && <span className="pill mono" style={{ background: (j.signal_score || 0) >= 80 ? "var(--orange-soft)" : "var(--yellow-soft)", color: (j.signal_score || 0) >= 80 ? "var(--orange-ink)" : "var(--yellow-ink)", border: `1px solid ${(j.signal_score || 0) >= 80 ? "var(--orange)" : "var(--yellow)"}` }}>Lead signal {j.signal_score}</span>}
               {!!j.learning_delta && <span className="pill mono" style={{ background: j.learning_delta > 0 ? "var(--green-soft)" : "var(--bad-soft)", color: j.learning_delta > 0 ? "var(--green-ink)" : "var(--bad)", border: `1px solid ${j.learning_delta > 0 ? "var(--green)" : "var(--bad)"}` }}>Learning {j.learning_delta > 0 ? "+" : ""}{j.learning_delta}</span>}
               {j.feedback && <span className="pill mono" style={{ background: "var(--blue-soft)", color: "var(--blue-ink)", border: "1px solid var(--blue)" }}>{j.feedback.replace(/_/g, " ")}</span>}
               {j.score > 0 && <span className="pill mono" style={{ background: j.score >= 85 ? "var(--green-soft)" : j.score >= 60 ? "var(--yellow-soft)" : "var(--bad-soft)", color: j.score >= 85 ? "var(--green-ink)" : j.score >= 60 ? "var(--yellow-ink)" : "var(--bad)" }}>{j.score}/100 match</span>}
+              {j.score_stale && <span className="pill mono" style={{ background: "var(--yellow-soft)", color: "var(--yellow-ink)", border: "1px solid var(--yellow)" }}>Needs re-score</span>}
+              {j.score > 0 && scoredByLabel(j.scored_by) && <span className="pill mono" title="How this score was produced" style={{ background: "var(--paper-2)", color: "var(--ink-3)", fontSize: 10 }}>{scoredByLabel(j.scored_by)}</span>}
             </div>
             <h2 style={{ fontSize: 26, fontWeight: 600, overflowWrap: "anywhere" }}>
               {display.role} <span style={{ color: "var(--ink-3)", fontWeight: 700 }}>||</span> {display.company}
@@ -561,13 +580,19 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
 
             <div className="eyebrow">Match Reasoning</div>
 
+            {j.score_stale && (
+              <div style={{ fontSize: 12.5, color: "var(--yellow-ink)", lineHeight: 1.55, background: "var(--yellow-soft)", border: "1px solid var(--yellow)", borderRadius: 10, padding: "10px 12px" }}>
+                This score was produced by an older matching engine and is hidden. Run <strong>Re-score</strong> from Pipeline to calculate current candidate fit.
+              </div>
+            )}
+
             {(j.signal_score || j.signal_reason || (j.signal_tags?.length ?? 0) > 0) && (
               <div>
-                <div style={{ fontSize: 11, fontWeight: 600, color: "var(--ink-3)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Lead Signal</div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "var(--ink-3)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Discovery Metadata · Not Candidate Fit</div>
                 <div style={{ background: "var(--orange-soft)", border: "1px solid var(--orange)", borderRadius: 10, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
                   <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                    <span style={{ fontSize: 12.5, color: "var(--orange-ink)", fontWeight: 700 }}>Signal score</span>
-                    <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: "var(--orange-ink)" }}>{j.signal_score || 0}/100</span>
+                    <span style={{ fontSize: 12.5, color: "var(--orange-ink)", fontWeight: 700 }}>Scraper/source heuristic</span>
+                    <span className="mono" style={{ fontSize: 11, fontWeight: 800, color: "var(--orange-ink)" }}>NOT A FIT SCORE</span>
                   </div>
                   {!!j.learning_delta && (
                     <div style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px" }}>
@@ -702,11 +727,11 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
               </div>
             )}
 
-            {qualityReason && (
+            {sourceValidationReason && (
               <div>
-                <div style={{ fontSize: 11, fontWeight: 600, color: "var(--ink-3)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4 }}>Why This Lead Was Shown</div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "var(--ink-3)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4 }}>Source Validation</div>
                 <div style={{ fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.6, background: "var(--blue-soft)", borderRadius: 10, padding: "10px 12px", border: "1px solid var(--blue)" }}>
-                  {qualityScore ? `Quality ${qualityScore}: ` : ""}{qualityReason}
+                  {sourceValidationReason}
                 </div>
               </div>
             )}

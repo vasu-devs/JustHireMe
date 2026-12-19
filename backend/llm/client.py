@@ -1,7 +1,6 @@
 import asyncio
 import concurrent.futures
 import logging
-import os
 import threading
 import time
 from urllib.parse import urlparse
@@ -13,6 +12,7 @@ from openai import OpenAI
 from pydantic import BaseModel
 from data.repository import Repository, create_repository
 from core.logging import get_logger
+from core import env
 
 _log = get_logger(__name__)
 
@@ -203,7 +203,7 @@ _ENV_NAMES: dict[str, str] = {
 # Default model per provider (used when no step/global model is set)
 _DEFAULT_MODELS: dict[str, str] = {
     "anthropic": "claude-sonnet-4-6",
-    "gemini":    "gemini-2.5-flash",
+    "gemini":    "gemini-3.5-flash",  # bumped from 2.5 per #147
     "groq":      "llama-3.3-70b-versatile",
     "nvidia":    "z-ai/glm-5.1",
     "openai":    "gpt-4o-mini",
@@ -226,6 +226,7 @@ _DEFAULT_MODELS: dict[str, str] = {
     "claude_cli": "claude-sonnet-4-6",  # uses the user's Claude subscription via the claude CLI (no API key)
     "codex_cli":  "gpt-5.5",             # ChatGPT-account Codex only allows its own default model (gpt-5.5 as of 2026-06); codex falls back to the account default if this is unavailable
     "gemini_cli": "",                    # uses the user's Google account / Gemini plan via the gemini CLI; "" = the CLI's own default model
+    "antigravity_cli": "",               # Google's gemini-cli successor (#147); "" = the CLI's own default model (Gemini 3.5 family)
     "copilot_cli": "",                   # uses the user's GitHub Copilot subscription via the copilot CLI; "" = the CLI's own default model
 }
 
@@ -253,7 +254,7 @@ _BLOCKED_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
 # Subscription-CLI providers: shell out to a coding-assistant CLI the user has
 # already signed into with their OWN plan (no API key). Add new ones here AND in
 # llm/subscription_cli.py (_EXE + complete_text branch + status/login).
-SUBSCRIPTION_CLI_PROVIDERS = frozenset({"claude_cli", "codex_cli", "gemini_cli", "copilot_cli"})
+SUBSCRIPTION_CLI_PROVIDERS = frozenset({"claude_cli", "codex_cli", "gemini_cli", "antigravity_cli", "copilot_cli"})
 KEYLESS_PROVIDERS = frozenset({"ollama"}) | SUBSCRIPTION_CLI_PROVIDERS
 
 
@@ -284,7 +285,7 @@ def _provider_base_url(provider: str) -> str:
     if provider == "azure":
         base = (
             get_setting("azure_openai_endpoint", "")
-            or os.environ.get("AZURE_OPENAI_ENDPOINT", "")
+            or env.azure_openai_endpoint()
         ).strip().rstrip("/")
         if not base:
             raise ValueError("Azure OpenAI endpoint is required")
@@ -294,7 +295,7 @@ def _provider_base_url(provider: str) -> str:
     if provider == "custom":
         return _validate_base_url(
             get_setting("custom_base_url", "")
-            or os.environ.get("OPENAI_COMPAT_BASE_URL", "")
+            or env.openai_compat_base_url()
             or "https://api.openai.com/v1"
         )
     return _OPENAI_COMPAT_BASE_URLS[provider]
@@ -321,8 +322,8 @@ def _resolve(step: str | None = None) -> tuple[str, str, str]:
         k = sk
     else:
         k = (get_setting(_KEY_NAMES.get(p, ""), "")
-             or os.environ.get(_ENV_NAMES.get(p, ""), "")
-             or (os.environ.get("GOOGLE_API_KEY", "") if p == "gemini" else ""))
+             or env.get(_ENV_NAMES.get(p, ""))
+             or (env.google_api_key() if p == "gemini" else ""))
 
     # Model: step-specific > provider-level setting > default
     if sm:
@@ -422,22 +423,47 @@ def _subscription_call(provider, attempt, fallback, *, step):
         return fallback()
 
 
+# Record separator: callers that build a stable-prefix + per-item prompt (the
+# evaluator's profile-first ordering) mark the boundary with \x1e. On the
+# anthropic path the prefix becomes its own cache_control block, so the
+# byte-identical profile is billed once per scan instead of once per lead;
+# every other provider just gets the marker stripped (OpenAI-style automatic
+# prefix caching already benefits from the ordering alone).
+CACHE_BOUNDARY = "\x1e"
+
+
+def _anthropic_user_content(u: str):
+    if CACHE_BOUNDARY not in u:
+        return u
+    prefix, rest = u.split(CACHE_BOUNDARY, 1)
+    if not prefix.strip():
+        return rest
+    return [
+        {"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": rest},
+    ]
+
+
 def _call_llm_once(s: str, u: str, m: type[BaseModel], step: str | None = None):
     p, k, model = _resolve(step)
 
     if p == "anthropic":
         if not k:
             _log.warning("anthropic — no key (step=%s) — falling back", step)
-            return _parse_fallback(u, m)
+            return _parse_fallback(u.replace(CACHE_BOUNDARY, ""), m)
         anthropic_client = _anthropic(api_key=k, timeout=120.0, max_retries=0)
         r = anthropic_client.messages.parse(
             model=model,
             max_tokens=4096,
-            system=s,
-            messages=[{"role": "user", "content": u}],
+            # System prompt is static across a whole scan — always cacheable.
+            system=[{"type": "text", "text": s, "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": _anthropic_user_content(u)}],
             output_format=m,
         )
         return r.parsed_output
+
+    if CACHE_BOUNDARY in u:
+        u = u.replace(CACHE_BOUNDARY, "")
 
     elif p == "groq":
         if not k:

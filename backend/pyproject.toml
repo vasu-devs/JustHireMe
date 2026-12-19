@@ -1,6 +1,6 @@
 [project]
 name = "backend"
-version = "1.4.0"
+version = "1.7.0"
 description = "FastAPI sidecar for JustHireMe's local-first job intelligence workbench"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -13,7 +13,12 @@ dependencies = [
     "openai~=2.44.0",
     "instructor~=1.15.4",
     "kuzu~=0.11.3",
-    "lancedb~=0.34.0",
+    # lancedb ships no x86_64-macOS wheels, which hard-blocked Intel-Mac source
+    # builds at `uv sync` (#63). The vector runtime already loads lancedb
+    # optionally (data/vector/runtime.py find_spec gate + runtime pack) and
+    # degrades to hashing-based matching when absent, so skipping the wheel on
+    # Intel macs only disables semantic vector search there, not the app.
+    "lancedb~=0.34.0 ; sys_platform != 'darwin' or platform_machine != 'x86_64'",
     "langchain-core~=1.4.0",
     "langgraph~=1.2.0",
     # Embedding runtime: embeddings.py imports these directly (ONNX MiniLM + tokenizer
@@ -23,7 +28,7 @@ dependencies = [
     "onnxruntime~=1.27.0",
     "tokenizers>=0.20.0",
     "huggingface-hub>=0.27.0",
-    "pypdf>=6.14.2",
+    "pypdf>=6.15.0",
     "playwright>=1.60.0",
     "html2text>=2025.4.15",
     "httpx>=0.28.1",
@@ -36,6 +41,9 @@ dependencies = [
     "langsmith>=0.9.6",
     "urllib3>=2.7.0",
     "starlette>=1.3.1",
+    # Security floors for transitive networking dependencies are explicit so
+    # a stale resolver result cannot reintroduce patched parser vulnerabilities.
+    "aiohttp>=3.14.3",
 ]
 
 [dependency-groups]
@@ -46,6 +54,7 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.15.20",
+    "setuptools>=83.0.0",
 ]
 
 [tool.pytest.ini_options]
@@ -80,6 +89,9 @@ disable_error_code = [
     "no-redef",
     "operator",
     "type-var",
+    # Public ATS payloads are intentionally checked at runtime before access;
+    # mypy 2.1 does not retain narrowing across repeated dynamic `.get()` calls.
+    "union-attr",
     "unused-ignore",
     "var-annotated",
 ]

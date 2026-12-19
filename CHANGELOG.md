@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.7.0 - 2026-09-01
+
+- Guarded, candidate-scoped auto-apply is now integrated into Opportunities. Each candidate must explicitly authorize it and can choose a minimum fit score, daily submission limit, and whether strong-stretch roles are allowed.
+- Submissions are default-deny: the role must be verified active, eligible, paid under the candidate's policy, sufficiently matched, supported by candidate evidence, not previously submitted, and within the daily limit. Candidate-specific resume and cover-letter assets are generated before form preflight.
+- Browser preflight blocks unanswered required fields, sensitive/legal/work-authorization/pay questions, CAPTCHA or account-authentication walls, and vision-only fills. The final submit control is narrowly matched, and a click is recorded as submitted only after new positive confirmation text or a confirmation URL appears.
+- Every blocked, manual-review, unconfirmed, started, and confirmed attempt is candidate/opportunity scoped and auditable. Per-candidate serialization prevents concurrent attempts from bypassing duplicate or daily-limit policy.
+- The oversized opportunity setup is now a compact progressive Targeting & automation panel, while the application identity and resume confirmation workflow remains immediately visible in the header.
+- Release validation covers 1,926 backend tests (14 skipped), 93 frontend tests, 5 Rust tests, production desktop and website builds, static analysis, architecture boundaries, desktop/mobile browser checks, frozen-sidecar health, and a clean Windows installer smoke.
+
+## 1.6.1 - 2026-08-26
+
+- Preserves the complete Elite AI Internship campaign from 1.6.0 while hardening the Windows release gate: installed sidecar pipe handles are explicitly closed after the health check, temporary cleanup can no longer keep a successful smoke process alive, and silent NSIS installs now have a bounded timeout.
+
+## 1.6.0 - 2026-08-26
+
+- A one-click Elite AI Internship campaign now focuses discovery and ranking on paid AI, ML, data, backend, GenAI, RAG, agent, and applied-research internships that are remote worldwide or workable from India.
+- Compensation is now a first-class campaign constraint. Candidates can set separate INR and USD monthly floors and targets; the preset defaults to ₹1 lakh/₹2 lakh and $1,200/$2,400. Unpaid roles and bond-heavy offers are rejected, while missing or ambiguous pay is held for review instead of being presented as a verified high-paying opportunity.
+- Compensation parsing and normalization now cover INR and USD hourly, monthly, and annual amounts, ranges, `k` and lakh notation. "Up to" compensation is treated as an upper bound, never silently promoted into a guaranteed minimum, and currencies are not mixed through speculative exchange-rate conversion.
+- Discovery has deeper candidate-specific coverage for GenAI, LLM, RAG, LangGraph, agentic systems, applied AI, ML, data science, and backend internship searches, with paid-source budgets reserved for the campaign's highest-value queries.
+- Candidate campaign data remains local-first and consent-gated. The release adds richer campaign controls without uploading contact details or enabling automatic applications.
+- The release gate covers 25,697 canonical market records and 613 active internships, plus 1,888 backend tests (14 skipped), 89 frontend tests, production builds, static analysis, and browser-level responsive smoke checks.
+
+## 1.5.0 - 2026-08-26
+
+- A dedicated opportunity-intelligence path for CSE, software, data, and AI students. The new Opportunities workspace discovers internships, graduate roles, apprenticeships, and genuinely entry-level full-time roles, then separates strong applications, stretches, manual-review leads, and skips instead of dumping an unfiltered job feed on students.
+- Much broader first-party discovery. JustHireMe now understands 43 source families across 314 production targets, from startup ATS boards through large-company career systems, including Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Recruitee, Personio, SuccessFactors, Jibe/iCIMS Attract, official company pages, aggregators, community feeds, and other keyless sources. Live market validation exercised 60,824 raw observations and resolved them into 25,697 canonical opportunities.
+- Applicability and liveness are now first-class data. Every opportunity can carry source provenance, canonical identity and aliases, observed/posted/expiry timestamps, remote and location evidence, India eligibility, employment and internship type, experience and graduation constraints, compensation, skills, qualifications, responsibilities, application route, verification status, and rejection reasons. Stale, duplicate, inaccessible, unpaid, bond-heavy, senior, or location-ineligible roles are kept out of the primary path.
+- Safer canonical opportunity storage and refresh. New migrations and services preserve source observations, aliases, candidate-specific decisions, outcomes, paid-provider governance, and refresh history while keeping the app local-first. Repeated scans update the same opportunity instead of multiplying copies, and ambiguous records remain reviewable rather than being presented as verified truth.
+- Interview-focused ranking and workflow. Candidate profiles, shortlist bands, transparent decision reasons, application status, outcome tracking, dashboards, and opportunity APIs connect discovery to the existing CRM, document generation, and follow-up workflow. The default experience remains human-reviewed; browser automation and auto-apply stay experimental and opt-in.
+- Release validation was expanded with a reorganized unit/regression/vector test suite, opportunity contract and applicability harnesses, strict full-market audits, installed-database integrity checks, and web UI smoke coverage. The final local gate passed 1,874 backend tests (14 skipped), 89 frontend tests, the production frontend build, and 5 Rust tests.
+
 ## 1.4.0 - 2026-07-03
 
 - Import your profile from almost any format. The profile-JSON import used to reject anything that wasn't our exact template — a grouped `{"languages": [...], "frontend": [...]}` skills object, or an export from another tool, failed with a raw validation error. It now accepts the JSON Resume open standard (jsonresume.org), camelCase and alternate keys (`firstName`/`lastName`, `work`/`employment`/`positions`, `contact`/`links` blocks, `linkedinUrl`, and more), grouped or flat skill lists, and list-or-string project stacks — the right data lands in your profile instead of an error. Only genuinely broken input is refused, with a clear message.

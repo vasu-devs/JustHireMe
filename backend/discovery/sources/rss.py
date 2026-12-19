@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
@@ -10,8 +11,8 @@ import httpx
 from discovery.sources.net import guarded_async_client
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
-from discovery.normalizer import is_recent, looks_role_like, strip_html_text
-from discovery.sources.common import retry_after_seconds
+from discovery.normalizer import clean_text, is_recent, looks_role_like, strip_html_text
+from discovery.sources.common import current_listing_active_hint, retry_after_seconds
 
 SOURCE_CAPS = {
     "hn_hiring": 25,
@@ -20,6 +21,7 @@ SOURCE_CAPS = {
     "remotive": 45,
     "jobicy": 45,
     "weworkremotely": 40,
+    "nodesk": 35,
     "rss": 35,
 }
 
@@ -39,6 +41,8 @@ def platform_from_url(u: str, fallback: str = "scout") -> str:
         return "jobicy"
     if "weworkremotely.com" in host:
         return "weworkremotely"
+    if "nodesk.co" in host:
+        return "nodesk"
     if "greenhouse.io" in host:
         return "greenhouse"
     if "lever.co" in host:
@@ -73,7 +77,10 @@ def compact(value) -> str:
     if value is None:
         return ""
     if isinstance(value, (list, tuple, set)):
-        return ", ".join(str(v).strip() for v in value if str(v).strip())
+        # Drop None BEFORE stringifying: a null in a source's tags/categories
+        # array otherwise stringifies to "None" and shows up verbatim in the
+        # lead's details ("Tags: python, None").
+        return ", ".join(str(v).strip() for v in value if v is not None and str(v).strip())
     return str(value).strip()
 
 
@@ -100,6 +107,27 @@ def salary_from_bounds(low, high, currency: str = "") -> str:
     if low_text and high_text:
         return f"{prefix}{low_text}-{high_text}"
     return f"{prefix}{low_text or high_text}"
+
+
+# Some feed generators (NoDesk among them) leave named HTML entities
+# un-escaped instead of using CDATA or numeric entities. They're valid HTML but
+# undefined in bare XML, and defusedxml refuses to resolve custom entities by
+# design (that's exactly what blocks XXE/billion-laughs) -- so a lone &rsquo;
+# is a hard ParseError, not a warning. Rewrite the common ones to their literal
+# character before parsing, same idea as repair_mojibake below.
+_HTML_ENTITY_FIXUPS = {
+    "&rsquo;": "’", "&lsquo;": "‘",
+    "&rdquo;": "”", "&ldquo;": "“",
+    "&mdash;": "—", "&ndash;": "–",
+    "&hellip;": "…", "&nbsp;": " ",
+}
+_HTML_ENTITY_RE = re.compile("|".join(re.escape(k) for k in _HTML_ENTITY_FIXUPS))
+
+
+def fix_html_entities(text: str) -> str:
+    def _replace(match: re.Match[str]) -> str:
+        return _HTML_ENTITY_FIXUPS[match.group(0)]
+    return _HTML_ENTITY_RE.sub(_replace, text)
 
 
 def feed_entries(root) -> list:
@@ -149,8 +177,6 @@ def rss_company_and_role(title: str, platform: str) -> tuple[str, str]:
     if not clean:
         return "RSS Feed", ""
 
-    import re
-
     if re.search(r"\s+at\s+", clean, flags=re.I):
         role, company = re.split(r"\s+at\s+", clean, maxsplit=1, flags=re.I)
         return company.strip(" -|:"), role.strip(" -|:")
@@ -172,8 +198,8 @@ def rss_company_and_role(title: str, platform: str) -> tuple[str, str]:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def scrape_rss(u: str) -> list:
@@ -185,7 +211,7 @@ async def scrape_rss(u: str) -> list:
             await asyncio.sleep(retry_after)
             r.raise_for_status()
         r.raise_for_status()
-        root = ET.fromstring(r.text)
+        root = ET.fromstring(fix_html_entities(r.text))
 
     items = []
     for item in feed_entries(root):
@@ -197,9 +223,18 @@ async def scrape_rss(u: str) -> list:
         if date_str and not is_recent(date_str):
             continue
         company, title = rss_company_and_role(raw_title, platform)
+        # WeWorkRemotely (verified live) tags every item with a <region>
+        # value -- "Anywhere in the World", a named country ("India"), or a
+        # US state -- real per-posting eligibility data no standard RSS tag
+        # carries. Captured into `location` (not just the description text)
+        # because that's the field the India classifier's strongest signal
+        # checks first; without this every RSS-sourced lead had an empty
+        # location column no matter what the feed actually knew.
+        region = xml_text(item, "region")
         desc = description(
             xml_text(item, "description", "encoded", "summary"),
             detail("Categories", xml_all_text(item, "category")),
+            detail("Location", region),
             limit=1400,
         )
         items.append({
@@ -209,15 +244,118 @@ async def scrape_rss(u: str) -> list:
             "platform": platform,
             "description": desc,
             "posted_date": date_str,
+            "location": region,
+            "active_hint": current_listing_active_hint(platform),
             "source_meta": {"source": "rss", "feed": u},
         })
     return items
 
 
+# UTF-8 bytes read as Windows-1252 leave a telltale lead char (a-circumflex
+# U+00E2, A-tilde U+00C3, U+00C2, U+00F0) followed by a char from cp1252's high
+# range: U+00E2 U+20AC U+2122 is a mojibake apostrophe, U+00C3 U+00A9 a
+# mojibake e-acute.
+_MOJIBAKE_RE = re.compile(
+    "[\u00c2\u00c3\u00e2\u00f0]"
+    "[\u00a0-\u00ff"  # cp1252 0xA0-0xFF map to the same codepoints
+    # cp1252 0x80-0x9F map to these scattered punctuation/letter codepoints
+    "\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc"
+    "\u2018-\u201e\u2020-\u2022\u2013\u2014\u2026\u2030\u2039\u203a\u20ac\u2122]"
+)
+
+
+def _repair_mojibake_once(text: str) -> str:
+    encoded = text.encode("cp1252", errors="ignore")
+    if len(encoded) != len(text):
+        # Every cp1252-encodable char is exactly one byte, so a shorter result
+        # means genuine non-cp1252 content (CJK, emoji) the round trip would
+        # silently drop — keep the original.
+        return text
+    try:
+        # Strict decode: text that is not ENTIRELY valid UTF-8-read-as-cp1252
+        # is not a pure misread. Mixed content ("José" beside real mojibake) or
+        # marker lookalikes (Icelandic "Sigurðór" matches the marker regex with
+        # no mojibake at all) would lose their real characters under a lenient
+        # decode — keep the original instead.
+        repaired = encoded.decode("utf-8")
+    except UnicodeDecodeError:
+        return text
+    # ASCII-only count: mojibake chars are themselves alphabetic, so a total-
+    # alnum comparison would veto every legitimate repair. Real content the
+    # repair must preserve is the ASCII text around the mojibake.
+    ascii_alnum = sum(1 for ch in repaired if ch.isascii() and ch.isalnum())
+    original_ascii_alnum = sum(1 for ch in text if ch.isascii() and ch.isalnum())
+    if not repaired.strip() or ascii_alnum < original_ascii_alnum:
+        return text
+    return repaired
+
+
+def repair_mojibake(text: str) -> str:
+    """Undo UTF-8-read-as-cp1252 mojibake ("â€™" -> "'", "Ã©" -> "é").
+
+    Only touches text carrying mojibake marker sequences, and keeps the
+    original whenever the cp1252 round trip would lose real content. Iterates
+    to a fixpoint so double-encoded text repairs fully (and re-running is a
+    no-op, which stored-row maintenance relies on).
+    """
+    if not text:
+        return text
+    for _ in range(3):
+        if not _MOJIBAKE_RE.search(text):
+            break
+        repaired = _repair_mojibake_once(text)
+        if repaired == text:
+            break
+        text = repaired
+    return text
+
+
+# RemoteOK injects an anti-spam paragraph into every description ("Please
+# mention the word **WORD** and tag RMTQ0... when applying to show you read
+# the job post ..."). The lookahead ANCHORS on the injection's own markers so
+# an employer-authored sentence that happens to start the same way ("please
+# mention the word banana and include salary expectations") is never touched;
+# the match then runs to the paragraph boundary in raw HTML or cleaned text.
+_REMOTEOK_SPAM_RE = re.compile(
+    r"please mention the word\b(?=.{0,200}?(?:and tag rmt|to show you read the job post))"
+    r".*?(?=\n|</p|<p|$)",
+    flags=re.I,
+)
+
+
+def strip_remoteok_noise(text: str) -> str:
+    return _REMOTEOK_SPAM_RE.sub("", text or "")
+
+
+# Role-shaped title patterns beyond the occupation vocabulary: leadership heads
+# ("Head of Growth", "VP of Sales"), practice titles by suffix ("Illustrator",
+# "Dental Hygienist", "Veterinarian"), and named non-noun roles. Adversarial
+# testing showed a strict looks_role_like gate silently dropped 17/47 real
+# titles — a false DROP loses a lead forever, a false KEEP just flows on to
+# the quality gate, so this tier errs lenient.
+_ROLE_HEAD_RE = re.compile(
+    r"(?i)\b(head of|vp|vice president|chief|director|lead|manager|master|host|moderator|"
+    r"specialist|coordinator|consultant|advisor|analyst|architect|designer|developer|"
+    r"engineer|recruiter|writer|editor|producer|hacker|attendant|interpreter)\b"
+)
+_ROLE_SUFFIX_RE = re.compile(r"(?i)\b\w{4,}(?:ist|ator|ician|arian|grapher|ineer|urse|erapist)s?\b")
+_POSTING_SIGNAL_RE = re.compile(r"(?i)\b(hiring|apply|salary|responsibilit\w*|requirement\w*|experience)\b")
+
+
+def _remoteok_title_ok(title: str, description_text: str) -> bool:
+    if looks_role_like(title):
+        return True
+    if _ROLE_HEAD_RE.search(title) or _ROLE_SUFFIX_RE.search(title):
+        return True
+    # A title the vocabulary can't classify but whose description reads like a
+    # real posting is kept; the quality gate judges the content downstream.
+    return bool(_POSTING_SIGNAL_RE.search(description_text or ""))
+
+
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def scrape_remoteok() -> list:
@@ -230,15 +368,23 @@ async def scrape_remoteok() -> list:
             await asyncio.sleep(retry_after)
             r.raise_for_status()
         r.raise_for_status()
+        # RemoteOK's response omits an explicit charset; without forcing UTF-8
+        # the body may be decoded as cp1252 and every non-ASCII char arrives
+        # as mojibake.
+        r.encoding = "utf-8"
         data = r.json()
 
     results = []
     for j in data:
         if not isinstance(j, dict):
             continue
-        title = j.get("position", "")
+        title = clean_text(repair_mojibake(str(j.get("position") or "")))
         url = j.get("url", "")
         if not title or not url:
+            continue
+        # Title hygiene gate: the real feed carries junk titles ("Danny",
+        # "Date Posted", "Replace with job title") that are not roles at all.
+        if not _remoteok_title_ok(title, str(j.get("description") or "")):
             continue
         epoch = j.get("epoch")
         posted_date = ""
@@ -249,11 +395,11 @@ async def scrape_remoteok() -> list:
             posted_date = posted.isoformat()
         salary = salary_from_bounds(j.get("salary_min"), j.get("salary_max"), "USD")
         desc = description(
-            j.get("description", ""),
+            strip_remoteok_noise(repair_mojibake(str(j.get("description") or ""))),
             detail("Location", j.get("location")),
             detail("Tags", j.get("tags")),
             detail("Salary", salary),
-            limit=1600,
+            limit=50_000,
         )
         results.append({
             "title": title,
@@ -262,6 +408,9 @@ async def scrape_remoteok() -> list:
             "platform": "remoteok",
             "description": desc,
             "posted_date": posted_date,
+            "location": j.get("location", ""),
+            "workplace": "remote",
+            "active_hint": current_listing_active_hint("remoteok"),
             "source_meta": {"source": "remoteok", "tags": j.get("tags") or []},
         })
     return results
@@ -269,8 +418,8 @@ async def scrape_remoteok() -> list:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def scrape_remotive(u: str) -> list:
@@ -302,7 +451,7 @@ async def scrape_remotive(u: str) -> list:
             detail("Location", job.get("candidate_required_location")),
             detail("Type", job.get("job_type")),
             detail("Salary", job.get("salary")),
-            limit=1800,
+            limit=50_000,
         )
         results.append({
             "title": title,
@@ -311,6 +460,9 @@ async def scrape_remotive(u: str) -> list:
             "platform": "remotive",
             "description": desc,
             "posted_date": str(posted),
+            "location": job.get("candidate_required_location", ""),
+            "workplace": "remote",
+            "active_hint": current_listing_active_hint("remotive"),
             "source_meta": {
                 "source": "remotive",
                 "category": job.get("category", ""),
@@ -322,8 +474,8 @@ async def scrape_remotive(u: str) -> list:
 
 @retry(
     retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    stop=stop_after_attempt(4),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
     reraise=True,
 )
 async def scrape_jobicy_api(u: str) -> list:
@@ -361,7 +513,7 @@ async def scrape_jobicy_api(u: str) -> list:
             detail("Type", job.get("jobType")),
             detail("Level", job.get("jobLevel")),
             detail("Salary", salary),
-            limit=1800,
+            limit=50_000,
         )
         results.append({
             "title": title,
@@ -370,10 +522,73 @@ async def scrape_jobicy_api(u: str) -> list:
             "platform": "jobicy",
             "description": desc,
             "posted_date": str(posted),
+            "location": job.get("jobGeo", ""),
+            "workplace": "remote",
+            "active_hint": current_listing_active_hint("jobicy"),
             "source_meta": {
                 "source": "jobicy",
                 "industry": job.get("jobIndustry", ""),
                 "location": job.get("jobGeo", ""),
             },
+        })
+    return results
+
+
+@retry(
+    retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    stop=stop_after_attempt(2),
+    reraise=True,
+)
+async def scrape_working_nomads() -> list:
+    """Working Nomads' full open-jobs feed (``/api/exposed_jobs/``).
+
+    Verified live and keyless. Its ``?category=`` query param is a confirmed
+    no-op -- two different category values, and the unfiltered call, all
+    returned byte-identical responses -- so this pulls the whole feed, same
+    as remoteok/arbeitnow. A small board (~40-50 open roles at a time), but
+    its own ``location`` field is real free text ("India", "APAC",
+    "CET (+/- 3 hours)", ...) captured straight into the lead's location
+    column, the classifier's strongest signal.
+    """
+    async with guarded_async_client(timeout=30, headers=http_headers("workingnomads"), follow_redirects=True) as cx:
+        r = await cx.get("https://www.workingnomads.com/api/exposed_jobs/")
+        if r.status_code == 429:
+            retry_after = retry_after_seconds(r.headers.get("Retry-After"))
+            await asyncio.sleep(retry_after)
+            r.raise_for_status()
+        r.raise_for_status()
+        data = r.json()
+
+    results = []
+    for job in data if isinstance(data, list) else []:
+        if not isinstance(job, dict):
+            continue
+        posted = job.get("pub_date") or ""
+        if posted and not is_recent(posted):
+            continue
+        title = job.get("title", "")
+        url = job.get("url", "")
+        if not title or not url:
+            continue
+        location = job.get("location") or ""
+        desc = description(
+            job.get("description", ""),
+            detail("Category", job.get("category_name")),
+            detail("Location", location),
+            detail("Tags", job.get("tags")),
+            limit=50_000,
+        )
+        results.append({
+            "title": title,
+            "company": job.get("company_name", ""),
+            "url": url,
+            "platform": "workingnomads",
+            "description": desc,
+            "posted_date": str(posted),
+            "location": location,
+            "workplace": "remote",
+            "active_hint": current_listing_active_hint("workingnomads"),
+            "source_meta": {"source": "workingnomads", "category": job.get("category_name", "")},
         })
     return results

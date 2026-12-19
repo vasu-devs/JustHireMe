@@ -8,7 +8,10 @@ export type PipelineViewId =
   | "pipeline-generated"
   | "pipeline-applied"
   | "pipeline-discarded";
-export type View = "apply" | "dashboard" | PipelineViewId | "graph" | "activity" | "profile" | "ingestion";
+// "report" has no desktop equivalent — the audit-style Overview/Sources
+// screens (leads funnel, source confirm-rates) that only the web build shows
+// (App's `showReport` prop). See src/features/report/ReportView.tsx.
+export type View = "apply" | "dashboard" | "opportunities" | PipelineViewId | "graph" | "activity" | "profile" | "ingestion" | "learn" | "report";
 export type LeadSort = "recommended" | "newest" | "signal" | "match" | "company";
 export type SeniorityFilter = "all" | "beginner" | "fresher" | "junior" | "mid" | "senior" | "unknown";
 
@@ -47,9 +50,10 @@ export interface Lead {
   url: string; platform: string; status: string; asset: string;
   resume_asset?: string; cover_letter_asset?: string; selected_projects?: string[];
   resume_version?: number;
+  score_stale?: boolean;
   keyword_coverage?: KeywordCoverage;
   contact_lookup?: ContactLookup;
-  score: number; reason: string; match_points: string[]; gaps?: string[];
+  score: number; reason: string; match_points: string[]; gaps?: string[]; scored_by?: string;
   description?: string; kind?: string; budget?: string;
   signal_score?: number; signal_reason?: string; signal_tags?: string[];
   base_signal_score?: number; learning_delta?: number; learning_reason?: string;
@@ -103,6 +107,8 @@ export interface OperationProgress {
   total: number;
   completed: number;
   current: string;
+  /** What total/completed count: scan sources while scouting, leads while scoring. */
+  unit?: "sources" | "leads";
   updatedAt: number;
 }
 

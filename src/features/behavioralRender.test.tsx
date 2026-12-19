@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+﻿import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DashboardView } from "./dashboard/DashboardView";
 import { ApplyJobView } from "./apply/ApplyJobView";
@@ -6,6 +6,8 @@ import { JobCard } from "./pipeline/components/JobCard";
 import { ApprovalDrawer } from "./pipeline/components/ApprovalDrawer";
 import { IngestionView } from "./profile/IngestionView";
 import { ProfileView } from "./profile/ProfileView";
+import { OpportunitiesView } from "./opportunities/OpportunitiesView";
+import { hasRequiredApplicationIdentity } from "./opportunities/opportunityIdentity";
 import ErrorBoundary from "../shared/components/ErrorBoundary";
 import type { ApiFetch, Lead } from "../types";
 
@@ -64,7 +66,8 @@ describe("high-risk component behavioral render coverage", () => {
       />,
     );
 
-    expect(html).toContain("Agent Online");
+    expect(html).toContain("Find work");
+    expect(html).toContain("Your next focused move");
     expect(html).toContain("Acme AI");
     expect(html).toContain("Backend Engineer");
   });
@@ -87,6 +90,44 @@ describe("high-risk component behavioral render coverage", () => {
     expect(ingestionHtml).toContain("Resume");
   });
 
+  it("exposes degree and spoken-language eligibility in the candidate opportunity setup", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+    });
+    try {
+      const html = renderToStaticMarkup(<OpportunitiesView api={api} />);
+      expect(html).toContain("Current degree level");
+      expect(html).toContain("Bachelor&#x27;s");
+      expect(OpportunitiesView.toString()).toContain("minimum degree:");
+      expect(OpportunitiesView.toString()).toContain("required_language_groups");
+      expect(html).toContain("Spoken languages");
+      expect(html).toContain("Used only to verify explicit job-language requirements.");
+      expect(html).toContain("Candidate consent confirmed");
+      expect(html).toContain("Targeting &amp; automation");
+      expect(html).toContain("Auto-apply off");
+      expect(html).toContain("Guarded auto-apply");
+      expect(html).toContain("I authorize truthful automatic submissions for this candidate");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps candidate profile confirmation locked until contact identity is complete", () => {
+    expect(hasRequiredApplicationIdentity({
+      email: "candidate@example.com", phone: "+91 98765 43210",
+      city: "", linkedin_url: "", github_url: "", website_url: "",
+    })).toBe(true);
+    expect(hasRequiredApplicationIdentity({
+      email: "candidate@example.com", phone: "   ",
+      city: "", linkedin_url: "", github_url: "", website_url: "",
+    })).toBe(false);
+    expect(hasRequiredApplicationIdentity({
+      email: " ", phone: "+91 98765 43210",
+      city: "", linkedin_url: "", github_url: "", website_url: "",
+    })).toBe(false);
+  });
+
   it("renders apply and approval workflows with mocked API surface", () => {
     const applyHtml = renderToStaticMarkup(
       <ApplyJobView port={1420} api={api} leads={[lead]} openDrawer={vi.fn()} initialInput="https://example.com/jobs/1" />,
@@ -98,6 +139,49 @@ describe("high-risk component behavioral render coverage", () => {
     expect(drawerHtml).toContain("Mark as applied");
   });
 
+  it("never presents scraper quality as candidate fit", () => {
+    const misleadingLead: Lead = {
+      ...lead,
+      job_id: "dropbox-abm",
+      title: "Senior Account Based Marketing Manager",
+      company: "Dropbox",
+      score: 15,
+      signal_score: 100,
+      lead_quality_score: 100,
+      lead_quality_reason: "freshness assumed (recency-constrained source)",
+    };
+
+    const cardHtml = renderToStaticMarkup(
+      <JobCard lead={misleadingLead} onOpen={vi.fn()} onDelete={vi.fn()} showScore />,
+    );
+    const drawerHtml = renderToStaticMarkup(
+      <ApprovalDrawer j={misleadingLead} api={api} onClose={vi.fn()} />,
+    );
+
+    expect(cardHtml).toContain("15%");
+    expect(cardHtml).not.toContain(">100<");
+    expect(cardHtml).toContain("Posting date unverified");
+    expect(drawerHtml).toContain("15/100 match");
+    expect(drawerHtml).toContain("NOT A FIT SCORE");
+    expect(drawerHtml).not.toContain("Lead signal 100");
+    expect(drawerHtml).not.toContain("Quality 100");
+  });
+
+  it("hides persisted scores from an older matching algorithm", () => {
+    const staleLead: Lead = { ...lead, score: 0, score_stale: true, reason: "Score needs re-evaluation" };
+    const cardHtml = renderToStaticMarkup(
+      <JobCard lead={staleLead} onOpen={vi.fn()} onDelete={vi.fn()} showScore />,
+    );
+    const drawerHtml = renderToStaticMarkup(
+      <ApprovalDrawer j={staleLead} api={api} onClose={vi.fn()} />,
+    );
+
+    expect(cardHtml).toContain("NEEDS RE-SCORE");
+    expect(cardHtml).not.toContain("91%");
+    expect(drawerHtml).toContain("older matching engine");
+    expect(drawerHtml).toContain("Needs re-score");
+  });
+
   it("reports ErrorBoundary crashes through the configured API", () => {
     const boundary = new ErrorBoundary({ label: "Pipeline", api, children: null });
     const nextState = ErrorBoundary.getDerivedStateFromError(new Error("boom"));
@@ -107,3 +191,4 @@ describe("high-risk component behavioral render coverage", () => {
     expect(api).toHaveBeenCalledWith("/api/v1/errors", expect.objectContaining({ method: "POST" }));
   });
 });
+

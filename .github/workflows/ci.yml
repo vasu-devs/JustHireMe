@@ -14,6 +14,7 @@ concurrency:
 
 env:
   # pip-audit currently reports no fixed versions for these transitive ML advisories.
+  # orjson (via langsmith) has no fixed release for PYSEC-2026-4403..4406 as of 2026-12-20.
   # Keep the audit strict for all other packages; remove entries as upstream fixes land.
   PIP_AUDIT_IGNORE_VULNS: >-
     PYSEC-2024-277 PYSEC-2026-89
@@ -21,6 +22,7 @@ env:
     PYSEC-2026-139 PYSEC-2025-191 PYSEC-2025-197 PYSEC-2025-189 PYSEC-2025-190
     PYSEC-2025-217 PYSEC-2025-214 PYSEC-2025-218 PYSEC-2025-211 PYSEC-2025-212 PYSEC-2025-213
     PYSEC-2025-215 PYSEC-2025-216
+    PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406
 
 jobs:
   dependency-audit:
@@ -114,7 +116,7 @@ jobs:
       - run: cd backend && uv sync --dev --frozen
       - run: cd backend && uv run ruff check .
       - run: cd backend && uv run mypy . --ignore-missing-imports
-      - run: cd backend && uv run python -m pytest tests/test_import_boundaries.py -q
+      - run: cd backend && uv run python -m pytest tests/unit/architecture -q
       - run: cd backend && uv run python -m pytest tests -q --cov=. --cov-report=term-missing --cov-fail-under=60
 
   release-smoke:
@@ -190,7 +192,6 @@ jobs:
       fail-fast: false
       matrix:
         domain:
-          - core
           - data
           - profile
           - discovery
@@ -209,11 +210,14 @@ jobs:
       - name: Run focused domain tests
         run: |
           cd backend
-          files=$(ls tests/test_${{ matrix.domain }}*.py 2>/dev/null || true)
+          # Tests live in tests/unit/<layer>/ and tests/regression/, so match by
+          # filename anywhere under tests/ rather than by a flat path prefix.
+          files=$(find tests -name "test_${{ matrix.domain }}*.py")
           if [ -n "$files" ]; then
-            uv run python -m pytest tests/test_import_boundaries.py $files -q
+            uv run python -m pytest tests/unit/architecture $files -q
           else
-            uv run python -m pytest tests/test_import_boundaries.py -q
+            echo "No test files matched domain '${{ matrix.domain }}'" >&2
+            exit 1
           fi
 
   rust:
