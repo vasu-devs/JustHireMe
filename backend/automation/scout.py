@@ -551,7 +551,14 @@ def run(
             if target.lower().startswith("site:")
         ]
         if actor_queries:
-            raw = asyncio.run(apify(apify_actor, {"queries": actor_queries}, apify_token))
+            try:
+                raw = asyncio.run(apify(apify_actor, {"queries": actor_queries}, apify_token))
+            except ValueError as exc:
+                # A malformed actor id is a settings problem: skip Apify, keep the
+                # leads the other sources already found.
+                _log.warning("apify skipped: %s", exc)
+                usage["errors"] += 1
+                raw = []
             for item in raw:
                 processed_leads.append({
                     "title": item.get("title", ""),
