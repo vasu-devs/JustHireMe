@@ -90,7 +90,7 @@ Tasks:
   - Fail if any file differs from the tag version.
 - Add a CI release step before building:
   - For tag `vX.Y.Z`, assert all project versions equal `X.Y.Z`.
-- Update `docs/MAINTAINER_RELEASE_CHECKLIST.md` to use the script instead of manual edits.
+- Update `docs/release/MAINTAINER_RELEASE_CHECKLIST.md` to use the script instead of manual edits.
 
 Recommended commands:
 
@@ -421,14 +421,14 @@ Exit criteria:
 
 Tasks:
 
-- Update `docs/MAINTAINER_RELEASE_CHECKLIST.md` to include:
+- Update `docs/release/MAINTAINER_RELEASE_CHECKLIST.md` to include:
   - version script
   - release channel choice
   - signing preflight
   - package size review
   - smoke-test links
   - rollback instructions
-- Update `docs/windows-release.md` after the Windows path is final.
+- Update `docs/release/windows-release.md` after the Windows path is final.
 - Add `docs/macos-release.md`.
 - Add `docs/linux-release.md`.
 - Add `docs/update-channels.md`.

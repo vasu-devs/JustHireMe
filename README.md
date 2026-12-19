@@ -72,7 +72,7 @@ JustHireMe's stable core is the local-first desktop workbench, Python sidecar AP
 | Python sidecar API | Stable |
 | Scraper, ranking, vector matching, and customizer core | Supported open-source scope |
 | Windows installer (`.exe`) | Released every version |
-| macOS installer (`.dmg` + `.app`) | Released every version (ad-hoc signed, **not yet notarized** — Gatekeeper may need "Open Anyway"; see [docs/INSTALL_MACOS.md](docs/INSTALL_MACOS.md)) |
+| macOS installer (`.dmg` + `.app`) | Released every version (ad-hoc signed, **not yet notarized** — Gatekeeper may need "Open Anyway"; see [docs/release/INSTALL_MACOS.md](docs/release/INSTALL_MACOS.md)) |
 | Linux packages (`.deb` + AppImage) | Released every version |
 | Auto-update | Built in; the app updates itself from the latest GitHub release |
 | Thin installer + first-run runtime | Installer is ~100 MB; the heavy runtime (browser + vector libs + embedding model) downloads once on first run, then is cached |
@@ -257,7 +257,7 @@ flowchart TB
 
 **First-run runtime pack.** To keep installers small (~100 MB instead of ~450-700 MB), the heavy runtime - the Playwright browser, vector libraries, and the ONNX embedding model - is not bundled into the installer. The app downloads it once on first run, verifies it, and caches it. The pack is content-versioned, so routine app updates reuse the cached pack instead of re-downloading it.
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+More detail: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)
 
 ---
 
@@ -431,7 +431,7 @@ Use this release flow for maintainer builds:
 3. Push a `vX.Y.Z` tag and let GitHub Actions build, sign, verify updater metadata, smoke the Windows installer, generate checksums, and publish release assets from CI.
 4. Verify generated updater artifacts with `npm run release:verify-updater -- release-assets vX.Y.Z` when checking a downloaded CI asset folder.
 
-Detailed release checklists live in [docs/MAINTAINER_RELEASE_CHECKLIST.md](docs/MAINTAINER_RELEASE_CHECKLIST.md), [docs/windows-release.md](docs/windows-release.md), and [docs/PRODUCTION_RELEASE_ROADMAP.md](docs/PRODUCTION_RELEASE_ROADMAP.md).
+Detailed release checklists live in [docs/release/MAINTAINER_RELEASE_CHECKLIST.md](docs/release/MAINTAINER_RELEASE_CHECKLIST.md), [docs/release/windows-release.md](docs/release/windows-release.md), and [docs/release/PRODUCTION_RELEASE_ROADMAP.md](docs/release/PRODUCTION_RELEASE_ROADMAP.md).
 
 ---
 
@@ -498,7 +498,7 @@ Example MCP client configuration:
 }
 ```
 
-On Windows, use the venv interpreter at `backend\\.venv\\Scripts\\python.exe`. More detail: [docs/MCP.md](docs/MCP.md)
+On Windows, use the venv interpreter at `backend\\.venv\\Scripts\\python.exe`. More detail: [docs/architecture/MCP.md](docs/architecture/MCP.md)
 
 ---
 
@@ -517,7 +517,7 @@ flowchart LR
     D --> E["Local CRM"]
 ```
 
-Read: [docs/source-adapters.md](docs/source-adapters.md)
+Read: [docs/architecture/source-adapters.md](docs/architecture/source-adapters.md)
 
 ### Quality Gate
 
@@ -612,7 +612,7 @@ npm run smoke:windows-update
 
 Use `npm run release:windows` only for an intentional local package rehearsal when Tauri updater signing variables are available. Use `npm run release:linux` or `npm run release:macos` for platform-specific local package builds when you are explicitly testing those paths.
 
-Release smoke test and packaging details: [docs/windows-release.md](docs/windows-release.md), [docs/MAINTAINER_RELEASE_CHECKLIST.md](docs/MAINTAINER_RELEASE_CHECKLIST.md), and [docs/PRODUCTION_RELEASE_ROADMAP.md](docs/PRODUCTION_RELEASE_ROADMAP.md).
+Release smoke test and packaging details: [docs/release/windows-release.md](docs/release/windows-release.md), [docs/release/MAINTAINER_RELEASE_CHECKLIST.md](docs/release/MAINTAINER_RELEASE_CHECKLIST.md), and [docs/release/PRODUCTION_RELEASE_ROADMAP.md](docs/release/PRODUCTION_RELEASE_ROADMAP.md).
 
 ---
 
@@ -643,16 +643,16 @@ Start here:
 | --- | --- |
 | [CONTRIBUTING.md](.github/CONTRIBUTING.md) | Contribution rules and development workflow |
 | [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) | Community standards |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design (overview) |
-| [docs/HLD.md](docs/HLD.md) | High-level design: context, components, pipeline, failure modes |
-| [docs/LLD.md](docs/LLD.md) | Low-level design: module-by-module, schemas, hazards |
-| [docs/SRS.md](docs/SRS.md) | Requirements, each traced to the test that verifies it |
-| [docs/UML.md](docs/UML.md) | Use case, component, class, sequence, state, ER, deployment diagrams |
-| [docs/LAYERS.md](docs/LAYERS.md) | The layered architecture and its enforced rules |
-| [docs/source-adapters.md](docs/source-adapters.md) | Scraper adapter contract |
-| [docs/FEATURE_TEST_MATRIX.md](docs/FEATURE_TEST_MATRIX.md) | Which features are verified and how |
-| [docs/MAINTAINER_RELEASE_CHECKLIST.md](docs/MAINTAINER_RELEASE_CHECKLIST.md) | Release and safety checklist |
-| [ROADMAP.md](docs/ROADMAP.md) | Project direction |
+| [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) | System design (overview) |
+| [docs/architecture/HLD.md](docs/architecture/HLD.md) | High-level design: context, components, pipeline, failure modes |
+| [docs/architecture/LLD.md](docs/architecture/LLD.md) | Low-level design: module-by-module, schemas, hazards |
+| [docs/architecture/SRS.md](docs/architecture/SRS.md) | Requirements, each traced to the test that verifies it |
+| [docs/architecture/UML.md](docs/architecture/UML.md) | Use case, component, class, sequence, state, ER, deployment diagrams |
+| [docs/architecture/LAYERS.md](docs/architecture/LAYERS.md) | The layered architecture and its enforced rules |
+| [docs/architecture/source-adapters.md](docs/architecture/source-adapters.md) | Scraper adapter contract |
+| [docs/release/FEATURE_TEST_MATRIX.md](docs/release/FEATURE_TEST_MATRIX.md) | Which features are verified and how |
+| [docs/release/MAINTAINER_RELEASE_CHECKLIST.md](docs/release/MAINTAINER_RELEASE_CHECKLIST.md) | Release and safety checklist |
+| [ROADMAP.md](docs/plans/ROADMAP.md) | Project direction |
 | [SECURITY.md](.github/SECURITY.md) | Privacy and responsible reporting |
 
 Please do not open public issues with API keys, resumes, cookies, bearer tokens, or database files.
@@ -706,7 +706,7 @@ Near-term priorities:
 
 ## Legal & Privacy
 
-JustHireMe is local-first: your profile, leads, and generated documents stay on your device. The full policies live in [docs/legal/](docs/legal/):
+JustHireMe is local-first: your profile, leads, and generated documents stay on your device. The full policies live in [docs/legal/](docs/legal):
 
 | Document | Purpose |
 | --- | --- |

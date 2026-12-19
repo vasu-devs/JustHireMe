@@ -200,7 +200,7 @@ Add backend regression tests and explain migration behavior. Avoid breaking exis
 
 ## Source Adapter Contribution Guide
 
-The easiest way to contribute is adding a scraper source. Read [docs/source-adapters.md](../docs/source-adapters.md) before implementing.
+The easiest way to contribute is adding a scraper source. Read [docs/architecture/source-adapters.md](../docs/architecture/source-adapters.md) before implementing.
 
 ### Preferred Sources
 
@@ -363,7 +363,7 @@ PRs may be asked to split scope, add tests, or update docs. That is normal.
 
 ## Release Contributions
 
-Windows release work should follow [docs/windows-release.md](../docs/windows-release.md).
+Windows release work should follow [docs/release/windows-release.md](../docs/release/windows-release.md).
 
 Release-related PRs should mention:
 

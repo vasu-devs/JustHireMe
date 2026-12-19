@@ -1,6 +1,6 @@
 # Backend test suite
 
-Tests are grouped to mirror the layered architecture (see [docs/LAYERS.md](../../docs/LAYERS.md)),
+Tests are grouped to mirror the layered architecture (see [docs/architecture/LAYERS.md](../../docs/architecture/LAYERS.md)),
 so the tests for a layer sit next to each other and a layer can be exercised alone.
 
 ```
