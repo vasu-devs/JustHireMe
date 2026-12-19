@@ -462,16 +462,21 @@ def _call_llm_once(s: str, u: str, m: type[BaseModel], step: str | None = None):
         )
         return r.parsed_output
 
-    if CACHE_BOUNDARY in u:
-        u = u.replace(CACHE_BOUNDARY, "")
+    # Every other provider gets the marker stripped. This must stay a plain
+    # statement, not the head of the provider chain below: as `if ...:` it made
+    # every marked (evaluator) prompt skip all branches and return None.
+    u = u.replace(CACHE_BOUNDARY, "")
 
-    elif p == "groq":
+    if p == "groq":
         if not k:
             _log.warning("groq — no key (step=%s) — falling back", step)
             return _parse_fallback(u, m)
         groq_client = instructor.from_openai(
             _openai(base_url="https://api.groq.com/openai/v1", api_key=k,
-                    timeout=_TIMEOUT, max_retries=0)
+                    timeout=_TIMEOUT, max_retries=0),
+            # Groq's tool calling rejects many response schemas; JSON mode is
+            # reliable. From community PR #32 by @siavashh.
+            mode=instructor.Mode.JSON,
         )
         return groq_client.chat.completions.create(
             model=model,
