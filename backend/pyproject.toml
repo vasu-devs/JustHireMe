@@ -1,6 +1,6 @@
 [project]
 name = "backend"
-version = "1.7.1"
+version = "1.7.2"
 description = "FastAPI sidecar for JustHireMe's local-first job intelligence workbench"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -26,7 +26,7 @@ dependencies = [
     # `sentence-transformers`, which only pulled in torch/scikit-learn/scipy (and the
     # torch CVE) without ever being imported.
     "onnxruntime~=1.27.0",
-    "tokenizers>=0.23.1",
+    "tokenizers>=1.0,<2",
     "huggingface-hub>=1.22.0",
     "pypdf>=6.15.0",
     "playwright>=1.61.0",

@@ -228,12 +228,26 @@ db = lancedb.connect(os.path.join(tempfile.gettempdir(), "jhm-runtime-pack-probe
 if db is None:
     raise RuntimeError("staged lancedb connect returned None")
 print("Vector runtime import/connect probe passed.")
+
+# Exercise both padding and truncation. The public API can hide failures by
+# returning hash vectors of the same length, so run the ONNX model directly.
+import numpy as np
+from data.vector import embeddings
+
+if not embeddings._load_onnx_session():
+    raise RuntimeError(f"Staged ONNX model failed to load: {embeddings._onnx_error}")
+vectors = np.asarray(embeddings._onnx_embed(["Backend engineer", "Python API " * 150]))
+if vectors.shape != (2, embeddings.ONNX_DIMS) or not np.allclose(np.linalg.norm(vectors, axis=1), 1):
+    raise RuntimeError("Staged ONNX model returned invalid embeddings")
+print("Local ONNX inference probe passed.")
 `;
   const output = runCapture(python, ["-c", code], {
     cwd: backendDir,
     env: {
       ...process.env,
       JHM_VECTOR_RUNTIME_DIR: vectorStageDir,
+      JHM_APP_DATA_DIR: stageDir,
+      PYTHONDONTWRITEBYTECODE: "1",
       PYTHONNOUSERSITE: "1",
     },
   });
