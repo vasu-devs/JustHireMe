@@ -49,7 +49,7 @@ const vectorEntries = [
   "urllib3",
   "deprecation.py",
   "typing_extensions.py",
-  "six.py",
+  "tzdata",
 ];
 
 const optionalVectorEntries = [
@@ -74,7 +74,7 @@ const vectorDistInfoPrefixes = [
   "urllib3-",
   "deprecation-",
   "typing_extensions-",
-  "six-",
+  "tzdata-",
 ];
 
 function platformName() {
