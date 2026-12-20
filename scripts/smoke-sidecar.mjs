@@ -254,7 +254,7 @@ async function readHealth(port, token) {
 async function readApi(port, token, path, options = {}) {
   const response = await fetch(`http://127.0.0.1:${port}${path}`, {
     ...options,
-    headers: { ...options.headers, Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
     throw new Error(`${path} returned HTTP ${response.status}: ${await response.text()}`);
@@ -446,12 +446,7 @@ try {
   const sweptRoutes = await smokeEveryParameterlessGet(handshake.port, handshake.token);
   const vectorRuntime = await ensureVectorRuntime(handshake.port, handshake.token);
   if (vectorRuntime.ready && existsSync(localRuntimePackArchive())) {
-    // The earlier route sweep may have cached a missing model before installation.
-    const embedding = await readApi(handshake.port, handshake.token, "/api/v1/runtime/embeddings/provider", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: "onnx" }),
-    });
+    const embedding = await readApi(handshake.port, handshake.token, "/api/v1/runtime/embeddings");
     if (embedding.mode !== "onnx") {
       fail(`Installed runtime pack must provide local semantic matching: ${JSON.stringify(embedding)}`);
     }

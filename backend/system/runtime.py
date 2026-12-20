@@ -73,9 +73,11 @@ def runtime_payload(sync: dict | None = None) -> dict:
 
 def _install_and_refresh() -> dict:
     from data.graph import profile as graph_profile
-    from data.vector import connection
+    from data.vector import connection, embeddings
 
     install_vector_runtime()
+    # Startup may have cached a missing model. Retry before indexing the profile.
+    embeddings.reset_onnx_session()
     vector = connection.refresh_vector_store()
     sync = {"status": "skipped", "synced": 0}
     if vector.get("status") == "ok":
