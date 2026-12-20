@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.1 - 2026-12-20
+
+- Restored AI scoring for providers that skipped prompts containing a cache marker. Groq now uses JSON mode for structured responses.
+- An invalid Apify actor ID no longer interrupts discovery from other sources.
+- Updated dependencies and bundled the time zone data required by the local vector runtime.
+- Removed the unused job cards. Tests now cover the pipeline and job details drawer that people use.
+
 ## 1.7.0 - 2026-09-01
 
 - Guarded, candidate-scoped auto-apply is now integrated into Opportunities. Each candidate must explicitly authorize it and can choose a minimum fit score, daily submission limit, and whether strong-stretch roles are allowed.

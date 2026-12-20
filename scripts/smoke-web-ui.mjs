@@ -292,6 +292,13 @@ async function run() {
     await page.waitForSelector(".drawer-backdrop", { timeout: 10000 }).catch(() => fail("web/job-detail: drawer never opened"));
     await page.waitForTimeout(400);
     await assertNoErrorCard(page, "web/job-detail");
+    const drawer = page.locator(".production-drawer-backdrop");
+    if (await drawer.getByText("Request cancelled", { exact: true }).count()) {
+      fail("web/job-detail: opening the drawer showed a cancelled request");
+    }
+    if (!await drawer.getByRole("button", { name: /^(re)?generate package$/i }).first().isVisible()) {
+      fail("web/job-detail: package generation control missing");
+    }
     await screenshot(page, "web-job-detail-desktop");
     await page.setViewportSize(VIEWPORTS.mobile);
     await screenshot(page, "web-job-detail-mobile");

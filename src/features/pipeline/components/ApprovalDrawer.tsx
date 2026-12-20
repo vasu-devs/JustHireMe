@@ -52,7 +52,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
 
   // GET /api/v1/leads truncates `description` to a short preview (see
   // leads/service.py's _preview_lead -- the list payload was ~50MB, mostly
-  // full job descriptions the list view never renders past a 3-line clamp).
+  // full job descriptions that the board only needs for search).
   // The drawer is the real detail view, so fetch the untruncated lead once
   // per job_id opened; falls back to the (possibly truncated) preview text
   // until this resolves, and silently keeps the preview if the fetch fails.
@@ -149,12 +149,15 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
       const r = await leadsApi.versions(api, j.job_id, { signal });
       if (!r.ok) throw new Error(`Server returned ${r.status}`);
       const items = await r.json() as VersionEntry[];
+      if (signal?.aborted) return;
       setVersions(items);
       setSelectedVersion(prev => {
         if (prev && items.some(item => item.version === prev)) return prev;
         return items[0]?.version ?? null;
       });
     } catch (err) {
+      // Cleanup cancels superseded requests. Only the current request owns the error.
+      if (signal?.aborted) return;
       setVersionErr(err instanceof Error ? err.message : "Version history failed to load");
     }
   }, [api, j.job_id]);
