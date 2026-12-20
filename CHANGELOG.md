@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.2 - 2026-12-21
+
+- Restored offline semantic matching with the bundled MiniLM model. In v1.7.1, a tokenizer incompatibility caused the app to fall back to hashing even with the runtime pack installed.
+- First-time offline installs now pick up the model as soon as the runtime pack finishes installing, without a restart.
+- Release checks now run the model on short and long inputs and verify that the packaged app loads it after runtime installation.
+
 ## 1.7.1 - 2026-12-20
 
 - Restored AI scoring for providers that skipped prompts containing a cache marker. Groq now uses JSON mode for structured responses.
