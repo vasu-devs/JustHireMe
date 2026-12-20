@@ -80,10 +80,9 @@ def validate_setting(key: str, value: object) -> tuple[bool, str]:
             return False, f"{key} must be a number"
         if parsed < schema["min"] or parsed > schema["max"]:
             return False, f"{key} must be between {schema['min']} and {schema['max']}"
-    elif schema["type"] == "str" and "allowed" in schema:
-        if text not in schema["allowed"]:
-            allowed = ", ".join(schema["allowed"])
-            return False, f"{key} must be one of: {allowed}"
+    elif schema["type"] == "str" and "allowed" in schema and text not in schema["allowed"]:
+        allowed = ", ".join(schema["allowed"])
+        return False, f"{key} must be one of: {allowed}"
     return True, ""
 
 
