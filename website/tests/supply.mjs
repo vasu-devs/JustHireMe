@@ -29,8 +29,8 @@ test("discovery reports a migrated or unknown board without following it",()=>{
   assert.deepEqual(result.map(x=>[x.slug,x.review]),[["linear",false],["newboard",true]]);
 });
 test("SmartRecruiters paginates and fetches details only for current public India postings",async t=>{
-  const s=source("Wise"),paths=[];
-  const row={id:"123",company:{identifier:"Wise"},name:"Analyst",visibility:"PUBLIC",location:{country:"in",fullLocation:"Hyderabad, , India"},
+  const s=source("Endava"),paths=[];
+  const row={id:"123",company:{identifier:"Endava"},name:"Analyst",visibility:"PUBLIC",location:{country:"in",fullLocation:"Hyderabad, , India"},
     releasedDate:"2026-12-01",ref:"https://example.invalid/never"};
   t.mock.method(globalThis,"fetch",async (url,options)=>{
     paths.push(url);
@@ -38,7 +38,7 @@ test("SmartRecruiters paginates and fetches details only for current public Indi
     if(url.endsWith("offset=0"))return response({totalFound:3,content:[row,{...row,id:"2",visibility:"PRIVATE"}]});
     if(url.endsWith("offset=2"))return response({totalFound:3,content:[{...row,id:"3",releasedDate:"2025-01-01"}]});
     assert.equal(url,s.url+"/123");
-    return response({...row,postingUrl:"https://jobs.smartrecruiters.com/Wise/123-data",
+    return response({...row,postingUrl:"https://jobs.smartrecruiters.com/Endava/123-data",
       jobAd:{sections:{jobDescription:{text:"<p>Work on data.</p>"},qualifications:{title:"Requirements",text:"SQL"}}}});
   });
   const jobs=await readBoard(s,now,signal);
@@ -165,4 +165,73 @@ test("publication metrics exclude stale boards, reviewed items and older new imp
   assert.deepEqual(summary.posted24h,{jobs:1,employers:1});
   assert.deepEqual(summary.posted7d,{jobs:2,employers:1});
   assert.equal(summary.carried,1);
+});
+
+test("a Greenhouse job shows a real place, a page we can open and an honest contract",()=>{
+  const role=over=>normalize(source("cloudflare"),{id:7,title:"Account Executive",first_published:"2026-12-10",content:"<p>Sell.</p>",
+    absolute_url:"https://boards.greenhouse.io/cloudflare/jobs/7?gh_jid=7",location:{name:"Hybrid"},...over},now);
+  const stated=role({metadata:[{name:"Job Posting Location",value:["London, United Kingdom"]}],offices:[{name:"Austin, US"}]});
+  assert.equal(stated.location,"London, United Kingdom");
+  assert.equal(stated.workplace,"Hybrid");
+  assert.equal(role({offices:[{name:"Lisbon",location:"Lisbon, Portugal"},{name:"In-Office"}]}).location,"Lisbon");
+  assert.equal(role({location:{name:"Paris, France"},offices:[{name:"Austin, US"}]}).location,"Paris, France");
+  assert.deepEqual([role({}).location,role({}).workplace],["Not listed","Hybrid"]);
+  assert.equal(role({absolute_url:"https://careers.example.com/open?role=7"}).url,"https://job-boards.greenhouse.io/cloudflare/jobs/7");
+  for (const [title,commitment] of [["Contract Manager","Other"],["Smart Contract Engineer","Other"],["Designer (Contract)","Contract"],
+    ["Recruiter - 6 Month Contract","Contract"],["Data Intern","Internship"],["Internal Auditor","Other"]])
+    assert.equal(role({title}).commitment,commitment,title);
+});
+test("a paragraph about benefits is not pay, and an empty bullet is not a line",()=>{
+  const role=over=>normalize(source("palantir"),{id:"0a1b2c3d-0000-4000-8000-000000000000",text:"Engineer",createdAt:now-day,
+    hostedUrl:"https://jobs.lever.co/palantir/0a1b2c3d-0000-4000-8000-000000000000",categories:{location:"London, United Kingdom"},
+    descriptionPlain:"Build.",lists:[{text:"You will",content:"<li><p>Ship</p></li><li></li><li>Learn</li>"}],...over},now);
+  assert.equal(role({salaryDescriptionPlain:"£70,000 - £95,000 a year"}).pay,"£70,000 - £95,000 a year");
+  assert.equal(role({salaryDescriptionPlain:"We offer generous benefits, equity and 401k matching."}).pay,"");
+  assert.equal(role({}).description,"Build.\n\nYou will\n\n• Ship\n• Learn");
+});
+test("a detail board reads only new jobs, keeps the newest and saves what a deadline allows",async t=>{
+  const s=source("Endava"),opened=[];
+  let stop;
+  const row=i=>({id:String(i),company:{identifier:"Endava"},visibility:"PUBLIC",location:{country:"in"},releasedDate:new Date(now-i*60000).toISOString()});
+  const rows=Array.from({length:200},(_,i)=>row(i+1));
+  t.mock.method(globalThis,"fetch",async url=>{
+    if (url.includes("offset=")) {
+      const from=Number(url.split("offset=")[1]);
+      return response({totalFound:200,content:rows.slice(from,from+100)});
+    }
+    const id=url.split("/").at(-1);
+    opened.push(Number(id));
+    if (id==="5") return {ok:false,status:404};
+    if (opened.length===stop) limit.abort();
+    return response({...row(id),name:"Analyst "+id,postingUrl:"https://jobs.smartrecruiters.com/Endava/"+id+"-analyst",jobAd:{sections:{jobDescription:{text:"Work."}}}});
+  });
+  const stats={};
+  const jobs=await readBoard(s,now,signal,stats,30);
+  assert.equal(jobs.length,149);
+  assert.equal(stats.limited,true);
+  assert.equal(Math.max(...opened),150);
+  opened.length=0;
+  const known=new Map(jobs.filter(job=>job.title!=="Analyst 9").map(job=>[job.id,{...job,stale:true}]));
+  const again=await readBoard(s,now,signal,{},30,known);
+  assert.deepEqual(opened.sort((a,b)=>a-b),[5,9]);
+  assert.equal(again.length,149);
+  assert.ok(again.every(job=>!("stale" in job)));
+  opened.length=0;
+  stop=20;
+  const limit=new AbortController(),cut={};
+  const partial=await readBoard(s,now,limit.signal,cut,30);
+  assert.ok(partial.length>=18 && partial.length<=22,String(partial.length));
+  assert.equal(cut.limited,true);
+});
+test("one employer's jobs in several countries are read country by country",async t=>{
+  const s=source("Wise"),asked=[];
+  t.mock.method(globalThis,"fetch",async url=>{
+    asked.push(new URL(url).searchParams.get("country"));
+    return response({totalFound:0,content:[]});
+  });
+  assert.deepEqual(await readBoard(s,now,signal,{},30),[]);
+  assert.deepEqual(asked,["in","gb"]);
+});
+test("pay set by region points to the description instead of quoting one zone",()=>{
+  assert.match(facts("Zone A: $150,000 - $180,000 USD\nZone B: $130,000 - $160,000 USD").pay,/^$|description/);
 });

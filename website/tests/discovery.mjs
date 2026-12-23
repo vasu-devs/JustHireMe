@@ -36,8 +36,12 @@ test("only verified public roles have landing pages and sitemap entries",async()
     assert.equal(response.status,404);
     assert.match(response.body,/noindex/);
   }
-  for (const location of ["Remote, France","Paris","USA","Paris, France / Madrid, Spain"])
+  for (const location of ["Remote, France","Paris","USA","Paris / Madrid, Spain"])
     assert.deepEqual(structuredJob({...opening,location}),{});
+  const sites=location=>[structuredJob({...opening,location}).jobLocation].flat().map(site=>site.address.addressLocality+" "+site.address.addressCountry);
+  assert.deepEqual(sites("Paris, France / Madrid, Spain"),["Paris FR","Madrid ES"]);
+  assert.deepEqual(sites("Bangalore, IND"),["Bengaluru IN"]);
+  assert.deepEqual(sites("Austin, TX"),["Austin US"]);
 });
 test("a job link survives a renamed role, and ends when the listing does",async()=>{
   const renamed="some-older-title--"+jobSlug(opening).split("--")[1];

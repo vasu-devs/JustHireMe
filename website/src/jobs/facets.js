@@ -15,6 +15,10 @@ export const categories = [
   ["people", "People & recruiting"],
   ["finance", "Finance"],
   ["legal", "Legal & policy"],
+  ["health", "Health & care"],
+  ["education", "Teaching"],
+  ["service", "Retail & hospitality"],
+  ["trades", "Production & trades"],
   ["other", "Other roles"],
 ];
 
@@ -37,6 +41,8 @@ const families = {
   marketing: "marketing", content: "marketing", "product-marketing": "marketing",
   sales: "sales", solutions: "sales", support: "support", recruiting: "people", finance: "finance", "financial-analysis": "finance", audit: "finance",
   construction: "engineering",
+  practitioner: "health", "care-assistant": "health", nursing: "health", physician: "health", counselling: "health", rehabilitation: "health", laboratory: "health",
+  teaching: "education", kitchen: "service", hospitality: "service", retail: "service", trades: "trades",
 };
 
 // Checked in order, only for titles the occupation families do not cover.
@@ -47,12 +53,16 @@ const fallback = [
   ["engineering", /\b(?:soc|threat|data ?cent(?:er|re)|solutions? architect|systems? (?:analyst|administrator|engineer)|network)\b/],
   ["finance", /\b(?:finance|financial|accounting|accountant|audit(?:or)?|tax|treasury|controller|fp ?a|payables?|receivables?|billing|collections?)\b/],
   ["data", /\b(?:data|analytics?|analyst|scientist|researcher|research engineer|machine learning|ai research)\b/],
-  ["sales", /\b(?:sales|account (?:executive|director|development)|business development|partners?(?:hips?)?|channel|revenue|gtm|go to market|commercial|key accounts?|sdr|bdr|alliances|deal desk|enterprise)\b/],
+  ["sales", /\b(?:sales|account (?:executive|director|development)|business development|partners?(?:hips?)?|channel|revenue|gtm|go to market|commercial|key accounts?|sdr|bdr|alliances|deal(?: desk)?|enterprise|renewals?|territory)\b/],
   ["marketing", /\b(?:marketing|brand|growth|communications|pr|social media|content|community|events?|seo|copywriter)\b/],
-  ["support", /\b(?:support|customer (?:success|experience|service|care)|onboarding|implementation|client services|account manag(?:er|ement))\b/],
+  ["support", /\b(?:support|(?:customer|technical|scaled) (?:success|experience|service|care)|onboarding|implementation|client services|account manag(?:er|ement))\b/],
   ["engineering", /\b(?:engineer(?:ing)?|developer|architect|devops|sre|technical staff|programmer|firmware|hardware|network|bim|architecture|modell?er|construction|pmc|solar|bess|grid)\b/],
   ["design", /\b(?:design(?:er)?|creative|ux|ui|illustrat\w*|motion|video editor)\b/],
-  ["operations", /\b(?:operations?|ops|strategy|strategist|program|project|chief of staff|planner|planning|supply chain|logistics|scm|procurement|executive assistant|office|administrat\w*|facilitator|agile|scrum|deployment)\b/],
+  ["health", /\b(?:clinic\w*|patients?|medical|medicine|care|imaging|therap\w*|oncology|biostatistic\w*|provider)\b/],
+  ["service", /\b(?:personal trainer|trainer|estheticians?|spa|club|team member|hosts?|stylist|buyer)\b/],
+  ["education", /\b(?:school|elementary|curriculum|teach\w*|faculty)\b/],
+  ["trades", /\b(?:quality (?:control|inspector|assurance)|shift|utility|supervisor|driver|facilities)\b/],
+  ["operations", /\b(?:operations?|ops|strategy|strategist|program(?:me)?|project|chief of staff|planner|planning|supply chain|logistics|scm|procurement|sourcing|commodity|executive assistant|office|administrat\w*|facilitator|agile|scrum|deployment)\b/],
   ["operations", /\bmarket (?:manager|associate|coordinator|lead)\b/],
   ["product", /\bproduct\b/],
 ];

@@ -120,7 +120,8 @@ test("interrupted runs are visible and a missing public page can be rebuilt",asy
   const {run,runs,store,memory}=fixture();
   await run(start);
   runs.unshift(JSON.stringify({state:"running",started:new Date(start).toISOString()}));
-  assert.equal((await collectionStatus(store,start+91000)).state,"interrupted");
+  assert.equal((await collectionStatus(store,start+91000)).state,"running");
+  assert.equal((await collectionStatus(store,start+331000)).state,"interrupted");
   const key=[...memory.keys()].find(k=>k.endsWith(":feed:0"));
   assert.ok(key);
   memory.delete(key);

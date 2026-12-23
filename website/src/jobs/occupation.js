@@ -1,7 +1,7 @@
 // Identify the primary function before rewarding shared tools. Unknown titles
 // fall back to the general term matcher. Never infer a career from a name.
 const families = [
-  ["program", /\b(?:program manager|project manager|program management)\b/],
+  ["program", /\b(?:(?:program|programme|project) (?:manager|management))\b/],
   ["engineering-management", /\b(?:engineering manager|manager (?:of )?(?:software )?engineering|head of engineering)\b/],
   ["solutions", /\b(?:(?:sales|solutions?|pre ?sales|customer|field|partner|forward deployed) engineer|solutions? (?:architect|consultant)|technical account)\b/],
   ["support", /\b(?:support|customer (?:success|service|experience|care)|help ?desk|technical services engineer)\b/],
@@ -29,6 +29,19 @@ const families = [
   ["backend", /\b(?:back ?end|server side|api engineer)\b/],
   ["software", /\b(?:software|sde|swe|developer|programmer)\b/],
   ["finance", /\b(?:accountant|accounting|controller|bookkeeper)\b/],
+  // Licensed work stays apart: a nurse cannot take a physician's post.
+  ["practitioner", /\b(?:nurse practitioner|physician assistant|advanced practice)\b/],
+  ["care-assistant", /\b(?:(?:medical|clinical|nursing|healthcare|health care|care) assistant|patient care tech\w*|phlebotom\w*|caregiver|support worker)\b/],
+  ["nursing", /\b(?:nurses?|nursing|rn|lpn|midwife)\b/],
+  ["physician", /\b(?:physician|surgeon|psychiatrist|an(?:a)?esthesiologist|radiologist|medical (?:doctor|officer)|general practitioner)\b/],
+  ["counselling", /\b(?:mental health|psychologist|psychotherapist|counsell?or|lcsw|lmft|social worker)\b/],
+  ["rehabilitation", /\b(?:physical|occupational|speech|respiratory|physio) ?(?:therap\w*|care)\b/],
+  ["laboratory", /\b(?:lab|laboratory|histology|(?:ct|mri|imaging|radiologic|nuclear medicine|neurodiagnostic) tech\w*|technologist|sonographer|pharmac\w*)\b/],
+  ["teaching", /\b(?:teachers?|tutor|lecturer|professor|instructor|teaching|school (?:leader|principal)|principal elementary|dean)\b/],
+  ["kitchen", /\b(?:chef|commis|cook|kitchen|pastry|baker|dishwasher|steward)\b/],
+  ["hospitality", /\b(?:guest (?:services?|relations|experience)|front (?:desk|office)|waiter|waitress|bartender|barista|housekeep\w*|room attendant|concierge|butler|food (?:and )?beverage|f b|receptionist|reception|restaurant|hotel)\b/],
+  ["retail", /\b(?:retail|store|shop|merchandis\w*|cashier|(?:sales|style) (?:assistant|associate|advis[oe]r)s?|key holder)\b/],
+  ["trades", /\b(?:technicians?|mechanic|machinist|welder|electrician|fitter|assembler|operator|warehouse|maintenance|production|manufacturing|mechatroniker)\b/],
 ];
 export function occupation(title) {
   const text = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
@@ -36,7 +49,7 @@ export function occupation(title) {
 }
 
 const related = [["marketing","content","product-marketing"], ["support","solutions"], ["finance","financial-analysis","audit"], ["analytics","financial-analysis"],
-  ["analytics","data-engineering","ml"], ["platform","software","backend"], ["quality","software"]];
+  ["analytics","data-engineering","ml"], ["platform","software","backend"], ["quality","software"], ["nursing","care-assistant"], ["hospitality","retail"], ["hospitality","kitchen"]];
 const branches = new Set(["frontend","backend","fullstack","mobile","software"]);
 export function discipline(wanted, title, duties) {
   if (!wanted) return null;

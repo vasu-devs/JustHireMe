@@ -27,12 +27,12 @@ const nations = {
 // "City", or "City=other spelling=another".
 const towns = {
   us:"San Francisco=sf=san fransisco=san francisco bay area=sf bay area=bay area|New York=nyc=new york city=new york city metro=manhattan=brooklyn|Los Angeles=la|Seattle=sea|Boston|Austin|Chicago=chi|Denver|Atlanta=atl|Dallas|Houston|Miami|Philadelphia|Phoenix|Portland|San Diego|San Jose|Sacramento|Washington DC=washington d.c.=washington dc=district of columbia|Palo Alto|Mountain View|Menlo Park|Santa Clara|Sunnyvale|Cupertino|Redwood City|San Mateo|Foster City|Fremont|Oakland|Berkeley|Santa Monica|Irvine|Bellevue|Redmond|Kirkland|Salt Lake City|Lehi|Las Vegas|Nashville|Charlotte|Raleigh|Durham|Pittsburgh|Detroit|Minneapolis|Milwaukee|St. Louis=st louis=saint louis|Kansas City|Columbus|Cincinnati|Cleveland|Indianapolis|Tampa|Orlando|Baltimore|Boulder|Scottsdale|New Orleans|Tysons|Reston|McLean|Arlington|Cambridge MA|Jersey City|Stamford|Plano|Omaha|Milpitas|Stockton|Modesto|Lombard|Springfield|Burlington|Culver City|Newark",
-  uk:"London=city of london corporation=city of london|Manchester|Edinburgh|Glasgow|Bristol|Leeds|Birmingham|Cambridge|Oxford|Cardiff|Belfast|Liverpool|Reading|Sheffield|Newcastle|Nottingham|Brighton|York",
+  uk:"London=city of london corporation=city of london|Manchester|Edinburgh|Glasgow|Bristol|Leeds|Salford|Birmingham|Cambridge|Oxford|Cardiff|Belfast|Liverpool|Reading|Sheffield|Newcastle|Nottingham|Brighton|York",
   in:"Bengaluru=bangalore=bengalru=blr|Mumbai=bombay=navi mumbai|Delhi=new delhi=delhi ncr=ncr|Gurugram=gurgaon|Noida=greater noida|Hyderabad=secunderabad|Chennai=madras|Pune|Kolkata=calcutta|Ahmedabad=ahmadabad|Gandhinagar|Jaipur|Kochi=cochin|Thiruvananthapuram=trivandrum|Coimbatore|Indore|Bhopal|Lucknow|Chandigarh|Mohali|Vadodara=baroda|Surat|Nagpur|Nashik|Visakhapatnam=vizag|Vijayawada|Bhubaneswar|Mysuru=mysore|Mangaluru=mangalore|Patna|Ranchi|Guwahati|Dehradun|Kanpur|Agra|Ludhiana|Faridabad|Ghaziabad|Goa|Rajkot|Madurai|Jodhpur|Udaipur|Kozhikode=calicut|Amritsar|Varanasi|Khavda|Baddi|Hosur|Salem",
   ca:"Toronto=tor|St. John's|Montreal=montréal|Vancouver|Ottawa|Calgary|Edmonton|Waterloo|Kitchener|Quebec City|Winnipeg|Halifax|Mississauga|Victoria",
   au:"Sydney|Melbourne|Brisbane|Perth|Adelaide|Canberra=australian capital territory", nz:"Auckland|Wellington|Christchurch",
   ie:"Dublin|Cork|Galway|Limerick",
-  de:"Berlin|Munich=münchen|Hamburg|Frankfurt|Cologne=köln|Stuttgart|Düsseldorf=dusseldorf|Leipzig|Karlsruhe|Heidelberg|Dresden",
+  de:"Berlin|Munich=münchen=munchen|Hamburg|Frankfurt|Cologne=köln|Stuttgart|Düsseldorf=dusseldorf|Leipzig|Karlsruhe|Heidelberg|Dresden",
   fr:"Paris|Lyon|Toulouse|Bordeaux|Nantes|Lille|Marseille|Nice|Grenoble", es:"Madrid|Barcelona|Valencia|Málaga=malaga|Seville=sevilla",
   pt:"Lisbon=lisboa|Porto|Braga", it:"Milan=milano|Rome=roma|Turin=torino|Bologna", nl:"Amsterdam|Rotterdam|Utrecht|Eindhoven|The Hague=den haag",
   be:"Brussels|Antwerp=antwerpen|Ghent", ch:"Zurich=zürich|Geneva|Basel|Lausanne|Bern", at:"Vienna=wien|Graz", se:"Stockholm|Gothenburg=göteborg|Malmö=malmo",
@@ -41,11 +41,13 @@ const towns = {
   ee:"Tallinn|Tartu", lv:"Riga", lt:"Vilnius|Kaunas", ua:"Kyiv=kiev|Lviv", tr:"Istanbul|Ankara|Izmir", il:"Tel Aviv=tel aviv-yafo|Herzliya|Haifa|Jerusalem",
   ae:"Dubai|Abu Dhabi", sa:"Riyadh|Jeddah", qa:"Doha", eg:"Cairo", za:"Cape Town|Johannesburg|Durban", ng:"Lagos|Abuja", ke:"Nairobi", gh:"Accra",
   jp:"Tokyo|Osaka|Kyoto|Fukuoka|Yokohama", kr:"Seoul|Busan", cn:"Shanghai|Beijing|Shenzhen|Guangzhou|Hangzhou|Qingdao|Chengdu|Suzhou", tw:"Taipei",
-  my:"Kuala Lumpur|Penang", th:"Bangkok|Chiang Mai", vn:"Ho Chi Minh City=saigon|Hanoi|Da Nang", ph:"Manila|Taguig=taguig city|Makati|Cebu", id:"Jakarta|Bali|Bandung",
+  my:"Kuala Lumpur|Penang", th:"Bangkok|Chiang Mai", vn:"Ho Chi Minh City=ho chi minh=saigon|Hanoi|Da Nang", ph:"Manila|Taguig=taguig city|Makati|Cebu", id:"Jakarta|Bali|Bandung",
   pk:"Karachi|Lahore|Islamabad", bd:"Dhaka", lk:"Colombo", np:"Kathmandu",
   mx:"Mexico City=cdmx=ciudad de mexico|Guadalajara|Monterrey", br:"São Paulo=sao paulo|Rio de Janeiro|Belo Horizonte|Curitiba|Florianópolis=florianopolis", ar:"Buenos Aires|Córdoba", cl:"Santiago", co:"Bogotá=bogota|Medellín=medellin", pe:"Lima", uy:"Montevideo", cr:"San José CR|Escazú=escazu|Heredia",
 };
 // A state is only read next to a city or on its own, never as a new city.
+// "TX" alone is Texas. "CA", "IN" or "DE" could also be a country, so those
+// need another American place in the same listing.
 const states = {
   us:"alabama al|alaska ak|arizona az|arkansas ar|california ca|colorado co|connecticut ct|delaware de|florida fl|georgia ga|hawaii hi|idaho id|illinois il|indiana in|iowa ia|kansas ks|kentucky ky|louisiana la|maine me|maryland md|massachusetts ma|michigan mi|minnesota mn|mississippi ms|missouri mo|montana mt|nebraska ne|nevada nv|new hampshire nh|new jersey nj|new mexico nm|new york ny|north carolina nc|north dakota nd|ohio oh|oklahoma ok|oregon or|pennsylvania pa|rhode island ri|south carolina sc|south dakota sd|tennessee tn|texas tx|utah ut|vermont vt|virginia va|washington wa|west virginia wv|wisconsin wi|wyoming wy|- dc",
   ca:"ontario on|quebec qc|québec qc|british columbia bc|alberta ab|manitoba mb|nova scotia ns|saskatchewan sk",
@@ -79,13 +81,16 @@ for (const [code,list] of Object.entries(states)) for (const entry of list.split
 }
 for (const [region,list] of Object.entries(wide)) for (const alias of list) regionOf.set(alias,region);
 
+const stateName = new Map(states.us.split("|").map(entry => [entry.slice(-2).toUpperCase(), entry.slice(0,-3)]));
+const onlyState = /\b(?:AK|AZ|CT|FL|GA|HI|IA|KS|MI|MN|MO|MS|NC|ND|NH|NJ|NM|NV|NY|OH|OK|OR|RI|TN|TX|UT|VT|WA|WI|WV|WY)\b|\bUSA?\b|\bNYC\b|\bSan Francisco\b/;
+
 const modes = [["Remote",/\b(?:fully |100% )?remote\b|\bwork from home\b|\bwfh\b|\bhome[- ]based\b|\bdistributed\b/i],["Hybrid",/\bhybrid\b/i],["On-site",/\b(?:on|in)[- ]?(?:site|office)\b/i]];
 const modeWords = /\b(?:fully |100% )?(?:remote(?: friendly| eligible| first)?|hybrid|(?:on|in)[- ]?(?:site|office)|home[- ]based|distributed|flexible)\b/gi;
-const noise = /^(?:n\/?a|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
+const noise = /^(?:n\/?a|corporate|perm|position|suite \w+|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
 const title = text => /\p{Lu}/u.test(text) && /\p{Ll}/u.test(text) ? text :
   text.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_,gap,letter) => gap + letter.toUpperCase());
 
-function readSegment(segment) {
+function readSegment(segment, american) {
   const mode = modes.find(([,re]) => re.test(segment))?.[0];
   const found = [];
   let place;
@@ -93,7 +98,7 @@ function readSegment(segment) {
   const text = segment.replace(/\bwashington,?\s+(?:d\.?\s?c\b\.?|district of columbia)/gi, "Washington DC")
     .replace(modeWords, ",").replace(/\bs\.?f\.?\b/g, "SF");
   for (const raw of text.split(/[,()[\]|:]|\s[-–—]\s|[-–—]\s|\s[-–—]|\b(?:in|within|based in)\s+(?:the\s+)?|\bthe\s/)) {
-    const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/^(?:western|eastern|northeast|midwest|southern) (?=us\b)/i, "");
+    const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/(?<=\S) (?:offices?|hq|metro|warehouse|locations|only|\d{5})$/i, "").replace(/^(?:continental|western|eastern|northeast|midwest|southern) (?=us\b)/i, "").replace(/^U\.?S\.?A?\b(?: anywhere| ?\+.*)$/i, "US");
     if (!token || noise.test(token) || /^\d+$/.test(token)) continue;
     const id = key(token);
     const abbreviated = token === token.toUpperCase() ? codeOf.get(token) : undefined;
@@ -113,12 +118,23 @@ function readSegment(segment) {
     } else if (region) {
       // "Gurugram, Asia, India": a region beside a city adds nothing.
       if (!place?.city) start({ region });
+    } else if (place?.area && !place.city && place.short && token.length > 2) {
+      // "NY - New York City" puts the state first.
+      Object.assign(place, { city:city?.city || title(token), area:undefined });
     } else if (city && !(place?.city === city.city)) start({ ...city });
+    else if (american && !place && token === "DC") start({ ...cityOf.get("washington dc"), sure:true });
+    else if (american && !place && stateName.has(token)) start({ area:title(stateName.get(token)), country:"us", sure:true, short:true });
     else if (state && !place?.city) start({ area:title(token), country:state, sure:true });
-    else if (!city && !place && /\p{L}{2}/u.test(token) && token.length <= 48) {
+    else if (!city && !place && /\p{L}{2}|\p{Lo}/u.test(token) && token.length > 2 && token.length <= 48) {
       // "Bangalore Karnataka", "Tokyo Japan", "Remote USA": words without commas.
       const words = id.split(" ");
       const last = words.length > 1 && [2,1].map(n => words.slice(-n).join(" ")).find(end => countryOf.has(end));
+      // "Atlanta GA"
+      if (american && words.length > 1 && stateName.has(token.slice(-2)) && token.at(-3) === " ") {
+        const name = id.slice(0,-3);
+        start({ city:cityOf.get(name)?.city || title(token.slice(0,-3)), country:"us", sure:true });
+        continue;
+      }
       const first = last ? id.slice(0,-last.length).trim() : id;
       const known = cityOf.get(first) || [...cityOf].find(([name]) => name.length > 3 && first.endsWith(" "+name))?.[1];
       start(known ? { ...known } : { city:first ? title(token.slice(0,first.length)) : undefined });
@@ -132,26 +148,32 @@ const cache = new Map();
 export function readPlaces(text) {
   const source = String(text || "");
   if (cache.has(source)) return cache.get(source);
-  const places = [], seen = new Set();
+  const places = [], seen = new Set(), assumed = new Set();
   let mode;
   // "US-Seattle" puts the country first; "//KA" is a leftover state code.
   const tidy = source.replace(/,?\s*\/\/\w+/g, "")
+    // "1601 Pearl St, Boulder, CO 80302" is in Boulder.
+    .replace(/^\d+ .*,\s*([^,]+,\s*[A-Z]{2})\s+\d{5}$/, "$1").replace(/^\d+ .*,\s*([^,]+?)\s+\d{5}$/, "$1")
     .replace(/\b(USA?|UK|Canada|CA)-\s*(?=\p{L}{2})/gu, (_,code) => "; " + (code === "CA" ? "Canada" : code) + ", ");
+  const american = onlyState.test(source);
   for (const segment of tidy.split(/\s*[;·•|\n]\s*|\s+or\s+|\s+and\s+(?=hybrid|remote)|\s*\/\/?\s*(?=\p{L}{2})/iu)) {
-    const result = readSegment(segment);
+    const result = readSegment(segment, american);
     mode ||= result.mode;
-    for (const { sure, ...place } of result.found) {
+    for (const { sure, short, ...place } of result.found) {
+      if (short && !place.area) delete place.area;
       if (result.mode) place.mode = result.mode;
       const id = [place.city,place.area,place.country,place.region].join("|");
       if (seen.has(id)) continue;
       seen.add(id);
+      if (!sure) assumed.add(place);
       places.push(place);
     }
   }
   // "Canada · Toronto, Canada" and "New York · United States" name one place.
   const specific = new Set(places.filter(place => place.city || place.area).map(place => place.country));
   const kept = places.filter(place => place.city || place.area || place.region || place.mode === "Remote" || !specific.has(place.country));
-  const result = Object.freeze({ places:kept.length ? kept : places, mode });
+  // `stated`: the text itself names the country or state, rather than us knowing the city.
+  const result = Object.freeze({ places:kept.length ? kept : places, mode, stated:!assumed.size });
   if (cache.size > 20000) cache.clear();
   cache.set(source,result);
   return result;

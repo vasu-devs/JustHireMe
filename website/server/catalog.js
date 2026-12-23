@@ -4,7 +4,7 @@ import { countBoards, day as DAY, expiresAt, freshJobs, retentionDays } from "..
 
 const windowDays = () => retentionDays(process.env.JOB_RETENTION_DAYS);
 
-export async function collect(previous, now = Date.now(), read = readBoard, targets = sources, retryFailed = false, days = windowDays()) {
+export async function collect(previous, now = Date.now(), read = readBoard, targets = sources, retryFailed = false, days = windowDays(), budget = 200000) {
   days = retentionDays(days);
   const checked = new Date(now).toISOString();
   const old = new Map(previous?.jobs.map(job => [job.id, job]));
@@ -15,7 +15,7 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
     bySource.get(key).push(job);
   }
   const previousBoards = new Map(previous?.boards.map(board => [board.key, board]));
-  const signal = AbortSignal.timeout(39000);
+  const signal = AbortSignal.timeout(budget);
   // Start detail-heavy boards early and interleave platforms so a slow
   // platform cannot monopolise the initial batch or starve smaller feeds.
   const groups = new Map();
@@ -43,7 +43,7 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
       const stats = {};
       for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
         attempts++;
-        try { rows = await read(source, now, signal, stats, boardDays); break; }
+        try { rows = await read(source, now, signal, stats, boardDays, new Map(cached.map(job => [job.id, job]))); break; }
         catch (error) {
           reason = signal.aborted ? "deadline" : error.name === "TimeoutError" ? "timeout" :
             typeof error.retry === "boolean" ? error.code : "network";
@@ -60,7 +60,7 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
       results[i] = { rows, board: { key, company, verified, failed, attempts, windowDays:boardDays, ...stats, ...(failed ? {reason} : {}), count: rows.length } };
     }
   }
-  await Promise.all(Array.from({ length: Math.min(8, targets.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(10, targets.length) }, worker));
   const boards = results.map(item => item.board);
   const jobs = new Map();
   for (const { rows, board } of results) {

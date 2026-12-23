@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
-import { redisConfigured, redisScript } from "./_counter.js";
+import { callerAddress, fromThisSite, redisConfigured, redisScript } from "./_counter.js";
 
 const digest = value => createHash("sha256").update(value).digest("hex");
 const contact = { company: 100, email: 200 };
@@ -51,15 +51,13 @@ export function handler({ configured = redisConfigured, run = redisScript, spons
       return fail(405, form);
     }
     const headers = req.headers;
-    if (headers["sec-fetch-site"] === "cross-site" || (headers.origin && headers.origin !== "https://" + headers.host &&
-      !(process.env.NODE_ENV !== "production" && headers.origin === "http://" + headers.host))) return fail(403, "Use the form on JustHireMe.");
+    if (!fromThisSite(req)) return fail(403, "Use the form on JustHireMe.");
     if (headers["content-type"]?.split(";")[0] !== "application/json") return fail(415, form);
     if (Number(headers["content-length"]) > 8192) return fail(413, "Please shorten your submission.");
     const fields = sponsor ? validate(req.body, sponsorFields) : submission(req.body);
     if (!fields) return fail(400, sponsor ? "Check your name, company, work email and sponsorship idea." :
       "Check the details and use a public HTTPS link to the job.");
     if (!configured()) return fail(503, "The form is unavailable. Please email us instead.");
-    const ip = (headers["x-vercel-forwarded-for"] || headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
     const id = randomUUID();
     // Only non-deliverable test fixtures go to the short-lived test queue.
     const email = fields.email.toLowerCase();
@@ -71,7 +69,7 @@ export function handler({ configured = redisConfigured, run = redisScript, spons
       (sandbox ? "jhm:test-inbox:" : "jhm:job-inbox:");
     const key = digest(sponsor ? JSON.stringify([email, fields.company, fields.message]) : fields.url + "\n" + email);
     try {
-      const result = await run(enqueue, ["jhm:submission-rate:" + digest(ip), prefix + key],
+      const result = await run(enqueue, ["jhm:submission-rate:" + digest(callerAddress(req)), prefix + key],
         [JSON.stringify({ ...fields, id, received: new Date().toISOString() }), sandbox ? 600 : 30 * 86400]);
       if (result === -1) return fail(429, "Too many submissions. Try again in an hour or email us.");
       if (result === 0) return fail(409, sponsor ? "We already received this inquiry. Email us to change the details." :

@@ -8,7 +8,8 @@ import { collect, due } from "./catalog.js";
 import { bundled, failure, keys, publish, stored } from "./archive.js";
 import { decodeFeed } from "./feed.js";
 
-const leaseSeconds = 90;
+// Longer than the function may run, so a killed run cannot overlap the next.
+const leaseSeconds = 330;
 const recoveryHour = 4;
 
 // Reserve at most one attempt per UTC slot, even on duplicate function delivery.

@@ -1,5 +1,6 @@
 import { workdayPath, workdaySites } from "../src/jobs/employerLinks.js";
 import { postingKey, publicId } from "../src/jobs/openingLinks.js";
+import { placeMode, readPlaces } from "../src/jobs/places.js";
 
 export { sources } from "./boards.js";
 const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", rsquo: "’", bull: "•" };
@@ -14,9 +15,25 @@ function decode(text) {
 function plain(html = "") {
   return decode(decode(html).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "").replace(/<li\b[^>]*>/gi, "\n• ")
     .replace(/<(?:br\b|\/(?:p|div|li|h[1-6])\b)[^>]*>/gi, "\n")
-    .replace(/<[^>]*>/g, "")).replace(/[ \t]+/g, " ").trim();
+    .replace(/<[^>]*>/g, "")).replace(/[ \t]+/g, " ").replace(/• *(?:\n\s*)+(?!•)/g, "• ").replace(/•\s*(?=•|$)/g, "")
+    .replace(/^(• .*)\n\s*\n(?=• )/gm, "$1\n").trim();
 }
 
+// "Hybrid" and "In-Office" are ways of working, not places. Some employers
+// keep the city in a separate field or in their list of offices.
+const placeless = text => !readPlaces(text).places.some(place => place.city || place.area || place.country || place.region);
+function greenhousePlaces(job) {
+  const name = job.location?.name;
+  if (name && !placeless(name)) return [name];
+  const stated = (job.metadata || []).filter(item => /^job (?:posting )?locations?$/i.test(item?.name || "")).flatMap(item => item.value || []);
+  const offices = (job.offices || []).map(office => [office.name, office.location].find(text => text && !placeless(text)));
+  const places = [stated, offices].map(list => list.filter(text => typeof text === "string" && !placeless(text))).find(list => list.length) || [];
+  return places.length <= 8 ? places : [];
+}
+// "Contract Manager" and "Smart Contract Engineer" are permanent jobs.
+const titleTerms = /\b(internship|intern|part[- ]time|full[- ]time|temporary)\b|\b(?:fixed[- ]term|\d+[- ]months?) (contract)\b|[([]\s*(contract)\b|[,–—-]\s*(contract)(?:or)?\s*\)?$/i;
+
+const regions = new Intl.DisplayNames(["en"], { type:"region" });
 function locationName(place) {
   const postal = place.address?.postalAddress;
   const label = place.location?.trim();
@@ -29,7 +46,7 @@ const workplaces = { onsite: "On-site", remote: "Remote", hybrid: "Hybrid" };
 const types = { fulltime: "Full-time", parttime: "Part-time", intern: "Internship", internship: "Internship", contract: "Contract", temporary: "Temporary" };
 const token = text => String(text || "").toLowerCase().replace(/[\s-]/g, "");
 
-export function normalize({ provider, slug, company }, job, now) {
+export function normalize({ provider, slug, company, countries }, job, now) {
   let expires, title = job.title, url, description, published, places, workplace, commitment, pay;
   if (provider === "ashby") {
     if (job.isListed !== true) return;
@@ -43,12 +60,13 @@ export function normalize({ provider, slug, company }, job, now) {
   } else if (provider === "greenhouse") {
     if (Date.parse(job.application_deadline) <= now) return;
     expires = job.application_deadline;
-    url = job.absolute_url;
+    // Greenhouse forwards its own address to the employer's careers page.
+    url = postingKey(job.absolute_url) ? job.absolute_url : "https://job-boards.greenhouse.io/" + slug + "/jobs/" + job.id;
     published = job.first_published;
     description = plain(job.content);
-    places = [job.location?.name];
-    workplace = places[0]?.match(/\b(hybrid|remote|on[- ]?site)\b/i)?.[1];
-    commitment = title?.match(/\b(internship|intern|contract|part[- ]time|full[- ]time|temporary)\b/i)?.[1];
+    places = greenhousePlaces(job);
+    workplace = placeMode(job.location?.name);
+    commitment = title?.match(titleTerms)?.slice(1).find(Boolean);
   } else if (provider === "workday") {
     if (!job.posted || !job.canApply) return;
     url = job.externalUrl;
@@ -56,9 +74,9 @@ export function normalize({ provider, slug, company }, job, now) {
     description = plain(job.jobDescription || "");
     places = [job.location,...(job.additionalLocations || [])];
     commitment = job.timeType;
-    workplace = job.location?.match(/\b(remote|hybrid|on[- ]?site)\b/i)?.[1];
+    workplace = placeMode(job.location);
   } else if (provider === "smartrecruiters") {
-    if (job.visibility !== "PUBLIC" || job.company?.identifier !== slug || job.location?.country !== "in") return;
+    if (job.visibility !== "PUBLIC" || job.company?.identifier !== slug || !(countries || ["in"]).includes(job.location?.country)) return;
     title = job.name;
     url = job.postingUrl;
     published = job.releasedDate;
@@ -90,6 +108,9 @@ export function normalize({ provider, slug, company }, job, now) {
     url = job.hostedUrl;
     published = job.createdAt;
     places = job.categories?.allLocations?.length ? job.categories.allLocations : [job.categories?.location];
+    // "Ambad" alone says little; Lever names the country beside it.
+    if (places.length === 1 && places[0] && /^[A-Z]{2}$/.test(job.country || "") && !readPlaces(places[0]).places.some(place => place.country))
+      places = [places[0] + ", " + regions.of(job.country)];
     workplace = job.workplaceType;
     commitment = job.categories?.commitment;
     description = [
@@ -97,7 +118,9 @@ export function normalize({ provider, slug, company }, job, now) {
       ...(job.lists || []).flatMap(list => [list.text, plain(list.content || "")]),
       job.additionalPlain?.trim() || plain(job.additional || ""),
     ].filter(Boolean).join("\n\n");
-    pay = job.salaryDescriptionPlain;
+    // Some employers put a paragraph about benefits here. Keep only an amount.
+    pay = job.salaryDescriptionPlain?.trim();
+    if (pay && (pay.length > 120 || !/[$€£₹]\s?\d|\b(?:USD|EUR|GBP|INR|CAD|AUD|SGD)\s?\d|\d\s?(?:USD|EUR|GBP|INR|CAD|AUD|SGD)\b/i.test(pay))) pay = "";
   }
   else return;
   if (expires && (!Number.isFinite(Date.parse(expires)) || Date.parse(expires) <= now)) return;
@@ -109,8 +132,8 @@ export function normalize({ provider, slug, company }, job, now) {
     id: publicId(key),
     provider, source: slug, company, title: title.trim(), url, posted: date.toISOString(),
     ...(expires ? { expires: new Date(expires).toISOString() } : {}),
-    location: [...new Set(places.filter(Boolean))].join(" · ") || "Not listed",
-    workplace: workplaces[token(workplace)] || "Not listed", commitment: types[token(commitment)] || "Other",
+    location: [...new Set(places.filter(Boolean).map(place => place.trim()))].filter(place => !/^n\/?a$/i.test(place)).join(" · ") || "Not listed",
+    workplace: workplaces[token(workplace)] || placeMode(places.filter(Boolean).join("; ")) || "Not listed", commitment: types[token(commitment)] || "Other",
     pay: pay?.trim().slice(0, 350) || "",
     description: description.trim().replace(/\r/g, "").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").slice(0, 14000),
   };
@@ -123,7 +146,7 @@ function failure(code, retry = false) {
   return Object.assign(new Error(code), { code, retry });
 }
 async function json(url, signal, options = {}) {
-  const response = await fetch(url, { ...options, redirect:"error", signal:AbortSignal.any([signal,AbortSignal.timeout(9000)]) });
+  const response = await fetch(url, { ...options, redirect:"error", signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]) });
   if (!response.ok) {
     const status = response.status;
     throw failure(status === 429 ? "rate-limited" : status === 404 ? "not-found" : "http", status >= 500);
@@ -131,44 +154,72 @@ async function json(url, signal, options = {}) {
   return response.json();
 }
 
-// India listings on these boards require one detail request per recent job.
-// Never follow 'ref' or 'applyUrl' from a listing. Verify company, job and
-// publication again on the detail response. Deleted jobs may race the list.
-async function smartRows(source, now, signal, days) {
-  const recent = new Map();
-  let offset = 0, total;
-  do {
-    const page = await json(source.url + "?limit=100&country=in&offset=" + offset,signal);
-    if (!Array.isArray(page.content) || !Number.isInteger(page.totalFound) || page.totalFound < 0 ||
-        page.totalFound > 1000 || total !== undefined && total !== page.totalFound ||
-        (!page.content.length && offset < page.totalFound)) throw failure("incomplete-list");
-    total = page.totalFound;
-    for (const row of page.content) {
-      if (row.visibility !== "PUBLIC" || row.location?.country !== "in") continue;
-      if (!/^\d+$/.test(row.id) || row.company?.identifier !== source.slug ||
-          !Number.isFinite(Date.parse(row.releasedDate))) throw failure("invalid-listing");
-      if (Date.parse(row.releasedDate) > now - days * 86400000) recent.set(row.id,row);
-    }
-    offset += page.content.length;
-  } while (offset < total);
-  if (offset !== total || recent.size > 80) throw failure("board-budget");
-  const jobs = [];
-  for (const id of recent.keys()) {
-    try {
-      const detail = await json(source.url + "/" + id,signal);
-      if (detail.id !== id || detail.company?.identifier !== source.slug) throw failure("invalid-detail");
-      if (detail.visibility === "PUBLIC") jobs.push(detail);
-    } catch (error) {
-      if (error.code !== "not-found") throw error;
+// Boards without descriptions in their list need one request per job. Ask only
+// for jobs we have not read yet, a few at a time, newest first. When time runs
+// out keep what arrived: tomorrow starts from there.
+const newest = 150;
+async function details(rows, known, signal, stats, read) {
+  const found = [], queue = rows.values();
+  async function lane() {
+    for (const row of queue) {
+      const prior = known?.get(row.uid);
+      if (prior && (!row.posted || prior.posted === row.posted)) {
+        found.push({ row, prior });
+        continue;
+      }
+      try {
+        signal.throwIfAborted();
+        const job = await read(row);
+        if (job) found.push({ row, job });
+      } catch (error) {
+        if (signal.aborted) {
+          stats.limited = true;
+          return;
+        }
+        // Removed since the list was read.
+        if (error.code !== "not-found") throw error;
+      }
     }
   }
-  return jobs;
+  await Promise.all(Array.from({ length:3 }, lane));
+  return found.sort((a, b) => rows.indexOf(a.row) - rows.indexOf(b.row)).map(({ prior, job }) => prior ? { prior } : job);
+}
+
+// Never follow 'ref' or 'applyUrl' from a listing. Verify company, job and
+// publication again on the detail response. Deleted jobs may race the list.
+async function smartRows(source, now, signal, days, stats, known) {
+  const recent = new Map(), oldest = now - days * 86400000;
+  for (const country of source.countries || ["in"]) {
+    let offset = 0, total, current = true;
+    // Newest first, so stop at the first page that reaches past the window.
+    do {
+      const page = await json(source.url + "?limit=100&country=" + country + "&offset=" + offset,signal);
+      if (!Array.isArray(page.content) || !Number.isInteger(page.totalFound) || page.totalFound < 0 ||
+          (!page.content.length && offset < page.totalFound)) throw failure("incomplete-list");
+      total = page.totalFound;
+      for (const row of page.content) {
+        if (row.visibility !== "PUBLIC" || row.location?.country !== country) continue;
+        const time = Date.parse(row.releasedDate);
+        if (!/^\d+$/.test(row.id) || row.company?.identifier !== source.slug || !Number.isFinite(time)) throw failure("invalid-listing");
+        if (time > oldest) recent.set(row.id, { id:row.id, time, posted:new Date(time).toISOString(), uid:publicId({ ...source, id:row.id }) });
+        else current = false;
+      }
+      offset += page.content.length;
+    } while (current && offset < total && offset < 1000);
+  }
+  const rows = [...recent.values()].sort((a, b) => b.time - a.time);
+  if (rows.length > newest) stats.limited = true;
+  return details(rows.slice(0, newest), known, signal, stats, async ({ id }) => {
+    const detail = await json(source.url + "/" + id,signal);
+    if (detail.id !== id || detail.company?.identifier !== source.slug) throw failure("invalid-detail");
+    return detail.visibility === "PUBLIC" && detail;
+  });
 }
 
 // Workday lists can include pinned older openings before newer ones. Walk
 // every page and use the detail's absolute date rather than a relative label.
-async function workdayRows(source, signal) {
-  const paths = new Set(), jobs = [];
+async function workdayRows(source, signal, stats, known) {
+  const paths = new Map();
   let total, offset = 0;
   do {
     const page = await json(source.url + "/jobs",signal,{
@@ -176,31 +227,29 @@ async function workdayRows(source, signal) {
       body:JSON.stringify({appliedFacets:{},limit:20,offset,searchText:""}),
     });
     if (!offset) total = page.total;
-    if (!Number.isInteger(total) || total < 0 || total > 500 || !Array.isArray(page.jobPostings) ||
+    if (!Number.isInteger(total) || total < 0 || !Array.isArray(page.jobPostings) ||
         (!page.jobPostings.length && offset < total)) throw failure("incomplete-list");
     for (const row of page.jobPostings) {
       if (/^Posted 30\+ Days Ago$/i.test(row.postedOn)) continue;
-      if (!workdayPath.test(row.externalPath) || row.externalPath.includes("..")) throw failure("invalid-listing");
-      paths.add(row.externalPath);
+      const id = workdayPath.exec(row.externalPath)?.[1];
+      if (!id || row.externalPath.includes("..")) throw failure("invalid-listing");
+      paths.set(row.externalPath, { path:row.externalPath, id, uid:publicId({ ...source, id }) });
     }
     offset += page.jobPostings.length;
-  } while (offset < total);
-  if (offset !== total || paths.size > 60) throw failure("board-budget");
-  for (const path of paths) {
-    let detail;
-    try { detail = await json(source.url+path,signal); }
-    catch (error) { if (error.code === "not-found") continue; throw error; }
-    const job=detail.jobPostingInfo;
+  } while (offset < total && offset < 1000);
+  if (paths.size > newest || offset < total) stats.limited = true;
+  return details([...paths.values()].slice(0, newest), known, signal, stats, async ({ path, id }) => {
+    const job = (await json(source.url+path,signal)).jobPostingInfo;
     if (!job || job.externalUrl !== "https://" + workdaySites[source.slug] + path) throw failure("invalid-detail");
-    if (job.canApply && job.posted) jobs.push({...job,id:workdayPath.exec(path)[1]});
-  }
-  return jobs;
+    return job.canApply && job.posted && { ...job, id };
+  });
 }
 
-export async function readBoard(source, now, signal, stats = {}, days = 30) {
+// `known` maps the ids this board had last time to the jobs already read.
+export async function readBoard(source, now, signal, stats = {}, days = 30, known) {
   let raw;
-  if (source.provider === "workday") raw = await workdayRows(source,signal);
-  else if (source.provider === "smartrecruiters") raw = await smartRows(source,now,signal,days);
+  if (source.provider === "workday") raw = await workdayRows(source,signal,stats,known);
+  else if (source.provider === "smartrecruiters") raw = await smartRows(source,now,signal,days,stats,known);
   else {
     const result = await json(source.url,signal);
     raw = source.provider === "lever" ? result : source.provider === "recruitee" ? result.offers : result.jobs;
@@ -213,6 +262,11 @@ export async function readBoard(source, now, signal, stats = {}, days = 30) {
   let rejected = 0;
   for (const row of raw) {
     if (row?.isListed === false || Date.parse(row?.application_deadline || row?.close_at) <= now) continue;
+    if (row?.prior) {
+      const { stale, staleUntil, expires, ...job } = row.prior;
+      jobs.push(job);
+      continue;
+    }
     let job;
     try { if (row) job = normalize(source,row,now); } catch { /* isolate a malformed posting */ }
     if (!job) { rejected++; continue; }

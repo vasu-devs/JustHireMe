@@ -123,15 +123,12 @@ export default async function handler(request, response) {
       [PLATFORM_KEYS[platform], key],
       [String(platformBaseline(baseline, platform)), String(VISITOR_TTL_SECONDS)],
     );
-    const cached = COUNT_CACHE.get();
+    // A fresh instance knows only this platform. Read the others before
+    // anything is shown or cached.
+    const known = await getDownloadCounts(configured, baseline);
     const counts = COUNT_CACHE.set({
+      ...withTotal({ windows: known.windows, mac: known.mac, linux: known.linux, [platform]: Number.parseInt(platformTotal || "0", 10) }),
       configured: true,
-      ...withTotal({
-        windows: cached?.windows || 0,
-        mac: cached?.mac || 0,
-        linux: cached?.linux || 0,
-        [platform]: Number.parseInt(platformTotal || "0", 10),
-      }),
     });
 
     return send(response, json({

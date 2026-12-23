@@ -2,6 +2,7 @@ import { jobPath } from "../src/jobs/publicLinks.js";
 import { freshJobs } from "../src/jobs/freshness.js";
 import { postingKey, publicId } from "../src/jobs/openingLinks.js";
 import { reviewed } from "../src/jobs/reviewed.js";
+import { countryCode, readPlaces } from "../src/jobs/places.js";
 
 export const base = "https://justhireme.ai";
 const entities = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
@@ -32,26 +33,18 @@ export function page(path,title,summary,content,structured={},noindex=false) {
     '<main>'+content+'</main><footer><a href="/">Job board</a><a href="/how-it-works/">How it works</a><a href="/about/">About</a><a href="/web-privacy/">Web privacy</a><a href="/#post-job">Post a job</a><a href="/#sponsor">Sponsor</a><a href="/jobs.xml">RSS</a></footer></body></html>';
 }
 
-// Only assert a country that is explicitly present. Multi-country and remote
-// eligibility cannot be inferred from a free-form city or company address.
-const countries = new Map(Object.entries({
-  "usa":"US","united states of america":"US","united states":"US","us":"US","u.s.":"US","uk":"GB","united kingdom":"GB",
-  india:"IN",canada:"CA",france:"FR",germany:"DE",japan:"JP",poland:"PL",ireland:"IE",australia:"AU",
-  singapore:"SG",spain:"ES",brazil:"BR",netherlands:"NL",mexico:"MX",sweden:"SE",italy:"IT",israel:"IL",
-  "south korea":"KR","new zealand":"NZ","united arab emirates":"AE",switzerland:"CH",portugal:"PT"
-}));
+// Only state an address the employer gave: one or more cities, each with its
+// country or state written out. Remote eligibility cannot be inferred, so
+// remote roles carry none.
 export function structuredJob(job) {
-  const location = (job.location||"").trim();
-  const fragments=location.split(",").map(s=>s.trim());
-  const country=countries.get(fragments.at(-1).toLowerCase());
-  if (!country || job.workplace==="Remote" || /remote|[;|/\n]|\sor\s/i.test(location) ||
-      fragments.length>3 || fragments.length<2 || !fragments[0] || !job.description || !job.posted) return {};
-  const address={"@type":"PostalAddress",addressCountry:country,addressLocality:fragments[0]};
-  if (fragments.length===3) address.addressRegion=fragments[1];
+  const {places,mode,stated}=readPlaces(job.location);
+  if (job.workplace==="Remote" || mode==="Remote" || !stated || !places.length || places.length>10 || places.some(place=>!place.city || !place.country) ||
+      !job.description || !job.posted) return {};
+  const sites=places.map(({city,country})=>({"@type":"Place",address:{"@type":"PostalAddress",addressLocality:city,addressCountry:countryCode(country)}}));
   const type={"Full-time":"FULL_TIME","Part-time":"PART_TIME","Contract":"CONTRACTOR","Internship":"INTERN","Temporary":"TEMPORARY"}[job.commitment];
   return {"@type":"JobPosting",title:job.title,description:"<p>"+escape(job.description).replaceAll("\n","<br>")+"</p>",
     datePosted:job.posted, ...(job.expires ? {validThrough:job.expires} : {}), ...(type ? {employmentType:type} : {}),
-    hiringOrganization:{"@type":"Organization",name:job.company},jobLocation:{"@type":"Place",address}};
+    hiringOrganization:{"@type":"Organization",name:job.company},jobLocation:sites.length===1 ? sites[0] : sites};
 }
 
 function verified(job) {

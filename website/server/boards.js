@@ -1,12 +1,15 @@
 import { workdaySites } from "../src/jobs/employerLinks.js";
-// These employers publish enough roles to warrant a separate weekly window.
-// Still enumerate every India page. Never truncate the first N results.
-const weeklyIndia = {
-  BoschGroup:"Bosch Group", DrReddysLaboratoriesLimited:"Dr. Reddy's Laboratories",
-  AECOM2:"AECOM", NielsenIQ:"NielsenIQ", Eurofins:"Eurofins", SopraSteria1:"Sopra Steria",
-  EgisGroup:"Egis Group", SyngentaGroup:"Syngenta Group", Experian:"Experian", Sutherland:"Sutherland",
-  TurnerTownsend:"Turner & Townsend", SikaAG:"Sika", Ubisoft2:"Ubisoft", IQEQ:"IQ-EQ", Cielo2:"Cielo",
+// These employers publish hundreds of roles a month. Keep the last week or two
+// so that no single one fills the board.
+const windows = {
+  7:"BoschGroup DrReddysLaboratoriesLimited AECOM2 NielsenIQ Eurofins SopraSteria1 EgisGroup SyngentaGroup Experian Sutherland " +
+    "TurnerTownsend SikaAG Ubisoft2 IQEQ Cielo2 AccorHotel NorthwesternMedicine Equinox KIPP Entain lucidmotors",
+  14:"Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments",
 };
+const windowOf = new Map(Object.entries(windows).flatMap(([days, slugs]) => slugs.split(" ").map(slug => [slug, Number(days)])));
+// SmartRecruiters lists one country at a time. India unless named here.
+const countries = { AccorHotel:["in","gb"], AECOM2:["in","gb"], Experian:["in","gb"], Wise:["in","gb"], Entain:["gb","in"], Primark:["gb","in"],
+  NorthwesternMedicine:["us"], Equinox:["us"], KIPP:["us"] };
 // Public postings only. A submission cannot add a target to this list.
 const boards = {
   ashby: { ema: "Ema", composio: "Composio", sarvam: "Sarvam", almabase: "Almabase", josys: "Josys",
@@ -19,8 +22,11 @@ const boards = {
     posthog:"PostHog", replit:"Replit", n8n:"n8n", cyberhaven:"Cyberhaven", netgear:"NETGEAR",
     aiprise:"AiPrise", mergemoney:"Merge Money", surveymonkey:"SurveyMonkey", atlan:"Atlan",
     cointracker:"CoinTracker", cribl:"Cribl", headout:"Headout", decagon:"Decagon", firecrawl:"Firecrawl",
-    buffer:"Buffer", gladia:"Gladia", close:"Close", andela:"Andela", ramp:"Ramp" },
-  greenhouse: { enterpret: "Enterpret", nirmata: "Nirmata", gitlab: "GitLab", discord: "Discord", figma: "Figma",
+    buffer:"Buffer", gladia:"Gladia", close:"Close", andela:"Andela", ramp:"Ramp",
+    airwallex:"Airwallex", "hims-and-hers":"Hims & Hers", plaid:"Plaid", commure:"Commure", headway:"Headway", abridge:"Abridge",
+    rula:"Rula", ambiencehealthcare:"Ambience Healthcare", "function-health":"Function Health", ashby:"Ashby",
+    lyzr:"Lyzr", atlys:"Atlys", smallest:"Smallest AI" },
+  greenhouse: { enterpret: "Enterpret", gitlab: "GitLab", discord: "Discord", figma: "Figma",
     airtable: "Airtable", twilio: "Twilio", groww: "Groww",
     glance: "Glance", inmobi: "InMobi", devrev: "DevRev", slice: "Slice", hackerrank: "HackerRank",
     appfire: "Appfire", observeai: "Observe.AI", sumologic: "Sumo Logic", cloudsek: "CloudSEK", jumio: "Jumio",
@@ -31,14 +37,36 @@ const boards = {
     "quince-careers":"Quince", emergentlabsinc:"Emergent Labs", netlify:"Netlify",
     mongodb:"MongoDB", stripe:"Stripe", databricks:"Databricks", okta:"Okta", rubrik:"Rubrik",
     payoneer:"Payoneer", harnessinc:"Harness", workato:"Workato", airbnb:"Airbnb",
-    cloudflare:"Cloudflare", coinbase:"Coinbase", datadog:"Datadog", toast:"Toast" },
+    cloudflare:"Cloudflare", coinbase:"Coinbase", datadog:"Datadog", toast:"Toast",
+    // Health, science and care
+    onemedical:"One Medical", natera:"Natera", oscar:"Oscar Health", oura:"Oura", zocdoc:"Zocdoc", flatironhealth:"Flatiron Health",
+    talkspace:"Talkspace", recursionpharmaceuticals:"Recursion", mavenclinic:"Maven Clinic", omadahealth:"Omada Health",
+    komodohealth:"Komodo Health", swordhealth:"Sword Health", honor:"Honor", parsleyhealth:"Parsley Health", modernhealth:"Modern Health",
+    // Food, retail, travel and transport
+    hellofresh:"HelloFresh", sweetgreen:"Sweetgreen", peloton:"Peloton", instacart:"Instacart", faire:"Faire", lyft:"Lyft", stitchfix:"Stitch Fix",
+    everlane:"Everlane", glossier:"Glossier", agoda:"Agoda", zenoti:"Zenoti", fourkites:"FourKites", project44:"project44",
+    // Making things
+    lucidmotors:"Lucid Motors", formlabs:"Formlabs", relativity:"Relativity Space", waymo:"Waymo", nuro:"Nuro", samsara:"Samsara",
+    // Money
+    robinhood:"Robinhood", brex:"Brex", affirm:"Affirm", sofi:"SoFi", adyen:"Adyen", monzo:"Monzo", carta:"Carta", tide:"Tide", n26:"N26",
+    gocardless:"GoCardless", drweng:"DRW", imc:"IMC", janestreet:"Jane Street", jumptrading:"Jump Trading", betterment:"Betterment", stashinvest:"Stash",
+    // Learning, the public good, and other software
+    duolingo:"Duolingo", wikimedia:"Wikimedia Foundation", khanacademy:"Khan Academy", newsela:"Newsela", "2u":"2U",
+    guidepointsecurity:"GuidePoint Security", highradius:"HighRadius", turing:"Turing", truecaller:"Truecaller", druva:"Druva" },
   lever: { merklescience: "Merkle Science", wealthfront: "Wealthfront", paytm: "Paytm",
     hevodata: "Hevo Data", porter: "Porter", netomi: "Netomi", zeta: "Zeta", mindtickle: "Mindtickle",
     portcast: "Portcast", drivetrain: "Drivetrain", mactores: "Mactores",
-    meesho:"Meesho", cred:"CRED", saviynt:"Saviynt", neuron7:"Neuron7", doxel:"Doxel" },
+    meesho:"Meesho", cred:"CRED", saviynt:"Saviynt", neuron7:"Neuron7", doxel:"Doxel",
+    paytmpayments:"Paytm Payments", veeva:"Veeva", zoox:"Zoox", lyrahealth:"Lyra Health", aledade:"Aledade", nium:"Nium", palantir:"Palantir",
+    matchgroup:"Match Group", ro:"Ro", houzz:"Houzz", rover:"Rover", fampay:"FamPay" },
   workday: {postman:"Postman"},
   recruitee: { bunq:"bunq", channable:"Channable" },
-  smartrecruiters: { ...weeklyIndia, Freshworks:"Freshworks", Wise:"Wise", Endava:"Endava", WesternDigital:"Western Digital" },
+  smartrecruiters: { BoschGroup:"Bosch Group", DrReddysLaboratoriesLimited:"Dr. Reddy's Laboratories",
+    AECOM2:"AECOM", NielsenIQ:"NielsenIQ", Eurofins:"Eurofins", SopraSteria1:"Sopra Steria", EgisGroup:"Egis Group",
+    SyngentaGroup:"Syngenta Group", Experian:"Experian", Sutherland:"Sutherland", TurnerTownsend:"Turner & Townsend", SikaAG:"Sika",
+    Ubisoft2:"Ubisoft", IQEQ:"IQ-EQ", Cielo2:"Cielo", Freshworks:"Freshworks", Wise:"Wise", Endava:"Endava", WesternDigital:"Western Digital",
+    AccorHotel:"Accor", NorthwesternMedicine:"Northwestern Medicine", KIPP:"KIPP", Equinox:"Equinox", Entain:"Entain", Primark:"Primark",
+    SWIGGY:"Swiggy", Ramboll3:"Ramboll", AbbVie:"AbbVie", Intuitive:"Intuitive", Nagarro1:"Nagarro", SGS:"SGS", AveryDennison:"Avery Dennison" },
 };
 
 // A source has no configurable host, scheme, path or query. Only the offline
@@ -58,8 +86,8 @@ export function sourceFor(provider, slug, company) {
     smartrecruiters: "https://api.smartrecruiters.com/v1/companies/" + slug + "/postings",
   }[provider];
   if (typeof url !== "string") throw Error("Unsupported provider");
-  const weekly = provider === "smartrecruiters" && Object.hasOwn(weeklyIndia,slug);
-  return { provider, slug, company, url, ...(weekly ? { windowDays:7 } : {}) };
+  return { provider, slug, company, url, ...(windowOf.has(slug) ? { windowDays:windowOf.get(slug) } : {}),
+    ...(provider === "smartrecruiters" ? { countries:countries[slug] || ["in"] } : {}) };
 }
 
 export const sources = Object.entries(boards).flatMap(([provider, employers]) =>

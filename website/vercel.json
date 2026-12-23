@@ -1,4 +1,5 @@
 {
+  "fluid": true,
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/openings?view=sitemap" },
     { "source": "/jobs.xml", "destination": "/api/openings?view=rss" },
@@ -19,7 +20,7 @@
   ],
   "functions": {
     "api/openings.js": { "includeFiles": "data/openings.br" },
-    "api/collect.js": { "maxDuration": 60, "includeFiles": "data/openings.br" },
-    "api/collect-retry.js": { "maxDuration": 60, "includeFiles": "data/openings.br" }
+    "api/collect.js": { "maxDuration": 300, "includeFiles": "data/openings.br" },
+    "api/collect-retry.js": { "maxDuration": 300, "includeFiles": "data/openings.br" }
   }
 }

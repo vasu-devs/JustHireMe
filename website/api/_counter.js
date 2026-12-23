@@ -76,6 +76,16 @@ export async function redisScript(script, keys = [], args = []) {
   return redis(["EVAL", script, keys.length, ...keys, ...args]);
 }
 
+// Only a page on this site may use its forms.
+export function fromThisSite({ headers }) {
+  const local = process.env.NODE_ENV !== "production" && headers.origin === "http://" + headers.host;
+  return headers["sec-fetch-site"] !== "cross-site" && (!headers.origin || local || headers.origin === "https://" + headers.host);
+}
+
+export function callerAddress(request) {
+  return (request.headers["x-vercel-forwarded-for"] || request.headers["x-forwarded-for"] || request.socket?.remoteAddress || "unknown").split(",")[0].trim();
+}
+
 export function cleanId(value) {
   return String(value || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
 }
