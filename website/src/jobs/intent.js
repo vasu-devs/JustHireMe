@@ -56,12 +56,14 @@ function restriction(description) {
   if (lives && !/^\s*(?:,|\/|or\b|and\b)/i.test(description.slice(lives.index + lives[0].length))) return readPlaces(lives[1]).places[0]?.country;
 }
 
+const isRemote = (job, mode = readPlaces(job.location).mode) => job.workplace === "Remote" || !job.workplace && mode === "Remote";
+
 // local: where they asked. remote: open to their country. global: open to all.
 // check: may be open to them. different: another city. abroad: another country.
 function compareLocation(job, wanted, limit) {
   if (!wanted.length) return { kind:"unknown" };
   const { places, mode } = readPlaces(job.location === "Not listed" ? "" : job.location);
-  const remote = job.workplace === "Remote" || !job.workplace && mode === "Remote";
+  const remote = isRemote(job, mode);
   const placed = wanted.every(want => want.country || want.region);
   const home = place => wanted.some(want => want.region ? covers(want.region, place) : want.country && want.country === place.country);
   if (remote) {
@@ -112,8 +114,11 @@ export function level(title, commitment) {
   return "";
 }
 
+// Could someone in these places take the job, going by its listed location?
+export const reachable = (job, places) => !["different","abroad"].includes(compareLocation(job, places, null).kind);
+
 // What a posting says regardless of who reads it. Ranking works it out once.
-export const postingFacts = job => ({ requirement:experienceRequirement(job.title + "\n" + job.description), limit:restriction(job.description || "") || null });
+export const postingFacts = job => ({ requirement:experienceRequirement(job.title + "\n" + job.description), limit:isRemote(job) && restriction(job.description || "") || null });
 
 export function searchIntent(profile) {
   const years = String(profile.years ?? "").trim();

@@ -73,6 +73,8 @@ export function normalize({ provider, slug, company, countries }, job, now) {
     published = job.startDate;
     description = plain(job.jobDescription || "");
     places = [job.location,...(job.additionalLocations || [])];
+    if (places.length === 1 && places[0] && job.country?.descriptor && !readPlaces(places[0]).places.some(place => place.country))
+      places = [places[0] + ", " + job.country.descriptor];
     commitment = job.timeType;
     workplace = placeMode(job.location);
   } else if (provider === "smartrecruiters") {
@@ -216,29 +218,55 @@ async function smartRows(source, now, signal, days, stats, known) {
   });
 }
 
-// Workday lists can include pinned older openings before newer ones. Walk
-// every page and use the detail's absolute date rather than a relative label.
-async function workdayRows(source, signal, stats, known) {
-  const paths = new Map();
-  let total, offset = 0;
-  do {
+// A large employer's list can be cut to our countries. Some name the country
+// in a filter; others only list sites such as "Pune, India".
+function countryFilter(facets, wanted) {
+  const leaves = [], walk = list => (list || []).forEach(facet => facet.values?.some(value => value.facetParameter) ? walk(facet.values) : leaves.push(facet));
+  walk(facets);
+  const inside = value => { const { places } = readPlaces(value.descriptor); return places.length === 1 && wanted.includes(places[0].country) && places[0]; };
+  const whole = leaves.map(({ facetParameter, values = [] }) => [facetParameter, values.filter(value => { const place = inside(value); return place && !place.city && !place.area; })]).find(([, values]) => values.length);
+  const sites = leaves.filter(facet => /^locations?$/i.test(facet.facetParameter)).map(({ facetParameter, values = [] }) => [facetParameter, values.filter(inside)]).find(([, values]) => values.length);
+  const [name, values] = whole || sites || [];
+  return name && { [name]:values.map(value => value.id) };
+}
+
+// Newest first, but older openings can be pinned above newer ones. Stop at
+// the first page with nothing recent, and trust only the date on the posting.
+async function workdayRows(source, signal, days, stats, known) {
+  const search = async (appliedFacets, offset) => {
     const page = await json(source.url + "/jobs",signal,{
       method:"POST", headers:{"Content-Type":"application/json",Accept:"application/json"},
-      body:JSON.stringify({appliedFacets:{},limit:20,offset,searchText:""}),
+      body:JSON.stringify({appliedFacets,limit:20,offset,searchText:""}),
     });
-    if (!offset) total = page.total;
-    if (!Number.isInteger(total) || total < 0 || !Array.isArray(page.jobPostings) ||
-        (!page.jobPostings.length && offset < total)) throw failure("incomplete-list");
+    if (!Array.isArray(page.jobPostings) || (!offset && !Number.isInteger(page.total)) || (!page.jobPostings.length && offset < total)) throw failure("incomplete-list");
+    return page;
+  };
+  let total = 0, offset = 0, applied = {}, page = await search(applied, 0);
+  if (source.countries && page.total) {
+    applied = countryFilter(page.facets, source.countries);
+    if (!applied) return [];
+    page = await search(applied, 0);
+  }
+  total = page.total;
+  const rows = new Map(), size = source.countries ? 80 : newest;
+  let odd = 0;
+  while (page.jobPostings.length) {
+    let recent = false;
     for (const row of page.jobPostings) {
-      if (/^Posted 30\+ Days Ago$/i.test(row.postedOn)) continue;
+      const age = /^Posted (\d+)(\+)? Days? Ago$/i.exec(row.postedOn || "");
+      if (age && (age[2] || Number(age[1]) > days)) continue;
+      recent = true;
       const id = workdayPath.exec(row.externalPath)?.[1];
-      if (!id || row.externalPath.includes("..")) throw failure("invalid-listing");
-      paths.set(row.externalPath, { path:row.externalPath, id, uid:publicId({ ...source, id }) });
+      if (!id || row.externalPath.includes("..")) odd++;
+      else rows.set(row.externalPath, { path:row.externalPath, id, uid:publicId({ ...source, id }) });
     }
     offset += page.jobPostings.length;
-  } while (offset < total && offset < 1000);
-  if (paths.size > newest || offset < total) stats.limited = true;
-  return details([...paths.values()].slice(0, newest), known, signal, stats, async ({ path, id }) => {
+    if ((!recent && offset > 20) || rows.size > size || offset >= total) break;
+    page = await search(applied, offset);
+  }
+  if (odd && !rows.size) throw failure("invalid-listing");
+  if (rows.size > size) stats.limited = true;
+  return details([...rows.values()].slice(0, size), known, signal, stats, async ({ path, id }) => {
     const job = (await json(source.url+path,signal)).jobPostingInfo;
     if (!job || job.externalUrl !== "https://" + workdaySites[source.slug] + path) throw failure("invalid-detail");
     return job.canApply && job.posted && { ...job, id };
@@ -248,7 +276,7 @@ async function workdayRows(source, signal, stats, known) {
 // `known` maps the ids this board had last time to the jobs already read.
 export async function readBoard(source, now, signal, stats = {}, days = 30, known) {
   let raw;
-  if (source.provider === "workday") raw = await workdayRows(source,signal,stats,known);
+  if (source.provider === "workday") raw = await workdayRows(source,signal,days,stats,known);
   else if (source.provider === "smartrecruiters") raw = await smartRows(source,now,signal,days,stats,known);
   else {
     const result = await json(source.url,signal);

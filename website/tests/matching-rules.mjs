@@ -1,7 +1,7 @@
 // Rules found by ranking the real feed for a dozen different people.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildIndex, detectedSkills, firstMatches, profileGraph } from "../src/jobs/fit.js";
+import { buildIndex, detectedSkills, profileGraph } from "../src/jobs/fit.js";
 import { level, locationMatches, remoteLocationMatcher } from "../src/jobs/intent.js";
 import { occupation } from "../src/jobs/occupation.js";
 import { jobCategory } from "../src/jobs/facets.js";
@@ -84,7 +84,7 @@ test("questions are read the way people ask them", () => {
   ]) assert.deepEqual(parseQuestion(query), expected, query);
 });
 
-test("the quick first list and the full index agree, and jobs added by hand keep their place", () => {
+test("jobs added by hand keep their place and do not change the others", () => {
   const jobs = Array.from({ length:900 }, (_, i) => ({ ...opening, id:"job" + i, title:i % 2 ? "Backend Engineer" : "Accountant", description:i % 3 ? "Python and Go services." : "Ledgers." }));
   const mine = { id:"mine", title:"Go Engineer", location:"Not listed", workplace:"Not listed", description:"Services in Go, Python and Zigbee." };
   const rank = buildIndex(jobs), graph = profileGraph(person);
@@ -93,5 +93,4 @@ test("the quick first list and the full index agree, and jobs added by hand keep
   assert.equal(rows[900].id, "mine");
   assert.deepEqual(rows[900].fit.proof.map(item => item.skill), ["Python", "Go"]);
   assert.deepEqual(rows.slice(0, 900).map(row => row.fit.score), rank(person, graph).map(row => row.fit.score));
-  assert.ok(firstMatches([...jobs, mine], 900, person, graph)[900].fit);
 });

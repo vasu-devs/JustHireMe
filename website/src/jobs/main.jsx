@@ -8,12 +8,13 @@ import { JobDrafts } from "./Application.jsx";
 import { WritingSession } from "./Generation.jsx";
 import { jobPath } from "./publicLinks.js";
 import { Picker } from "./Picker.jsx";
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
 import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
 import { Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
 import { skillLimit } from "./resume.js";
+import { withEvidence } from "./fit.js";
 import "./notebook.css";
 import "./workspace.css";
 import { Posting } from "./Posting.jsx";
@@ -312,6 +313,7 @@ function FitNotes({ fit, edit }) {
 
 function Detail({ job, session, view, back, action, busy, compare, position, move, board, write }) {
   const [linkStatus,setLinkStatus] = useState("");
+  const fit = useMemo(() => live && job.fit && withEvidence(job, board || {}).fit, [job, board]);
   async function copyLink(){
     const link = "https://justhireme.ai" + jobPath(job);
     try { await navigator.clipboard.writeText(link); setLinkStatus("Job link copied"); }
@@ -343,7 +345,7 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
       </div>)}
     </div>}
     {live && job.stale && <p className="source-line">We couldn’t recheck this opening. Confirm it on the employer’s site.</p>}
-    {live && job.fit && <FitNotes fit={job.fit} edit={() => action("evidence")} />}
+    {fit && <FitNotes fit={fit} edit={() => action("evidence")} />}
     {!live && job.matches && <p className="match-reasons">{job.matches.length ?
       <><strong>Matches your profile</strong> {job.matches.join(" · ")}</> :
       "No matching terms from your profile."}</p>}

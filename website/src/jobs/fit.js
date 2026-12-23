@@ -1,6 +1,6 @@
 import { analyzePosting } from "./requirements.js";
 import { headingParts, readEntries } from "./entries.js";
-import { compareIntent, postingFacts, searchIntent } from "./intent.js";
+import { compareIntent, postingFacts, reachable, searchIntent } from "./intent.js";
 export { locationMatches } from "./intent.js";
 
 // Shared, deterministic vocabulary for the ranking, graph and skills view.
@@ -213,30 +213,34 @@ export function shortlist(initial, publicCount) {
 
 // Every benefits section mentions "training" and "recruiting". They describe
 // the work only when the title does.
+// "Java" or "Figma", as against a field of work such as "accounting".
+const tools = new Set(vocabulary.flatMap((terms, id) => terms[0] === terms[0].toLowerCase() ? [] : [id]));
 const everyJob = new Set(["training", "recruiting"].map(name => vocabulary.findIndex(terms => terms[0] === name)));
 const peopleWork = /\b(?:train|enable|learn|teach|instruct|coach|curricul|recruit|talent|people|human|hr\b|sourc)/i;
 
-// Reads the whole feed in one go. The worker takes it in slices (`indexing`).
+// Reads every job and returns the function that ranks them.
 export function buildIndex(jobs, now) {
-  const work = indexing(jobs, now);
-  for (;;) {
-    const { done, value } = work.next();
-    if (done) return value;
-  }
+  const index = openIndex(jobs, now);
+  jobs.forEach((_, i) => index.read(i));
+  return index.rank;
 }
 
-export function* indexing(jobs, now = Date.now()) {
-  // One vocabulary for the feed. Keep numeric word IDs and weights per
+// Reading a posting is the slow part, and most of the feed is in places the
+// person did not ask for. So jobs are read one at a time, in any order, and
+// `rank` can be told to look only at some of them. The rest are placed by
+// their title, location and level alone.
+export function openIndex(jobs, now = Date.now()) {
+  // One vocabulary for the feed. Keep numeric word IDs and counts per
   // opening instead of thousands of long-lived string Maps and Sets.
   const words = new Map(), lines = new Map(), names = [];
   // Per word: the sentence, then the opening, it was last seen in.
-  let sentence = 0, sentenceOf = new Uint32Array(1 << 16), openingOf = new Int32Array(1 << 16), times = new Uint32Array(1 << 16), openings = new Uint32Array(1 << 16);
+  let sentence = 0, sentenceOf = new Uint32Array(1 << 16), openingOf = new Int32Array(1 << 16), times = new Uint32Array(1 << 16);
   function word(name) {
     let id = words.get(name);
     if (id !== undefined) return id;
     words.set(name, id = names.length);
     names.push(name);
-    if (id === times.length) [sentenceOf, openingOf, times, openings] = [sentenceOf, openingOf, times, openings].map(old => {
+    if (id === times.length) [sentenceOf, openingOf, times] = [sentenceOf, openingOf, times].map(old => {
       const larger = new old.constructor(id * 2);
       larger.set(old);
       return larger;
@@ -245,7 +249,7 @@ export function* indexing(jobs, now = Date.now()) {
   }
   // Employers repeat whole paragraphs across their openings: half of a real
   // feed is text already seen. Read each line once.
-  function read(line) {
+  function readLine(line) {
     let result = lines.get(line);
     if (result) return result;
     const lower = line.toLowerCase(), ids = [], spots = [];
@@ -265,17 +269,23 @@ export function* indexing(jobs, now = Date.now()) {
     lines.set(line, result = { ids:Uint32Array.from(ids), spots });
     return result;
   }
-  let visit = 0, reading = true;
+  // Use the employer's original posting date. Recollection must never
+  // make an evergreen role appear newly posted. Undated entries are neutral.
+  function ageOf(job) {
+    const age = Math.max(0, (now - Date.parse(job.posted)) / 86400000);
+    return { age, freshness:Number.isFinite(age) ? 0.60 + 0.40 * Math.exp(-age / 240) + 0.12 * Math.exp(-age / 21) : 1 };
+  }
+  let visit = 0;
   function open(job) {
     const at = ++visit;
     const posting = analyzePosting(job), { text } = posting, present = [], found = new Map(), brands = new Map();
     let start = 0;
     for (const line of text.split("\n")) {
-      const { ids, spots } = read(line);
+      const { ids, spots } = readLine(line);
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
         if (openingOf[id] === at) times[id]++;
-        else { openingOf[id] = at; times[id] = 1; if (reading) openings[id]++; present.push(id); }
+        else { openingOf[id] = at; times[id] = 1; present.push(id); }
       }
       for (const { skill, position, length, weight, named } of spots) {
         if (!brands.has(skill)) brands.set(skill, !!job.company && skill.whole.test(job.company));
@@ -286,36 +296,36 @@ export function* indexing(jobs, now = Date.now()) {
     }
     const skills = [...found].sort(([a], [b]) => a - b);
     if (!peopleWork.test(job.title)) for (const [id, spot] of skills) if (everyJob.has(id)) spot.weight = 0.35;
-    // Use the employer's original posting date. Recollection must never
-    // make an evergreen role appear newly posted. Undated entries are neutral.
-    const age = Math.max(0, (now - Date.parse(job.posted)) / 86400000);
-    const freshness = Number.isFinite(age) ? 0.60 + 0.40 * Math.exp(-age / 240) + 0.12 * Math.exp(-age / 21) : 1;
-    return { job, posting, text, skills, age, freshness, facts:postingFacts(job),
+    const titled = new Set(readLine(job.title).spots.map(spot => spot.skill.id).filter(id => tools.has(id)));
+    return { job, posting, text, skills, titled, ...ageOf(job), facts:postingFacts(job),
       terms:Uint32Array.from(present), values:Float64Array.from(present, id => 1 + Math.log(times[id])) };
   }
-  const entries = [];
-  for (const job of jobs) {
-    entries.push(open(job));
-    yield entries.length;
+  const entries = new Array(jobs.length), nothing = { role:"", qualifications:"", checks:[] };
+  let left = jobs.length;
+  function read(i) {
+    if (entries[i]) return;
+    entries[i] = open(jobs[i]);
+    lookups.clear();
+    if (!--left) lines.clear();
   }
-  reading = false;
-  lines.clear();
-  // Discount generic language using the actual set of openings. Cosine similarity
+  const unread = job => ({ job, posting:nothing, text:job.title, skills:[], titled:new Set(), ...ageOf(job), facts:{ requirement:null, limit:null }, terms:[], values:[], unread:true });
+
+  // Discount generic language using the openings being compared. Cosine similarity
   // between sparse TF-IDF vectors provides a separate signal for uncatalogued work.
-  const rarity = id => Math.log((jobs.length + 1) / ((id === undefined ? 0 : openings[id]) + 1));
-  const idf = Float64Array.from(names, (name, id) => counted(name) ? rarity(id) : 0);
-  function weigh(entry) {
-    const { terms, values } = entry;
-    let squared = 0;
-    for (let i=0;i<terms.length;i++) {
-      values[i] *= idf[terms[i]] ?? (counted(names[terms[i]]) ? rarity(terms[i]) : 0);
-      squared += values[i]*values[i];
+  let sample;
+  function wordsIn(scope) {
+    if (sample?.scope === scope && sample.left === left) return sample;
+    const openings = new Uint32Array(names.length), chosen = new Uint8Array(jobs.length);
+    let count = 0;
+    for (const i of scope || jobs.keys()) {
+      if (!entries[i]) continue;
+      chosen[i] = 1;
+      count++;
+      for (const id of entries[i].terms) openings[id]++;
     }
-    const norm = Math.sqrt(squared) || 1;
-    for (let i=0;i<terms.length;i++) values[i] /= norm;
-    return entry;
+    const rare = Math.log(count + 1), idf = Float64Array.from(names, (name, id) => counted(name) ? rare - Math.log(openings[id] + 1) : 0);
+    return sample = { scope, left, chosen, rarity:id => id < idf.length ? idf[id] : id === undefined || counted(names[id]) ? rare : 0 };
   }
-  entries.forEach(weigh);
   // Words only this candidate uses, looked up in the postings that contain them.
   const lookups = new Map();
   function lookup(name, brand, extra) {
@@ -341,7 +351,7 @@ export function* indexing(jobs, now = Date.now()) {
     }
     return found;
   }
-  function vectorOf(text) {
+  function vectorOf(text, rarity) {
     const counts = new Map(), query = new Float64Array(words.size);
     for (const sentence of text.toLowerCase().split(/[.\n]/)) for (const name of new Set(readWords(sentence)))
       if (counted(name)) counts.set(name, (counts.get(name) || 0) + 1);
@@ -355,12 +365,14 @@ export function* indexing(jobs, now = Date.now()) {
     return query.map(value => value / norm);
   }
   // `extra` holds jobs someone added by hand: read with `rank.read`, scored after
-  // the feed, and never counted when deciding which words are rare.
-  function rank(profile, graph = profileGraph(profile), vectors, initial, extra = []) {
+  // the feed, and never counted when deciding which words are rare. `scope`
+  // lists the jobs worth comparing in full (see `promising`).
+  function rank(profile, graph = profileGraph(profile), vectors, initial, extra = [], scope = null) {
     const evidenceNodes = graph.nodes.filter(node => sections[node.kind])
       .flatMap(node => node.units.map(unit => ({ ...unit, kind: node.kind, entry: node.id })));
     const skills = graph.nodes.filter(node => node.kind === "skill");
-    const query = vectorOf(graph.nodes.map(node => node.text).join("\n"));
+    const { chosen, rarity } = wordsIn(scope);
+    const query = vectorOf(graph.nodes.map(node => node.text).join("\n"), rarity);
     const vocabulary = vocabularyFor(skills.map(node => node.label));
     const others = vocabulary.filter(term => !term.stock).map(({ name }) => ({ name, found:lookup(name, true, extra) }));
     const known = new Set(skills.map(node => node.label));
@@ -372,7 +384,7 @@ export function* indexing(jobs, now = Date.now()) {
     // Preferences influence ordering only. They are never evidence of a skill.
     const priorities = [...new Set((profile.priorities || "").split(",").map(s => s.trim()).filter(Boolean))]
       .slice(0, 5).map(name => ({ name, found:lookup(name, false, extra) }));
-    return [...entries, ...extra].map(({ job, posting, text, skills:named, terms, values, age, freshness, facts }, index) => {
+    return [...jobs.map((job, i) => chosen[i] ? entries[i] : unread(job)), ...extra].map(({ job, posting, text, skills:named, titled, terms, values, age, freshness, facts, unread }, index) => {
       const similarity = id => {
         const node = vectors?.nodes.get(id);
         const duties = cosine(node, vectors?.jobs[index]);
@@ -385,9 +397,15 @@ export function* indexing(jobs, now = Date.now()) {
         compareIntent(intent, job, posting, facts);
       const topics = [], listed = [], proof = [], gaps = [];
       let excerpt;
-      let dot = 0;
-      for (let i=0;i<terms.length;i++) dot += query[terms[i]] * values[i];
-      const relevant = named.map(([id, spot]) => ({ name:vocabulary[id].name, ...spot }));
+      let dot = 0, squared = 0;
+      for (let i=0;i<terms.length;i++) {
+        const value = values[i] * rarity(terms[i]);
+        squared += value * value;
+        dot += query[terms[i]] * value;
+      }
+      dot /= Math.sqrt(squared) || 1;
+      // A tool in the title is what the job is about, whatever the text says.
+      const relevant = named.map(([id, spot]) => ({ name:vocabulary[id].name, ...spot, ...(titled.has(id) ? { weight:1.5 } : {}) }));
       for (const { name, found } of others) if (found.has(index)) relevant.push({ name, ...found.get(index) });
       groupAlternatives(text, relevant, known);
       const weights = new Map(relevant.map(t=>[t.name,t.weight]));
@@ -466,8 +484,9 @@ export function* indexing(jobs, now = Date.now()) {
         checks.push("Check which experience requirement applies to your qualifications.");
       if (yearsUnknown) checks.push("Compare your experience with the stated minimum of " + requirement.minimum + " years.");
       if (check && !concerns.length && !job.stale) checks.push("Confirm the location and working arrangement.");
+      const asked = relevant.filter(term => term.weight >= 1), shown = asked.filter(term => known.has(term.name));
       const band = conflict ? "conflict" : !aligned ? "related" :
-        check || missing.length || checks.length || !relevant.some(t => t.weight >= 1 && known.has(t.name)) ? "review" : "direct";
+        check || missing.length || checks.length || !shown.length || shown.length === 1 && asked.length > 3 ? "review" : "direct";
       // Semantic similarity can reorder a band but cannot override a known
       // conflict. Reserve the first two bands for role-aligned openings.
       const tier = band === "direct" ? 4 : band === "review" ? 3 :
@@ -476,33 +495,28 @@ export function* indexing(jobs, now = Date.now()) {
       const score = raw ? tier + raw / (1 + raw) : 0;
       return { ...job, matches, fit: { score, band, checks, requirement, topics, proof, evidence: evidence.slice(0, 16).map(item => item.id), related,
         focus, missing, roleMatch: role === 1, local, workplace: !!workplace, sameLevel,
-        embedded: Boolean(vectors?.jobs[index]), listed, gaps, concerns, shared, adjacent, excerpt } };
+        embedded: Boolean(vectors?.jobs[index]), listed, gaps, concerns, shared, adjacent, excerpt, ...(unread ? { unread } : {}) } };
     });
   }
-  rank.read = more => more.map(job => weigh(open(job)));
-  return rank;
+  rank.read = more => more.map(open);
+  return { read, has:i => !!entries[i], rank };
 }
 
-// On large feeds rank a small set of promising titles while the full index
-// is built. Neither the full ranking nor MiniLM uses this provisional order.
-export function firstMatches(jobs, publicCount, profile, graph, now=Date.now()) {
+// The jobs worth reading for this person, likeliest first: everything they
+// could take where they want to work, and the closest titles elsewhere.
+export function promising(jobs, profile) {
   const intent = searchIntent(profile);
-  const rows = jobs.slice(0,publicCount).map((job,index)=>{
-    const {role,local,workplace,sameLevel,factor} = compareIntent(intent,{...job,description:""});
-    const score = factor * (role*4 + Number(local)*1.2 + Number(!!workplace)*0.5 + Number(sameLevel));
-    return {index,score,time:Date.parse(job.posted)};
-  });
-  const selected=rows.sort((a,b)=>b.score-a.score || b.time-a.time).slice(0,96).map(row=>row.index);
-  for(let i=publicCount;i<jobs.length;i++)selected.push(i);
-  const ranked=buildIndex(selected.map(i=>jobs[i]),now)(profile,graph);
-  const initial=jobs.slice();
-  selected.forEach((index,i)=>{initial[index]=ranked[i]});
-  return initial;
+  const rows = jobs.map((job, index) => {
+    const { role, local, workplace, sameLevel, factor } = compareIntent(intent, job, undefined, { requirement:null, limit:null });
+    return { index, near:reachable(job, intent.places), score:factor * (role*4 + Number(local)*1.2 + Number(!!workplace)*0.5 + Number(sameLevel)), time:Date.parse(job.posted) || 0 };
+  }).sort((a, b) => b.near - a.near || b.score - a.score || b.time - a.time);
+  const near = rows.filter(row => row.near).length;
+  return rows.slice(0, near + 200).map(row => row.index);
 }
 
-// Search and saved jobs can reach any role while the worker is indexing.
-// Derive the normal evidence for an opened role immediately in that case.
+// Someone can open a job the worker has not read, or never needed to. Derive
+// its normal evidence at once.
 export function withEvidence(role, board) {
-  if (!board.provisional || !role?.is_open || role.fit) return role;
+  if (!role?.is_open || !board.graph || (role.fit ? !role.fit.unread : !board.provisional)) return role;
   return buildIndex([role])(board.profile,board.graph)[0];
 }

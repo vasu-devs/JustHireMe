@@ -4,7 +4,7 @@
 // it does not recognise keeps its own name and an unknown country.
 const nations = {
   us:["United States","US","usa","u.s.","u.s.a.","united states of america","america"],
-  uk:["United Kingdom","UK","u.k.","gb","gbr","great britain","england","scotland","wales","northern ireland"],
+  uk:["United Kingdom","UK","u.k.","gb","gbr","great britain","united kindgdom","england","scotland","wales","northern ireland"],
   in:["India","India","ind","bharat"], ca:["Canada","Canada","can"], au:["Australia","Australia","aus"],
   nz:["New Zealand","New Zealand","nzl"], ie:["Ireland","Ireland","irl","republic of ireland"],
   de:["Germany","Germany","deu","deutschland"], fr:["France","France","fra"], es:["Spain","Spain","esp"],
@@ -19,10 +19,10 @@ const nations = {
   cy:["Cyprus","Cyprus"], mt:["Malta","Malta"], is:["Iceland","Iceland"], il:["Israel","Israel","isr"], ae:["United Arab Emirates","UAE","are","u.a.e."],
   sa:["Saudi Arabia","Saudi Arabia","ksa","sau"], qa:["Qatar","Qatar"], eg:["Egypt","Egypt","egy"], ma:["Morocco","Morocco"],
   za:["South Africa","South Africa","zaf"], ng:["Nigeria","Nigeria","nga"], ke:["Kenya","Kenya","ken"], gh:["Ghana","Ghana"],
-  jp:["Japan","Japan","jpn"], kr:["South Korea","South Korea","kor","korea","republic of korea"], cn:["China","China","chn"], hk:["Hong Kong","Hong Kong","hkg"], tw:["Taiwan","Taiwan","twn"],
+  jp:["Japan","Japan","jpn"], kr:["South Korea","South Korea","kor","korea","republic of korea"], cn:["China","China","chn"], hk:["Hong Kong","Hong Kong","hkg","hong kong sar"], tw:["Taiwan","Taiwan","twn"],
   sg:["Singapore","Singapore","sgp"], my:["Malaysia","Malaysia","mys"], th:["Thailand","Thailand","tha"], vn:["Vietnam","Vietnam","vnm"], ph:["Philippines","Philippines","phl"], id:["Indonesia","Indonesia","idn"],
   pk:["Pakistan","Pakistan","pak"], bd:["Bangladesh","Bangladesh","bgd"], lk:["Sri Lanka","Sri Lanka"], np:["Nepal","Nepal"],
-  mx:["Mexico","Mexico","mex"], br:["Brazil","Brazil","bra"], ar:["Argentina","Argentina","arg"], cl:["Chile","Chile","chl"], co:["Colombia","Colombia","col"], pe:["Peru","Peru","per"], uy:["Uruguay","Uruguay"], cr:["Costa Rica","Costa Rica","cri"],
+  mx:["Mexico","Mexico","mex"], br:["Brazil","Brazil","bra"], ar:["Argentina","Argentina","arg"], cl:["Chile","Chile","chl"], co:["Colombia","Colombia","col"], pe:["Peru","Peru","per"], uy:["Uruguay","Uruguay"], cr:["Costa Rica","Costa Rica","cri"], ec:["Ecuador","Ecuador","ecu"], bo:["Bolivia","Bolivia","bol"], py:["Paraguay","Paraguay","pry"], jo:["Jordan","Jordan","jor"], mc:["Monaco","Monaco"], bm:["Bermuda","Bermuda"],
 };
 // "City", or "City=other spelling=another".
 const towns = {
@@ -39,7 +39,7 @@ const towns = {
   no:"Oslo|Bergen", dk:"Copenhagen|Aarhus", fi:"Helsinki|Espoo|Tampere", pl:"Warsaw=warszawa|Krakow=kraków=cracow|Wrocław=wroclaw|Gdańsk=gdansk|Poznań=poznan|Łódź=lodz",
   cz:"Prague=praha|Brno", hu:"Budapest", ro:"Bucharest|Cluj-Napoca=cluj", bg:"Sofia", gr:"Athens", rs:"Belgrade", hr:"Zagreb",
   ee:"Tallinn|Tartu", lv:"Riga", lt:"Vilnius|Kaunas", ua:"Kyiv=kiev|Lviv", tr:"Istanbul|Ankara|Izmir", il:"Tel Aviv=tel aviv-yafo|Herzliya|Haifa|Jerusalem",
-  ae:"Dubai|Abu Dhabi", sa:"Riyadh|Jeddah", qa:"Doha", eg:"Cairo", za:"Cape Town|Johannesburg|Durban", ng:"Lagos|Abuja", ke:"Nairobi", gh:"Accra",
+  ae:"Dubai|Abu Dhabi", jo:"Amman", ec:"Quito", py:"Asuncion=asunción", is:"Reykjavík=reykjavik", sa:"Riyadh|Jeddah", qa:"Doha", eg:"Cairo", za:"Cape Town|Johannesburg|Durban", ng:"Lagos|Abuja", ke:"Nairobi", gh:"Accra",
   jp:"Tokyo|Osaka|Kyoto|Fukuoka|Yokohama", kr:"Seoul|Busan", cn:"Shanghai|Beijing|Shenzhen|Guangzhou|Hangzhou|Qingdao|Chengdu|Suzhou", tw:"Taipei",
   my:"Kuala Lumpur|Penang", th:"Bangkok|Chiang Mai", vn:"Ho Chi Minh City=ho chi minh=saigon|Hanoi|Da Nang", ph:"Manila|Taguig=taguig city|Makati|Cebu", id:"Jakarta|Bali|Bandung",
   pk:"Karachi|Lahore|Islamabad", bd:"Dhaka", lk:"Colombo", np:"Kathmandu",
@@ -53,7 +53,7 @@ const states = {
   ca:"ontario on|quebec qc|québec qc|british columbia bc|alberta ab|manitoba mb|nova scotia ns|saskatchewan sk",
   au:"new south wales nsw|victoria vic|queensland qld|western australia wa|south australia sa",
   in:"karnataka ka|maharashtra mh|mahārāshtra mh|telangana ts|telangana tg|tamil nadu tn|kerala kl|gujarat gj|haryana hr|uttar pradesh up|andhra pradesh ap|west bengal wb|rajasthan rj|punjab pb|madhya pradesh mp|odisha od|bihar br|himachal pradesh hp|uttarakhand -|jharkhand jh|assam as|- dl",
-  uk:"greater london -", fr:"île-de-france -", nl:"noord-holland -|north holland -", il:"tel aviv district -",
+  uk:"greater london -", fr:"île-de-france -|ile-de-france -", nl:"noord-holland -|north holland -", il:"tel aviv district -",
 };
 const wide = {
   global:["global","anywhere","worldwide","world wide","world"],
@@ -62,9 +62,9 @@ const wide = {
 };
 const wideNames = { global:"Worldwide", emea:"EMEA", europe:"Europe", apac:"APAC", asia:"Asia", americas:"Americas", northamerica:"North America", latam:"Latin America" };
 const europe = "uk ie de fr es pt it nl be lu ch at se no dk fi pl cz sk hu ro bg gr hr si rs ba me al mk xk md ee lv lt ua cy mt is".split(" ");
-const asia = "in jp kr cn hk tw sg my th vn ph id pk bd lk np".split(" "), latam = "mx br ar cl co pe uy cr".split(" ");
+const asia = "in jp kr cn hk tw sg my th vn ph id pk bd lk np".split(" "), latam = "mx br ar cl co pe uy cr ec bo py".split(" ");
 const covers = { europe, asia, latam, northamerica:["us","ca","mx"], americas:["us","ca",...latam], apac:[...asia,"au","nz"],
-  emea:[...europe,"tr","il","ae","sa","qa","eg","ma","za","ng","ke","gh"] };
+  emea:[...europe,"tr","il","ae","sa","qa","eg","ma","za","ng","ke","gh","jo","mc"] };
 
 const key = text => text.normalize("NFKC").toLowerCase().trim();
 const countryOf = new Map(), cityOf = new Map(), stateOf = new Map(), codeOf = new Map(), regionOf = new Map();
@@ -86,7 +86,7 @@ const onlyState = /\b(?:AK|AZ|CT|FL|GA|HI|IA|KS|MI|MN|MO|MS|NC|ND|NH|NJ|NM|NV|NY
 
 const modes = [["Remote",/\b(?:fully |100% )?remote\b|\bwork from home\b|\bwfh\b|\bhome[- ]based\b|\bdistributed\b/i],["Hybrid",/\bhybrid\b/i],["On-site",/\b(?:on|in)[- ]?(?:site|office)\b/i]];
 const modeWords = /\b(?:fully |100% )?(?:remote(?: friendly| eligible| first)?|hybrid|(?:on|in)[- ]?(?:site|office)|home[- ]based|distributed|flexible)\b/gi;
-const noise = /^(?:n\/?a|corporate|perm|position|suite \w+|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
+const noise = /^(?:n\/?a|tbd|blank|national|international|sales (?:associate|supervisor)|professional services|corporate|perm|position|suite \w+|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
 const title = text => /\p{Lu}/u.test(text) && /\p{Ll}/u.test(text) ? text :
   text.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_,gap,letter) => gap + letter.toUpperCase());
 
@@ -154,6 +154,7 @@ export function readPlaces(text) {
   const tidy = source.replace(/,?\s*\/\/\w+/g, "")
     // "1601 Pearl St, Boulder, CO 80302" is in Boulder.
     .replace(/^\d+ .*,\s*([^,]+,\s*[A-Z]{2})\s+\d{5}$/, "$1").replace(/^\d+ .*,\s*([^,]+?)\s+\d{5}$/, "$1")
+    .replace(/\b[A-Z]{2}-(?=(?:China|Thailand|South Africa|Chile|Germany|Philippines|India|Japan|Singapore|Brazil|Mexico|France|Spain|Poland)\b)/g, "")
     .replace(/\b(USA?|UK|Canada|CA)-\s*(?=\p{L}{2})/gu, (_,code) => "; " + (code === "CA" ? "Canada" : code) + ", ");
   const american = onlyState.test(source);
   for (const segment of tidy.split(/\s*[;·•|\n]\s*|\s+or\s+|\s+and\s+(?=hybrid|remote)|\s*\/\/?\s*(?=\p{L}{2})/iu)) {

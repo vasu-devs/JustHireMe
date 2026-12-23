@@ -75,16 +75,18 @@ function publish(task, { rows, state, provisional }) {
 
 async function rankHere(task) {
   if (task.rows && !task.provisional) return publish(task, { state:"unavailable", provisional:false });
-  const { indexing } = await import("./fit.js");
-  const jobs = [...task.catalog.jobs, ...task.manual], work = indexing(jobs);
-  let step, until = performance.now() + 30;
-  while (!(step = work.next()).done) {
+  const { openIndex, profileGraph, promising } = await import("./fit.js");
+  const { jobs } = task.catalog, index = openIndex(jobs), scope = promising(jobs, task.profile);
+  let until = performance.now() + 30;
+  for (const i of scope) {
+    index.read(i);
     if (performance.now() < until) continue;
     await new Promise(done => setTimeout(done));
     if (task !== last) return;
     until = performance.now() + 30;
   }
-  publish(task, { rows:step.value(task.profile), state:"unavailable", provisional:false });
+  const rows = index.rank(task.profile, profileGraph(task.profile), undefined, undefined, index.rank.read(task.manual), scope);
+  publish(task, { rows, state:"unavailable", provisional:false });
 }
 
 export async function rankedCatalog(catalog, profile, manual) {

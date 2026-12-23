@@ -143,9 +143,10 @@ function groupSkills(board) {
 function Skills({ board, go }) {
   const [query,setQuery] = useState("");
   const {groups,onProfile} = React.useMemo(()=>groupSkills(board),[board]);
+  const compared = board.live ? board.roles.filter(job => job.fit && !job.fit.unread).length : board.roles.length;
   const rows = groups.filter(row => row.skill.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
-    <div className="work-title"><div><h1>Skill gaps</h1><p>Explore skills across {board.roles.length.toLocaleString()} roles. Some are optional.</p></div></div>
+    <div className="work-title"><div><h1>Skill gaps</h1><p>Explore skills across {compared.toLocaleString()} roles. Some are optional.</p></div></div>
     <SearchField label="Search skills" query={query} change={setQuery} />
     <div className="skill-columns">{[false, true].map(mine => {
       const items = rows.filter(row => onProfile.has(row.skill.toLowerCase()) === mine);

@@ -28,7 +28,7 @@ const families = [
   ["frontend", /\b(?:front ?end|web developer|ui (?:engineer|developer)|(?:react|angular|vue)(?: ?js)?(?: native)? (?:software )?(?:developer|engineer))\b/],
   ["backend", /\b(?:back ?end|server side|api engineer)\b/],
   ["software", /\b(?:software|sde|swe|developer|programmer)\b/],
-  ["finance", /\b(?:accountant|accounting|controller|bookkeeper)\b/],
+  ["finance", /\b(?:accountant|accounting|(?<!document )controller|bookkeeper|accounts (?:payable|receivable|assistant)|(?:finance|tax|treasury|payroll) (?:manager|director|lead|business partner|associate|assistant|specialist|officer|executive))\b/],
   // Licensed work stays apart: a nurse cannot take a physician's post.
   ["practitioner", /\b(?:nurse practitioner|physician assistant|advanced practice)\b/],
   ["care-assistant", /\b(?:(?:medical|clinical|nursing|healthcare|health care|care) assistant|patient care tech\w*|phlebotom\w*|caregiver|support worker)\b/],

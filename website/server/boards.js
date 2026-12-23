@@ -4,12 +4,14 @@ import { workdaySites } from "../src/jobs/employerLinks.js";
 const windows = {
   7:"BoschGroup DrReddysLaboratoriesLimited AECOM2 NielsenIQ Eurofins SopraSteria1 EgisGroup SyngentaGroup Experian Sutherland " +
     "TurnerTownsend SikaAG Ubisoft2 IQEQ Cielo2 AccorHotel NorthwesternMedicine Equinox KIPP Entain lucidmotors",
-  14:"Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments",
+  14:"openai snowflake anthropic elastic roblox rocketlab nebius scaleai reddit pinterest gopuff weloglobal spotify wpp charliehealth " +
+    "sierra epicgames scopely ogilvy riotgames grafanalabs Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments",
 };
 const windowOf = new Map(Object.entries(windows).flatMap(([days, slugs]) => slugs.split(" ").map(slug => [slug, Number(days)])));
 // SmartRecruiters lists one country at a time. India unless named here.
 const countries = { AccorHotel:["in","gb"], AECOM2:["in","gb"], Experian:["in","gb"], Wise:["in","gb"], Entain:["gb","in"], Primark:["gb","in"],
-  NorthwesternMedicine:["us"], Equinox:["us"], KIPP:["us"] };
+  NorthwesternMedicine:["us"], Equinox:["us"], KIPP:["us"],
+  sutterhealth:["us"], nyp:["us"], labcorp:["us"], ochsner:["us"], mckesson:["us"], target:["us","in"], postman:null };
 // Public postings only. A submission cannot add a target to this list.
 const boards = {
   ashby: { ema: "Ema", composio: "Composio", sarvam: "Sarvam", almabase: "Almabase", josys: "Josys",
@@ -25,7 +27,12 @@ const boards = {
     buffer:"Buffer", gladia:"Gladia", close:"Close", andela:"Andela", ramp:"Ramp",
     airwallex:"Airwallex", "hims-and-hers":"Hims & Hers", plaid:"Plaid", commure:"Commure", headway:"Headway", abridge:"Abridge",
     rula:"Rula", ambiencehealthcare:"Ambience Healthcare", "function-health":"Function Health", ashby:"Ashby",
-    lyzr:"Lyzr", atlys:"Atlys", smallest:"Smallest AI" },
+    lyzr:"Lyzr", atlys:"Atlys", smallest:"Smallest AI",
+    openai:"OpenAI", sierra:"Sierra", snowflake:"Snowflake", cerebras:"Cerebras", trainline:"Trainline", lemonade:"Lemonade",
+    instructure:"Instructure", benchling:"Benchling", persona:"Persona", doctolib:"Doctolib", quantexa:"Quantexa", backmarket:"Back Market",
+    preply:"Preply", socure:"Socure", formenergy:"Form Energy", "grow-therapy":"Grow Therapy", bravehealth:"Brave Health", sondermind:"SonderMind",
+    "hinge-health":"Hinge Health", oyster:"Oyster", paddle:"Paddle", supercell:"Supercell", sardine:"Sardine", "montu-uk":"Montu UK",
+    virtahealth:"Virta Health", nash:"Nash", amplify:"Amplify", babbel:"Babbel", classdojo:"ClassDojo", industrious:"Industrious" },
   greenhouse: { enterpret: "Enterpret", gitlab: "GitLab", discord: "Discord", figma: "Figma",
     airtable: "Airtable", twilio: "Twilio", groww: "Groww",
     glance: "Glance", inmobi: "InMobi", devrev: "DevRev", slice: "Slice", hackerrank: "HackerRank",
@@ -52,13 +59,24 @@ const boards = {
     gocardless:"GoCardless", drweng:"DRW", imc:"IMC", janestreet:"Jane Street", jumptrading:"Jump Trading", betterment:"Betterment", stashinvest:"Stash",
     // Learning, the public good, and other software
     duolingo:"Duolingo", wikimedia:"Wikimedia Foundation", khanacademy:"Khan Academy", newsela:"Newsela", "2u":"2U",
+    anthropic:"Anthropic", asana:"Asana", assemblyai:"AssemblyAI", attentive:"Attentive", billcom:"BILL", bird:"Bird", careem:"Careem", cargurus:"CarGurus",
+    celonis:"Celonis", chainguard:"Chainguard", charliehealth:"Charlie Health", checkr:"Checkr", cloverhealth:"Clover Health", complyadvantage:"ComplyAdvantage",
+    d2l:"D2L", devrev:"DevRev", dropbox:"Dropbox", elastic:"Elastic", epicgames:"Epic Games", feedzai:"Feedzai",
+    grafanalabs:"Grafana Labs", gusto:"Gusto", gymshark:"Gymshark", hackerrank:"HackerRank", inmobi:"InMobi", glance:"Glance",
+    justworks:"Justworks", mercury:"Mercury", mozilla:"Mozilla", nebius:"Nebius", ogilvy:"Ogilvy", pinterest:"Pinterest", planetlabs:"Planet Labs",
+    reddit:"Reddit", redwoodmaterials:"Redwood Materials", reformation:"Reformation", riotgames:"Riot Games", roblox:"Roblox", rocketlab:"Rocket Lab",
+    scaleai:"Scale AI", scopely:"Scopely", squarespace:"Squarespace", togetherai:"Together AI", tripadvisor:"Tripadvisor",
+    twitch:"Twitch", twochairs:"Two Chairs", uberfreight:"Uber Freight", upstart:"Upstart", vercel:"Vercel", wpp:"WPP", ziprecruiter:"ZipRecruiter",
+    zuora:"Zuora", shipmonk:"ShipMonk", isomorphiclabs:"Isomorphic Labs", cloudbeds:"Cloudbeds", instawork:"Instawork",
+    cloudsek:"CloudSEK", generalassembly:"General Assembly", yipitdatajobs:"YipitData", givedirectly:"GiveDirectly", aclu:"ACLU",
     guidepointsecurity:"GuidePoint Security", highradius:"HighRadius", turing:"Turing", truecaller:"Truecaller", druva:"Druva" },
   lever: { merklescience: "Merkle Science", wealthfront: "Wealthfront", paytm: "Paytm",
     hevodata: "Hevo Data", porter: "Porter", netomi: "Netomi", zeta: "Zeta", mindtickle: "Mindtickle",
     portcast: "Portcast", drivetrain: "Drivetrain", mactores: "Mactores",
     meesho:"Meesho", cred:"CRED", saviynt:"Saviynt", neuron7:"Neuron7", doxel:"Doxel",
     paytmpayments:"Paytm Payments", veeva:"Veeva", zoox:"Zoox", lyrahealth:"Lyra Health", aledade:"Aledade", nium:"Nium", palantir:"Palantir",
-    matchgroup:"Match Group", ro:"Ro", houzz:"Houzz", rover:"Rover", fampay:"FamPay" },
+    spotify:"Spotify", gopuff:"Gopuff", lalamove:"Lalamove", ninjavan:"Ninja Van", includedhealth:"Included Health",
+    superside:"Superside", weloglobal:"Welo Global", angellist:"AngelList", kogan:"Kogan", toptal:"Toptal", workwave:"WorkWave", matchgroup:"Match Group", ro:"Ro", houzz:"Houzz", rover:"Rover", fampay:"FamPay" },
   workday: {postman:"Postman"},
   recruitee: { bunq:"bunq", channable:"Channable" },
   smartrecruiters: { BoschGroup:"Bosch Group", DrReddysLaboratoriesLimited:"Dr. Reddy's Laboratories",
@@ -76,7 +94,8 @@ export function sourceFor(provider, slug, company) {
   if (provider === "workday") {
     if (!Object.hasOwn(workdaySites,slug)) throw Error("Unverified Workday site");
     const [host,site] = workdaySites[slug].split("/");
-    return {provider,slug,company,url:"https://" + host + "/wday/cxs/" + slug + "/" + site};
+    const listed = countries[slug] === undefined ? ["in","uk"] : countries[slug];
+    return {provider,slug,company,url:"https://" + host + "/wday/cxs/" + host.split(".")[0] + "/" + site, ...(listed ? { windowDays:14, countries:listed } : {})};
   }
   const url = {
     ashby: "https://api.ashbyhq.com/posting-api/job-board/" + slug + "?includeCompensation=true",

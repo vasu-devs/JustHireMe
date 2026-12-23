@@ -7,23 +7,37 @@ const qualification = /qualifications|requirements|required|must|what we|need|br
 const skip = /^(?:benefits|what we offer|about us|about the company|compensation|perks)/i;
 const conditions = /\b(?:must (?:be available|be able to (?:start|join)|join|work (?:from|in)|be eligible|hold|have (?:a |an )?(?:valid|active|current)|be authori[sz]ed)|(?:unable|not able) to (?:provide |offer )?(?:visa )?sponsor|(?:do|will|can) not (?:offer |provide )?(?:visa )?sponsor|no (?:visa )?sponsorship|(?:fluency in|fluent in) (?:English|Spanish|German|French|Portuguese|Mandarin|Chinese|Japanese|Korean|Arabic|Dutch|Hindi|Italian)|security clearance (?:is )?required|(?:bachelor|master)['’]?s? degree or equivalent|(?:degree|licen[cs]e) (?:is )?required)\b/i;
 
+// Employers repeat the same lines across their openings. Test each one once.
+const seen = new Map();
+function traits(line) {
+  let known = seen.get(line);
+  if (!known) {
+    if (seen.size > 60000) seen.clear();
+    const heading = line.match(header);
+    seen.set(line, known = { footer:footer.test(line), condition:conditions.test(line), aside:/^while it['’]s not required|^it['’]s a plus if/i.test(line),
+      heading:heading ? heading[1] : "", length:heading ? heading[0].length : 0, years:/(?:years?|yrs?|yoe)\b/i.test(line) });
+  }
+  return known;
+}
+
 export function analyzePosting(job) {
   const duties = [], requirements = [], other = [], checks = [];
   let section = "other";
   for (const raw of job.description.split(/\n/)) {
     const line = raw.trim();
-    if (!line || footer.test(line)) continue;
-    if (conditions.test(line) && checks.length < 3) checks.push(line.slice(0, 250));
-    if (/^while it['’]s not required|^it['’]s a plus if/i.test(line)) {
+    if (!line) continue;
+    const { footer, condition, aside, heading, length } = traits(line);
+    if (footer) continue;
+    if (condition && checks.length < 3) checks.push(line.slice(0, 250));
+    if (aside) {
       section = "optional";
       continue;
     }
-    const heading = line.match(header);
     if (heading) {
-      const h = heading[1];
+      const h = heading;
       section = skip.test(h) ? "ignore" : optional.test(h) ? "optional" : qualification.test(h) ? "required" : "duties";
     }
-    const body = line.slice(heading?.[0].length || 0).trim();
+    const body = line.slice(length).trim();
     if (!body) continue;
     if (section === "ignore") {
       if (!/\b(?:must have|required|years? of experience|you will|you['’]ll)\b/i.test(body)) continue;
@@ -53,13 +67,13 @@ const numberWord = new RegExp("\\b(" + numbers.join("|") + ")(?=\\s*\\+?\\s*(?:y
 export function experienceRequirement(text) {
   let best = null, preferred = false;
   for (const raw of text.split(/\n/)) {
-    const heading = raw.trim().match(header)?.[1];
+    const { footer, aside, heading, years } = traits(raw.trim());
     if (heading) preferred = optional.test(heading) || skip.test(heading);
-    if (/^while it['’]s not required|^it['’]s a plus if/i.test(raw.trim())) preferred = true;
+    if (aside) preferred = true;
     // Headings still update section state. Only a line containing a unit
     // can set a bound, so skip the expensive clause checks otherwise.
-    if (!/(?:years?|yrs?|yoe)\b/i.test(raw)) continue;
-    if (footer.test(raw) || preferred && !/\b(?:minimum of|must have|at least)\b/i.test(raw)) continue;
+    if (!years) continue;
+    if (footer || preferred && !/\b(?:minimum of|must have|at least)\b/i.test(raw)) continue;
     const line = raw.replace(numberWord, word => String(numbers.indexOf(word.toLowerCase())));
     if (!/\d/.test(line)) continue;
     const bounds = [];
