@@ -1,6 +1,6 @@
 import { analyzePosting } from "./requirements.js";
 import { headingParts, readEntries } from "./entries.js";
-import { searchIntent, compareIntent } from "./intent.js";
+import { compareIntent, postingFacts, searchIntent } from "./intent.js";
 export { locationMatches } from "./intent.js";
 
 // Shared, deterministic vocabulary for the ranking, graph and skills view.
@@ -8,7 +8,7 @@ export { locationMatches } from "./intent.js";
 const vocabulary = [
   "React|React.js|ReactJS", "TypeScript", "JavaScript", "Next.js|NextJS", "Node.js|NodeJS", "Vue|Vue.js", "Angular",
   "HTML", "CSS", "Tailwind|Tailwind CSS", "GraphQL", "REST APIs|RESTful APIs|REST API", "WebGL", "accessibility|WCAG",
-  "Python", "Django", "FastAPI", "Java", "Kotlin", "Swift", "Rust", "C++", "C#", "Golang|Go programming",
+  "Python", "Django", "FastAPI", "Java", "Kotlin", "Swift", "Rust", "C++", "C#", "Go|Golang",
   "SQL", "PostgreSQL|Postgres", "MySQL", "MongoDB", "Redis", "Kafka", "Spark|Apache Spark", "Snowflake",
   "data pipelines", "ETL", "data modeling|data modelling", "data visualization|data visualisation", "Excel", "Tableau", "Power BI", "Looker",
   "AWS|Amazon Web Services", "GCP|Google Cloud", "Azure", "Kubernetes|K8s", "Docker", "Terraform", "Linux",
@@ -28,37 +28,52 @@ const vocabulary = [
   "training", "curriculum development", "supply chain", "inventory management", "logistics", "clinical research",
 ].map(entry => entry.split("|"));
 
-function pattern(terms) {
+// "C" is not in "C++", and "R" is not in "R&D".
+function pattern(terms, flags = "iu") {
   const source = terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  return new RegExp("(?<![\\p{L}\\p{N}])(?:" + source + ")(?![\\p{L}\\p{N}])", "iu");
+  return new RegExp("(?<![\\p{L}\\p{N}])(?:" + source + ")(?![\\p{L}\\p{N}#]|\\+\\+)", flags);
+}
+
+// Tools named after everyday words. "Everyone can excel", "the REACT team" and
+// "go to market" are not skills; "Excel", "in React" and "Python, Go" are.
+const everyday = /^(?:react|excel|spark|swift|rust|angular|go|r|c|express|unity|spring|ruby|sketch|word|access|notion|linear|slack|teams|segment|julia|dart|chef|make|outlook|pages|numbers|flask|looker|snowflake)$/i;
+const naming = /(?:\b(?:us(?:e|ed|es|ing)|with|in|via|of|like|as|microsoft|ms|google|advanced|leverag(?:e|ed|ing)|adopted|migrated to|switched to|implemented|chose|learned|learnt|know|knows)\s+|[,/(:•|]\s*)$/i;
+function isTool(found, before, after) {
+  if (!everyday.test(found)) return true;
+  const named = naming.test(before), ends = /^\s*(?:[,/|)]|\n|$)/.test(after);
+  const role = /^\s+(?:developers?|engineers?|native|js|programming|language|scripts?|services?|code|hooks|components?)\b/i.test(after);
+  if (/^(?:go|r|c)$/i.test(found)) return /^\p{Lu}/u.test(found) && !/^(?:[-&'’.](?=\p{L})|\s+to\b)/u.test(after) &&
+    !/(?:\b(?:series|vitamin|class|grade|schedule|tier|section|appendix|type)\s+|[&-])$/i.test(before) &&
+    (named || role || ends || /^\s+(?:and|or)\s+\p{Lu}/u.test(after) || /\p{Lu}[\w+#.]*,?\s+(?:and|or)\s+$/u.test(before));
+  if (named || role) return true;
+  if (/^\p{Lu}{2,}$/u.test(found)) return ends || /\p{Lu}{2,}\s+$/u.test(before);
+  return /^\p{Lu}/u.test(found) && !/^\s+(?:quickly\s+)?(?:at|in|to|as|on)\b/i.test(after);
 }
 
 const negatives = /\b(?:no (?:prior )?(?:experience (?:in|with) |knowledge of )?|never (?:used |worked with )?|without (?:using )?|unfamiliar with |(?<!machine |deep )learning |(?:plan(?:ning)?|want|hope|intend|would like) to (?:learn|study|explore) |not (?:using |familiar with |worked (?:with |in )|used |experienced (?:with |in ))?)$/i;
+// Does this occurrence say the skill is used, not refused or a chance word?
+function counts(text, start, length) {
+  const before = text.slice(Math.max(0, start - 72), start), after = text.slice(start + length, start + length + 60);
+  return isTool(text.slice(start, start + length), before, after) && !negatives.test(before) &&
+    !/\b(?:no experience (?:in|with)|never used|without using|unfamiliar with) [\w.+# -]+(?:, | or | and )$/i.test(before) &&
+    !/^\s+(?:(?:is |experience is )?(?:not required|not needed|unnecessary)|(?:or|and) [\w.+#-]+ (?:are |is )?not required)/i.test(after);
+}
 // Keep searching after a negated mention. The excerpt must point at the
 // same positive occurrence that earned the link in the profile graph.
-function mention(text, regex, offset = 0) {
-  while (offset < text.length) {
-    const match = regex.exec(text.slice(offset));
-    if (!match) break;
-    const start = offset + match.index;
-    offset = start + match[0].length;
-    const before = text.slice(Math.max(0, start - 72), start);
-    const after = text.slice(offset, offset + 60);
-    if (/^react$/i.test(match[0]) && /^\s+(?:quickly\s+)?to\b/i.test(after) &&
-        !/\b(?:use[ds]?|using|with|in|via|leverag(?:e|ed|ing)|adopted|migrated to|switched to|implemented|chose|learned|experience with|knowledge of|proficiency in)\s+$/i.test(before)) continue;
-    if (negatives.test(before) ||
-      /\b(?:no experience (?:in|with)|never used|without using|unfamiliar with) [\w.+# -]+(?:, | or | and )$/i.test(before) ||
-      /^\s+(?:(?:is |experience is )?(?:not required|not needed|unnecessary)|(?:or|and) [\w.+#-]+ (?:are |is )?not required)/i.test(after)) continue;
-    return start;
-  }
-  return -1;
+function* mentions(text, regex) {
+  for (const match of text.matchAll(regex)) if (counts(text, match.index, match[0].length)) yield { position:match.index, length:match[0].length };
 }
-const positive = (text, regex) => mention(text, regex) >= 0;
+const positive = (text, regex) => !mentions(text, regex).next().done;
 
+const stops = ".!?;\n";
 function importance(text, position) {
-  const prefix = text.slice(Math.max(0,position-800),position);
-  const context = prefix.split(/[.!?;\n]/).at(-1) + text.slice(position,position+120).split(/[.!?;\n]/)[0];
-  const heading = prefix.split("\n").at(-1).trimStart();
+  const floor = Math.max(0, position - 800), roof = Math.min(text.length, position + 120);
+  let from = position, to = position;
+  while (from > floor && !stops.includes(text[from - 1])) from--;
+  while (to < roof && !stops.includes(text[to])) to++;
+  const context = text.slice(from, to);
+  const line = Math.max(floor, text.lastIndexOf("\n", position - 1) + 1);
+  const heading = text.slice(position ? line : 0, Math.min(position, line + 40)).trimStart();
   if (/\b(?:preferred|nice[- ]to[- ]have|optional|bonus|a plus|desirable)\b/i.test(context) ||
     /^(?:optional|preferred|nice to have|bonus)\b/i.test(heading)) return 0.35;
   if (/\b(?:requires?|required|must have|must know|proficiency in|mandatory|essential)\b/i.test(context) ||
@@ -66,26 +81,20 @@ function importance(text, position) {
   return 1;
 }
 
+// A branded tool can also be the hiring company. Only count it when the
+// sentence actually asks for use of that tool.
+const usingBrand = /\b(?:using|skills? (?:in|with)|proficien(?:t|cy) (?:with|in)|experience (?:using|with)|tools? (?:like|such as)|(?:design|prototype|build)(?:ing)? in|knowledge of)\s+$/i;
 // Prefer an explicit requirement even when the first occurrence was optional.
-function skillMentions(text, terms, tokens, known, company) {
-  const items = [];
-  for (const term of terms) {
-    if (!term.prefixes.some(word => !word || tokens.has(word))) continue;
-    // A branded tool can also be the hiring company. Only count it when
-    // the sentence actually asks for use of that tool.
-    const employer = company && term.regex.test(company);
-    let best;
-    for (let at = mention(text, term.regex); at >= 0; at = mention(text, term.regex, at + 1)) {
-      if (employer && !/\b(?:using|skills? (?:in|with)|proficien(?:t|cy) (?:with|in)|experience (?:using|with)|tools? (?:like|such as)|(?:design|prototype|build)(?:ing)? in|knowledge of)\s+$/i.test(text.slice(Math.max(0,at-48),at))) continue;
-      const weight = importance(text,at);
-      if (!best || weight > best.weight) best = {name:term.name,position:at,weight};
-      if (weight === 1.5) break;
-    }
-    if (best) items.push(best);
-  }
-  // Group only adjacent alternatives, not every skill on a line with "or".
-  // One satisfied alternative covers the whole group. Keep the others visible
-  // as mentions without claiming they are individually mandatory.
+function better(best, text, spot, employer) {
+  if (best?.weight === 1.5 || employer && !usingBrand.test(text.slice(Math.max(0, spot.position - 48), spot.position))) return best;
+  const weight = importance(text, spot.position);
+  return !best || weight > best.weight ? { ...spot, weight } : best;
+}
+
+// Group only adjacent alternatives, not every skill on a line with "or".
+// One satisfied alternative covers the whole group. Keep the others visible
+// as mentions without claiming they are individually mandatory.
+function groupAlternatives(text, items, known) {
   const ordered = items.slice().sort((a,b)=>a.position-b.position);
   for (let i=0; i<ordered.length; i++) {
     const first=ordered[i];
@@ -94,9 +103,8 @@ function skillMentions(text, terms, tokens, known, company) {
     let hasOr=false;
     for (let k=i+1;k<ordered.length;k++) {
       const prev=ordered[k-1], next=ordered[k];
-      const span=text.slice(prev.position,next.position);
-      const join=span.replace(terms.find(t=>t.name===prev.name).regex,"").trim();
-      if (next.weight<=1 || span.includes("\n") || !/^(?:,|,?\s*or|\/)$/i.test(join)) break;
+      const join=text.slice(prev.position+prev.length,next.position).trim();
+      if (next.weight<=1 || !/^(?:,|,?\s*or|\/)$/i.test(join)) break;
       if (/or|\//i.test(join)) hasOr=true;
       group.push(next);
     }
@@ -107,31 +115,37 @@ function skillMentions(text, terms, tokens, known, company) {
       i+=group.length-1;
     }
   }
-  return items;
 }
 
+// Vocabulary by the first word of each spelling, so a posting is read once.
+const firstWord = term => term.toLowerCase().match(/[\p{L}\p{N}]+(?:\+\+|#)?/u)?.[0];
+const lexicon = new Map();
+vocabulary.forEach((terms, id) => {
+  const entry = { id, whole:pattern(terms), regex:pattern(terms, "giu"), spellings:terms.map(term => term.toLowerCase()) };
+  for (const word of new Set(terms.map(firstWord))) lexicon.set(word, [...(lexicon.get(word) || []), entry]);
+});
+
 export function detectedSkills(text) {
-  return vocabulary.filter(terms => positive(text, pattern(terms))).map(terms => terms[0]);
+  return vocabulary.filter(terms => positive(text, pattern(terms, "giu"))).map(terms => terms[0]);
 }
 
 const common = new Set("a an and the of to for with in as or is from our we on by at new their your you are role work working skills team experience build built deliver using used led projects years senior junior lead staff principal ii iii".split(" "));
-function words(text) {
-  return new Set((text.toLowerCase().match(/[\p{L}\p{N}+#]+/gu) || []).filter(w => w.length > 1 && !common.has(w) && !/^\d+$/.test(w)));
-}
+const counted = word => word.length > 1 && !common.has(word) && !/^\d+$/.test(word);
 
 export const sections = {
   experience: "Experience", projects: "Projects", education: "Education",
   certificates: "Certifications", awards: "Achievements",
 };
 
+// The shared vocabulary under the candidate's own spellings, then their other skills.
 function vocabularyFor(skills) {
   const names = new Set(vocabulary.flat().map(s => s.toLowerCase()));
   const extra = [...new Map(skills.map(s => [s.toLowerCase(), s])).values()].filter(s => !names.has(s.toLowerCase()));
-  return [...vocabulary, ...extra.map(skill => [skill])].map(terms => ({
+  return [...vocabulary, ...extra.map(skill => [skill])].map((terms, id) => ({
     name: skills.find(s => terms.some(t => t.toLowerCase() === s.toLowerCase())) || terms[0],
-    regex: pattern(terms),
-    // Test common ASCII names cheaply. Keep Unicode aliases on the full matcher.
-    prefixes: terms.map(t => /^[\x00-\x7f]+$/.test(t) && t.toLowerCase().match(/[a-z0-9]+/)?.[0]),
+    regex: pattern(terms, "giu"), stock: id < vocabulary.length,
+    // "Contoso Logistics" is an employer. Only a job title can show a field of work.
+    field: terms[0] === terms[0].toLowerCase(),
   }));
 }
 
@@ -157,8 +171,9 @@ export function profileGraph(profile) {
   }
   const entries = nodes.slice(1);
   const skills = (profile.skills || "").split(",").map(s => s.trim()).filter(Boolean);
-  for (const { name, regex } of vocabularyFor(skills)) {
-    const evidence = entries.map(entry => ({ entry, units: entry.units.filter(unit => positive(unit.text, regex)) }))
+  for (const { name, regex, field } of vocabularyFor(skills)) {
+    const evidence = entries.map(entry => ({ entry, units: entry.units.filter(unit =>
+      positive(field && unit.heading && entry.kind === "experience" ? headingParts(unit.text).title : unit.text, regex)) }))
       .filter(item => item.units.length);
     const declared = skills.includes(name) || positive(profile.introduction || "", regex);
     if (!declared && !evidence.length) continue;
@@ -183,27 +198,8 @@ function cosine(a, b) {
   return Math.max(0, dot);
 }
 
-// Discount generic language using the actual set of openings. Cosine similarity
-// between sparse TF-IDF vectors provides a separate signal for uncatalogued work.
-function termVector(text) {
-  const counts = new Map();
-  for (const line of text.split(/[.\n]/)) {
-    for (const word of words(line)) counts.set(word, (counts.get(word) || 0) + 1);
-  }
-  return counts;
-}
-
-function weight(counts, frequency, size) {
-  let squared = 0;
-  for (const [term, count] of counts) {
-    const value = (1 + Math.log(count)) * Math.log((size + 1) / ((frequency.get(term) || 0) + 1));
-    counts.set(term, value);
-    squared += value * value;
-  }
-  const norm = Math.sqrt(squared) || 1;
-  for (const [key, value] of counts) counts.set(key, value / norm);
-  return counts;
-}
+// The words of a lower-case line, with a "." between sentences.
+const readWords = line => line.match(/[\p{L}\p{N}]+(?:\+\+|#)?|\./gu) || [];
 
 export const semanticLimit = 40;
 
@@ -215,46 +211,158 @@ export function shortlist(initial, publicCount) {
   return best.slice(0, semanticLimit).sort((a,b) => a-b).concat(indices.slice(publicCount));
 }
 
-export function buildIndex(jobs, now = Date.now()) {
-  // One vocabulary for the feed. Keep numeric term IDs and weights per
-  // opening instead of thousands of long-lived string Maps and token Sets.
-  const frequency = new Map(), ids = new Map();
-  const entries = jobs.map(job => {
-    const posting = analyzePosting(job);
-    const {text} = posting;
-    const counts = termVector(text);
-    const terms = new Uint32Array(counts.size), values = new Float64Array(counts.size);
-    let i = 0;
-    for (const [word,count] of counts) {
-      if (!ids.has(word)) ids.set(word,ids.size);
-      frequency.set(word,(frequency.get(word) || 0)+1);
-      terms[i] = ids.get(word);
-      values[i++] = 1 + Math.log(count);
+// Every benefits section mentions "training" and "recruiting". They describe
+// the work only when the title does.
+const everyJob = new Set(["training", "recruiting"].map(name => vocabulary.findIndex(terms => terms[0] === name)));
+const peopleWork = /\b(?:train|enable|learn|teach|instruct|coach|curricul|recruit|talent|people|human|hr\b|sourc)/i;
+
+// Reads the whole feed in one go. The worker takes it in slices (`indexing`).
+export function buildIndex(jobs, now) {
+  const work = indexing(jobs, now);
+  for (;;) {
+    const { done, value } = work.next();
+    if (done) return value;
+  }
+}
+
+export function* indexing(jobs, now = Date.now()) {
+  // One vocabulary for the feed. Keep numeric word IDs and weights per
+  // opening instead of thousands of long-lived string Maps and Sets.
+  const words = new Map(), lines = new Map(), names = [];
+  // Per word: the sentence, then the opening, it was last seen in.
+  let sentence = 0, sentenceOf = new Uint32Array(1 << 16), openingOf = new Int32Array(1 << 16), times = new Uint32Array(1 << 16), openings = new Uint32Array(1 << 16);
+  function word(name) {
+    let id = words.get(name);
+    if (id !== undefined) return id;
+    words.set(name, id = names.length);
+    names.push(name);
+    if (id === times.length) [sentenceOf, openingOf, times, openings] = [sentenceOf, openingOf, times, openings].map(old => {
+      const larger = new old.constructor(id * 2);
+      larger.set(old);
+      return larger;
+    });
+    return id;
+  }
+  // Employers repeat whole paragraphs across their openings: half of a real
+  // feed is text already seen. Read each line once.
+  function read(line) {
+    let result = lines.get(line);
+    if (result) return result;
+    const lower = line.toLowerCase(), ids = [], spots = [];
+    let skills;
+    sentence++;
+    for (const name of readWords(lower)) {
+      if (name === ".") { sentence++; continue; }
+      const id = word(name);
+      if (sentenceOf[id] === sentence) continue;
+      sentenceOf[id] = sentence;
+      ids.push(id);
+      const known = lexicon.get(name);
+      if (known) for (const skill of known) if (skill.spellings.some(term => lower.includes(term))) (skills ||= new Set()).add(skill);
     }
+    if (skills) for (const skill of skills) for (const spot of mentions(line, skill.regex))
+      spots.push({ skill, ...spot, weight:importance(line, spot.position), named:usingBrand.test(line.slice(Math.max(0, spot.position - 48), spot.position)) });
+    lines.set(line, result = { ids:Uint32Array.from(ids), spots });
+    return result;
+  }
+  let visit = 0, reading = true;
+  function open(job) {
+    const at = ++visit;
+    const posting = analyzePosting(job), { text } = posting, present = [], found = new Map(), brands = new Map();
+    let start = 0;
+    for (const line of text.split("\n")) {
+      const { ids, spots } = read(line);
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        if (openingOf[id] === at) times[id]++;
+        else { openingOf[id] = at; times[id] = 1; if (reading) openings[id]++; present.push(id); }
+      }
+      for (const { skill, position, length, weight, named } of spots) {
+        if (!brands.has(skill)) brands.set(skill, !!job.company && skill.whole.test(job.company));
+        const best = found.get(skill.id);
+        if ((!best || weight > best.weight) && (named || !brands.get(skill))) found.set(skill.id, { position:start + position, length, weight });
+      }
+      start += line.length + 1;
+    }
+    const skills = [...found].sort(([a], [b]) => a - b);
+    if (!peopleWork.test(job.title)) for (const [id, spot] of skills) if (everyJob.has(id)) spot.weight = 0.35;
     // Use the employer's original posting date. Recollection must never
     // make an evergreen role appear newly posted. Undated entries are neutral.
     const age = Math.max(0, (now - Date.parse(job.posted)) / 86400000);
     const freshness = Number.isFinite(age) ? 0.60 + 0.40 * Math.exp(-age / 240) + 0.12 * Math.exp(-age / 21) : 1;
-    return { job, posting, text, terms, values, age, freshness };
-  });
-  const idf = Float64Array.from(frequency.values(), count => Math.log((jobs.length+1)/(count+1)));
-  for (const {terms,values} of entries) {
+    return { job, posting, text, skills, age, freshness, facts:postingFacts(job),
+      terms:Uint32Array.from(present), values:Float64Array.from(present, id => 1 + Math.log(times[id])) };
+  }
+  const entries = [];
+  for (const job of jobs) {
+    entries.push(open(job));
+    yield entries.length;
+  }
+  reading = false;
+  lines.clear();
+  // Discount generic language using the actual set of openings. Cosine similarity
+  // between sparse TF-IDF vectors provides a separate signal for uncatalogued work.
+  const rarity = id => Math.log((jobs.length + 1) / ((id === undefined ? 0 : openings[id]) + 1));
+  const idf = Float64Array.from(names, (name, id) => counted(name) ? rarity(id) : 0);
+  function weigh(entry) {
+    const { terms, values } = entry;
     let squared = 0;
     for (let i=0;i<terms.length;i++) {
-      values[i] *= idf[terms[i]];
+      values[i] *= idf[terms[i]] ?? (counted(names[terms[i]]) ? rarity(terms[i]) : 0);
       squared += values[i]*values[i];
     }
     const norm = Math.sqrt(squared) || 1;
     for (let i=0;i<terms.length;i++) values[i] /= norm;
+    return entry;
   }
-  return (profile, graph = profileGraph(profile), vectors, initial) => {
+  entries.forEach(weigh);
+  // Words only this candidate uses, looked up in the postings that contain them.
+  const lookups = new Map();
+  function lookup(name, brand, extra) {
+    const key = brand + name.toLowerCase();
+    if (!lookups.has(key)) {
+      if (lookups.size > 400) lookups.clear();
+      lookups.set(key, search(name, brand, entries));
+    }
+    const found = lookups.get(key);
+    if (!extra.length) return found;
+    return new Map([...found, ...[...search(name, brand, extra)].map(([i, spot]) => [entries.length + i, spot])]);
+  }
+  function search(name, brand, entries) {
+    const found = new Map(), first = firstWord(name), start = words.get(first);
+    if (!first || start !== undefined) {
+      const regex = pattern([name], "giu"), whole = pattern([name]);
+      entries.forEach(({ job, text, terms }, index) => {
+        if (start !== undefined && !terms.includes(start)) return;
+        let best;
+        for (const spot of mentions(text, regex)) best = better(best, text, spot, brand && job.company && whole.test(job.company));
+        if (best) found.set(index, best);
+      });
+    }
+    return found;
+  }
+  function vectorOf(text) {
+    const counts = new Map(), query = new Float64Array(words.size);
+    for (const sentence of text.toLowerCase().split(/[.\n]/)) for (const name of new Set(readWords(sentence)))
+      if (counted(name)) counts.set(name, (counts.get(name) || 0) + 1);
+    let squared = 0;
+    for (const [name, count] of counts) {
+      const id = words.get(name), value = (1 + Math.log(count)) * rarity(id);
+      squared += value * value;
+      if (id !== undefined) query[id] = value;
+    }
+    const norm = Math.sqrt(squared) || 1;
+    return query.map(value => value / norm);
+  }
+  // `extra` holds jobs someone added by hand: read with `rank.read`, scored after
+  // the feed, and never counted when deciding which words are rare.
+  function rank(profile, graph = profileGraph(profile), vectors, initial, extra = []) {
     const evidenceNodes = graph.nodes.filter(node => sections[node.kind])
       .flatMap(node => node.units.map(unit => ({ ...unit, kind: node.kind, entry: node.id })));
     const skills = graph.nodes.filter(node => node.kind === "skill");
-    const vector = weight(termVector(graph.nodes.map(node => node.text).join("\n")), frequency, jobs.length);
-    const query = new Float64Array(ids.size);
-    for (const [term,value] of vector) if (ids.has(term)) query[ids.get(term)] = value;
-    const terms = vocabularyFor(skills.map(node => node.label));
+    const query = vectorOf(graph.nodes.map(node => node.text).join("\n"));
+    const vocabulary = vocabularyFor(skills.map(node => node.label));
+    const others = vocabulary.filter(term => !term.stock).map(({ name }) => ({ name, found:lookup(name, true, extra) }));
     const known = new Set(skills.map(node => node.label));
     const links = new Map(evidenceNodes.map(node => [node.id, []]));
     for (const edge of graph.edges) {
@@ -263,8 +371,8 @@ export function buildIndex(jobs, now = Date.now()) {
     const intent = searchIntent(profile);
     // Preferences influence ordering only. They are never evidence of a skill.
     const priorities = [...new Set((profile.priorities || "").split(",").map(s => s.trim()).filter(Boolean))]
-      .slice(0, 5).map(name => ({ name, regex: pattern([name]) }));
-    return entries.map(({ job, posting, text, terms:words, values, age, freshness }, index) => {
+      .slice(0, 5).map(name => ({ name, found:lookup(name, false, extra) }));
+    return [...entries, ...extra].map(({ job, posting, text, skills:named, terms, values, age, freshness, facts }, index) => {
       const similarity = id => {
         const node = vectors?.nodes.get(id);
         const duties = cosine(node, vectors?.jobs[index]);
@@ -274,14 +382,14 @@ export function buildIndex(jobs, now = Date.now()) {
       // The second pass only re-scores jobs selected for local inference.
       if (initial && !vectors?.jobs[index]) return initial[index];
       const { role, shared, local, workplace, factor, concerns, sameLevel, family, conflict, check, requirement, yearsUnknown, nearbyLevel } =
-        compareIntent(intent, job, posting);
+        compareIntent(intent, job, posting, facts);
       const topics = [], listed = [], proof = [], gaps = [];
       let excerpt;
       let dot = 0;
-      for (let i=0;i<words.length;i++) dot += query[words[i]] * values[i];
-      // Transient, so jobs outside the neural shortlist keep no token set.
-      const tokens = new Set(text.toLowerCase().replaceAll("ſ", "s").match(/[a-z0-9]+/g));
-      const relevant = skillMentions(text,terms,tokens,known,job.company);
+      for (let i=0;i<terms.length;i++) dot += query[terms[i]] * values[i];
+      const relevant = named.map(([id, spot]) => ({ name:vocabulary[id].name, ...spot }));
+      for (const { name, found } of others) if (found.has(index)) relevant.push({ name, ...found.get(index) });
+      groupAlternatives(text, relevant, known);
       const weights = new Map(relevant.map(t=>[t.name,t.weight]));
       const required = new Set(relevant.map(term => term.name));
       const evidence = evidenceNodes.map(node => {
@@ -349,10 +457,10 @@ export function buildIndex(jobs, now = Date.now()) {
       // Location alone can't turn an unrelated opening into a recommendation.
       const preference = 1 + (local ? 0.12 : 0) + (workplace ? 0.10 : 0) + (sameLevel ? 0.12 : 0);
       if (age > 180) concerns.push("Posted over 180 days ago. Check that applications are still open.");
-      const focus = priorities.filter(term => positive(text, term.regex)).map(term => term.name);
+      const focus = priorities.filter(term => term.found.has(index)).map(term => term.name);
       const focusWeight = focus.length / Math.max(1, priorities.length);
       const raw = (relevance + 0.12 * focusWeight) * preference * factor * requirements * freshness;
-      const aligned = family === "same" || role === 1 || (!intent.terms.size && (sameLevel || proof.length >= 2));
+      const aligned = family === "same" || role === 1 || family === "near" && proof.length >= 2 || (!intent.terms.size && (sameLevel || proof.length >= 2));
       const checks = posting.checks.slice();
       if (requirement && /\bor\b.+\d+\+?\s*(?:years?|yrs?)\b/i.test(requirement.line))
         checks.push("Check which experience requirement applies to your qualifications.");
@@ -366,11 +474,13 @@ export function buildIndex(jobs, now = Date.now()) {
         band === "related" && (role >= 0.35 || core) && family !== "other" ? 2 :
         (aligned && nearbyLevel) || (band === "related" && proof.length >= 2 && family !== "other") ? 1 : 0;
       const score = raw ? tier + raw / (1 + raw) : 0;
-      return { ...job, matches, fit: { score, band, checks, requirement, topics, proof, evidence: evidence.map(item => item.id), related,
+      return { ...job, matches, fit: { score, band, checks, requirement, topics, proof, evidence: evidence.slice(0, 16).map(item => item.id), related,
         focus, missing, roleMatch: role === 1, local, workplace: !!workplace, sameLevel,
         embedded: Boolean(vectors?.jobs[index]), listed, gaps, concerns, shared, adjacent, excerpt } };
     });
-  };
+  }
+  rank.read = more => more.map(job => weigh(open(job)));
+  return rank;
 }
 
 // On large feeds rank a small set of promising titles while the full index

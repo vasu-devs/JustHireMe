@@ -1,6 +1,7 @@
 import { isPublicId } from "./openingLinks.js";
 import { deviceStore, notifyNotebook } from "./storage.js";
-import { rankedCatalog, forgetCatalog, forgetRanking } from "./catalog.js";
+import { forgetCatalog } from "./catalog.js";
+import { forgetRanking, rankedCatalog } from "./ranking.js";
 import { profileGraph, withEvidence } from "./fit.js";
 import { locationMatcher } from "./intent.js";
 import { guidedRows } from "./questions.js";
@@ -359,7 +360,7 @@ async function readBoard(board, session, name, data) {
       .filter(item => !item.sample && !isPublicId(item.id) && !/^\d+$/.test(item.id))
       .map(({ id, title, description, location, workplace }) => ({ id, title, description: description || "",
         location: location || "Not listed", workplace: workplace || "Not listed" }));
-    const catalog = await rankedCatalog(session.catalog, board.profile, graph, manual);
+    const catalog = await rankedCatalog(session.catalog, board.profile, manual);
     const result = await run(board, { ...session, graph, catalog }, name, data);
     const rows = result.rows ?? result;
     if (catalog.provisional && name === "jobs" && rows.length && !rows[0].fit)
@@ -386,7 +387,7 @@ export async function demoRequest(session, name, data, signal) {
     tx.onabort = () => reject(new Error("Couldn’t update this browser’s storage. Check available space and retry."));
     tx.oncomplete = () => {
       if (!writing) return resolve(readBoard(read.result ?? temporary, session, name, data));
-      if (name === "erase" || name === "setprofile") forgetRanking();
+      if (name === "erase" || name === "setprofile") forgetRanking(name === "erase");
       if (name === "erase") forgetCatalog().catch(() => {});
       notifyNotebook(name === "erase");
       resolve(result);

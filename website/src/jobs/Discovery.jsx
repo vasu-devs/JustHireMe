@@ -144,7 +144,7 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
 
   function openQuestions() {
     const parsed = parseQuestion(filters.search_text, defaultYears);
-    if (parsed?.guide) return ask(parsed);
+    if (parsed && !parsed.compare) return ask(parsed);
     if (parsed?.compare && !compare(parsed.compare)) return;
     const region = filters.region.trim();
     const place = region && parseQuestion("Remote from " + region)?.guide?.place;
@@ -161,7 +161,7 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
           if (questions && event.target.getAttribute("aria-label") === "Search jobs" &&
               /\?$|^compare\s|\b(?:remote(?:ly)? (?:jobs? )?(?:in|from)|\d+\s*(?:years?|yrs?|yoe))\b/i.test(filters.search_text.trim())) {
             const parsed = parseQuestion(filters.search_text, defaultYears);
-            if (parsed?.guide) return ask(parsed);
+            if (parsed && !parsed.compare) return ask(parsed);
             if (parsed?.compare?.length && !compare(parsed.compare)) return;
           }
           setSubmitted(true);

@@ -79,8 +79,8 @@ for (const [code,list] of Object.entries(states)) for (const entry of list.split
 }
 for (const [region,list] of Object.entries(wide)) for (const alias of list) regionOf.set(alias,region);
 
-const modes = [["Remote",/\b(?:fully |100% )?remote\b|\bwork from home\b|\bwfh\b|\bdistributed\b/i],["Hybrid",/\bhybrid\b/i],["On-site",/\b(?:on|in)[- ]?(?:site|office)\b/i]];
-const modeWords = /\b(?:fully |100% )?(?:remote(?: friendly| eligible| first)?|hybrid|(?:on|in)[- ]?(?:site|office)|distributed|flexible)\b/gi;
+const modes = [["Remote",/\b(?:fully |100% )?remote\b|\bwork from home\b|\bwfh\b|\bhome[- ]based\b|\bdistributed\b/i],["Hybrid",/\bhybrid\b/i],["On-site",/\b(?:on|in)[- ]?(?:site|office)\b/i]];
+const modeWords = /\b(?:fully |100% )?(?:remote(?: friendly| eligible| first)?|hybrid|(?:on|in)[- ]?(?:site|office)|home[- ]based|distributed|flexible)\b/gi;
 const noise = /^(?:n\/?a|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
 const title = text => /\p{Lu}/u.test(text) && /\p{Ll}/u.test(text) ? text :
   text.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_,gap,letter) => gap + letter.toUpperCase());
@@ -155,6 +155,13 @@ export function readPlaces(text) {
   if (cache.size > 20000) cache.clear();
   cache.set(source,result);
   return result;
+}
+
+// One name on its own, spelt a way we know. Nothing is guessed.
+export function knownPlace(name) {
+  const id = key(name);
+  const country = countryOf.get(id), city = cityOf.get(id), region = regionOf.get(id), state = stateOf.get(id);
+  return country ? { country } : city ? { ...city } : region ? { region } : state ? { area:title(name), country:state } : undefined;
 }
 
 export function placeName(place) {

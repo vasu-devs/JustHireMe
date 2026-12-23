@@ -1,4 +1,5 @@
-import { remoteLocationMatcher } from "./intent.js";
+import { locationMatcher, remoteLocationMatcher } from "./intent.js";
+import { knownPlace, placeName, readPlaces } from "./places.js";
 import { experienceRequirement } from "./requirements.js";
 
 // The same criteria drive typing, the shortcuts, and saved searches. Leave
@@ -8,14 +9,30 @@ export const cities = {
   Mumbai: "Maharashtra", Pune: "Maharashtra", Delhi: "Delhi", Gurugram: "Haryana",
   Noida: "Uttar Pradesh", Kolkata: "West Bengal", Ahmedabad: "Gujarat",
 };
-const places = ["India", ...Object.keys(cities), "United States", "UK", "Canada", "Australia", "Germany", "France", "Singapore"];
-const placePattern = new RegExp("\\b(" + places.join("|") + ")\\b", "i");
+// Everyday words that are also places only count after "in" or "from".
+const words = /^(?:reading|nice|cork|salem|york|victoria|split|bath|mobile|global|world|home|us|in|no|at|is|me|can|la|sea|ind|are|goa|bali|porto|durham|lombard|orlando|austin|phoenix|columbus|jackson|newark|burlington)$/i;
+
+// The first place someone names: "python jobs in Berlin", "Delhi NCR remote".
+function placeIn(text) {
+  const tokens = text.split(/\s+/);
+  for (let i = 0; i < tokens.length; i++) for (const size of [4, 3, 2, 1]) {
+    const named = tokens.slice(i, i + size).join(" ").replace(/[,?]+$/, "");
+    if (tokens.length < i + size || !/^[\p{L}.,'’ -]{2,}$/u.test(named)) continue;
+    const after = /^(?:in|from|near|within|around|across)$/i.test(tokens[i - 1] || "");
+    const place = knownPlace(named);
+    if (!place || !after && words.test(named)) continue;
+    const name = place.city || place.area || placeName(place);
+    return { name:name === "United Kingdom" ? "UK" : name, said:named };
+  }
+}
 const yearsPattern = /\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?|yoe)\b/i;
 const filler = /\b(?:what|which|where|show|find|can|could|i|me|my|do|does|a|an|the|are|is|there|have|has|fit|enough|for|from|in|with|of|at|jobs?|roles?|positions?|openings?|work|working|remotely|remote|wfh|experience|years?|yrs?|please|available|apply|to)\b/gi;
 
 export function parseQuestion(value, defaultYears = 4) {
-  const text = value.trim().replace(/[?!.]+$/, "").replace(/\bBangalore\b/i,"Bengaluru")
-    .replace(/\bCochin\b/i,"Kochi").replace(/\bUSA?\b/i,"United States");
+  const text = value.trim().replace(/[?!.]+$/, "").replace(/\bwork(?:ing)?[- ]from[- ]home\b|\bwfh\b/gi, "remote")
+    .replace(/\b(?:no|zero|without(?: any)?) (?:prior |work )?experience\b|\b0 experience\b|\bfreshers?\b/gi, "0 years")
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)(?=\s*\+?\s*(?:years?|yrs?)\b)/gi, word =>
+      ({ one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, twelve:12, fifteen:15, twenty:20 })[word.toLowerCase()]);
   const pair = text.match(/^(?:compare\s+)?(.+?)\s+(?:vs\.?|versus|and|with)\s+(.+)$/i);
   if (/^compare\b|\b(?:versus|vs|compare|side by side)\b/i.test(text)) {
     if (pair && !/\bthese two\b/i.test(text)) return { compare: pair.slice(1) };
@@ -25,21 +42,23 @@ export function parseQuestion(value, defaultYears = 4) {
   const duration = text.match(yearsPattern);
   const years = duration ? Number(duration[1]) : /\b(?:experience|years|yrs)\b/i.test(text) ? defaultYears : null;
   if (years !== null && (years > 80 || /-\s*\d+\s*(?:years?|yrs?)\b/i.test(text))) return null;
-  const remote = /\b(?:remote(?:ly)?|wfh|work from)\b/i.test(text);
-  const named = text.match(placePattern)?.[1];
+  const remote = /\b(?:remote(?:ly)?|work from)\b/i.test(text);
+  const named = placeIn(text);
   // Don't quietly turn an unknown location into a keyword in the
   // description. Support other cities by their literal location field.
   const literal = !named && remote && text.match(/\b(?:in|from)\s+([\p{L}.' -]+?)(?=\s+(?:for|with)\b|$)/iu)?.[1]?.trim();
   if (!remote && years === null && !named) return null;
-  const place = places.find(p => p.toLowerCase() === named?.toLowerCase()) || literal;
-  const keywords = (literal ? text.replace(literal," ") : text).replace(yearsPattern," ").replace(placePattern," ").replace(filler," ")
+  const place = named?.name || literal;
+  const keywords = text.replace(named?.said || literal || "", " ").replace(yearsPattern," ").replace(filler," ")
     .replace(/[,?]/g," ").trim().replace(/\s+/g," ");
   if (/\b(?:not|except|without|exclude|hybrid|on-site|salary|pay|or)\b/i.test(text)) return null;
+  // Naming a place is not asking for remote work.
+  if (place && !remote) return years === null ? { region:place, search_text:keywords } : { guide:{ place, years, any:true }, search_text:keywords };
   return { guide: { place: place || (remote ? "Anywhere" : ""), years }, search_text: keywords };
 }
 
-export function questionText({place, years}, keywords = "") {
-  return [place ? "Remote" : "", keywords, "jobs", place && place !== "Anywhere" ? "from " + place : "",
+export function questionText({place, years, any}, keywords = "") {
+  return [place && !any ? "Remote" : "", keywords, "jobs", place && place !== "Anywhere" ? (any ? "in " : "from ") + place : "",
     years !== null ? "with " + years + " " + (years === 1 ? "year" : "years") + " of experience" : ""]
     .filter(Boolean).join(" ").replace(/^jobs/, "Jobs") + "?";
 }
@@ -80,6 +99,8 @@ function remoteAnswer(job, place, match) {
     }
   }
   if (area === "global") return {label:"Worldwide", proof:job.location};
+  const wide = area === "remote" && readPlaces(job.location).places.filter(item => item.region);
+  if (wide?.length && !readPlaces(job.location).places.some(item => placeName(item) === place)) return {label:"Open across " + placeName(wide[0]), proof:job.location};
   if (area !== "local" && area !== "remote") return {skip:"Location outside the search or unclear", proof:job.location};
   if (place === "India" || state) {
     if (/\banywhere in India\b/i.test(job.description)) return {label:"Anywhere in India", proof:job.location};
@@ -90,12 +111,12 @@ function remoteAnswer(job, place, match) {
 }
 
 export function guideFor(guide) {
-  const { place, years } = guide;
-  const match = place && remoteLocationMatcher(place);
+  const { place, years, any } = guide;
+  const match = place && (any ? locationMatcher(place) : remoteLocationMatcher(place));
   return job => {
     const reasons = [];
     if (place) {
-      const location = remoteAnswer(job, place, match);
+      const location = any ? match(job.location) ? {label:place, proof:job.location} : {skip:"In another place", proof:job.location} : remoteAnswer(job, place, match);
       if (location.skip) return location;
       reasons.push(location);
     }

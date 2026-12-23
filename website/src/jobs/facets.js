@@ -35,7 +35,8 @@ const families = {
   product: "product", program: "operations",
   "product-design": "design", "design-management": "design",
   marketing: "marketing", content: "marketing", "product-marketing": "marketing",
-  sales: "sales", support: "support", recruiting: "people", finance: "finance",
+  sales: "sales", solutions: "sales", support: "support", recruiting: "people", finance: "finance", "financial-analysis": "finance", audit: "finance",
+  construction: "engineering",
 };
 
 // Checked in order, only for titles the occupation families do not cover.
@@ -43,6 +44,7 @@ const fallback = [
   ["legal", /\b(?:legal|counsel|attorney|lawyer|compliance|paralegal|privacy|regulatory|trust (?:and|&) safety|policy|government relations|investigations|risk)\b/],
   ["people", /\b(?:people|hr|human resources|talent|payroll|benefits|belonging|workplace experience|learning (?:and|&) development)\b/],
   ["design", /\bdesigners?\b/],
+  ["engineering", /\b(?:soc|threat|data ?cent(?:er|re)|solutions? architect|systems? (?:analyst|administrator|engineer)|network)\b/],
   ["finance", /\b(?:finance|financial|accounting|accountant|audit(?:or)?|tax|treasury|controller|fp ?a|payables?|receivables?|billing|collections?)\b/],
   ["data", /\b(?:data|analytics?|analyst|scientist|researcher|research engineer|machine learning|ai research)\b/],
   ["sales", /\b(?:sales|account (?:executive|director|development)|business development|partners?(?:hips?)?|channel|revenue|gtm|go to market|commercial|key accounts?|sdr|bdr|alliances|deal desk|enterprise)\b/],

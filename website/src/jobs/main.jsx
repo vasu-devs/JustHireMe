@@ -1,6 +1,7 @@
 import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from "./Contact.jsx";
 import { watchNotebook } from "./storage.js";
-import { forgetRanking, loadCatalog, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog } from "./catalog.js";
+import { forgetRanking, prepareRanking } from "./ranking.js";
+import { loadCatalog, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog } from "./catalog.js";
 import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
 import { Writer, HiringEditor } from "./Writer.jsx";
 import { JobDrafts } from "./Application.jsx";
@@ -12,6 +13,7 @@ import { createRoot } from "react-dom/client";
 import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
 import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
 import { Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
+import { skillLimit } from "./resume.js";
 import "./notebook.css";
 import "./workspace.css";
 import { Posting } from "./Posting.jsx";
@@ -527,6 +529,9 @@ function Notebook() {
   useEffect(() => {
     if (sheet === "preparing" && overview?.personal) setSheet("writer");
   }, [sheet, overview]);
+  useEffect(() => {
+    if (sheet === "profile" && live) prepareRanking(session.catalog);
+  }, [sheet]);
   const visible = jobs?.slice(0, pageSize) ?? [];
   const job = visible.find(row => row.id === selected) || visible[0];
   const choices = visible.filter(row => row.id !== job.id);
@@ -561,7 +566,7 @@ function Notebook() {
   function clearNotebook() {
     setWritingKey(null);
     setStoredRevision(null);
-    forgetRanking();
+    forgetRanking(true);
     if (live) {
       clearVisit();
       setSince(null);
@@ -900,6 +905,7 @@ function Notebook() {
     reading.current = file;
     setTarget(null);
     setSheet("reading");
+    if (live) prepareRanking(session.catalog);
     try {
       const { readFile } = await import("./resume.js");
       const result = await readFile(file);
@@ -924,7 +930,7 @@ function Notebook() {
   async function saveProfile({ keepOriginal, ...fields }) {
     const data = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value.trim()]));
     if (!data.full_name) throw new Error("Enter a name.");
-    if (data.skills.split(",").length > 20) throw new Error("Choose up to 20 skills.");
+    if (data.skills.split(",").length > skillLimit) throw new Error("Choose up to " + skillLimit + " skills.");
     if (data.priorities?.split(",").filter(s=>s.trim()).length > 5) throw new Error("Choose up to five priority phrases.");
     if (device) {
       const saved = await rpc(session, "setprofile", { fields: data, editing: overview.personal,

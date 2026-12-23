@@ -1,7 +1,6 @@
 import { Tokenizer } from "@huggingface/tokenizers";
 import * as ort from "onnxruntime-web/wasm";
 import { analyzePosting } from "./requirements.js";
-import { deviceStore } from "./storage.js";
 
 const size = 384;
 async function asset(file) {
@@ -52,25 +51,14 @@ async function encoder() {
   };
 }
 
-// Only public posting text can enter this cache. Profile vectors live in the
-// ranking worker and disappear when the worker finishes or the profile changes.
-const cacheKey = "public-openings:minilm-b941bf19:64-sections-v2";
-async function cachedPostings() {
-  const db = await deviceStore();
-  const cached = await new Promise((resolve, reject) => {
-    const read = db.transaction("notebook").objectStore("notebook").get(cacheKey);
-    read.onsuccess = () => resolve(read.result || new Map());
-    read.onerror = reject;
-  });
-  return { cached, save: entries => new Promise(resolve => {
-    const tx = db.transaction("notebook", "readwrite");
-    tx.oncomplete = tx.onabort = resolve;
-    tx.objectStore("notebook").put(entries, cacheKey);
-  }) };
-}
+// The model stays loaded while the ranking worker lives, and a text it has
+// already read is never read twice. Nothing here is written to the device.
+let encoding;
+export const load = () => encoding ||= encoder().catch(error => { encoding = undefined; throw error; });
+const known = new Map();
 
 // Use separate role and qualification views. Share identical public passages
-// across jobs, but never persist the subset a candidate's interests selected.
+// across jobs.
 function passage(title, body) {
   const parts = body.split(/\n+/).map(line=>line.replace(/^[•* -]+/,"").trim()).filter(Boolean);
   const text = parts.length < 3 ? parts.join(" ") :
@@ -78,43 +66,32 @@ function passage(title, body) {
   return (title + ". " + text).replace(/\s+/g," ").slice(0,420);
 }
 
-export async function embed(graph, jobs, publicCount) {
-  const encode = await encoder();
-  const { cached, save } = await cachedPostings().catch(() => ({ cached: new Map() }));
-  const nodes = new Map(), postings = new Map();
+// `wanted` says whether this ranking still matters. A newer profile stops it.
+export async function embed(graph, jobs, wanted = () => true) {
+  const encode = await load();
   const modest = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
   const batchSize = modest ? 4 : 8;
   // The full graph always contributes to the text pass. Bound neural work on
   // unusually fragmented imports and put substantive work examples first.
   const priority = node => ({person:0,experience:1,projects:1,skill:2})[node.kind] ?? 3;
   // A job is read point by point. A whole entry would not fit the model.
-  const pending = graph.nodes.flatMap(node => node.units ? node.units.map(unit => ({ ...unit, kind:node.kind })) : node)
-    .filter(node => node.text).sort((a,b)=>priority(a)-priority(b)).slice(0,modest ? 48 : 96).map(node => ({
-    text: node.text, store: vector => nodes.set(node.id, vector),
-  }));
+  const nodes = graph.nodes.flatMap(node => node.units ? node.units.map(unit => ({ ...unit, kind:node.kind })) : node)
+    .filter(node => node.text).sort((a,b)=>priority(a)-priority(b)).slice(0,modest ? 48 : 96);
   const pairs = jobs.map(job => {
     const {role,qualifications} = analyzePosting(job);
     const primary = passage(job.title,role || qualifications);
     const secondary = role && qualifications && passage(job.title,qualifications);
     return [primary, secondary && secondary !== primary ? secondary : null];
   });
-  const texts = pairs.flat().filter(Boolean);
-  for (const text of new Set(texts)) {
-    if (cached.has(text)) postings.set(text, cached.get(text));
-    else pending.push({ text, store: vector => postings.set(text, vector) });
-  }
+  if (known.size > 4000) known.clear();
+  // Every text in a batch costs as much as its longest one.
+  const pending = [...new Set([...nodes.map(node => node.text), ...pairs.flat()])].filter(text => text && !known.has(text))
+    .sort((a, b) => a.length - b.length);
   for (let start = 0; start < pending.length; start += batchSize) {
+    if (!wanted()) throw new DOMException("A newer profile replaced this one.", "AbortError");
     const batch = pending.slice(start, start + batchSize);
-    const vectors = await encode(batch.map(item => item.text));
-    batch.forEach((item, i) => item.store(vectors[i]));
+    (await encode(batch)).forEach((vector, i) => known.set(batch[i], vector));
   }
-  // A profile-specific subset could reveal private interests. Only write a
-  // cache when the worker supplied the entire public feed in catalog order.
-  if (save && publicCount) {
-    const publicOnly = new Map(pairs.slice(0,publicCount).flat().filter(Boolean)
-      .map(text => [text,postings.get(text)]));
-    await save(publicOnly).catch(() => {});
-  }
-  return {nodes, jobs:pairs.map(([text])=>postings.get(text)),
-    requirements:pairs.map(([,text])=>postings.get(text))};
+  return { nodes:new Map(nodes.map(node => [node.id, known.get(node.text)])),
+    jobs:pairs.map(([text]) => known.get(text)), requirements:pairs.map(([, text]) => known.get(text)) };
 }

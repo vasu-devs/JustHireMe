@@ -1,0 +1,97 @@
+// Rules found by ranking the real feed for a dozen different people.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildIndex, detectedSkills, firstMatches, profileGraph } from "../src/jobs/fit.js";
+import { level, locationMatches, remoteLocationMatcher } from "../src/jobs/intent.js";
+import { occupation } from "../src/jobs/occupation.js";
+import { jobCategory } from "../src/jobs/facets.js";
+import { parseQuestion } from "../src/jobs/questions.js";
+
+const person = { full_name:"Test Person", goal:"Backend Engineer", region:"India", years:"4", skills:"Go, R, C, Excel, React, Python",
+  experience:"Backend Engineer, Contoso Logistics, 2020 – Present\n• Built payment services in Go and Python\n• Wrote reports in R and Excel", projects:"" };
+const opening = { id:"a", title:"Backend Engineer", company:"Acme", location:"Bengaluru, India", workplace:"Hybrid", posted:new Date().toISOString(), description:"" };
+const fit = (changes, profile = person) => buildIndex([{ ...opening, ...changes }])(profile)[0].fit;
+const topics = description => fit({ description }).topics;
+
+test("everyday words are not skills, and written tools still are", () => {
+  for (const text of ["A culture where everyone can excel.", "You react quickly and excel in a team.", "Own our go to market plan. Go-to-market experience.",
+    "Join the Cloudforce One REACT team.", "We closed our Series C.", "Lead R&D with the C-suite.", "Fluent in C++ and C#.", "Let's go!"])
+    assert.deepEqual(topics(text).filter(name => ["Excel", "React", "Go", "R", "C"].includes(name)), [], text);
+  for (const [text, name] of [["Reports in excel and slides.", "Excel"], ["Advanced Excel is needed.", "Excel"], ["REACT, NODE.JS, CSS", "React"], ["Experience with REACT and Node", "React"],
+    ["Services written in Go on Kubernetes.", "Go"], ["Python, Go or Java", "Go"], ["Skills:\nGo\nPython", "Go"], ["Statistics in R.", "R"], ["Drivers in C, C++", "C"], ["Build a UI in React.", "React"]])
+    assert.ok(topics(text).includes(name), text);
+  assert.deepEqual(detectedSkills("HTML+CSS+TypeScript"), ["TypeScript", "HTML", "CSS"]);
+});
+
+test("an employer's name is not a skill, but a job title is", () => {
+  const skills = profile => profileGraph(profile).nodes.filter(node => node.kind === "skill").map(node => node.label);
+  assert.ok(!skills(person).includes("logistics"));
+  assert.ok(skills({ ...person, experience:"Logistics Manager, Contoso, 2020 – Present\n• Planned routes" }).includes("logistics"));
+});
+
+test("boilerplate about recruiting and training is not a requirement", () => {
+  const text = "Requirements\nPython is required.\nWe are committed to a secure recruitment process. Recruiting is required to be fair.\nTraining is required for all staff.";
+  assert.deepEqual(fit({ description:text }).missing, []);
+  assert.ok(fit({ title:"Technical Recruiter", description:"Requirements\nRecruiting experience is required." }).missing.includes("recruiting"));
+});
+
+test("internships and first jobs do not lead for someone with a career", () => {
+  assert.equal(fit({ title:"Backend Engineering Intern" }).band, "conflict");
+  assert.ok(fit({ title:"Graduate Backend Engineer", description:"Python" }).concerns.some(text => /early-career/.test(text)));
+  const student = { ...person, goal:"Data Intern", years:"0", skills:"Python" };
+  assert.notEqual(fit({ title:"Junior Data Analyst", description:"Python" }, student).band, "conflict");
+  assert.equal(fit({ title:"Senior Data Analyst", description:"Python" }, student).band, "conflict");
+});
+
+test("titles name the right occupation and seniority", () => {
+  for (const [title, expected] of [["QA/QC Engineer - Transmission Lines", "construction"], ["QA Automation Engineer", "quality"], ["Associate Technical Services Engineer, Cloud", "support"],
+    ["Infrastructure Audit Lead", "audit"], ["Senior Solutions Architect", "solutions"], ["DevOps Engineer", "platform"], ["React Native Developer", "frontend"]]) assert.equal(occupation(title), expected, title);
+  for (const [title, expected] of [["Staff Backend Engineer (Go), Async", "staff"], ["Member of Technical Staff", ""], ["Chief of Staff", ""], ["Staff Accountant", ""],
+    ["Staff Nurse", ""], ["Senior Care Assistant", ""], ["Lead Generation Specialist", ""], ["Head of Design", "director"]]) assert.equal(level(title), expected, title);
+  for (const [title, expected] of [["Specialist Sales Engineer, SaaS", "sales"], ["Senior SOC Analyst", "engineering"], ["Data Center Administrator", "engineering"], ["Data Analyst", "data"]])
+    assert.equal(jobCategory({ ...opening, title }), expected, title);
+});
+
+test("a nearby occupation counts once two skills show up in real work", () => {
+  const role = fit({ title:"Senior Software Engineer", description:"Build services in Python and Go." });
+  assert.notEqual(role.band, "related");
+});
+
+test("places are compared as places", () => {
+  const kind = (region, location, workplace = "Remote") => remoteLocationMatcher(region)({ location, workplace, description:"" });
+  assert.equal(kind("Austin", "Remote - US"), "remote");
+  assert.equal(kind("London", "United Kingdom Remote"), "remote");
+  assert.equal(kind("Jaipur", "Remote - India"), "remote");
+  assert.equal(kind("Berlin", "Remote, APAC"), "abroad");
+  assert.equal(kind("Bengaluru", "Remote, APAC"), "remote");
+  assert.equal(kind("London", "Remote, Israel; Remote, Poland; Remote, United Kingdom"), "remote");
+  assert.equal(kind("India", "Bangalore, IND", "Hybrid"), "local");
+  assert.equal(kind("Pune", "Bengaluru, India", "Hybrid"), "different");
+  assert.equal(kind("India", "Hybrid", "Hybrid"), "unknown");
+  assert.equal(locationMatches("Remote, APAC", "India"), true);
+  assert.equal(locationMatches("Indiana, USA", "India"), false);
+});
+
+test("questions are read the way people ask them", () => {
+  for (const [query, expected] of [
+    ["work from home jobs", { guide:{ place:"Anywhere", years:null }, search_text:"" }],
+    ["Jobs with two years of experience", { guide:{ place:"", years:2 }, search_text:"" }],
+    ["remote jobs with 0 experience", { guide:{ place:"Anywhere", years:0 }, search_text:"" }],
+    ["remote roles for a fresher", { guide:{ place:"Anywhere", years:0 }, search_text:"" }],
+    ["jobs in Delhi NCR with 3 years experience", { guide:{ place:"Delhi", years:3, any:true }, search_text:"" }],
+    ["python jobs in Berlin", { region:"Berlin", search_text:"python" }],
+    ["reading support jobs in Leeds", { region:"Leeds", search_text:"reading support" }],
+  ]) assert.deepEqual(parseQuestion(query), expected, query);
+});
+
+test("the quick first list and the full index agree, and jobs added by hand keep their place", () => {
+  const jobs = Array.from({ length:900 }, (_, i) => ({ ...opening, id:"job" + i, title:i % 2 ? "Backend Engineer" : "Accountant", description:i % 3 ? "Python and Go services." : "Ledgers." }));
+  const mine = { id:"mine", title:"Go Engineer", location:"Not listed", workplace:"Not listed", description:"Services in Go, Python and Zigbee." };
+  const rank = buildIndex(jobs), graph = profileGraph(person);
+  const rows = rank(person, graph, undefined, undefined, rank.read([mine]));
+  assert.equal(rows.length, 901);
+  assert.equal(rows[900].id, "mine");
+  assert.deepEqual(rows[900].fit.proof.map(item => item.skill), ["Python", "Go"]);
+  assert.deepEqual(rows.slice(0, 900).map(row => row.fit.score), rank(person, graph).map(row => row.fit.score));
+  assert.ok(firstMatches([...jobs, mine], 900, person, graph)[900].fit);
+});

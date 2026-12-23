@@ -3,7 +3,8 @@
 const families = [
   ["program", /\b(?:program manager|project manager|program management)\b/],
   ["engineering-management", /\b(?:engineering manager|manager (?:of )?(?:software )?engineering|head of engineering)\b/],
-  ["support", /\b(?:support|customer success|technical account|sales engineer|solutions? engineer)\b/],
+  ["solutions", /\b(?:(?:sales|solutions?|pre ?sales|customer|field|partner|forward deployed) engineer|solutions? (?:architect|consultant)|technical account)\b/],
+  ["support", /\b(?:support|customer (?:success|service|experience|care)|help ?desk|technical services engineer)\b/],
   ["recruiting", /\b(?:talent acquisition|recruit(?:er|ing|ment)|sourcer)\b/],
   ["product-marketing", /\bproduct marketing\b/],
   ["product", /\bproduct (?:manager|management|owner|lead|director)|\b(?:head|director|vp) of product\b/],
@@ -13,16 +14,19 @@ const families = [
   ["content", /\b(?:content (?:marketing|writer|strategist|lead|creator|editor|manager)|copywriter|copywriting|seo|editorial)\b/],
   ["marketing", /\b(?:marketing|demand generation|paid media)\b/],
   ["sales", /\b(?:account executive|sales (?:executive|director|manager|lead)|enterprise sales)\b/],
+  ["financial-analysis", /\b(?:financial|finance|investment|credit|treasury|fp ?a) (?:planning )?analyst\b/],
   ["analytics", /\b(?:data|product|business|finance|marketing|growth|reporting|financial) (?:analyst|analytics)|\banalytics? (?:engineer|analyst)|\banalyst.{0,24}\b(?:data|analytics)\b/],
   ["data-engineering", /\b(?:data engineer|data platform engineer|etl developer|data infrastructure)\b/],
   ["ml", /\b(?:data scientist|machine learning|ml engineer|ai engineer|research scientist)\b/],
-  ["security", /\b(?:security|infosec|cybersecurity)\b/],
-  ["quality", /\b(?:qa|sdet|quality assurance|test automation)\b/],
-  ["platform", /\b(?:devops|site reliability|sre|infrastructure|cloud engineer)\b/],
+  ["construction", /\b(?:civil|structural|electrical|mechanical|substation|transmission|pipeline|site|qa qc|commissioning|process safety|geotechnical|hvac) (?:design )?(?:engineer|inspector|manager)|\b(?:qa qc|substation|transmission lines?)\b/],
+  ["security", /\b(?:security|infosec|cybersecurity|soc analyst|threat)\b/],
+  ["quality", /\b(?:qa (?:engineer|analyst|lead|manager|tester|automation)|qa$|sdet|quality assurance|(?:test|automation) (?:engineer|automation|analyst|lead)|software tester)\b/],
+  ["audit", /\b(?:audit|auditor|internal controls)\b/],
+  ["platform", /\b(?:devops|site reliability|sre|cloud engineer|(?:infrastructure|platform|systems?) (?:software )?(?:engineer|architect|reliability|developer)|infrastructure (?:automation|operations))\b/],
   ["mobile", /\b(?:ios|android|mobile (?:app|developer|engineer))\b/],
   ["fullstack", /\bfull ?stack\b/],
-  ["frontend", /\b(?:front ?end|react|web developer|ui engineer)\b/],
-  ["backend", /\b(?:back ?end|server side|api engineer|services engineer)\b/],
+  ["frontend", /\b(?:front ?end|web developer|ui (?:engineer|developer)|(?:react|angular|vue)(?: ?js)?(?: native)? (?:software )?(?:developer|engineer))\b/],
+  ["backend", /\b(?:back ?end|server side|api engineer)\b/],
   ["software", /\b(?:software|sde|swe|developer|programmer)\b/],
   ["finance", /\b(?:accountant|accounting|controller|bookkeeper)\b/],
 ];
@@ -31,6 +35,8 @@ export function occupation(title) {
   return families.find(([,re])=>re.test(text))?.[0];
 }
 
+const related = [["marketing","content","product-marketing"], ["support","solutions"], ["finance","financial-analysis","audit"], ["analytics","financial-analysis"],
+  ["analytics","data-engineering","ml"], ["platform","software","backend"], ["quality","software"]];
 const branches = new Set(["frontend","backend","fullstack","mobile","software"]);
 export function discipline(wanted, title, duties) {
   if (!wanted) return null;
@@ -44,6 +50,6 @@ export function discipline(wanted, title, duties) {
   if (!actual) return null;
   if (wanted===actual || wanted==="software" && branches.has(actual)) return "same";
   if (branches.has(wanted) && branches.has(actual) && (actual==="software" || actual==="fullstack" || wanted==="fullstack")) return "near";
-  if ([wanted,actual].every(f=>["marketing","content","product-marketing"].includes(f))) return "near";
+  for (const group of related) if (group.includes(wanted) && group.includes(actual)) return "near";
   return "other";
 }
