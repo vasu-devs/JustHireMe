@@ -54,7 +54,7 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.15.20",
-    "setuptools>=83.0.0",
+    "setuptools>=84.2.1",
 ]
 
 [tool.pytest.ini_options]
