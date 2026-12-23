@@ -19,7 +19,7 @@ dependencies = [
     # degrades to hashing-based matching when absent, so skipping the wheel on
     # Intel macs only disables semantic vector search there, not the app.
     "lancedb~=0.34.0 ; sys_platform != 'darwin' or platform_machine != 'x86_64'",
-    "langchain-core~=1.4.8",
+    "langchain-core~=1.9.5",
     "langgraph~=1.2.8",
     # Embedding runtime: embeddings.py imports these directly (ONNX MiniLM + tokenizer
     # + model download). Declared explicitly instead of relying on the unused
