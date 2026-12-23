@@ -65,7 +65,7 @@
     "@tauri-apps/plugin-shell": "^2.3.5",
     "@tauri-apps/plugin-updater": "^2.10.1",
     "d3-force": "^3.0.0",
-    "framer-motion": "^12.40.0",
+    "framer-motion": "^15.0.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "tailwindcss": "^4.3.0"
