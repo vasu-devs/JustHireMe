@@ -74,6 +74,8 @@ function compareLocation(job, wanted, limit) {
   if (places.some(place => wanted.some(want => samePlace(place, want, job.location)))) return { kind:"local" };
   const open = place => place.region && wanted.some(want => want.region ? want.region === place.region : want.country && regionCovers(place.region, want.country));
   if (places.some(place => place.region === "global")) return { kind:remote ? "global" : "check" };
+  // Another town in the same state may be a short drive away.
+  if (places.some(place => place.state && wanted.some(want => want.city && want.state === place.state))) return { kind:"check" };
   if (remote && places.some(place => home(place) && !place.city && !place.area || open(place))) return { kind:"remote" };
   if (places.some(place => home(place) || open(place))) return { kind:remote || places.some(open) ? "check" : "different" };
   if (!placed || places.some(place => !place.country && !place.region)) return { kind:remote || !placed && places.some(place => place.region) ? "check" : "different" };

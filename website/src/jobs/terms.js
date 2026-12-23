@@ -4,3 +4,44 @@ export function mentions(text, term) {
   const literal = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp("(^|[^\\p{L}\\p{N}])" + literal + "($|[^\\p{L}\\p{N}])", "iu").test(text);
 }
+
+// What someone types in the search box, read as words. "react" finds React,
+// not "interact", and "java" doesn't find JavaScript.
+const short = { ml:"machine learning", ai:"artificial intelligence", qa:"quality assurance", hr:"human resources",
+  sre:"site reliability", swe:"software engineer", js:"javascript", ts:"typescript", k8s:"kubernetes" };
+const joined = /\b(front|back)[ -]?end\b|\b(full)[ -]?stack\b/g;
+const letter = /[\p{L}\p{N}]/u;
+export function searchTerms(typed) {
+  const words = typed.toLowerCase().replace(joined, (all, end, full) => full ? "fullstack" : end + "end").replace(/[,;?!]+/g, " ").trim();
+  return words ? words.split(/\s+/).map(word => {
+    const [, first, last] = word.match(/^(front|back|full)(end|stack)$/) || [];
+    return first ? [word, first + "-" + last, first + " " + last] : short[word] ? [word, short[word]] : [word];
+  }) : [];
+}
+
+// A name may be half typed, so its words count from their first letters. In
+// a description the whole word has to be there.
+function hasWord(text, word, whole) {
+  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+    if (at && letter.test(word[0]) && letter.test(text[at - 1])) continue;
+    const next = text[at + word.length] || " ";
+    if (!whole || !letter.test(word.at(-1))) return true;
+    if (next === "+" || next === "#") continue;
+    if (!letter.test(next) || next === "s" && !letter.test(text[at + word.length + 1] || " ")) return true;
+  }
+  return false;
+}
+
+// 3: the title, the employer or the place says it all. 2: it starts that way.
+// 1: some words are only in the description. 0: something is missing.
+export function searchRank(terms, name, description, loose = false) {
+  let rank = 3;
+  for (const spellings of terms) {
+    const found = spellings.some(word => hasWord(name, word, true)) ? 3 :
+      spellings.some(word => (loose || word.length > 2) && hasWord(name, word)) ? 2 :
+      spellings.some(word => hasWord(description, word, !loose)) ? 1 : 0;
+    if (!found) return 0;
+    rank = Math.min(rank, found);
+  }
+  return rank;
+}

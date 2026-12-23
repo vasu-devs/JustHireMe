@@ -5,7 +5,7 @@ import { forgetRanking, rankedCatalog } from "./ranking.js";
 import { profileGraph, withEvidence } from "./fit.js";
 import { locationMatcher } from "./intent.js";
 import { guidedRows } from "./questions.js";
-import { mentions } from "./terms.js";
+import { mentions, searchRank, searchTerms } from "./terms.js";
 import { jobCategory, jobLevel } from "./facets.js";
 // The browser board shares its saved device profile across the old and new routes.
 const samples = [
@@ -93,18 +93,38 @@ function postedTime(job) {
   if (!postedTimes.has(job)) postedTimes.set(job, Date.parse(job.posted));
   return postedTimes.get(job);
 }
+// One employer can post thirty openings in a minute. Keep at most two of them
+// in any nine cards while others from about the same time are waiting.
+function mixEmployers(rows, alike) {
+  const out = [], held = [], recent = new Map();
+  const add = job => {
+    out.push(job);
+    recent.set(job.company, (recent.get(job.company) || 0) + 1);
+    const gone = out[out.length - 9];
+    if (gone) recent.set(gone.company, recent.get(gone.company) - 1);
+  };
+  for (const job of rows) {
+    while (held[0] && (held.length > 80 || !alike(held[0], job))) add(held.shift());
+    if ((recent.get(job.company) || 0) > 1) held.push(job);
+    else add(job);
+    for (let at = held.findIndex(item => (recent.get(item.company) || 0) < 2); at >= 0;
+      at = held.findIndex(item => (recent.get(item.company) || 0) < 2)) add(held.splice(at, 1)[0]);
+  }
+  return out.concat(held);
+}
 function listings({ jobs, profile, saved, drafts, applications }, filters, live) {
   const { view_name, search_text, region, work_filter, job_type, with_pay, posted_days, oldest_first, page_start, category, level } = filters;
   const hiring = view_name === "hiring";
-  const terms = search_text.toLowerCase().trim().split(/\s+/);
+  const terms = searchTerms(search_text);
+  const ranks = new Map();
   const inRegion = locationMatcher(region);
   const cutoff = Date.now() - posted_days * 86400000;
-  const rows = jobs.filter(job => {
+  const pick = loose => jobs.filter(job => {
     if (live && filters.sharedId && job.id !== filters.sharedId) return false;
     if (filters.employer && job.company !== filters.employer) return false;
     if (live && filters.since && !(job.firstSeen > filters.since)) return false;
     if (live && filters.adjacent && !job.fit?.adjacent) return false;
-    if (view_name === "find" && !job.is_open) return false;
+    if (view_name === "find" && !filters.reading && (!job.is_open || job.awaited)) return false;
     if (view_name === "saved" && !saved.has(job.id)) return false;
     if (view_name === "applications") {
       if (filters.stage_filter === "Draft") {
@@ -118,17 +138,28 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
     if (!terms[0]) return true;
     let text = searchText.get(job);
     if (text === undefined) {
-      text = [job.title, job.company, job.location, job.workplace, job.commitment, job.description].join(" ").toLowerCase();
+      text = [[job.title, job.company, job.location, job.workplace, job.commitment].join(" "), job.description || ""].map(part => part.toLowerCase());
       if (live) searchText.set(job, text);
     }
-    return terms.every(term => text.includes(term));
+    const rank = searchRank(terms, ...text, loose);
+    if (rank) ranks.set(job, rank);
+    return rank;
   });
+  let rows = pick();
+  // Nothing yet can mean the last word is only half typed.
+  if (terms[0] && !rows.length) rows = pick(true);
   const timestamp = view_name === "applications"
     ? job => Date.parse(applications.get(job.id)?.submitted || drafts.get(job.id).updated) : postedTime;
   rows.sort((a, b) => oldest_first ? timestamp(a) - timestamp(b) : timestamp(b) - timestamp(a));
-  if (filters.best_match) rows.sort((a, b) => live
-    ? (b.fit?.score || 0) - (a.fit?.score || 0)
-    : matching(profile, b).length - matching(profile, a).length);
+  if (filters.best_match) {
+    const worth = live ? job => job.fit?.score || 0 : job => matching(profile, job).length;
+    // Asking for a role by name puts it first, unless the person can't take it.
+    const named = job => job.fit?.band === "conflict" ? 0 : ranks.get(job) || 1;
+    const order = new Map(rows.map(job => [job, [named(job), worth(job)]]));
+    rows.sort((a, b) => order.get(b)[0] - order.get(a)[0] || order.get(b)[1] - order.get(a)[1]);
+  }
+  if (live && view_name === "find" && !oldest_first && !filters.employer && !rows.some(job => job.fit))
+    rows = mixEmployers(rows.slice(0, 600), (a, b) => postedTime(a) - postedTime(b) < 86400000 && (!filters.best_match || ranks.get(a) === ranks.get(b))).concat(rows.slice(600));
   const page = results => results.slice(page_start, filters.all ? undefined : page_start + 21).map(job => {
     const application = applications.get(job.id);
     return {
@@ -167,8 +198,10 @@ function run(board, session, name, data) {
   const jobs = live ? [...catalog.jobs] : board.jobs;
   if (live && board.retained?.size) {
     const current = new Set(jobs.map(item => item.id));
+    // Only a complete list can tell us that a job has gone.
+    const complete = catalog.of || catalog.checked && !catalog.preview;
     for (const archived of board.retained.values()) {
-      if (!current.has(archived.id)) jobs.push({ ...archived, is_open: false, matches: [] });
+      if (!current.has(archived.id)) jobs.push({ ...archived, is_open: !complete && archived.is_open !== false, awaited: !complete, matches: [] });
     }
   }
   const id = data.job_id;
@@ -206,7 +239,7 @@ function run(board, session, name, data) {
         const record = tracker.get(role.id);
         const status = stage === "Declined" ? "Closed" : stage === "Reviewing" ? "Applied" : stage;
         tracker.set(role.id, { ...record, id: role.id, company: role.company, title: role.title,
-          stage: record?.stage || status || "Interested", linked: true, url: role.is_open ? role.url : undefined });
+          stage: record?.stage || status || "Interested", linked: true, kept: !!record || saved.has(role.id), url: role.is_open ? role.url : undefined });
       }
       return {
         live, profile, graph: session.graph, embedding: catalog?.state, provisional: catalog?.provisional, personal: Boolean(board.personal), original: board.original,
@@ -231,8 +264,11 @@ function run(board, session, name, data) {
       return key;
     }
     case "untrack":
+      // A saved job is always in the pipeline, so taking it out unsaves it.
       board.tracker?.delete(data.id);
       board.contacts?.delete(data.id);
+      saved.delete(data.id);
+      if (![...(board.documents?.keys() || [])].some(key => key.startsWith(data.id + ":"))) board.retained?.delete(data.id);
       return;
     case "hiringContact":
       if (!job && !board.tracker?.has(id)) throw new Error("This job is unavailable.");

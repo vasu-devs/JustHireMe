@@ -47,7 +47,7 @@ button {
   font-weight: 700;
   min-height: 42px;
 }
-button:disabled { opacity: .6; cursor: wait }
+button:disabled { opacity: .6; cursor: default }
 button:hover:not(:disabled), input:hover, textarea:hover { border-color: var(--accent) }
 button:active:not(:disabled) { background-color: var(--wash) }
 button.primary { background: var(--ink); color: white; border-color: transparent }

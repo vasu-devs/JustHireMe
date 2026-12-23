@@ -19,6 +19,10 @@ function plain(html = "") {
     .replace(/^(• .*)\n\s*\n(?=• )/gm, "$1\n").trim();
 }
 
+// Some feeds call text plain that still has codes, images or the same address
+// twice: "R&amp;D", "acme.com http://acme.com".
+const tidy = text => decode(text).replace(/<(?:img|br|hr)\b[^>]*>/gi, " ").replace(/\b([\w.-]+\.[a-z]{2,}) \(?https?:\/\/\1\/?\)?(?=[\s.,;)-]|$)/gi, "$1");
+
 // "Hybrid" and "In-Office" are ways of working, not places. Some employers
 // keep the city in a separate field or in their list of offices.
 const placeless = text => !readPlaces(text).places.some(place => place.city || place.area || place.country || place.region);
@@ -132,12 +136,12 @@ export function normalize({ provider, slug, company, countries }, job, now) {
     !date || !Number.isFinite(date.getTime()) || date.getTime() > now + 3600000) return;
   return {
     id: publicId(key),
-    provider, source: slug, company, title: title.trim(), url, posted: date.toISOString(),
+    provider, source: slug, company, title: decode(title).replace(/\s+/g, " ").trim(), url, posted: date.toISOString(),
     ...(expires ? { expires: new Date(expires).toISOString() } : {}),
     location: [...new Set(places.filter(Boolean).map(place => place.trim()))].filter(place => !/^n\/?a$/i.test(place)).join(" · ") || "Not listed",
     workplace: workplaces[token(workplace)] || placeMode(places.filter(Boolean).join("; ")) || "Not listed", commitment: types[token(commitment)] || "Other",
     pay: pay?.trim().slice(0, 350) || "",
-    description: description.trim().replace(/\r/g, "").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").slice(0, 14000),
+    description: tidy(description).trim().replace(/\r/g, "").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").slice(0, 14000),
   };
 }
 

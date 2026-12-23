@@ -62,10 +62,19 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
   }
   await Promise.all(Array.from({ length: Math.min(10, targets.length) }, worker));
   const boards = results.map(item => item.board);
-  const jobs = new Map();
+  const jobs = new Map(), postings = new Map();
   for (const { rows, board } of results) {
     for (const job of rows) {
       const prior = old.get(job.id);
+      // Some employers publish the same opening several times over. Show it
+      // once, under the ID people may already have saved.
+      if (job.description) {
+        const same = [job.company, job.title, job.location, job.workplace, job.description].join("\n");
+        const twin = postings.get(same);
+        if (twin && (old.has(twin) || !prior)) continue;
+        if (twin) jobs.delete(twin);
+        postings.set(same, job.id);
+      }
       const firstSeen = prior?.firstSeen || checked;
       // A re-scrape or a publisher editing the same opening cannot reset its age.
       const posted = Date.parse(prior?.posted) < Date.parse(job.posted) ? prior.posted : job.posted;

@@ -82,6 +82,7 @@ for (const [code,list] of Object.entries(states)) for (const entry of list.split
 for (const [region,list] of Object.entries(wide)) for (const alias of list) regionOf.set(alias,region);
 
 const stateName = new Map(states.us.split("|").map(entry => [entry.slice(-2).toUpperCase(), entry.slice(0,-3)]));
+const stateCode = token => stateName.has(token) ? token : [...stateName].find(([, name]) => name === token.toLowerCase())?.[0];
 const onlyState = /\b(?:AK|AZ|CT|FL|GA|HI|IA|KS|MI|MN|MO|MS|NC|ND|NH|NJ|NM|NV|NY|OH|OK|OR|RI|TN|TX|UT|VT|WA|WI|WV|WY)\b|\bUSA?\b|\bNYC\b|\bSan Francisco\b/;
 
 const modes = [["Remote",/\b(?:fully |100% )?remote\b|\bwork from home\b|\bwfh\b|\bhome[- ]based\b|\bdistributed\b/i],["Hybrid",/\bhybrid\b/i],["On-site",/\b(?:on|in)[- ]?(?:site|office)\b/i]];
@@ -108,6 +109,7 @@ function readSegment(segment, american) {
       // "Bangalore, KA" and "San Jose, CA" confirm or correct the city's country.
       const options = state ? [state] : abbreviated;
       if (!options.includes(place.country) && token !== countryCode(place.country)) place.country = options[0];
+      if (place.country === "us") place.state = stateCode(token);
       place.sure = true;
     } else if (country) {
       if (place && !place.region && (!place.country || !place.sure || place.country === country)) {
@@ -120,7 +122,7 @@ function readSegment(segment, american) {
       if (!place?.city) start({ region });
     } else if (place?.area && !place.city && place.short && token.length > 2) {
       // "NY - New York City" puts the state first.
-      Object.assign(place, { city:city?.city || title(token), area:undefined });
+      Object.assign(place, { city:city?.city || title(token), area:undefined, state:stateCode(place.area) });
     } else if (city && !(place?.city === city.city)) start({ ...city });
     else if (american && !place && token === "DC") start({ ...cityOf.get("washington dc"), sure:true });
     else if (american && !place && stateName.has(token)) start({ area:title(stateName.get(token)), country:"us", sure:true, short:true });
@@ -132,7 +134,7 @@ function readSegment(segment, american) {
       // "Atlanta GA"
       if (american && words.length > 1 && stateName.has(token.slice(-2)) && token.at(-3) === " ") {
         const name = id.slice(0,-3);
-        start({ city:cityOf.get(name)?.city || title(token.slice(0,-3)), country:"us", sure:true });
+        start({ city:cityOf.get(name)?.city || title(token.slice(0,-3)), country:"us", state:token.slice(-2), sure:true });
         continue;
       }
       const first = last ? id.slice(0,-last.length).trim() : id;
@@ -162,6 +164,7 @@ export function readPlaces(text) {
     mode ||= result.mode;
     for (const { sure, short, ...place } of result.found) {
       if (short && !place.area) delete place.area;
+      if (!place.state) delete place.state;
       if (result.mode) place.mode = result.mode;
       const id = [place.city,place.area,place.country,place.region].join("|");
       if (seen.has(id)) continue;
@@ -192,7 +195,7 @@ export function placeName(place) {
   if (place.region) return wideNames[place.region];
   const town = place.city || place.area;
   if (!town) return country?.[0] || "";
-  return country && town !== country[0] ? town + ", " + country[1] : town;
+  return country && town !== country[0] ? town + ", " + (place.city && place.state || country[1]) : town;
 }
 
 // "Bengaluru, India · Canada (remote)". Empty when nothing names a place. The
@@ -213,12 +216,16 @@ export function placeMode(text) {
 }
 
 // For a card: at most `limit` names, one country name per run of cities.
+// "Berlin, Munich, Germany · Austin, TX".
 export function placeSummary(text, limit = 3) {
   const { places } = readPlaces(text);
   const shown = places.slice(0, limit);
-  const names = shown.map((place,i) => place.city && place.country && shown[i+1]?.city && shown[i+1].country === place.country
-    ? place.city : placeName(place)).filter(Boolean);
-  return [...new Set(names)].join(", ") + (places.length > limit ? " +" + (places.length - limit) : "");
+  let names = "";
+  shown.forEach((place, i) => {
+    const next = shown[i+1], run = place.city && !place.state && next?.city && !next.state && next.country === place.country;
+    names += (run ? place.city : placeName(place)) + (next ? run ? ", " : " · " : "");
+  });
+  return names + (places.length > limit ? " +" + (places.length - limit) : "");
 }
 export const countryCode = code => code && (code === "uk" ? "GB" : code.toUpperCase());
 export const sameName = (a,b) => key(a || "") === key(b || "");

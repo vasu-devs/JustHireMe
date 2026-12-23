@@ -38,9 +38,9 @@ function PipelineBar({ rows, filter, select }) {
 export function TrackEditor({ item, close, save, remove }) {
   const [confirm, setConfirm] = useState(false);
   if (confirm) return <Sheet title="Remove from pipeline?" close={() => setConfirm(false)} action="Remove job" submit={remove}>
-    <p>Remove {item.title} at {item.company} and its notes? Saved documents and activity will remain.</p>
+    <p>Remove {item.title} at {item.company} and its notes{item.linked ? ", and take it out of Saved" : ""}? Saved documents and activity will remain.</p>
   </Sheet>;
-  return <Sheet title={item.id ? "Update job" : "Add job"} editor close={close} submit={save} action="Save to pipeline">
+  return <Sheet title={item.kept || item.id && !item.linked ? "Update job" : "Track this job"} editor close={close} submit={save} action="Save to pipeline">
     {item.linked ? <strong>{item.title} · {item.company}</strong> : <>
       <label>Company<input name="company" defaultValue={item.company} required maxLength={100} /></label>
       <label>Job title<input name="title" defaultValue={item.title} required maxLength={120} /></label>
@@ -59,7 +59,7 @@ export function TrackEditor({ item, close, save, remove }) {
     </div>
     <label>Notes<textarea name="note" defaultValue={item.note} rows={3} maxLength={2500} placeholder="What’s the next step?" /></label>
     <p>{item.sample ? "This example disappears when you create a profile." : "For your own records. This won’t send an application or change an employer’s decision."}</p>
-    {item.id && !item.linked && <button type="button" className="plain danger" onClick={() => setConfirm(true)}>Remove from pipeline</button>}
+    {(item.kept || item.id && !item.linked) && <button type="button" className="plain danger" onClick={() => setConfirm(true)}>Remove from pipeline</button>}
   </Sheet>;
 }
 

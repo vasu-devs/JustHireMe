@@ -141,3 +141,10 @@
   .spread.reading .paper { margin-top:0 }
 }
 .draft-preview .line-entry { font-weight:700; margin-top:5px }
+
+/* Confirmations float over the page, so nothing moves when one appears. */
+.toast { position:fixed; z-index:40; left:50%; bottom:max(24px, env(safe-area-inset-bottom)); max-width:min(440px, calc(100vw - 32px)); margin:0; padding:11px 18px;
+  border-radius:10px; background:#16233a; color:white; font-size:14px; font-weight:560; line-height:1.4; box-shadow:0 10px 30px #16233a33;
+  pointer-events:none; opacity:0; transform:translate(-50%, 10px); transition:opacity .18s, transform .22s cubic-bezier(.2,.8,.3,1) }
+.toast[data-shown] { opacity:1; transform:translate(-50%, 0) }
+@media (prefers-reduced-motion:reduce) { .toast { transition:none } }

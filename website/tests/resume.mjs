@@ -34,7 +34,7 @@ test("a developer résumé keeps every job, date and point, and leaves private f
 });
 test("résumés outside software read just as well", async () => {
   const nurse = await text("nurse"), accountant = await text("accountant"), sales = await text("sales");
-  assert.deepEqual([nurse.full_name, nurse.goal, nurse.phone, nurse.region, nurse.years], ["Maria Lopez", "Staff Nurse", "(312) 555-0148", "Chicago, US", "8"]);
+  assert.deepEqual([nurse.full_name, nurse.goal, nurse.phone, nurse.region, nurse.years], ["Maria Lopez", "Staff Nurse", "(312) 555-0148", "Chicago, IL", "8"]);
   assert.deepEqual(titles(nurse).map(([, points]) => points), [2, 2]);
   assert.deepEqual([accountant.goal, accountant.region, accountant.years], ["Management Accountant", "Leeds, UK", "9"]);
   assert.equal(accountant.skills, "Xero, Sage 50, Excel, VAT returns, Forecasting");

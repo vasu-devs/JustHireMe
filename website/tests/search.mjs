@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { searchRank, searchTerms } from "../src/jobs/terms.js";
+
+const rank = (typed, name, description = "", loose) => searchRank(searchTerms(typed), name.toLowerCase(), description.toLowerCase(), loose);
+
+test("a search finds whole words, not letters inside other words", () => {
+  assert.equal(rank("react", "Partnerships Manager", "You interact with proactive clinics."), 0);
+  assert.equal(rank("react", "Frontend Engineer", "Build in React and TypeScript."), 1);
+  assert.equal(rank("java", "Web Engineer", "Write JavaScript every day."), 0);
+  assert.equal(rank("go", "Governance Lead", "Set goals."), 0);
+  assert.equal(rank("api", "Engineer", "Design public APIs."), 1);
+  assert.equal(rank("c", "Engineer", "Write C++ and C#."), 0);
+  assert.equal(rank("c++", "Engineer", "Write C++ and C#."), 1);
+  assert.equal(rank(".net", "Engineer", "ASP.NET services"), 1);
+});
+
+test("what the title says comes before what the description mentions", () => {
+  assert.equal(rank("java engineer", "Java Engineer Acme"), 3);
+  assert.equal(rank("java", "JavaScript Engineer"), 2);
+  assert.equal(rank("remote react", "React Developer Acme Remote"), 3);
+  assert.equal(rank("nurse python", "Staff Nurse", "Python helps."), 1);
+  assert.equal(rank("nurse python", "Staff Nurse", "Kindness helps."), 0);
+});
+
+test("different spellings of a role are the same search", () => {
+  for (const typed of ["frontend", "front end", "Front-End"]) for (const title of ["Frontend Engineer", "Front End Engineer", "Front-end Engineer"])
+    assert.equal(rank(typed, title), 3, typed + " / " + title);
+  assert.equal(rank("full stack", "Full-Stack Developer"), 3);
+  assert.equal(rank("ml engineer", "Machine Learning Engineer"), 3);
+});
+
+test("a half-typed word still finds something", () => {
+  assert.equal(rank("engin", "Software Engineer"), 2);
+  assert.equal(rank("kubern", "Engineer", "Run Kubernetes."), 0);
+  assert.equal(rank("kubern", "Engineer", "Run Kubernetes.", true), 1);
+});

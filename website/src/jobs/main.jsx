@@ -15,6 +15,8 @@ import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.
 import { Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
 import { skillLimit } from "./resume.js";
 import { withEvidence } from "./fit.js";
+import { payLabel } from "./pay.js";
+import { placeLabel, placeSummary } from "./places.js";
 import "./notebook.css";
 import "./workspace.css";
 import { Posting } from "./Posting.jsx";
@@ -188,17 +190,17 @@ function listed(value) {
 const fitLabels = {direct:"Role match", review:"Check details", related:"Other role", conflict:"Outside preferences"};
 
 function Listing({ item, current, select, save, busy, view }) {
-  const terms = [item.workplace, item.commitment].filter(listed).join(" · ");
+  const pay = live ? payLabel(item.pay) : item.pay;
+  const place = live ? placeSummary(item.location) : item.location;
+  const terms = [place, item.workplace, item.commitment].filter(listed).join(" · ");
   return <div className={"result" + (current ? " current" : "")}>
     <button className="listing" aria-expanded={current} aria-current={current || undefined} onClick={select}>
       <Mark company={item.company} />
       <span className="byline">{item.company}</span>
       <Posted job={item} />
       <strong>{item.title}</strong>
-      {(listed(item.location) || terms) && <span className="terms">
-        {[item.location, terms].filter(listed).join(" · ")}
-      </span>}
-      {listed(item.pay) && <span className="amount">{item.pay}</span>}
+      {terms && <span className="terms">{terms}</span>}
+      {listed(pay) && <span className="amount">{pay}</span>}
       {item.guidance && <span className="guide-label">{item.guidance.map(reason => reason.label).join(" · ")}</span>}
       {(item.stage || item.draft) && <span className="flags">{item.stage || "Draft"}</span>}
       {item.fit ? <span className="match-count" data-band={item.fit.band}>
@@ -334,7 +336,7 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
     </div>
     <h2><button className="plain collapse-job" aria-expanded="true" title="Back to list" onClick={back}>{job.title}<Icon name="down" /></button></h2>
     <dl className="facts">
-      {listed(job.location) && <div><dt><Icon name="place" /><span>Location</span></dt><dd>{job.location}</dd></div>}
+      {listed(job.location) && <div><dt><Icon name="place" /><span>Location</span></dt><dd>{live && placeLabel(job.location) || job.location}</dd></div>}
       {listed(job.workplace) && <div><dt><Icon name="office" /><span>Workplace</span></dt><dd>{job.workplace}</dd></div>}
       {listed(job.commitment) && <div><dt><Icon name="hiring" /><span>Job type</span></dt><dd>{job.commitment}</dd></div>}
       {(!live || listed(job.pay)) && <div className="pay"><dt><Icon name="pay" /><span>Pay</span></dt><dd>{job.pay || "Not listed"}</dd></div>}
@@ -498,16 +500,20 @@ function Notebook() {
   const onProfile = live && view === "profile";
   const [snapshot, setOverview] = useState(null);
   const overview = snapshot?.profileOnly && !onProfile ? null : snapshot;
-  const [filters, setFilters] = useState(() => sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters);
+  const [arrival] = useState(() => device && history.state?.place?.view === view ? history.state.place : null);
+  const [filters, setFilters] = useState(() => arrival?.filters || (sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters));
   const tabs = useRef({});
-  const restore = useRef(null);
-  const listPosition = useRef(0);
+  const restore = useRef(arrival && { ...arrival, jobId:arrival.selected, top:arrival.selected ? 0 : arrival.listTop || 0 });
+  const listPosition = useRef(arrival?.listTop || 0);
   const stepping = useRef(0);
   const [filtering, setFiltering] = useState(false);
-  const [start, setStart] = useState(0);
+  const [start, setStart] = useState(arrival?.start || 0);
   const [jobs, setJobs] = useState(null);
   const [excluded, setExcluded] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(arrival?.selected || null);
+  // The open job stays open when a refresh or a new ranking moves it off this page.
+  const [opened, setOpened] = useState(null);
+  const saving = useRef(new Set());
   const [sheet, setSheet] = useState(null);
   const fileInput = useRef(null);
   const reading = useRef(null);
@@ -526,6 +532,11 @@ function Notebook() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   // Saving a first profile starts a new ranking pass. Keep the original role
   // and wait for the updated local profile before opening the editor.
   useEffect(() => {
@@ -535,8 +546,11 @@ function Notebook() {
     if (sheet === "profile" && live) prepareRanking(session.catalog);
   }, [sheet]);
   const visible = jobs?.slice(0, pageSize) ?? [];
-  const job = visible.find(row => row.id === selected) || visible[0];
+  const job = visible.find(row => row.id === selected) || (opened?.id === selected ? opened : undefined) || visible[0];
   const choices = visible.filter(row => row.id !== job.id);
+  const isOpen = !!selected && job?.id === selected;
+  const arriving = !!selected && !isOpen && live && (!session.catalog.checked || session.catalog.preview) && !session.catalog.failed;
+  const total = visible[0]?.total ?? 0;
   const reload = () => setRefresh(n => n + 1);
   useEffect(() => {
     if (onProfile || contact) return;
@@ -552,6 +566,7 @@ function Notebook() {
     stepping.current = 0;
     setFiltering(false);
     setJobs(null);
+    setOpened(null);
     if (device && (locationView() !== nextView || sharedJob() && !nextFilters.sharedId)) history.pushState(null, "", "#" + nextView);
     setView(nextView);
     setFilters(nextFilters);
@@ -594,10 +609,55 @@ function Notebook() {
 
   useEffect(() => {
     if (!device) return;
-    function changePage() { reset(locationView(), sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters); }
+    history.scrollRestoration = "manual";
+    // A new address, typed or followed. Entries we have shown carry their place.
+    function changePage() {
+      if (!history.state?.place) reset(locationView(), sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters);
+    }
+    function travel({ state }) {
+      const dialog = document.querySelector("dialog[open]");
+      if (dialog) {
+        // Back closes the dialog first, and asks if there are unsaved edits.
+        history.pushState({ place:here.current }, "", "#" + (here.current.filters.sharedId ? "job/" + encodeURIComponent(here.current.filters.sharedId) : here.current.view));
+        dialog.dispatchEvent(new Event("cancel", { cancelable:true }));
+      } else if (state?.place) returnTo.current(state.place);
+      else changePage();
+    }
+    const leave = () => rememberNow.current();
+    window.addEventListener("popstate", travel);
     window.addEventListener("hashchange", changePage);
-    return () => window.removeEventListener("hashchange", changePage);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("popstate", travel);
+      window.removeEventListener("hashchange", changePage);
+    };
   }, []);
+
+  // Each screen, and each opened job, is one step in the browser's history. The
+  // job itself stays out of the address.
+  const here = useRef(null), returnTo = useRef(null), rememberNow = useRef(null);
+  rememberNow.current = remember;
+  here.current = { view, filters, start, selected, listTop:listPosition.current };
+  useEffect(() => {
+    if (!device) return;
+    const { signal, ...kept } = filters;
+    history.replaceState({ ...history.state, place:{ ...history.state?.place, view, filters:kept, start, selected, listTop:listPosition.current } }, "");
+  }, [view, filters, start, selected]);
+  returnTo.current = place => {
+    const same = place.view === view && place.start === start && JSON.stringify(place.filters) === JSON.stringify(filters);
+    if (same && jobs) {
+      if (selected && !place.selected) return showList();
+      listPosition.current = place.listTop || 0;
+      setNotice("");
+      return setSelected(place.selected);
+    }
+    reset(place.view, place.filters);
+    setStart(place.start || 0);
+    setSelected(place.selected || null);
+    listPosition.current = place.listTop || 0;
+    restore.current = { ...place, jobId:place.selected, top:place.selected ? 0 : place.listTop || 0 };
+  };
 
   useEffect(() => {
     if (!device || contact) return;
@@ -642,7 +702,13 @@ function Notebook() {
           const step = stepping.current;
           if (step) setSelected(page.at(step > 0 ? 0 : -1)?.id ?? null);
           else if (filters.sharedId && page.length) setSelected(filters.sharedId);
-          else setSelected(id => page.some(row => row.id === id) ? id : null);
+          else if (selected && !page.some(row => row.id === selected)) {
+            const [row] = device ? await rpc(session, "jobs", { ...initialFilters, view_name:"find", sharedId:selected, reading:true, page_start:0 }, controller.signal).then(result => result.rows ?? result) : [];
+            if (controller.signal.aborted) return;
+            setOpened(old => row ? { ...row, total:1 } : old?.id === selected ? old : null);
+            const complete = !live || session.catalog.checked && !session.catalog.preview || session.catalog.failed;
+            if (!row && complete) setSelected(id => id === selected && opened?.id !== selected ? null : id);
+          }
         }
       } catch (e) {
         if (!controller.signal.aborted) {
@@ -701,6 +767,15 @@ function Notebook() {
     window.scrollTo(0, position.selected && !selected ? position.listTop : position.top);
   }, [jobs, selected, job]);
 
+  function remember() {
+    if (!selected) listPosition.current = window.scrollY;
+    tabs.current[view] = restore.current ?? {
+      filters, start, selected, jobId: job?.id, top: window.scrollY, listTop: listPosition.current,
+      paperTop: document.querySelector(".paper")?.scrollTop ?? 0,
+    };
+    if (device && history.state?.place?.view === view) history.replaceState({ ...history.state, place:{ ...history.state.place, listTop:listPosition.current } }, "");
+  }
+
   function visit(name) {
     if (name === "find" && view === "find" && filters.sharedId) return reset("find");
     if (name === view) {
@@ -710,10 +785,7 @@ function Notebook() {
       reload();
       return;
     }
-    tabs.current[view] = restore.current ?? {
-      filters, start, selected, jobId: job?.id, top: window.scrollY, listTop: listPosition.current,
-      paperTop: document.querySelector(".paper")?.scrollTop ?? 0,
-    };
+    remember();
     const position = Object.hasOwn(deskPages, name) ? null : tabs.current[name];
     reset(name, position?.filters);
     if (!position) window.scrollTo(0, 0);
@@ -746,8 +818,12 @@ function Notebook() {
     setNotice("");
   }
 
-  function selectJob(id) {
-    if (!selected) listPosition.current = window.scrollY;
+  function selectJob(id, row = visible.find(item => item.id === id)) {
+    if (!selected) {
+      remember();
+      if (device) history.pushState({ place:{ ...history.state?.place, selected:id }, step:true }, "");
+    }
+    setOpened(row ? { ...row, total:row.total ?? 1 } : null);
     setSelected(id);
     setNotice("");
     setError("");
@@ -790,6 +866,11 @@ function Notebook() {
 
   function backToList() {
     if (filters.sharedId) return reset("find");
+    if (device && history.state?.step) history.back();
+    else showList();
+  }
+
+  function showList() {
     const previous = document.querySelector(".current .listing");
     setSelected(null);
     requestAnimationFrame(() => {
@@ -847,6 +928,7 @@ function Notebook() {
       setTarget(role);
       return setSheet(name);
     }
+    if (name === "save" && device) return bookmark(role);
     setBusy(true);
     setError("");
     setNotice("");
@@ -866,6 +948,33 @@ function Notebook() {
       setError(e.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  // Answer the tap at once. The store and the ranking follow.
+  async function bookmark(role, sure) {
+    if (saving.current.has(role.id)) return;
+    if (role.saved && !role.is_open && !sure) {
+      setTarget(role);
+      return setSheet("unsave");
+    }
+    const mark = saved => {
+      const change = row => row.id === role.id ? { ...row, saved } : row;
+      setJobs(rows => rows?.map(change));
+      setOpened(row => row && change(row));
+    };
+    saving.current.add(role.id);
+    setError("");
+    mark(!role.saved);
+    try {
+      await rpc(session, "save", { job_id: role.id, keep: !role.saved });
+      setNotice(role.saved ? "Removed from saved." : "Job saved.");
+      reload();
+    } catch (e) {
+      mark(role.saved);
+      setError(e.message);
+    } finally {
+      saving.current.delete(role.id);
     }
   }
 
@@ -1110,7 +1219,7 @@ function Notebook() {
     {overview?.unavailable && <p className="wrap" role="alert">Browser storage is unavailable. You can browse jobs, but changes won’t be saved.</p>}
     {contact ? <Contact key={view} sponsor={view === "sponsor"} back={() => visit("find")} /> : device && Object.hasOwn(deskPages, view) ? overview ?
         <DeskView view={view} board={overview} catalog={storedRevision && session.catalog.revision === storedRevision ?
-          {...session.catalog, cached:true} : session.catalog} notice={error || notice} upload={selectResume} edit={field => {
+          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} edit={field => {
           editorField.current = typeof field === "string" ? field : null;
           setTarget(null);
           setSheet("profile");
@@ -1140,7 +1249,6 @@ function Notebook() {
           filtered={filtered} action={action} busy={busy} loading={filtering || !jobs}
           pool={view !== "find" ? undefined : live ? session.catalog.jobs : demo ? sampleJobs : undefined} />}
       </div>
-      {notice && <p role="status">{notice}</p>}
       {live && view === "find" && <div className="source-info">
         <FollowUp tracker={overview?.tracker} track={startTracking} />
         {checked && <CatalogInfo since={since} catalog={session.catalog} filters={filters} change={filterBy} />}
@@ -1161,7 +1269,7 @@ function Notebook() {
       {live && filters.adjacent && <p className="adjacent-note">Different job titles that mention skills from your work examples.</p>}
       {job && error && <p role="alert">{error}</p>}
       {live && view === "find" && !session.catalog.checked ? <p className="empty">{session.catalog.failed ? "Your saved jobs and profile are still available." : "Loading jobs…"}</p> :
-        !jobs ? <p className="empty">{live && overview === null ? "Checking your matches…" : "Loading jobs…"}</p> : !job ?
+        !jobs || arriving ? <p className="empty">{live && overview === null ? "Checking your matches…" : "Loading jobs…"}</p> : !job ?
         <div className="empty">
           {error ? <><p role="alert">{error}</p><button onClick={() => changeList(start)}>Try again</button></> :
             view === "applications" && filters.stage_filter && !filtered ?
@@ -1173,18 +1281,19 @@ function Notebook() {
                 <button className="primary" onClick={()=>visit("find")}>Browse jobs <Icon name="arrow" /></button>
               </div> : <p>{views[view][1]}</p>}
         </div> :
-        <div className={"spread" + (selected ? " reading" : "")} aria-busy={filtering}>
+        <div className={"spread" + (isOpen ? " reading" : "")} aria-busy={filtering}>
           <section className="list" aria-label={views[view][0]} onKeyDown={browse}>
             <div className="row list-top">
-              <div className="result-count"><h2 aria-live="polite">{job.total.toLocaleString()} {job.total === 1 ? "role" : "roles"}{view === "find" && " found"}</h2>
+              <div className="result-count"><h2 aria-live="polite">{total.toLocaleString()} {total === 1 ? "role" : "roles"}{view === "find" && " found"}</h2>
                 {live && view === "find" && refreshFeed}
               </div>
-              <Picker label="Sort jobs" value={(filters.best_match ?? (live && view === "find" && overview?.personal)) ? "match" : filters.oldest_first ? "old" : "new"}
+              <Picker label="Sort jobs" value={(filters.best_match ?? (live && view === "find" && Boolean(overview?.personal || filters.search_text.trim()))) ? "match" : filters.oldest_first ? "old" : "new"}
                 onChange={order => filterBy({ oldest_first: order === "old", best_match: order === "match" })}
                 options={[["new", "Newest first"], ["old", "Oldest first"],
-                  ...(view === "find" && session && (!live || overview?.personal) ? [["match", "Best match"]] : [])]} />
+                  ...(view === "find" && session && (!live || overview?.personal) ? [["match", "Best match"]] :
+                    live && view === "find" && filters.search_text.trim() ? [["match", "Most relevant"]] : [])]} />
             </div>
-            {filters.best_match && !job.matches && <p className="match-reasons">Add preferences in My profile to rank these jobs.</p>}
+            {filters.best_match && !job.matches && !filters.search_text.trim() && <p className="match-reasons">Add preferences in My profile to rank these jobs.</p>}
             {live && view === "find" && overview?.personal && !overview.provisional && overview.profile?.goal && !start &&
               (filters.best_match ?? true) && ["related","conflict"].includes(visible[0]?.fit?.band) &&
               <p className="match-reasons" role="status">No close matches for {overview.profile.goal} in these results. Showing alternatives.</p>}
@@ -1192,8 +1301,8 @@ function Notebook() {
               view={view} select={() => selectJob(item.id)} busy={busy} save={() => action("save", session, item)} />)}
             <Pages start={start} change={changeList} more={jobs.length > pageSize} />
           </section>
-          {selected && <Detail key={job.id} {...{ job, session, view, action, busy, write }} board={overview} back={backToList}
-            position={start + visible.indexOf(job) + 1} move={moveJob}
+          {isOpen && <Detail key={job.id} {...{ job, session, view, action, busy, write }} board={overview} back={backToList}
+            position={visible.includes(job) ? start + visible.indexOf(job) + 1 : 1} move={moveJob}
             compare={view !== "hiring" && choices.length > 0 ? () => setSheet("compare") : null} />}
         </div>}
       {live && view === "find" && <footer className="board-links">
@@ -1209,7 +1318,7 @@ function Notebook() {
     </main>}
     {sheet === "compare" && (target || job && choices.length > 0) &&
       <Compare live={live} job={target?.first?.[0] ?? job} alternatives={target?.first} choices={target?.second ?? choices} close={close}
-        select={id => visible.some(row => row.id === id) ? selectJob(id) : reset("find", {...initialFilters, sharedId:id})} />}
+        select={id => selectJob(id, visible.find(row => row.id === id) || overview?.roles.find(row => row.id === id))} />}
     {sheet === "searches" && session &&
       <SavedSearches session={session} refresh={refresh} changed={reload} close={close} run={criteria => reset("find", criteria)} />}
     {sheet === "signin" && <SignIn close={close} signedIn={signedIn} />}
@@ -1238,6 +1347,9 @@ function Notebook() {
     {sheet === "deleteProfile" && <Sheet title="Delete profile?" close={close} action="Confirm deletion" submit={deleteProfile}>
       <p>This removes your saved profile and matching preferences. Drafts and applications keep their own copies.</p>
     </Sheet>}
+    {sheet === "unsave" && <Sheet title="Remove this saved job?" close={close} action="Remove" submit={async () => { close(); await bookmark(target, true); }}>
+      <p>{target.title} at {target.company} is no longer on the board, so you can’t find it again here.</p>
+    </Sheet>}
     {sheet === "discard" && <Sheet title="Discard draft?" close={close} action="Confirm discard" submit={discardDraft}>
       <p>Your unsent note for {target.title} at {target.company} will be deleted.</p>
     </Sheet>}
@@ -1251,6 +1363,7 @@ function Notebook() {
     {((sheet === "profile" && !device) || sheet === "apply") && session &&
       <CandidateSheet session={session} job={sheet === "apply" ? target : null}
         remove={() => setSheet("deleteProfile")} close={close} submit={sheet === "apply" ? apply : saveProfile} />}
+    <p className="toast" role="status" data-shown={!!notice || undefined}>{notice}</p>
   </WritingSession.Provider>;
 }
 

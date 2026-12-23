@@ -210,3 +210,15 @@ test("a registry expansion is permitted once, with concurrent calls and normal c
   assert.equal((await runCollection({...options,targets:[...options.targets,sources[3]]})).action,"attempted");
   assert.equal(JSON.parse(f.runs[0]).phase,"expansion");
 });
+
+test("an opening published several times is shown once, under the ID people already saved", async () => {
+  const copies = ["a", "b", "c"].map(id => ({ id:"greenhouse:" + id, source:"acme", provider:"greenhouse", company:"Acme", title:"Sales Associate",
+    location:"Pune, India", workplace:"On-site", description:"Meet customers.", posted:"2026-12-10T12:00:00Z" }));
+  const elsewhere = { ...copies[0], id:"greenhouse:d", location:"Delhi, India" };
+  const board = [{ slug:"acme", provider:"greenhouse", company:"Acme" }];
+  const first = await collect({ jobs:[copies[1]], boards:[] }, start, async () => [...copies, elsewhere], board);
+  assert.deepEqual(first.jobs.map(job => job.id).sort(), ["greenhouse:b", "greenhouse:d"]);
+  const next = await collect(first, start + day, async () => [...copies, elsewhere], board);
+  assert.deepEqual(next.jobs.map(job => job.id).sort(), ["greenhouse:b", "greenhouse:d"]);
+  assert.deepEqual(next.changes, { added:0, removed:0, expired:0, carried:0 });
+});
