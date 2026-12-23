@@ -1,33 +1,60 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-demo spellcheck="false">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="JustHireMe is a local-first AI job intelligence workbench for scraping, ranking, and tailoring better job applications."
-    />
-    <meta property="og:title" content="JustHireMe" />
-    <meta property="og:description" content="Local-first AI job intelligence for scraping, semantic matching, ranking, and tailored applications." />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8fafd" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.openai.com/v1/chat/completions https://api.openai.com/v1/models https://api.anthropic.com/v1/messages https://api.anthropic.com/v1/models https://generativelanguage.googleapis.com/v1beta/openai/chat/completions https://generativelanguage.googleapis.com/v1beta/openai/models https://openrouter.ai/api/v1/chat/completions https://openrouter.ai/api/v1/models https://openrouter.ai/api/v1/auth/keys https://api.deepseek.com/v1/chat/completions https://api.deepseek.com/v1/models https://api.groq.com/openai/v1/chat/completions https://api.groq.com/openai/v1/models https://api.mistral.ai/v1/chat/completions https://api.mistral.ai/v1/models https://api.x.ai/v1/chat/completions https://api.x.ai/v1/models https://api.together.xyz/v1/chat/completions https://api.together.xyz/v1/models https://api.cerebras.ai/v1/chat/completions https://api.cerebras.ai/v1/models; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; img-src 'self' data:; font-src 'self'" />
+    <script defer src="/pageviews.js"></script>
+    <title>JustHireMe · Find jobs</title>
+    <meta name="description" content="Search current jobs for free, match your résumé on your device and prepare a tailored résumé, CV, cover letter, cold email and X DM for each opening." />
+    <meta name="author" content="Vasudev Siddh" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="canonical" href="https://justhireme.ai/" />
+    <link rel="author" href="https://www.siddhvasudev.com/" />
+    <link rel="alternate" type="application/rss+xml" title="Latest jobs on JustHireMe" href="/jobs.xml" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://justhireme.ai/" />
     <meta property="og:site_name" content="JustHireMe" />
-    <meta property="og:image" content="https://justhireme.ai/og-image.jpg" />
+    <meta property="og:title" content="JustHireMe · Find jobs that fit your experience" />
+    <meta property="og:description" content="Match your résumé in your browser. See the evidence, check the gaps and prepare five drafts for any job." />
+    <meta property="og:url" content="https://justhireme.ai/" />
+    <meta property="og:image" content="https://justhireme.ai/board-share.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="JustHireMe — local-first AI job intelligence workbench" />
+    <meta property="og:image:alt" content="JustHireMe web job board with browser-based résumé matching" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="JustHireMe" />
-    <meta name="twitter:description" content="Local-first AI job intelligence for scraping, semantic matching, ranking, and tailored applications." />
-    <meta name="twitter:image" content="https://justhireme.ai/og-image.jpg" />
-    <meta name="theme-color" content="#F4F3EE" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
-    <title>JustHireMe - Local-first AI job intelligence</title>
+    <meta name="twitter:creator" content="@vasu_devs" />
+    <meta name="twitter:title" content="JustHireMe · Find jobs that fit your experience" />
+    <meta name="twitter:description" content="Search jobs, check your fit and draft applications in your browser. Free to use, no candidate account required." />
+    <meta name="twitter:image" content="https://justhireme.ai/board-share.png" />
+    <meta name="twitter:image:alt" content="JustHireMe web job board with browser-based résumé matching" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/icon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/shortlist-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@graph":[
+      {"@type":"WebSite","@id":"https://justhireme.ai/#website","url":"https://justhireme.ai/","name":"JustHireMe","publisher":{"@id":"https://justhireme.ai/#organization"}},
+      {"@type":"Organization","@id":"https://justhireme.ai/#organization","name":"JustHireMe","url":"https://justhireme.ai/","logo":"https://justhireme.ai/icon-512.png","founder":{"@id":"https://justhireme.ai/about/#vasudev-siddh"},"sameAs":["https://github.com/vasu-devs/JustHireMe"]},
+      {"@type":"Person","@id":"https://justhireme.ai/about/#vasudev-siddh","name":"Vasudev Siddh","url":"https://www.siddhvasudev.com/","sameAs":["https://github.com/vasu-devs","https://x.com/vasu_devs"]},
+      {"@type":"WebApplication","name":"JustHireMe","url":"https://justhireme.ai/","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","creator":{"@id":"https://justhireme.ai/about/#vasudev-siddh"},"description":"Free job search with on-device résumé matching, a profile graph, application drafts and tracking.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    ]}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="root">
+      <main style="max-width:50rem;margin:6vh auto;padding:1rem;font:18px/1.55 sans-serif;color:#1e2635">
+        <img src="/justhireme.svg" alt="JustHireMe" width="180" height="40"/>
+        <h1>Find jobs that fit your experience</h1>
+        <p>Browse daily openings from employer career pages. Match your résumé, check skill gaps and prepare a résumé, CV, cover letter, cold email or X message for each job. Search and local writing are free.</p>
+        <p><a href="/openings">Browse current job openings</a> · <a href="/how-it-works/">How matching works</a> · <a href="/web-privacy/">Web privacy</a></p>
+        <p>Built by <a href="https://www.siddhvasudev.com/">Vasudev Siddh</a>. <a href="/about/">About JustHireMe</a> · <a href="/desktop/">Desktop app</a></p>
+        <noscript>Enable JavaScript to create a private profile and use the interactive job board.</noscript>
+      </main>
+    </div>
+    <script type="module" src="/src/jobs/main.jsx"></script>
   </body>
 </html>

@@ -1,0 +1,143 @@
+/* The live board uses the same look as the demo board (approved 20 Dec 2026).
+   Only styles for live-only parts (refresh, employer icons, posting tabs) live here. */
+.job-board .source-info:empty { display: none }
+.job-board .source-info:not(:empty) { margin: -6px 0 16px }
+.result-count { display: flex; align-items: center; gap: 4px }
+.result-count .refresh-feed { width: 32px; min-height: 32px; padding: 0; color: var(--copy) }
+.refresh-feed svg { width: 16px }
+@media (max-width:380px) {
+  .list-top { flex-wrap:wrap; gap:0 4px }
+  .list-top .result-count h2 { font-size:15px }
+  .list-top .picker { flex:none; margin-left:auto; padding-left:0; font-size:13px }
+}
+.mark.employer-icon { background: white; overflow: hidden; border: 1px solid var(--edge); border-radius: 10px; padding: 4px }
+.employer-icon img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 6px }
+.job-board .actions button.plain { background: transparent }
+.job-board .description:has(.posting-switch) { border: 0; padding-top: 0 }
+.posting-switch {
+  display: flex;
+  gap: 0 clamp(14px, 4cqw, 30px);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.posting-switch button.plain {
+  color: var(--copy); padding: 10px 0 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0; font-size: 15px; line-height: 1.35;
+  margin-bottom: -1px;
+}
+.posting-switch button[aria-pressed=true] { border-color: #cd4d17; color: var(--accent) }
+.posting { white-space: normal; line-height: 1.65; max-width: 72ch }
+.posting h3 { font-size: 17px; color: var(--ink); margin: 1.4em 0 .5em }
+.posting h3:first-child { margin-top: 0 }
+.posting p + p { margin-top: .9em }
+.posting ul { padding: 0 0 0 1.25em; margin: .6em 0 1em }
+.posting li { padding-left: .15em; margin-bottom: .5em }
+.posting li::marker { color: var(--accent) }
+.posting-switch .compact-label { display: none }
+@container (max-width: 535px) {
+  .job-board .actions { gap: 6px; margin: 20px 0 14px }
+  .job-board .actions .employer-link { flex: 1 1 auto; padding-inline: 10px; gap: 6px }
+  .job-board .job-extras { gap: 5px; flex: none }
+  .job-board .actions :is(.save-job,.compare,.action-list > button.plain) {
+    flex: none; width: 42px; min-height: 46px; border: 1px solid var(--line); padding: 0;
+  }
+  .job-board .actions :is(.save-job,.compare) span,
+  .posting-switch button span:first-child {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .posting-switch { gap: 0 18px }
+  .posting-switch button.plain { font-size: 14px }
+  .posting-switch .compact-label { display: inline }
+}
+@container (max-width: 305px) {
+  .job-board .actions .employer-link { font-size: 14px; padding-inline: 5px }
+  .job-board .actions .employer-link svg { width: 14px }
+  .job-board .actions :is(.save-job,.compare,.action-list > button.plain) { width: 39px }
+}
+/* Guided search uses the same board, job actions and filter controls. */
+.job-board .ask-entry { color: var(--accent) }
+.job-board .ask-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px }
+.ask-bar .search-field { grid-column: 1 }
+.ask-bar::before { display: none }
+.ask-bar input { min-width: 0 }
+.ask-bar .primary { padding-inline: 20px }
+.ask-tools { gap: 10px 18px }
+.guide-cities, .guide-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #ecf2fb;
+}
+.guide-cities button, .guide-step button {
+  background-color: transparent;
+  border-color: transparent;
+  padding: 5px 10px;
+  color: var(--copy);
+}
+.guide-cities [aria-pressed=true], .guide-step button:not(:disabled), .guide-cities button:hover {
+  color: var(--ink);
+  background-color: var(--card);
+  border-color: var(--edge);
+  box-shadow: 0 1px 2px #20365a0d;
+}
+.guide-cities .picker { width: auto; padding-right: 24px; background-position: right 6px center }
+.guide-step output { font-size: 15px; font-weight: 700; min-width: 82px; text-align: center; font-variant-numeric: tabular-nums }
+.guide-step button { width: 38px; font-size: 18px }
+.guide-excluded, .guide-note { font-size: 14px; color: var(--copy); margin: 8px 0 0; display: block }
+.guide-excluded summary { cursor: pointer; width: fit-content; padding: 4px 0 }
+.guide-excluded summary:hover { color: var(--accent) }
+.guide-excluded p { margin: 6px 0; overflow-wrap: anywhere }
+.guide-excluded strong { display: inline-block; width: 48px; color: var(--ink) }
+.guide-excluded small { display: block; margin-left: 52px; font-size: 13px }
+.guide-label, .guide-proof strong { color: #156442; font-weight: 700 }
+.listing .guide-label { grid-column: 2 / -1; font-size: 14px; margin-top: 2px }
+.guide-proof { margin-top: 18px; padding: 12px 16px; background: #edf7f5; border-radius: 10px; font-size: 15px }
+.guide-proof p { margin: 4px 0 0; line-height: 1.5; overflow-wrap: anywhere }
+.guide-proof div + div { margin-top: 10px }
+.comparison td, .comparison th { overflow-wrap: anywhere }
+.comparison td a { color: var(--accent); display: inline-flex; align-items: center; gap: 4px }
+.comparison td a svg { width: 15px }
+@media(max-width: 760px) {
+  .ask-bar .primary { min-height: 44px; padding-inline: 14px }
+  .ask-bar .field-art { width: 22px; flex: none }
+  .ask-tools { gap: 8px }
+  .guide-cities { max-width: 100%; flex-wrap: wrap }
+  .guide-cities button { min-height: 40px; padding-inline: 8px }
+  .guide-step button { width: 42px; min-height: 40px }
+  .guide-excluded, .guide-note { font-size: 13px }
+}
+@media(max-width: 520px) {
+  .ask-bar .primary svg { display: none }
+  .ask-bar .search-field { gap: 6px }
+  .ask-bar .search-field input { font-size: 15px }
+  .guide-cities { flex: 1 0 100%; justify-content: space-between }
+  .guide-cities button { padding-inline: 5px }
+}
+
+/* Browse the whole page of roles, then read one at a time. */
+.spread { display:block }
+.spread .list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr)); gap:12px }
+.list > :is(.list-top,.pages,.match-reasons) { grid-column:1/-1; margin-block:0 }
+.spread .result { border:0; min-width:0 }
+.spread .listing { height:100%; align-content:start; background:white; border-color:var(--edge); padding:14px; gap:4px 11px }
+.spread .listing:hover:not(:disabled) { background:#f1f6ff; border-color:#93afd4 }
+.spread .listing .mark { width:36px }
+.spread .listing strong { font-size:16px; line-height:1.3 }
+.spread .quick-save { top:5px; right:6px }
+.spread.reading .list,main:has(.spread.reading) > :is(.heading,.source-info,.adjacent-note) { display:none }
+.spread.reading .paper { position:static; max-height:none; overflow:visible; max-width:920px; margin:18px auto 0; padding-top:0 }
+.spread .letterhead { display:grid; grid-template-columns:1fr auto; gap:12px }
+.spread .letterhead .company { grid-column:1/-1; grid-row:2; margin-top:0 }
+.spread .paper .back { display:flex; justify-self:start; color:var(--copy); padding:0; min-height:54px }
+.job-board .paper .collapse-job,.paper .collapse-job { display:flex; width:100%; justify-content:space-between; text-align:left; padding:0; font:inherit; letter-spacing:inherit }
+.collapse-job svg { transform:rotate(180deg); width:20px }
+@media(max-width:760px) {
+  .spread .list { gap:8px }
+  .spread .listing { padding:12px 10px }
+  .spread .listing .mark { width:32px }
+  .spread.reading .paper { margin-top:0 }
+}
+.draft-preview .line-entry { font-weight:700; margin-top:5px }

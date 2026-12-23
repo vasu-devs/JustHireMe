@@ -5,6 +5,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 
+const jobBoardUrl = "/";
 const repoUrl = "https://github.com/vasu-devs/JustHireMe";
 const coffeeUrl = "https://buymeacoffee.com/vasu.devs";
 const releaseNotice = {
@@ -553,7 +554,7 @@ function useWaitlist() {
 const cloudPoints = [
   { term: "Instant scans", copy: "A central jobs database does the crawling continuously — results in seconds instead of a 7-minute local run." },
   { term: "Everywhere you are", copy: "Your pipeline and matches, synced across devices. No installer, nothing to update." },
-  { term: "The promise stays", copy: "Your profile and documents stay on your machine. The cloud holds public job postings — not your life." },
+  { term: "What’s shared", copy: "Your desktop files stay on your machine. The web notebook stores saved jobs and applications. Only the job poster receives your application." },
 ];
 
 function WaitlistSection() {
@@ -686,13 +687,7 @@ function FeedbackCard({ kind, title, copy, tone }) {
 
 function Icon({ name }) {
   if (name === "logo") {
-    return (
-      <svg className="logo-mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="1" y="1" width="30" height="30" rx="9" fill="#1F1A14" />
-        <path d="M10 21 L10 11 M10 11 L16 11 Q22 11 22 16 Q22 21 16 21 L13 21" stroke="#F4EFE6" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-        <circle cx="22" cy="11" r="2" fill="#C96442" />
-      </svg>
-    );
+    return <img className="logo-mark" src="/favicon.svg" alt="" />;
   }
 
   const paths = {
@@ -894,12 +889,14 @@ function App() {
     <>
       <div className="grain-overlay" aria-hidden="true" />
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="JustHireMe home"><Icon name="logo" /><span>JustHireMe</span></a>
+        <a className="brand" href="/" aria-label="JustHireMe home"><img className="wordmark" src="/justhireme.svg" alt="JustHireMe" /></a>
         <nav aria-label="Primary navigation">
           {navItems.map((item) => <a key={item} href={`#${item.toLowerCase().replace(" ", "-")}`}>{item}</a>)}
         </nav>
         <div className="header-actions">
-          <a className="header-link hide-mobile" href="https://vasudev.live"><Icon name="globe" /> <span>Portfolio</span></a>
+          <a className="header-link board-link" href={jobBoardUrl}>Find jobs</a>
+          <a className="header-link" href="/ios/">iPhone beta</a>
+          <a className="header-link hide-mobile" href="https://siddhvasudev.com"><Icon name="globe" /> <span>Portfolio</span></a>
           <a className="header-link hide-mobile" href="https://x.com/vasu_devs"><Icon name="xlogo" /> <span>X</span></a>
           <a className="header-link support-link" href={coffeeUrl}><Icon name="coffee" /> <span>Support</span></a>
           <a className="header-link" href={repoUrl}><Icon name="github" /> <span>GitHub</span></a>
@@ -909,20 +906,19 @@ function App() {
       <main id="top">
         <section className="hero band">
           <div className="hero-copy">
-            <span className="eyebrow">Local-first AI job intelligence workbench</span>
+            <span className="eyebrow">Desktop app</span>
             <h1>JustHireMe</h1>
             <p>
-              Job hunting is mostly noise: dead boards, keyword-matched rejections, applications into a void.
-              JustHireMe runs the whole search on your machine — it finds the roles, explains why they fit, and
-              hands you a reviewable draft instead of another tab to keep track of.
+              Download JustHireMe for Windows, macOS or Linux to manage your job search on your computer.
+              Prefer to use your browser? Open the job board to start searching right away.
             </p>
             <div className="proof-line">
-              <span>Semantic matching</span>
-              <span>Built in public</span>
-              <span>Desktop-first</span>
+              <span>Free for job seekers</span>
+              <span>No sign-up</span>
+              <span>Local storage</span>
             </div>
             <div className="hero-actions">
-              {availableDownload ? (
+              {availableDownload && (
                 <a
                   className="button primary"
                   href={availableDownload.asset.url}
@@ -933,37 +929,24 @@ function App() {
                   <Icon name="download" />
                   Download
                 </a>
-              ) : (
-                <button
-                  className="button primary"
-                  type="button"
-                  disabled
-                  title="Installer assets are still publishing"
-                >
-                  <Icon name="pulse" />
-                  Download pending
-                </button>
               )}
+              <a className={availableDownload ? "button secondary" : "button primary"} href={jobBoardUrl}>Find jobs <Icon name="arrow" /></a>
               <a className="button secondary" href={repoUrl}>
                 <Icon name="star" />
                 {github.stars == null ? "GitHub stars" : `${formatCount(starsCount)} stars`}
               </a>
             </div>
-            <div className="hero-downloads" aria-label="Latest downloads">
-              {platformOptions.map((platform) => (
-                <PlatformDownload
-                  key={platform.id}
-                  platform={platform}
-                  asset={release.assets?.[platform.id]}
-                  releaseTag={release.tag}
-                  onDownload={trackDownload}
-                />
-              ))}
-            </div>
-            {!hasReleaseAssets && (
-              <div className="wait-note">
-                <span className="spinner" />
-                Installer assets are still publishing. Download controls will stay disabled until direct assets are ready.
+            {hasReleaseAssets && (
+              <div className="hero-downloads" aria-label="Latest downloads">
+                {platformOptions.map((platform) => (
+                  <PlatformDownload
+                    key={platform.id}
+                    platform={platform}
+                    asset={release.assets?.[platform.id]}
+                    releaseTag={release.tag}
+                    onDownload={trackDownload}
+                  />
+                ))}
               </div>
             )}
             <div className="live-counter" title={configured ? "Backed by the deployed view counter" : "Connect Upstash Redis on Vercel to persist this counter"}>
@@ -1121,7 +1104,7 @@ function App() {
             <a className="button secondary" href={repoUrl}><Icon name="github" /> View source</a>
           </div>
           <div className="creator-links" aria-label="Creator links">
-            <a href="https://vasudev.live">vasudev.live</a>
+            <a href="https://siddhvasudev.com">siddhvasudev.com</a>
             <a href="https://x.com/vasu_devs">@vasu_devs</a>
             <a href={coffeeUrl}>Buy me a coffee</a>
           </div>
@@ -1135,7 +1118,7 @@ function App() {
           <a href="/legal/terms-of-use.html">Terms</a>
           <a href="/legal/privacy-policy.html">Privacy</a>
         </span>
-        <span>By Vasudev - vasudev.live - @vasu_devs - buymeacoffee.com/vasu.devs</span>
+        <span>By Vasudev - siddhvasudev.com - @vasu_devs - buymeacoffee.com/vasu.devs</span>
       </footer>
     </>
   );

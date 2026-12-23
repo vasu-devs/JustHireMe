@@ -4,15 +4,27 @@
   "version": "1.7.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-model.mjs",
+    "prebuild": "node scripts/prepare-model.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@vitejs/plugin-react": "^6.0.2",
+    "d3-force": "3.0.0",
+    "fflate": "0.8.4",
+    "onnxruntime-web": "1.22.0",
+    "pdfjs-dist": "6.5.438",
+    "pdfmake": "^0.2.20",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "typescript": "^6.0.3",
     "vite": "^8.0.13"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
   }
 }

@@ -1,0 +1,34 @@
+@font-face{font-family:Instrument;src:url('/ios/fonts/InstrumentSans-Regular.ttf')}
+@font-face{font-family:Instrument;src:url('/ios/fonts/InstrumentSans-Bold.ttf');font-weight:700}
+@font-face{font-family:Display;src:url('/ios/fonts/InstrumentSerif-Regular.ttf')}
+*{box-sizing:border-box}
+body{background:#f8fafd;color:#1e2635;font:18px/1.55 Instrument,sans-serif;margin:0;overflow-wrap:anywhere}
+header,main,footer{max-width:1000px;width:91%;margin:auto}
+header,nav,footer,.actions{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #d5deea;min-height:84px;padding:16px 0}
+header a{display:inline-flex}
+a{color:#a7370f;font-weight:700;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:#6a2a0d}
+a:focus-visible{outline:3px solid #be4715;outline-offset:4px}
+input,code{font:15px/1.6 monospace}
+.action{display:inline-flex;align-items:center;text-decoration:none;background:#c33e0e;color:#fff;padding:11px 17px;border-radius:10px}
+.action:hover{color:#fff;background:#9c3713}
+main{max-width:808px;margin:54px auto 72px}
+h1,h2,p{margin:0}
+h1{font:400 clamp(46px,6vw,76px)/1.04 Display,serif;letter-spacing:-.025em;text-wrap:pretty;margin:22px 0}
+h2{font-size:25px;letter-spacing:-.035em;line-height:1.22;margin-top:36px}
+p{color:#515e73;margin-top:12px;max-width:72ch}
+.byline{font-weight:700;color:#215335;font-size:20px}
+.posting{white-space:pre-wrap;margin-top:18px}
+.actions{margin:28px 0}
+header,footer,.end,.pager{font-size:16px}
+footer,.end{border-top:1px solid #d5deea;padding:24px 0}
+.end{margin-top:34px}
+.jobs{padding:0;list-style:none;border-bottom:1px solid #d5deea}
+.jobs a{padding:19px 0;display:grid;grid-template-columns:1fr auto;gap:4px 18px;align-items:center;text-decoration:none;border-top:1px solid #d5deea;color:#1e2635}
+.jobs a:hover strong{text-decoration:underline}
+.jobs span{grid-column:1;font-weight:400;color:#515e73;font-size:16px}
+.jobs time{grid-column:2;grid-row:1/3;font-size:15px;font-weight:400}
+.pager{justify-content:space-between}
+code{display:block;padding:16px;border-radius:8px;background:#e8f0fc;user-select:all;margin:14px 0}
+@media(max-width:640px){body{font-size:16px}header img{width:124px;height:auto}header nav{gap:10px;font-size:14px}header{gap:10px;min-height:68px}header .action{padding:9px 11px}main{margin:28px auto 50px}.jobs a{display:block}.jobs span,.jobs time{display:block;margin-top:6px}.actions{gap:16px}.pager{font-size:14px;gap:10px}.byline{font-size:17px}}

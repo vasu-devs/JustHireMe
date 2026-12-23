@@ -1,0 +1,357 @@
+import { Picker } from "./Picker.jsx";
+import { Icon } from "./Icon.jsx";
+import { sections } from "./fit.js";
+import React, { useEffect, useRef, useState } from "react";
+import { rpc, sendCode, verifyCode } from "./api.js";
+
+export const workplaces = ["Remote", "Hybrid", "On-site"];
+export const commitments = ["Full-time", "Part-time", "Contract", "Internship", "Temporary", "Other"];
+
+export function Sheet({ title, close, submit, action, secondary, children, className = "", editor = false, focusField }) {
+  const dialog = useRef(null);
+  const original = useRef("");
+  const startedOutside = useRef(false);
+  function outside(event) {
+    if (event.target !== event.currentTarget) return false;
+    const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+    return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+  }
+  const titleId = React.useId();
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const element = dialog.current;
+    if (editor) original.current = JSON.stringify([...new FormData(element.querySelector("form"))]);
+    element.showModal();
+    const field = focusField && element.querySelector("form").elements.namedItem(focusField);
+    if (field) {
+      const details = field.closest("details");
+      if (details) details.open = true;
+      field.focus({ preventScroll: true });
+      field.scrollIntoView({ block: "center" });
+    }
+    return () => element.close();
+  }, [editor]);
+
+  function requestClose() {
+    if (busy) return;
+    if (editor && original.current !== JSON.stringify([...new FormData(dialog.current.querySelector("form"))])) {
+      setConfirmClose(true);
+    } else close();
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (busy || !submit) return;
+    setError("");
+    setBusy(true);
+    try {
+      await submit(Object.fromEntries(new FormData(event.currentTarget)), event.nativeEvent.submitter?.value);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <dialog className={editor ? "editor " + className : className} ref={dialog} aria-labelledby={titleId}
+      onPointerDown={event => { startedOutside.current = event.button === 0 && outside(event); }}
+      onPointerCancel={() => { startedOutside.current = false; }}
+      onClick={event => {
+        // Clicking the padded dialog or dragging a selection outside is not a dismissal.
+        if (startedOutside.current && outside(event)) requestClose();
+        startedOutside.current = false;
+      }}
+      onCancel={event => { event.preventDefault(); requestClose(); }}>
+      <form onSubmit={handleSubmit} autoComplete="off" spellCheck={false}>
+        <div className="row">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="plain close" aria-label="Close" disabled={busy} onClick={requestClose}>×</button>
+        </div>
+        {children}
+        {action && <div className="sheet-actions">
+          {error && <p role="alert">{error}</p>}
+          <button className="primary" disabled={busy}>{busy ? "Please wait…" : action}</button>
+          {secondary && <button type="submit" value="secondary" formNoValidate disabled={busy}>{secondary}</button>}
+        </div>}
+      </form>
+    </dialog>
+    {confirmClose && <Sheet title="Discard changes?" close={() => setConfirmClose(false)}>
+      <p>Your latest edits haven’t been saved.</p>
+      <div className="sheet-actions">
+        <button type="button" className="primary" onClick={() => setConfirmClose(false)}>Keep editing</button>
+        <button type="button" onClick={close}>Discard changes</button>
+      </div>
+    </Sheet>}
+  </>;
+}
+
+export function SignIn({ close, signedIn }) {
+  const [email, setEmail] = useState("");
+  async function submit(fields) {
+    if (email) return signedIn(await verifyCode(email, fields.code.trim()));
+    await sendCode(fields.email.trim());
+    setEmail(fields.email.trim());
+  }
+  return (
+    <Sheet key={email} title={email ? "Check your email" : "Sign in"} close={close}
+      submit={submit} action={email ? "Verify code" : "Email me a code"}>
+      {email ? <>
+        <p>Enter the code sent to <strong>{email}</strong>.</p>
+        <label>Sign-in code<input name="code" inputMode="numeric" autoComplete="one-time-code" required /></label>
+        <button className="plain" type="button" onClick={() => setEmail("")}>Use another email or resend</button>
+      </> : <>
+        <p>New here? We’ll create your account when you verify your email. It’s free to apply.</p>
+        <label>Email address<input type="email" name="email" autoComplete="email" required /></label>
+      </>}
+    </Sheet>
+  );
+}
+
+export function PostRole({ close, submit, demo, device, job }) {
+  return (
+    <Sheet editor title={job ? "Edit job" : demo ? "Post a demo job" : "Post a job"} close={close} submit={submit} action={job ? "Save changes" : demo ? "Publish demo job" : "Publish job"}>
+      <label>Company<input name="company" defaultValue={job?.company} required autoComplete={demo ? "off" : "organization"} maxLength={100} /></label>
+      <label>Job title<input name="title" defaultValue={job?.title} required maxLength={120} /></label>
+      <label>Location or eligible region<input name="location" defaultValue={job?.location} required maxLength={120} /></label>
+      <div className="pair">
+        <label>Workplace<Picker label="Workplace" name="workplace" defaultValue={job?.workplace} options={workplaces} /></label>
+        <label>Employment type<Picker label="Employment type" name="commitment" defaultValue={job?.commitment} options={commitments} /></label>
+      </div>
+      <label>Pay range and currency (optional)<input name="pay" defaultValue={job?.pay} maxLength={100} placeholder="Include the time period" /></label>
+      <label>Job description<textarea name="description" defaultValue={job?.description} required rows={6} minLength={20} maxLength={8000}
+        placeholder="Describe the work, requirements and hiring process." /></label>
+      <p>{device ? "Only this browser can see this sample listing." : demo ? "This sample listing stays here until you reload." : "Anyone can read this listing. Only you can review its applications."}</p>
+    </Sheet>
+  );
+}
+
+// Only load the private profile when the user opens an application or profile.
+// Discard the response when the dialog closes or the account changes.
+export function CandidateSheet({ session, job, close, submit, remove }) {
+  const [profile, setProfile] = useState(undefined);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    rpc(session, "profile", {}, controller.signal).then(data => {
+      if (!controller.signal.aborted) setProfile(data);
+    }).catch(e => { if (!controller.signal.aborted) setError(e.message); });
+    return () => controller.abort();
+  }, [session, retry]);
+
+  if (profile === undefined) return <Sheet title="My profile" close={close}>
+    {error ? <><p role="alert">{error}</p>
+      <button type="button" onClick={() => { setError(""); setRetry(n => n + 1); }}>Try again</button>
+    </> : <p role="status">Loading profile…</p>}
+  </Sheet>;
+  if (job) return <Apply {...{ job, session, profile, close, submit }} />;
+  return <ProfileEditor {...{ session, profile, close, submit, remove }} />;
+}
+
+function EntryFields({ field, value }) {
+  const label = { experience: "Experience", projects: "Project", certificates: "Certification", awards: "Achievement", education: "Education" }[field];
+  const [rows, setRows] = useState(() => (value?.trim() || "").split("\n").map((text, id) => ({ text, id })));
+  const next = useRef(rows.length);
+  const [removed, setRemoved] = useState(null);
+  const list = useRef(null);
+  function focus(id) {
+    requestAnimationFrame(() => list.current?.querySelector('[data-entry="' + id + '"] textarea')?.focus());
+  }
+  function move(index, direction) {
+    const order = rows.slice();
+    const [row] = order.splice(index, 1);
+    order.splice(index + direction, 0, row);
+    setRows(order);
+    focus(row.id);
+  }
+  function remove(index) {
+    const text = list.current.querySelectorAll("textarea")[index].value;
+    setRemoved({ row: { ...rows[index], text }, index });
+    setRows(rows.filter((_, i) => i !== index));
+    requestAnimationFrame(() => list.current?.querySelector(".undo-entry")?.focus());
+  }
+  function insert(row, index) {
+    setRows([...rows.slice(0, index), row, ...rows.slice(index)]);
+    focus(row.id);
+  }
+  const undo = removed && <button type="button" className="plain undo-entry" onClick={() => {
+    insert(removed.row, removed.index);
+    setRemoved(null);
+  }}>Undo removal</button>;
+  return <div className="edit-entries" ref={list}>
+    {rows.map(({ id, text }, index) => <React.Fragment key={id}>
+      {removed?.index === index && undo}
+      <div data-entry={id}>
+        <div className="row">
+          <label htmlFor={"entry-" + id}>{label} {index + 1}</label>
+          <div>
+            {[-1, 1].map(step => <button type="button" className="plain" key={step}
+              disabled={!rows[index + step]} aria-label={"Move entry " + (index + 1) + (step < 0 ? " up" : " down")}
+              onClick={() => move(index, step)}><Icon name={step < 0 ? "previous" : "next"} /></button>)}
+            <button type="button" className="plain" aria-label={"Remove entry " + (index + 1)}
+              title="Remove entry" onClick={() => remove(index)}><Icon name="trash" /></button>
+          </div>
+        </div>
+        <textarea id={"entry-" + id} name={index ? field + "-" + index : field} rows={3} defaultValue={text}
+          placeholder={field === "projects" ? "Project name — What did you build?" : "Describe this entry"} />
+      </div>
+    </React.Fragment>)}
+    {removed?.index === rows.length && undo}
+    <div className="row">
+      <button type="button" onClick={() => insert({ id: next.current++, text: "" }, rows.length)}>
+        <Icon name="plus" />Add entry</button>
+    </div>
+  </div>;
+}
+
+function splitSkills(text) {
+  const names = text.split(/[,;\n]/).map(skill => skill.trim()).filter(Boolean);
+  return [...new Map(names.map(skill => [skill.toLowerCase(), skill])).values()];
+}
+
+function SkillFields({ value }) {
+  const [names, setNames] = useState(() => splitSkills(value));
+  const input = useRef(null);
+  return <div className="edit-skills">
+    <input name="selected" type="hidden" value={names.join(", ")} />
+    <label>Add skills
+      <input name="skills" ref={input} autoComplete="off" placeholder="Type a skill, then press Enter"
+        onKeyDown={e => {
+          if (e.nativeEvent.isComposing || !["Enter", ","].includes(e.key)) return;
+          e.preventDefault();
+          setNames(splitSkills([...names, e.target.value].join(",")));
+          e.target.value = "";
+        }} />
+    </label>
+    <div className="skill-choices">
+      {names.map(name => <button key={name} type="button" aria-label={"Remove " + name}
+        onClick={() => { setNames(names.filter(item => item !== name)); input.current.focus(); }}>
+        {name}<Icon name="clear" /></button>)}
+    </div>
+    <p>{names.length} of 20 skills · You can paste a comma-separated list.</p>
+  </div>;
+}
+
+function Preferences({ profile, custom = true }) {
+  return <><div className="pair">
+    <label>Preferred location<input name="region" maxLength={120} defaultValue={profile?.region} placeholder="City or region" /></label>
+    <label>Preferred workplace<Picker label="Preferred workplace" name="workplace" defaultValue={profile?.workplace}
+      options={[["", "Any workplace"], ...workplaces]} /></label>
+  </div>
+    {custom && <label>Prioritise jobs that mention
+      <input name="priorities" maxLength={160} defaultValue={profile?.priorities} placeholder="Up to 5 phrases, separated by commas" /></label>}
+  </>;
+}
+
+function SectionEditor({ field, profile, close, submit }) {
+  const title = sections[field] || { introduction: "About me", skills: "Skills", goal: "Preferences" }[field];
+  function save(values) {
+    if (sections[field]) {
+      const text = Object.values(values).map(entry => entry.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join("\n");
+      if (text.length > 4000) throw new Error("Shorten this section to 4,000 characters before saving.");
+      values = { [field]: text };
+    } else if (field === "skills") {
+      const skills = splitSkills(values.selected + "," + values.skills).join(", ");
+      if (skills.length > 500) throw new Error("Shorten your skills to 500 characters before saving.");
+      values = { skills };
+    }
+    return submit({ ...profile, ...values });
+  }
+  return <Sheet editor title={title} className="profile-sheet section-editor" focusField={field}
+    close={close} action="Save on this device" submit={save}>
+    {sections[field] && <EntryFields field={field} value={profile[field]} />}
+    {field === "introduction" && <label>Introduction
+      <textarea name="introduction" maxLength={1800} rows={6} defaultValue={profile.introduction} />
+    </label>}
+    {field === "skills" && <SkillFields value={profile.skills} />}
+    {field === "goal" && <>
+      <label>Target role<input name="goal" maxLength={120} defaultValue={profile.goal} /></label>
+      <Preferences profile={profile} />
+      <label>Years of relevant experience (optional)<input name="years" type="number" min="0" max="80" step="0.5" defaultValue={profile.years} /></label>
+    </>}
+  </Sheet>;
+}
+
+export function ProfileEditor({ session, profile, close, submit, remove, imported, replacing, focusField, fromProfile }) {
+  if (session.live && fromProfile && focusField && profile && !imported)
+    return <SectionEditor field={focusField} {...{profile, close, submit}} />;
+  const quick = imported && profile.format !== "json";
+  const title = quick ? "Check your résumé" : imported ? "Review imported profile" :
+    session.device ? (profile ? "Edit profile" : "Create my profile") : "My profile";
+  const action = quick && session.live && !fromProfile ? "Save & see matches" : session.device ? "Save on this device" : "Save profile";
+  const more = <>
+    {session.live && <>
+      <label>Work experience<textarea name="experience" maxLength={4000} rows={4}
+        defaultValue={profile?.experience} placeholder="One role or accomplishment per line" /></label>
+      <label>Projects<textarea name="projects" maxLength={4000} rows={3}
+        defaultValue={profile?.projects} placeholder="Paste a few résumé bullets, one per line. What did you build, how did you do it, and what changed?" /></label>
+      <details className="resume-review"><summary>Education, certifications and achievements</summary>
+        {["education", "certificates", "awards"].map((key, i) => <label key={key}>
+          {["Education", "Certifications", "Achievements"][i]}
+          <textarea name={key} maxLength={4000} rows={2} defaultValue={profile?.[key]} /></label>)}
+      </details>
+    </>}
+    {session.device && !session.live && ["experience", "education", "certificates", "awards"].map(key =>
+      <input key={key} type="hidden" name={key} value={profile?.[key] || ""} />)}
+    {session.device && !session.live && profile?.years && <input type="hidden" name="years" value={profile.years} />}
+    <label>Introduction<textarea name="introduction" maxLength={1800} rows={4} defaultValue={profile?.introduction}
+      placeholder="Describe a project or achievement you’d like to share." /></label>
+    {session.device && !session.live && <label>Projects<textarea name="projects" maxLength={4000} rows={4}
+      defaultValue={profile?.projects} placeholder="One project per line. Include the skills you used and what changed." /></label>}
+    {session.live && <div className="pair">
+      <label>Your email for documents<input type="email" name="email" maxLength={254} defaultValue={profile?.email} /></label>
+      <label>Your phone (optional)<input type="tel" name="phone" maxLength={40} defaultValue={profile?.phone} /></label>
+    </div>}
+    <label>Résumé or portfolio link<input type="url" name="portfolio" maxLength={500} pattern="https://.+" placeholder="https://"
+      defaultValue={profile?.portfolio} /></label>
+  </>;
+  return <Sheet editor title={title} className="profile-sheet" focusField={focusField} close={close} action={action} submit={submit}>
+    {imported ? <p>{replacing ? "Saving replaces your profile and previous résumé. Your saved jobs and notes stay as they are." :
+      "Check what we found. Your résumé stays in this browser."}</p> :
+      <p>{session.device ? "Your profile and board activity stay in this browser, including drafts. Anyone using this browser profile can see them." : session.demo ? "Try the sample profile. Changes last until you reload." :
+        "Your profile is private. You decide what to include in each application."}</p>}
+    <div className="pair">
+      <label>Full name<input name="full_name" required maxLength={100} autoComplete={session.demo ? "off" : "name"}
+        defaultValue={profile?.full_name} /></label>
+      <label>Target role<input name="goal" maxLength={120} defaultValue={profile?.goal} placeholder="e.g. Designer" /></label>
+    </div>
+    <Preferences profile={profile} custom={session.live} />
+    {session.live && <label>Years of relevant experience (optional)<input name="years" type="number" min="0" max="80" step="0.5" defaultValue={profile?.years} /></label>}
+    {!quick && more}
+    <label>Skills{quick ?
+      <textarea name="skills" rows={2} maxLength={500} defaultValue={profile.skills} placeholder="Up to 20, separated by commas" /> :
+      <input name="skills" maxLength={500} defaultValue={profile?.skills} placeholder="Up to 20, separated by commas" />}</label>
+    {quick ? <details className="resume-review">
+      <summary>Experience and preferences</summary>
+      {more}
+    </details> : <p>Separate skills with commas. {session.live ? "Specific work examples carry more weight than a list of skills." : "Best match shows which terms each job mentions."}</p>}
+    {imported && <label className="check"><input type="checkbox" name="keepOriginal" defaultChecked />
+      Keep the complete original résumé in this browser</label>}
+    {profile && remove && <button type="button" className="plain remove-profile" onClick={remove}>Delete profile</button>}
+  </Sheet>;
+}
+
+function Apply({ job, session, profile, close, submit }) {
+  const draft = job.draft;
+  const letter = [`Hi ${job.company},`, `I’m applying for the ${job.title} role. ${profile?.introduction || ""}`.trim(),
+    profile?.portfolio, profile?.full_name].filter(Boolean).join("\n\n");
+  const [message, setMessage] = useState(draft?.message ?? (session.demo && profile ? letter : ""));
+  return (
+    <Sheet editor title={"Apply to " + job.company} close={close} submit={submit}
+      action={session.demo ? "Submit demo application" : "Send application"} secondary="Save draft">
+      <strong>{job.title}</strong>
+      {draft && draft.revision !== job.revision && <p role="alert">This job changed since you saved this draft. Check the current details before sending.</p>}
+      <label>Your name<input name="full_name" required autoComplete={session.demo ? "off" : "name"} maxLength={100}
+        defaultValue={draft?.full_name ?? profile?.full_name ?? ""} /></label>
+      <label>Application note<textarea name="message" rows={7} required minLength={10} maxLength={4000}
+        value={message} onChange={e => setMessage(e.target.value)}
+        placeholder="Introduce yourself and include any relevant work or résumé links." /></label>
+      {profile && !message && <button type="button" onClick={() => setMessage(letter)}>Write from my profile</button>}
+      {session.demo ? <p>Use sample details. Nothing will be sent.</p> :
+        <p>Sending shares your name, note and <strong>{session.email}</strong> with the job poster. Drafts are private. Company names are self-reported.</p>}
+    </Sheet>
+  );
+}

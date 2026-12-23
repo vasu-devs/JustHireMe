@@ -1,0 +1,124 @@
+h1, h2 { font-weight:680; letter-spacing:-.035em }
+.follow-up.plain { color:var(--accent); padding:6px 0; min-height:32px; font-size:14px }
+.employers summary { cursor:pointer; color:var(--copy); font-size:14px; margin-top:6px }
+.bar-caption { display:flex; justify-content:space-between; align-items:center; font-size:14px }
+.bar-caption button.plain { min-height:30px; padding:0; color:var(--copy); gap:3px; font-size:13px }
+.bar-caption svg { width:14px }
+.skyline button { display:grid; grid-template-columns:minmax(0,42%) 1fr 3ch; gap:12px; min-height:28px; padding:0; background:none; border:none; width:100%; font-size:13px; text-align:right; font-variant-numeric:tabular-nums }
+.skyline span { text-align:left; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.skyline i { background:#e4eaf3; mask:repeating-linear-gradient(to right,#000 0 4px,transparent 4px 6px) }
+.skyline i b { display:block; min-width:4px; height:12px; background:#5d7eae }
+.skyline button:is(:hover,:focus-visible,[aria-pressed=true]) { color:var(--accent) }
+.skyline button:is(:hover,:focus-visible,[aria-pressed=true]) b { background:#df501b }
+#profile-top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:20px 0 18px }
+.evidence p { color:var(--copy); font-size:14px; margin-top:6px }
+@media(max-width:760px) {
+  .live-profile #profile-top .profile-actions { width:100% }
+  .live-profile #profile-top .profile-actions button { padding-inline:5px }
+}
+.live-profile #profile-top { background:none; border:none; margin:0; border-radius:0 }
+.live-profile #profile-top .profile-actions { margin:0 }
+.live-profile .profile-text p { color:var(--copy) }
+.live-profile .monogram { background:var(--ink); font:650 26px/1 "DM Sans",sans-serif; outline:none; width:70px }
+.profile-start .profile-welcome { padding:36px; background:var(--mist); align-content:center }
+.profile-start .profile-welcome p { font-size:17px; font-weight:450; color:var(--copy); margin-top:12px }
+.profile-welcome img { display:block; margin-bottom:16px }
+.profile-start,.profile-columns aside { border-radius:var(--panel-radius) }
+.profile-skills .section-title { margin-bottom:0 }
+.profile-skills .skill-switch { margin:12px 0 16px; gap:7px }
+.skill-switch li { padding:0; background:none; color:var(--ink); max-width:100% }
+.skill-switch button { min-height:36px; padding:6px 11px; font-size:14px; font-weight:550; max-width:100% }
+.skill-switch button[aria-pressed=true] { background:var(--ink); color:white }
+.skill-switch button span:first-child { font-weight:750 }
+.skill-hint { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.skill-detail { background:var(--mist); border-radius:var(--panel-radius); padding:17px 20px 10px }
+.skill-detail p,.profile-skills .section-title + p { margin:4px 0 0; line-height:1.55 }
+.skill-detail .plain { color:var(--accent); padding:6px 16px 6px 0; font-size:14px }
+.evidence details { margin-top:14px; font-size:14px; color:var(--copy) }
+.evidence summary { cursor:pointer; margin-bottom:8px }
+@media(max-width:760px) {
+  .profile-start .profile-welcome { padding:22px }
+  .profile-welcome img { width:56px; height:56px; float:right; margin-left:10px }
+  .profile-columns .resume-file { order:0; margin-top:12px }
+  .skill-switch button { min-height:40px }
+}
+
+/* Keep the working pages aligned with the profile and the board. */
+.desk-page:not(.live-profile) .work-title h1,.job-board .chapter h1 {
+  font:700 clamp(32px,4vw,44px)/1.1 "DM Sans",sans-serif; letter-spacing:-.045em
+}
+.desk-page .work-title p { margin-top:7px }
+.desk-page .block { border-radius:var(--panel-radius) }
+.desk-page .desk-search { background:white; width:min(100%,380px); font-size:16px; min-height:44px }
+.desk-empty { text-align:center; padding:clamp(24px,6vw,72px) 12px }
+.desk-empty p { color:var(--copy); margin:8px 0 18px }
+.desk-controls { display:flex; gap:12px; align-items:center; justify-content:space-between }
+.desk-controls .picker { background:white; min-height:44px; width:190px }
+.desk-page .totals { margin:18px 0 0; justify-content:flex-start; border-bottom:1px solid var(--edge); flex-wrap:wrap }
+.desk-page .totals button { display:flex; flex:none; min-height:45px; padding:8px 12px; gap:8px; border-radius:0; border-bottom:2px solid transparent }
+.desk-page .totals button:is(:hover,[aria-pressed=true]) { border-color:var(--accent); background:transparent }
+.desk-page .totals button[aria-pressed=true] span { color:var(--ink); font-weight:700 }
+.desk-page .totals b { font-size:14px; font-weight:600 }
+.desk-page .pipeline-list { padding:0 }
+.pipeline-list .pipeline-row:first-child { border:0 }
+.pipeline-row .record,.pipeline-row .record > span { min-width:0 }
+.pipeline-row .record b { font-size:16px; line-height:1.3 }
+.pipeline-row .record .note { font-size:14px }
+.record .note > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.record .note .due { display:block; font-size:13px; padding:0; margin:0 0 3px; font-weight:700 }
+.record .due[data-late=true] { color:var(--accent) }
+.desk-page .settings-row { display:grid; grid-template-columns: minmax(180px,28%) minmax(0,1fr); gap:20px; border-top:1px solid var(--edge); padding:24px 0 }
+.settings-row > h2,.desk-page .target-list h2 { font-size:19px }
+.settings-row > div { margin:0; max-width:720px }
+.settings-row > div > p { color:var(--copy); margin-bottom:12px; font-size:15px }
+.settings-row .doc-export { margin:16px 0 0; flex-wrap:wrap }
+.settings-row .danger { color:var(--accent) }
+.desk-page .event-day { color:var(--copy); margin:28px 0 10px; font-size:15px; letter-spacing:0 }
+.event-line time { flex:none; font-variant-numeric:tabular-nums }
+.desk-search + .skill-columns { margin-top:20px }
+.desk-page .skill-columns button.plain { min-height:44px; line-height:1.4; padding-block:8px }
+.desk-page .skill-columns summary { display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer }
+.skill-columns summary span { flex:none }
+.skill-columns summary span::after { content:" ＋" }
+.skill-columns details[open] summary span::after { content:" −" }
+.target-list { margin:26px 0 8px }
+.target-list h2 { margin-bottom:10px }
+.target-list button.plain { width:100%; padding:12px 4px; border-radius:0; border-top:1px solid var(--edge); justify-content:space-between; text-align:left }
+.target-list button.plain:hover { background:var(--mist) }
+.target-list small { display:block; color:var(--copy); margin-top:3px; font-weight:400 }
+.target-hint { margin:0 0 15px; font-size:13px }
+.desk-page .saved-documents { scroll-margin-top:100px; margin-top:22px }
+.jump-docs { margin-left:auto }
+@media(max-width:760px) {
+  .desk-page .work-title:has(.primary) { display:grid; grid-template-columns:1fr auto; align-items:start }
+  .desk-controls { flex-wrap:wrap; gap:8px }
+  .desk-controls :is(.desk-search,.picker) { width:100%; max-width:none }
+  .desk-page .totals { display:grid; grid-template-columns:repeat(3,1fr); gap:0 }
+  .desk-page .totals button { padding:6px 2px; gap:4px; justify-content:center }
+  .desk-page .totals button span { font-size:13px }
+  .pipeline-list .pipeline-row { gap:6px }
+  .pipeline-list .record { display:grid; grid-template-columns:1fr; gap:5px }
+  .pipeline-list .record .note { display:block; width:100%; font-size:13px }
+  .desk-page .settings-row { grid-template-columns:1fr; padding:20px 0; gap:12px }
+  .desk-page .work-title { flex-wrap:wrap }
+  .jump-docs { margin-left:0 }
+  .application-kit .prepare { grid-row:2 }
+}
+.empty:has(.desk-empty) { padding:0 }
+.desk-empty h2 { font:700 24px/1.25 "DM Sans",sans-serif; color:var(--ink) }
+.target-hint button.plain { font-size:14px; color:var(--accent); padding:4px }
+.contact-page .contact-layout h1 { font:700 clamp(32px,4vw,44px)/1.1 "DM Sans",sans-serif; letter-spacing:-.045em }
+.contact-page form { gap:12px }
+.contact-page .contact-layout :is(input:not([type=checkbox]),textarea) { font-size:16px }
+.contact-page .contact-layout #contact-email { scroll-margin:100px 0 }
+@media(max-width:380px) {
+  .desk-page .totals button span,.desk-page .totals b { font-size:12px }
+  .desk-controls .desk-search { padding-inline:9px }
+  .desk-page .work-title:has(.jump-docs) .jump-docs { order:3; padding-left:0 }
+}
+.skill-columns > :only-child { grid-column:1/-1 }
+.desk-page .skill-columns details button.plain { color:var(--ink); border-top:1px solid var(--rule); border-radius:0; padding:11px 0 }
+.skill-columns details[open] summary { padding-bottom:12px }
+.skill-columns details small { display:block; margin-top:2px; color:var(--copy); font-weight:400; font-size:13px }
+.desk-page .skill-columns details button.plain:is(:hover,:focus-visible) { color:var(--accent) }
+.skill-columns details button svg { flex:none }

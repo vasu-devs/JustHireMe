@@ -1,0 +1,1270 @@
+import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from "./Contact.jsx";
+import { watchNotebook } from "./storage.js";
+import { forgetRanking, loadCatalog, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, rememberCatalog } from "./catalog.js";
+import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
+import { Writer, HiringEditor } from "./Writer.jsx";
+import { JobDrafts } from "./Application.jsx";
+import { WritingSession } from "./Generation.jsx";
+import { jobPath } from "./publicLinks.js";
+import { Picker } from "./Picker.jsx";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
+import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
+import { Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
+import "./notebook.css";
+import "./workspace.css";
+import { Posting } from "./Posting.jsx";
+import { sampleJobs } from "./demo.js";
+import "./board.css";
+import "./application.css";
+import "./masthead.css";
+import { FollowUp } from "./Hiring.jsx";
+import "./desk.css";
+
+const device = document.documentElement.hasAttribute("data-demo");
+const demo = device || new URLSearchParams(location.search).get("demo") === "1";
+const live = device && location.protocol !== "file:" && new URLSearchParams(location.search).get("demo") !== "1";
+// Leave the connection to the board before installing the offline package.
+async function prepareOffline() {
+  if (!import.meta.env.PROD || !live || !("serviceWorker" in navigator) || navigator.onLine === false) return;
+  try {
+    const workers = navigator.serviceWorker;
+    const registration = await workers.register("/webtest-sw.js", {scope:"/",updateViaCache:"none"});
+    registration.active?.postMessage("webtest-repair");
+    // Retire only our previous scope, after the new offline copy works.
+    // Keep the same IndexedDB store, saved drafts and cached models.
+    if ((await workers.ready).scope !== registration.scope) return;
+    const legacy = await workers.getRegistration("/webtest");
+    if (legacy?.scope === new URL("/webtest", location.origin).href &&
+        legacy.active?.scriptURL === new URL("/webtest-sw.js",location.origin).href) await legacy.unregister();
+  } catch { /* Storage restrictions must not prevent online use. */ }
+}
+if (import.meta.env.PROD && live) window.addEventListener("online", prepareOffline);
+const views = {
+  find: ["Find jobs", "No open roles yet. Check back soon."],
+  saved: ["Saved", "Save a job to keep it here."],
+  applications: ["Applications", "Your applications and their status will appear here."],
+  profile: ["My profile"],
+  hiring: ["Hiring", "Post your first job to start receiving applications."],
+};
+const isContactView = key => ["contact", "post-job", "sponsor"].includes(key);
+function sharedJob() {
+  if (!live || !location.hash.startsWith("#job/")) return "";
+  try { return decodeURIComponent(location.hash.slice(5)).slice(0,500); }
+  catch { return ""; }
+}
+function locationView() {
+  const key = location.hash.slice(1);
+  if (live && isContactView(key)) return key;
+  if (live && key === "applications") return "pipeline";
+  if (live && key === "hiring") return "find";
+  return Object.hasOwn(deskPages, key) || Object.hasOwn(views, key) ? key : "find";
+}
+
+const stages = ["Applied", "Reviewing", "Interview", "Offer", "Declined"];
+const pageSize = 20;
+const date = value => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+function ActionList({ label, children, compact }) {
+  const [expanded, setExpanded] = useState(false);
+  const trigger = useRef(null);
+  const id = React.useId();
+  useEffect(() => {
+    if (!expanded) return;
+    const outside = event => {
+      if (!trigger.current?.parentElement.contains(event.target)) setExpanded(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [expanded]);
+  return <div className="action-list" onKeyDown={event => {
+    if (event.key === "Escape" && expanded) {
+      setExpanded(false);
+      trigger.current.focus();
+    }
+  }}>
+    <button ref={trigger} className="plain" aria-label={label} title={label} aria-expanded={expanded}
+      aria-controls={expanded ? id : undefined} onClick={() => setExpanded(!expanded)}>
+      {compact ? <Icon name="dots" /> : <>{label}<Icon name="down" /></>}
+    </button>
+    {expanded && <div className="action-options" id={id} onClick={() => setExpanded(false)}>
+      {children}
+    </div>}
+  </div>;
+}
+
+function Navigation({ view, session, busy, action, open, board }) {
+  function tab(key) {
+    return <button className="plain" key={key} aria-current={view === key ? "page" : live && view === "graph" && key === "profile" ? "location" : undefined}
+      disabled={busy} onClick={() => action(key)}>
+      {live && key === "profile" && board?.personal && board.profile.full_name ?
+        <span className="profile-monogram" aria-hidden="true">{board.profile.full_name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join("").toUpperCase()}</span> :
+        <Icon name={key} />}{!live && key === "graph" ? "Match graph" : views[key]?.[0] || deskPages[key]}
+    </button>;
+  }
+
+  return <header className={live && isContactView(view) ? "contact-header" : undefined}>
+    <div className="wrap bar">
+      <a className="brand" href="/" aria-label="JustHireMe home"><img className="brand-mark" src="/shortlist.svg" width="250" height="60" alt="JustHireMe" /></a>
+      <nav aria-label="Job search">{["find", "saved", live ? "pipeline" : "applications", "profile"].map(tab)}</nav>
+      <div className="account-actions">
+        {device ? <ActionList label="Tools">
+          {(live ? ["documents", "graph", "skills", "activity", "tools"] :
+            ["pipeline", "documents", "graph", "skills", "activity", "hiring", "tools"]).map(tab)}
+          {live && <button className="plain" onClick={() => open("demo")}><Icon name="lock" />How it works</button>}
+          {live && <>
+            <button className="plain" aria-current={view === "contact" || view === "post-job" ? "page" : undefined} onClick={() => action("post-job")}><Icon name="plus" />Post a job</button>
+            <button className="plain" aria-current={view === "sponsor" ? "page" : undefined} onClick={() => action("sponsor")}><Icon name="sponsor" />Sponsor JustHireMe</button>
+            <DesktopLink />
+            <Coffee />
+          </>}
+        </ActionList> : tab("hiring")}
+        {live ? !isContactView(view) && (view !== "profile" || board?.personal) && <button className="demo" disabled={!board} onClick={() => action("match")}>
+          {board?.personal ? "My matches" : <><Icon name="upload" />Upload résumé</>}</button> : demo ? <button className="demo" aria-haspopup="dialog" onClick={() => open("demo")}>Demo</button> : session ?
+          <button className="account" aria-label="Account" aria-haspopup="dialog"
+            title={session.email} onClick={() => open("account")}>{session.email[0].toUpperCase()}</button> :
+          <button className="primary sign-in" aria-haspopup="dialog" onClick={() => open("signin")}>Sign in</button>}
+      </div>
+    </div>
+  </header>;
+}
+
+const EmployerLogo = React.lazy(() => import("./EmployerLogo.jsx").catch(() => ({
+  default: ({ children }) => children,
+})));
+const sampleMarks = new Map([
+  ["Papertrail", ["#e65428", "M5 10 22 4v5L5 15z M5 18l22-8v5L5 23z M10 24l17-6v5l-17 6z"]],
+  ["Canopy Works", ["#185849", "M15 26C5 26 3 19 3 12c8 0 12 4 12 14Zm2 0C17 12 21 6 29 5c0 13-3 19-12 21ZM15 14 9 7l6-5 5 5Z"]],
+  ["Relay Transit", ["#59469e", "M2 6h8l8 10-8 10H2l8-10z M14 6h8l8 10-8 10h-8l8-10z"]],
+  ["Field Notes Studio", ["#b53f33", "M16 16C-4 6 26-6 16 16 26-4 38 26 16 16 36 26 6 38 16 16 6 36-6 6 16 16Z"]],
+  ["Northline", ["#232321", "M4 27V5h5l14 14V5h5v22h-5L9 13v14z"]],
+  ["Clay Desk", ["#936243", "M3 15a13 13 0 0 1 26 0zm0 3h26a13 11 0 0 1-26 0Z"]],
+]);
+
+// Employers without a public icon get a steady colour from the demo palette, never an invented logo.
+const markTints = ["#e65428", "#185849", "#59469e", "#b53f33", "#936243", "#2f5f8a", "#7a4f9a"];
+function markTint(company) {
+  let hash = 0;
+  for (const char of company.trim().toLowerCase()) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+  return markTints[hash % markTints.length];
+}
+
+function Mark({ company }) {
+  const mark = demo && sampleMarks.get(company);
+  const tint = mark ? mark[0] : live && markTint(company);
+  const fallback = <span className="mark" data-employer={live ? company : undefined} aria-hidden="true"
+    style={tint ? { backgroundColor: tint, color: "#fff" } : undefined}>
+    {mark ? <svg viewBox="0 0 32 32"><path d={mark[1]} fill="white" /></svg> :
+      company.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase()}
+  </span>;
+  return live ? <React.Suspense fallback={fallback}>
+    <EmployerLogo company={company}>{fallback}</EmployerLogo>
+  </React.Suspense> : fallback;
+}
+
+function Posted({ job }) {
+  if (!job.is_open) return <span className="stamp">{job.url ? "Unavailable" : "Closed"}</span>;
+  const posted = new Date(job.posted);
+  const minutes = Math.floor((Date.now() - posted) / 60000);
+  const text = minutes < 1 ? "Just now"
+    : minutes < 60 ? minutes + "m ago"
+    : minutes < 1440 ? Math.floor(minutes / 60) + "h ago"
+    : minutes < 43200 ? Math.floor(minutes / 1440) + "d ago" : date(job.posted);
+  return <time dateTime={job.posted} title={date(job.posted)} className="stamp">{text}</time>;
+}
+
+function listed(value) {
+  return value && value !== "Not listed" && (!live || value !== "Other");
+}
+
+const fitLabels = {direct:"Role match", review:"Check details", related:"Other role", conflict:"Outside preferences"};
+
+function Listing({ item, current, select, save, busy, view }) {
+  const terms = [item.workplace, item.commitment].filter(listed).join(" · ");
+  return <div className={"result" + (current ? " current" : "")}>
+    <button className="listing" aria-expanded={current} aria-current={current || undefined} onClick={select}>
+      <Mark company={item.company} />
+      <span className="byline">{item.company}</span>
+      <Posted job={item} />
+      <strong>{item.title}</strong>
+      {(listed(item.location) || terms) && <span className="terms">
+        {[item.location, terms].filter(listed).join(" · ")}
+      </span>}
+      {listed(item.pay) && <span className="amount">{item.pay}</span>}
+      {item.guidance && <span className="guide-label">{item.guidance.map(reason => reason.label).join(" · ")}</span>}
+      {(item.stage || item.draft) && <span className="flags">{item.stage || "Draft"}</span>}
+      {item.fit ? <span className="match-count" data-band={item.fit.band}>
+        {[fitLabels[item.fit.band], ...(item.fit.band === "conflict" ? item.fit.concerns.slice(0,1) : item.matches.slice(0,2))].join(" · ")}
+      </span> :
+        item.matches?.length > 0 && <span className="match-count">{item.matches.length} matching {item.matches.length === 1 ? "term" : "terms"}</span>}
+      {view === "hiring" && <span className="flags">{item.applicants} applied</span>}
+    </button>
+    {!item.mine && (item.is_open || item.saved) &&
+      <button className="quick-save plain" disabled={busy} aria-pressed={item.saved}
+        aria-label={(item.saved ? "Unsave " : "Save ") + item.title + " at " + item.company}
+        onClick={save}><Icon name="saved" filled={item.saved} /></button>}
+  </div>;
+}
+
+function Pages({ start, change, more }) {
+  if (!start && !more) return null;
+  return <div className="row pages">
+    <button disabled={!start} onClick={() => change(start - pageSize)}>Previous</button>
+    <span>Page {1 + start / pageSize}</span>
+    <button disabled={!more} onClick={() => change(start + pageSize)}>Next</button>
+  </div>;
+}
+
+function StageFilter({ value, change, candidate = false }) {
+  return <Picker label={candidate ? "Application status" : "Filter applicants"} value={value} onChange={change}
+    options={[["", candidate ? "All submitted" : "All statuses"], ...(candidate ? [["Draft", "Drafts"]] : []), ...stages]} />;
+}
+
+function Applicants({ session, job }) {
+  const [stageFilter, setStageFilter] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [rows, setRows] = useState(null);
+  const [start, setStart] = useState(0);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setRows(null);
+    setError("");
+    rpc(session, "applicants", { job_id: job.id, page_start: start, stage_filter: stageFilter }, controller.signal)
+      .then(result => {
+        if (controller.signal.aborted) return;
+        if (!result.length && start) setStart(start - pageSize);
+        else setRows(result);
+      }).catch(e => { if (!controller.signal.aborted) setError(e.message); });
+    return () => controller.abort();
+  }, [session, job, start, stageFilter, revision]);
+
+  async function update(id, stage) {
+    setBusy(true);
+    setError("");
+    try {
+      await rpc(session, "stage", { application_id: id, new_stage: stage });
+      if (stageFilter) setRevision(n => n + 1);
+      else setRows(old => old?.map(row => row.id === id ? { ...row, stage } : row));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="applicants">
+    <div className="row stage-heading">
+      <h3>Applicants</h3>
+      <StageFilter value={stageFilter} change={value => { setStageFilter(value); setStart(0); }} />
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {!rows && !error && <p>Loading applications…</p>}
+    {rows?.length === 0 && <p>{stageFilter ? "No applicants at this stage." : "No applications yet."}</p>}
+    {rows?.slice(0, pageSize).map(row => <div className="applicant" key={row.id}>
+      <div className="row">
+        <strong>{row.name}</strong>
+        <Picker label={"Status for " + row.name} value={row.stage} disabled={busy}
+          onChange={stage => update(row.id, stage)} options={stages} />
+      </div>
+      <p>{row.email} · {date(row.submitted)}</p>
+      <p className="prose">{row.note}</p>
+    </div>)}
+    <Pages start={start} change={setStart} more={rows?.length > pageSize} />
+  </section>;
+}
+
+function FitNotes({ fit, edit }) {
+  const { proof, gaps, concerns, listed, shared, excerpt } = fit;
+  const review = fit.band !== "direct";
+  const projects = [...new Set(proof.map(item => item.line))];
+  const skills = proof.map(item => item.skill);
+  const summary = skills.length ? "Your work mentions " + skills.slice(0, 4).join(", ") :
+    listed.length ? "Shared skills · " + listed.slice(0, 4).join(", ") :
+    fit.related ? "Related experience" : shared.length ? "Shared title words · " + shared.join(", ") : "No clear skill overlap yet";
+  return <details className="fit-notes">
+    <summary data-review={review}><span>{review ? fitLabels[fit.band] : "Why this match?"}</span> {concerns[0] || summary}</summary>
+    {concerns.length > 0 && <p>{summary}</p>}
+    {fit.requirement && <><h4>Experience requested</h4><blockquote>{fit.requirement.line}</blockquote></>}
+    {fit.checks.map((message,i) => <p key={i}><strong>Confirm</strong> · {message}</p>)}
+    {excerpt && excerpt !== fit.requirement?.line && <><h4>From the posting</h4><blockquote>{excerpt}</blockquote></>}
+    {projects.length > 0 && <><h4>From your experience</h4>
+      {projects.slice(0, 3).map(line => <blockquote key={line}>{line}</blockquote>)}</>}
+    {fit.related && !projects.includes(fit.related) && <><h4>Similar work from your profile</h4><blockquote>{fit.related}</blockquote></>}
+    {fit.embedded && <p>Ranked with your profile graph and local MiniLM embeddings.</p>}
+    {listed.length > 0 && <p><strong>Also on your profile</strong> · {listed.join(", ")}</p>}
+    {!!fit.focus?.length && <p><strong>Your priorities</strong> · {fit.focus.join(", ")}</p>}
+    {!!shared.length && <p><strong>Role overlap</strong> · {shared.join(", ")}</p>}
+    {!!gaps.length && <p><strong>Check the posting</strong> · It mentions {gaps.slice(0, 5).join(", ")}.
+      These may be optional. If you’ve used {gaps[0]}, add a specific example and its outcome.</p>}
+    {concerns.slice(1).map(message => <p key={message}><strong>Check</strong> · {message}</p>)}
+    <button className="plain" onClick={edit}>Update my evidence <Icon name="arrow" /></button>
+  </details>;
+}
+
+function Detail({ job, session, view, back, action, busy, compare, position, move, board, write }) {
+  const [linkStatus,setLinkStatus] = useState("");
+  async function copyLink(){
+    const link = "https://justhireme.ai" + jobPath(job);
+    try { await navigator.clipboard.writeText(link); setLinkStatus("Job link copied"); }
+    catch { setLinkStatus(link); }
+  }
+  const compareButton = compare && <button className="plain compare" onClick={compare} title="Compare"><Icon name="compare" /><span>Compare</span></button>;
+  return <article className="paper" tabIndex={-1} aria-label={job.title}>
+    <div className="letterhead">
+      <button className="back plain" onClick={back}>← Back to list</button>
+      <div className="company"><Mark company={job.company} />
+        <div><strong>{job.company}</strong><Posted job={job} /></div>
+      </div>
+      {job.total > 1 && <div className="job-steps">
+        <span>{position} of {job.total}</span>
+        <button aria-label="Previous job" disabled={position === 1 || busy} onClick={() => move(-1)}><Icon name="previous" /></button>
+        <button aria-label="Next job" disabled={position === job.total || busy} onClick={() => move(1)}><Icon name="next" /></button>
+      </div>}
+    </div>
+    <h2><button className="plain collapse-job" aria-expanded="true" title="Back to list" onClick={back}>{job.title}<Icon name="down" /></button></h2>
+    <dl className="facts">
+      {listed(job.location) && <div><dt><Icon name="place" /><span>Location</span></dt><dd>{job.location}</dd></div>}
+      {listed(job.workplace) && <div><dt><Icon name="office" /><span>Workplace</span></dt><dd>{job.workplace}</dd></div>}
+      {listed(job.commitment) && <div><dt><Icon name="hiring" /><span>Job type</span></dt><dd>{job.commitment}</dd></div>}
+      {(!live || listed(job.pay)) && <div className="pay"><dt><Icon name="pay" /><span>Pay</span></dt><dd>{job.pay || "Not listed"}</dd></div>}
+    </dl>
+    {job.guidance && <div className="guide-proof" aria-label="Why this role is here">
+      {job.guidance.map(({label, proof}) => <div key={label}>
+        <strong>{label}</strong>{proof && proof !== job.location && <p>{proof.replace(/^[-•]\s*/, "")}</p>}
+      </div>)}
+    </div>}
+    {live && job.stale && <p className="source-line">We couldn’t recheck this opening. Confirm it on the employer’s site.</p>}
+    {live && job.fit && <FitNotes fit={job.fit} edit={() => action("evidence")} />}
+    {!live && job.matches && <p className="match-reasons">{job.matches.length ?
+      <><strong>Matches your profile</strong> {job.matches.join(" · ")}</> :
+      "No matching terms from your profile."}</p>}
+    <div className="actions">
+      {job.mine ? <>
+        <button disabled={busy} onClick={() => action("open")}>{job.is_open ? "Close job" : "Reopen job"}</button>
+        {view === "hiring" && !job.applicants &&
+          <button disabled={busy} onClick={() => action("edit")}>Edit job</button>}
+        {view !== "hiring" && <button className="primary" onClick={() => action("hiring")}>View hiring</button>}
+      </> : <>
+        {live ? (job.is_open ? <a className="employer-link" href={job.url} target="_blank" rel="noopener noreferrer"
+          title={"Opens " + job.company + "’s hiring page in a new tab. Nothing is sent automatically."}>
+          View opening <Icon name="outward" /></a> : <span>Unavailable in the latest feed</span>) :
+          job.stage ? <span className="status">{job.stage === "Applied" ? "" : job.stage + " · "}Applied {date(job.submitted)}</span> :
+          job.is_open && <button className="primary" disabled={busy} onClick={() => action("apply")}>{job.draft ? "Resume draft" : "Apply for free"}<Icon name="arrow" /></button>}
+        {(job.is_open || job.saved) && <button className="save-job" disabled={busy} aria-pressed={job.saved}
+          title={job.saved ? "Remove from saved" : "Save job"}
+          onClick={() => action("save")}><Icon name="saved" filled={job.saved} /><span>{job.saved ? "Remove from saved" : "Save job"}</span></button>}
+      </>}
+      {session?.device && !job.mine ? <div className="job-extras">
+        {compareButton}
+        <ActionList label="More job actions" compact>
+          <button className="plain" onClick={() => action("track")}><Icon name="pipeline" />Track job</button>
+          {live && job.is_open && !job.stale && <button className="plain" onClick={copyLink}><Icon name="outward" />Copy job link</button>}
+          {job.is_open && !live && <button className="plain" onClick={() => action("write")}><Icon name="documents" />Prepare documents</button>}
+        </ActionList>
+      </div> : compareButton}
+    </div>
+    {linkStatus && <p role="status">{linkStatus}</p>}
+    {live && job.is_open && <JobDrafts role={job} board={board} write={write} overview={() => action("write")} />}
+    {job.draft && <details>
+      <summary>Private draft</summary>
+      <p className="prose">{job.draft.message || "No note yet."}</p>
+      <button onClick={() => action("discard")}>Discard draft</button>
+    </details>}
+    {job.stage && <details>
+      <summary>Your application</summary>
+      <p className="prose">{job.my_note}</p>
+      <button onClick={() => action("withdraw")}>Withdraw application</button>
+    </details>}
+    {view === "hiring" && <Applicants job={job} session={session} />}
+    <section className="description">
+      {live && !job.is_open && <p className="source-line">Saved copy. This listing wasn’t returned by the latest check.</p>}
+      {live ? <Posting text={job.description} /> : <><h3>About the role</h3><p className="prose">{job.description}</p></>}
+    </section>
+  </article>;
+}
+
+function Notebook() {
+  const [writingKey,setWritingKey] = useState(null);
+  useEffect(() => {
+    const forget = () => setWritingKey(null);
+    window.addEventListener("pagehide",forget);
+    return () => window.removeEventListener("pagehide",forget);
+  }, []);
+  const [session, setSession] = useState(() => demo ? { demo: true, device, live, catalog: { jobs: [] }, email: "mira@example.org" } : readSession());
+  const [since, setSince] = useState(() => live ? lastVisit() : null);
+  const [feedRevision, setFeedRevision] = useState(0);
+  const [view, setView] = useState(() => device ? locationView() : "find");
+  const contact = live && isContactView(view);
+  // Neither a direct profile visit nor an employer submission needs the job feed.
+  const [feedStarted, setFeedStarted] = useState(view !== "profile" && !contact);
+  const [checking, setChecking] = useState(false);
+  const [storedRevision, setStoredRevision] = useState(null);
+  useEffect(() => {
+    if (!live || feedStarted) return;
+    prepareOffline();
+  }, [feedStarted]);
+  useEffect(() => {
+    if (view !== "profile" && !contact) setFeedStarted(true);
+  }, [view]);
+  useEffect(() => {
+    if (!live || !feedStarted) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 50000);
+    let active = true, settled = false;
+    const online = navigator.onLine !== false;
+    setChecking(online);
+    const stored = offlineCatalog().catch(() => null);
+    if (online && !feedRevision) stored.then(cached => {
+      if (!active || settled || !cached?.checked) return;
+      setSession(current => ({ ...current, catalog: { ...cached, failed:false } }));
+    });
+    const attempt = online ? loadCatalog(controller.signal, {stored, show:feedRevision ? undefined : preview => {
+      if (!active || settled) return;
+      setSession(current => current.catalog.checked ? current : { ...current, catalog:preview });
+    }}) : Promise.reject();
+    attempt.then(catalog => {
+      if (!active) return;
+      settled = true;
+      setSession(current => {
+        const prior = current.catalog;
+        if (prior.cached && !prior.failed && prior.jobs === catalog.jobs) return current;
+        return { ...current, catalog };
+      });
+      if (feedRevision) setNotice("Showing the latest collection.");
+    }).catch(async () => {
+      if (!active) return;
+      settled = true;
+      const cached = await stored;
+      if (!active) return;
+      setSession(current => ({ ...current, catalog: !current.catalog.preview && recentCatalog(current.catalog.checked) &&
+        (!cached || current.catalog.checked > cached.checked) ? pruneCatalog({ ...current.catalog, failed:true }) :
+        cached ? pruneCatalog(cached) : {jobs:[],failed:true} }));
+      if (feedRevision) setNotice("");
+    }).finally(() => {
+      clearTimeout(timeout);
+      if (!active) return;
+      setChecking(false);
+      if (online && !feedRevision) prepareOffline();
+    });
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [feedRevision, feedStarted]);
+  useEffect(() => {
+    if (!live || !feedStarted) return;
+    const reconnect = () => setFeedRevision(n=>n+1);
+    window.addEventListener("online",reconnect);
+    return () => window.removeEventListener("online",reconnect);
+  }, [feedStarted]);
+  // Expiry is local even if the tab stays open offline. Background tabs
+  // can suspend timers, so also recheck immediately on return.
+  useEffect(() => {
+    const catalog = session?.catalog;
+    if (!live || !catalog?.checked) return;
+    const deadline = nextExpiry(catalog);
+    const expire = () => {
+      if (Date.now() < deadline) return;
+      setSession(current => current.catalog === catalog ?
+        { ...current, catalog: pruneCatalog(catalog) } : current);
+    };
+    const timer = setTimeout(expire, Math.max(0, deadline - Date.now()) + 10);
+    document.addEventListener("visibilitychange", expire);
+    window.addEventListener("pageshow", expire);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", expire);
+      window.removeEventListener("pageshow", expire);
+    };
+  }, [session?.catalog]);
+  useEffect(() => {
+    if (!live || !feedStarted) return;
+    const timer = setInterval(() => {
+      if (navigator.onLine !== false) setFeedRevision(n => n + 1);
+    }, 86400000);
+    return () => clearInterval(timer);
+  }, [feedStarted, feedRevision]);
+  const [pipelineFilter, setPipelineFilter] = useState("");
+  const [documentJob, setDocumentJob] = useState(null);
+  const onProfile = live && view === "profile";
+  const [snapshot, setOverview] = useState(null);
+  const overview = snapshot?.profileOnly && !onProfile ? null : snapshot;
+  const [filters, setFilters] = useState(() => sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters);
+  const tabs = useRef({});
+  const restore = useRef(null);
+  const listPosition = useRef(0);
+  const stepping = useRef(0);
+  const [filtering, setFiltering] = useState(false);
+  const [start, setStart] = useState(0);
+  const [jobs, setJobs] = useState(null);
+  const [excluded, setExcluded] = useState([]);
+  const [previewRows, setPreviewRows] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [sheet, setSheet] = useState(null);
+  const fileInput = useRef(null);
+  const reading = useRef(null);
+  const jumpToRole = useRef(null);
+  const selectResume = () => fileInput.current.click();
+  const editorRevision = useRef();
+  const pendingOverview = useRef(null);
+  const editorField = useRef(null);
+  const requestedDraft = useRef(null);
+  useLayoutEffect(() => {
+    if (sheet) editorRevision.current = overview?.revision;
+  }, [sheet]);
+  const [pending, setPending] = useState(null);
+  const [target, setTarget] = useState(null);
+  const [refresh, setRefresh] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  // Saving a first profile starts a new ranking pass. Keep the original role
+  // and wait for the updated local profile before opening the editor.
+  useEffect(() => {
+    if (sheet === "preparing" && overview?.personal) setSheet("writer");
+  }, [sheet, overview]);
+  const visible = jobs?.slice(0, pageSize) ?? [];
+  const job = visible.find(row => row.id === selected) || visible[0];
+  const choices = visible.filter(row => row.id !== job.id);
+  const reload = () => setRefresh(n => n + 1);
+  useEffect(() => {
+    if (onProfile || contact) return;
+    window.addEventListener("jhm-ranking", reload);
+    return () => window.removeEventListener("jhm-ranking", reload);
+  }, [onProfile, contact]);
+
+  function reset(nextView = "find", nextFilters = initialFilters) {
+    requestedDraft.current = null;
+    reading.current = null;
+    jumpToRole.current = null;
+    restore.current = null;
+    stepping.current = 0;
+    setFiltering(false);
+    setJobs(null);
+    if (device && (locationView() !== nextView || sharedJob() && !nextFilters.sharedId)) history.pushState(null, "", "#" + nextView);
+    setView(nextView);
+    setFilters(nextFilters);
+    setStart(0);
+    setSelected(null);
+    setNotice("");
+    setError("");
+    setSheet(null);
+    setTarget(null);
+    setPending(null);
+    reload();
+  }
+
+  function clearNotebook() {
+    setWritingKey(null);
+    setStoredRevision(null);
+    forgetRanking();
+    if (live) {
+      clearVisit();
+      setSince(null);
+      // Forget the cache marker as well. Don't recreate the erased
+      // snapshot until the next successful refresh.
+      setSession(current => ({ ...current, catalog: {...current.catalog, cached:false, revision:undefined} }));
+    }
+    tabs.current = {};
+    setOverview(null);
+    setDocumentJob(null);
+    setPipelineFilter("");
+    reset("profile");
+    setNotice(live ? "Local data deleted." : "Local data deleted. You’re viewing the example.");
+  }
+
+  useEffect(() => {
+    if (!device) return;
+    return watchNotebook(change => {
+      if (change === "erased") clearNotebook();
+      else reload();
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!device) return;
+    function changePage() { reset(locationView(), sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters); }
+    window.addEventListener("hashchange", changePage);
+    return () => window.removeEventListener("hashchange", changePage);
+  }, []);
+
+  useEffect(() => {
+    if (!device || contact) return;
+    const controller = new AbortController();
+    pendingOverview.current = controller;
+    const query = onProfile ? { profileOnly: true } :
+      { ...initialFilters, view_name: "find", best_match: true, page_start: 0 };
+    rpc(session, "overview", query, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setOverview(data); })
+      .catch(e => { if (!controller.signal.aborted) setError(e.message); });
+    return () => controller.abort();
+  }, [session, refresh, onProfile, contact]);
+
+  useEffect(() => {
+    if (!session || demo) return;
+    const timer = setTimeout(() => {
+      storeSession(null);
+      setSession(null);
+      tabs.current = {};
+      reset();
+      setNotice("Your session expired. Sign in again.");
+    }, Math.max(0, session.expires - Date.now()));
+    return () => clearTimeout(timer);
+  }, [session]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (contact || device && Object.hasOwn(deskPages, view)) return;
+    const timer = setTimeout(async () => {
+      try {
+        const response = await rpc(session, "jobs", {
+          view_name: view, ...filters, ...(live && view === "find" ? { best_match: filters.best_match ?? true } : {}), page_start: start,
+        }, controller.signal);
+        if (controller.signal.aborted) return;
+        const result = response.rows ?? response;
+        if (!result.length && start) setStart(start - pageSize);
+        else {
+          setExcluded(response.excluded || []);
+          setPreviewRows(!!session?.catalog?.preview);
+          setFiltering(false);
+          setJobs(result);
+          const page = result.slice(0, pageSize);
+          const step = stepping.current;
+          if (step) setSelected(page.at(step > 0 ? 0 : -1)?.id ?? null);
+          else if (filters.sharedId && page.length) setSelected(filters.sharedId);
+          else setSelected(id => page.some(row => row.id === id) ? id : null);
+        }
+      } catch (e) {
+        if (!controller.signal.aborted) {
+          stepping.current = 0;
+          setError(e.message);
+          setFiltering(false);
+          setJobs([]);
+          setExcluded([]);
+          setPreviewRows(false);
+        }
+      }
+    }, !live && (filters.search_text || filters.region) ? 180 : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [view, filters, start, session, refresh]);
+
+  // Queue the notebook reads above before the much larger public cache
+  // write. Storage limits must never hold up or hide online results.
+  useEffect(() => {
+    const catalog = session?.catalog;
+    if (!live || !catalog?.revision || catalog.preview || catalog.failed || catalog.cached ||
+        catalog.revision === storedRevision) return;
+    const timer = setTimeout(() => {
+      rememberCatalog(catalog).then(saved => {
+        if (saved) setStoredRevision(catalog.revision);
+      }).catch(() => {});
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [session?.catalog, storedRevision]);
+
+  useLayoutEffect(() => {
+    if (!selected || !job || sheet) return;
+    const dismiss = event => {
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector('dialog[open], [aria-expanded=true]:not(.collapse-job,.listing)')) backToList();
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [selected, sheet, job, filters.sharedId]);
+
+  useLayoutEffect(() => {
+    if (!selected || restore.current) return;
+    window.scrollTo(0, 0);
+    document.querySelector(".paper")?.focus({ preventScroll:true });
+  }, [selected]);
+
+  // The new detail mounts with its own scroll position. Keep the matching
+  // row and keyboard focus in view, including when a step loads another page.
+  useLayoutEffect(() => {
+    if (job && jumpToRole.current === job.id) {
+      jumpToRole.current = null;
+      const paper = document.querySelector(".paper");
+      paper?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+    if (!job || !stepping.current) return;
+    const step = stepping.current;
+    stepping.current = 0;
+    const buttons = document.querySelectorAll(".job-steps button");
+    const button = buttons[step > 0 ? 1 : 0];
+    (button?.disabled ? buttons[step > 0 ? 0 : 1] : button)?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [job]);
+
+  // Only keep positions and search criteria between tabs. Always fetch fresh
+  // results so closed jobs, bookmarks and application statuses stay current.
+  useLayoutEffect(() => {
+    if (!jobs || !restore.current) return;
+    const position = restore.current;
+    restore.current = null;
+    const paper = document.querySelector(".paper");
+    if (paper && job?.id === position.jobId) paper.scrollTop = position.paperTop;
+    window.scrollTo(0, position.selected && !selected ? position.listTop : position.top);
+  }, [jobs, selected, job]);
+
+  function visit(name) {
+    if (name === "find" && view === "find" && filters.sharedId) return reset("find");
+    if (name === view) {
+      if (selected) return backToList();
+      setNotice("");
+      setError("");
+      reload();
+      return;
+    }
+    tabs.current[view] = restore.current ?? {
+      filters, start, selected, jobId: job?.id, top: window.scrollY, listTop: listPosition.current,
+      paperTop: document.querySelector(".paper")?.scrollTop ?? 0,
+    };
+    const position = Object.hasOwn(deskPages, name) ? null : tabs.current[name];
+    reset(name, position?.filters);
+    if (!position) window.scrollTo(0, 0);
+    if (position) {
+      setStart(position.start);
+      setSelected(position.selected);
+      listPosition.current = position.listTop;
+      restore.current = position;
+    }
+  }
+
+  function changeList(offset) {
+    setStart(offset);
+    setSelected(null);
+    setJobs(null);
+    setError("");
+    setNotice("");
+    reload();
+  }
+
+  function filterBy(changes) {
+    restore.current = null;
+    stepping.current = 0;
+    if (filters.sharedId) history.replaceState(null, "", "#find");
+    setFilters(current => ({ ...current, ...changes, sharedId:undefined }));
+    setFiltering(true);
+    setStart(0);
+    setSelected(null);
+    setError("");
+    setNotice("");
+  }
+
+  function selectJob(id) {
+    if (!selected) listPosition.current = window.scrollY;
+    setSelected(id);
+    setNotice("");
+    setError("");
+    window.scrollTo(0, 0);
+  }
+
+  function compareResults(names = []) {
+    if (!names.length) {
+      if (!choices.length) return "Find at least two roles to compare.";
+      setTarget(null);
+    } else {
+      // Prefer matching roles already on screen. A named comparison can
+      // also reach the rest of the current board without a network search.
+      const pool = [...visible, ...(overview?.roles || [])];
+      const pair = [];
+      for (const name of names) {
+        const terms = name.trim().toLowerCase().split(/\s+/);
+        const roles = new Map();
+        for (const row of pool) {
+          if (!row.is_open || roles.has(row.id)) continue;
+          const label = (row.company + " " + row.title).toLowerCase();
+          if (terms.every(term => label.includes(term))) roles.set(row.id, row);
+        }
+        if (!roles.size) return "No opening found for “" + name + "”. Try a company or role title.";
+        pair.push([...roles.values()]);
+      }
+      if (pair[1].every(row => row.id === pair[0][0].id)) return "Choose two different openings.";
+      setTarget({first:pair[0], second:pair[1]});
+    }
+    setSheet("compare");
+  }
+
+  function moveJob(step) {
+    if (filtering) return;
+    stepping.current = step;
+    const adjacent = visible[visible.indexOf(job) + step];
+    if (adjacent) selectJob(adjacent.id);
+    else changeList(start + step * pageSize);
+  }
+
+  function backToList() {
+    if (filters.sharedId) return reset("find");
+    const previous = document.querySelector(".current .listing");
+    setSelected(null);
+    requestAnimationFrame(() => {
+      window.scrollTo(0, listPosition.current);
+      previous?.scrollIntoView({ block: "nearest" });
+      previous?.focus({ preventScroll: true });
+    });
+  }
+
+  function browse(event) {
+    if (filtering || !event.target.matches(".listing") || event.altKey || event.ctrlKey || event.metaKey) return;
+    const columns = getComputedStyle(event.currentTarget).gridTemplateColumns.split(" ").length;
+    const step = {ArrowDown:columns, ArrowUp:-columns, ArrowRight:1, ArrowLeft:-1}[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const buttons = [...event.currentTarget.querySelectorAll(".listing")];
+    const index = buttons.indexOf(event.target) + step;
+    if (!buttons[index]) return;
+    buttons[index].focus({ preventScroll: true });
+    buttons[index].scrollIntoView({ block: "nearest" });
+
+  }
+
+  async function action(name, account = session, role = job) {
+    if (!account && name !== "find") {
+      setPending({ name, role });
+      setSheet("signin");
+      return;
+    }
+    if (live && (name === "match" || name === "evidence")) {
+      if (name === "match") return overview?.personal ? openFromProfile("find") : selectResume();
+      setTarget(null);
+      return setSheet("profile");
+    }
+    if (name === "searches" || (name === "profile" && !device)) return setSheet(name);
+    if (live && isContactView(name)) return visit(name);
+    if (device && Object.hasOwn(deskPages, name)) {
+      if (name === "pipeline") setPipelineFilter("");
+      if (name === "documents") setDocumentJob(null);
+      return visit(name);
+    }
+    if (name === "track") {
+      return startTracking(overview?.tracker.find(item => item.id === role.id) || { ...role, linked: true });
+    }
+    if (name === "write") {
+      setDocumentJob(role.id);
+      return visit("documents");
+    }
+    if (Object.hasOwn(views, name)) {
+      return visit(name);
+    }
+    if (["apply", "withdraw", "post", "edit", "discard"].includes(name)) {
+      // A new listing can arrive during sign-in. Keep consent bound to the
+      // original role even if it leaves the visible page.
+      setTarget(role);
+      return setSheet(name);
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      if (name === "pin") {
+        await rpc(account, "pin", { ...filters, keep: true });
+        setNotice("Search saved.");
+      } else if (name === "open") {
+        await rpc(account, "open", { job_id: role.id, accepting: !role.is_open });
+        setNotice(role.is_open ? "Job closed." : "Job reopened.");
+      } else if (name === "save") {
+        await rpc(account, "save", { job_id: role.id, keep: !role.saved });
+        setNotice(role.saved ? "Removed from saved." : "Job saved.");
+      }
+      reload();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function signedIn(account) {
+    storeSession(account);
+    setSession(account);
+    setSheet(null);
+    setPending(null);
+    setNotice("");
+    if (pending) action(pending.name, account, pending.role);
+  }
+
+  async function publish(fields) {
+    const id = sheet === "edit" ? target.id : await rpc(session, "post", fields);
+    if (sheet === "edit") {
+      await rpc(session, "edit", { ...fields, job_id: id, expected_revision: target.revision });
+      close();
+      setNotice("Job updated.");
+      reload();
+      return;
+    }
+    reset("hiring");
+    setSelected(id);
+    setNotice(demo ? "Demo job published. Open Find jobs to apply." : "Job published.");
+  }
+
+  function write(role, kind) {
+    if (live && !overview.personal && !overview.documents.has(role.id + ":" + kind)) {
+      requestedDraft.current = { role, kind };
+      setSheet("draftProfile");
+      return;
+    }
+    setTarget({ role, kind });
+    setSheet("writer");
+  }
+
+  async function importResume(file) {
+    if (!file || !overview) return;
+    reading.current = file;
+    setTarget(null);
+    setSheet("reading");
+    try {
+      const { readFile } = await import("./resume.js");
+      const result = await readFile(file);
+      if (reading.current !== file) return;
+      // Keep existing job preferences when a replacement file omits them.
+      if (overview.personal) {
+        for (const key of ["full_name", "goal", "region", "workplace", "years", "portfolio", "priorities"]) {
+          result[key] ||= overview.profile[key];
+        }
+      }
+      setTarget({ ...result, revision: overview.revision });
+      setSheet("profile");
+    } catch (err) {
+      if (reading.current !== file) return;
+      setTarget(err.message);
+      setSheet("readError");
+    } finally {
+      if (reading.current === file) reading.current = null;
+    }
+  }
+
+  async function saveProfile({ keepOriginal, ...fields }) {
+    const data = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value.trim()]));
+    if (!data.full_name) throw new Error("Enter a name.");
+    if (data.skills.split(",").length > 20) throw new Error("Choose up to 20 skills.");
+    if (data.priorities?.split(",").filter(s=>s.trim()).length > 5) throw new Error("Choose up to five priority phrases.");
+    if (device) {
+      const saved = await rpc(session, "setprofile", { fields: data, editing: overview.personal,
+        original: target ? (keepOriginal ? target.original : null) : undefined,
+        expectedRevision: target ? target.revision : editorRevision.current });
+      // Browser permission is optional. A denial must not undo a committed save.
+      navigator.storage?.persist?.().catch(() => {});
+      const request = requestedDraft.current;
+      close();
+      if (request) {
+        tabs.current = {};
+        if (view === "documents") setDocumentJob(request.role.id);
+        if (view === "find") setFilters(current => ({ ...current, best_match: false }));
+        setTarget(request);
+        setError("");
+        setSheet("preparing");
+        reload();
+        return;
+      }
+      if (view === "documents") {
+        tabs.current = {};
+        reload();
+        setNotice("Profile saved. New drafts will use your updated profile.");
+        return;
+      }
+      if (onProfile) {
+        tabs.current = {};
+        if (locationView() !== "profile") {
+          reload();
+          return;
+        }
+        pendingOverview.current?.abort();
+        setOverview(saved);
+        setNotice("Profile saved in this browser.");
+        return;
+      }
+      if (live) {
+        tabs.current = {};
+        setOverview(null);
+        openFromProfile("find");
+        setNotice("Profile saved. Open a job to see why it matches.");
+        return;
+      }
+      setNotice("Profile saved in this browser.");
+      reload();
+      return;
+    }
+    await rpc(session, "setprofile", data);
+    close();
+    const match = Boolean(data.goal || data.region || data.workplace || data.skills);
+    filterBy({ best_match: match, oldest_first: false });
+    setNotice(match ? "Profile saved. Sorted by matching terms." : "Profile saved.");
+  }
+
+  function startTracking(item) {
+    setTarget(item);
+    setSheet("track");
+  }
+
+  async function saveTool(name, data) {
+    const key = await rpc(session, name, { ...data, expectedRevision: editorRevision.current });
+    if (name === "track" && view === "documents") setDocumentJob(key);
+    close();
+    reload();
+    setNotice({ track: "Pipeline updated.", untrack: "Job removed.", document: "Document saved.", removeDocument: "Document deleted.",
+      hiringContact: data.contact ? "Contact saved for this job." : "Contact removed." }[name]);
+  }
+
+  function openFromProfile(destination, id) {
+    const drafts = destination === "drafts";
+    reset(drafts ? "applications" : destination, { ...initialFilters,
+      ...(drafts ? { stage_filter: "Draft" } : {}),
+      ...(destination === "find" && !live ? { best_match: true } : {}),
+    });
+    if (id) {
+      if (live) jumpToRole.current = id;
+      const index = overview.roles.findIndex(role => role.id === id);
+      if (index >= pageSize) setStart(Math.floor(index / pageSize) * pageSize);
+      setSelected(id);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  async function eraseDevice() {
+    await rpc(session, "erase", { expectedRevision: editorRevision.current });
+    clearNotebook();
+  }
+
+  async function deleteProfile() {
+    await rpc(session, "clearprofile", {});
+    close();
+    tabs.current = {};
+    reset();
+    setNotice("Profile deleted. Drafts and sent applications are unchanged.");
+  }
+
+  async function discardDraft() {
+    await rpc(session, "discard", { job_id: target.id });
+    close();
+    setNotice("Draft discarded.");
+    reload();
+  }
+
+  async function apply(fields, intent) {
+    const draft = intent === "secondary";
+    if (draft && !fields.full_name.trim() && !fields.message.trim()) throw new Error("Add a name or note before saving.");
+    await rpc(session, draft ? "draft" : "apply", { ...fields, job_id: target.id, expected_revision: target.revision });
+    close();
+    if (!selected) listPosition.current = window.scrollY;
+    setSelected(target.id);
+    if (draft) setNotice("Draft saved. Find it in Applications under Drafts.");
+    else if (view === "applications") {
+      reset("applications");
+      setSelected(target.id);
+      setNotice(demo ? "Demo application saved." : "Application sent to " + target.company + ".");
+      return;
+    } else setNotice(demo ? "Demo application saved. Open Hiring to review it." : "Application sent to " + target.company + ".");
+    reload();
+  }
+
+  async function withdraw() {
+    await rpc(session, "withdraw", { job_id: target.id });
+    close();
+    setNotice("Application withdrawn.");
+    reload();
+  }
+
+  function logout() {
+    signOut(session).catch(() => setNotice("Signed out here. The server couldn’t confirm sign-out."));
+    setSession(null);
+    tabs.current = {};
+    reset();
+  }
+
+  const filtered = Boolean(filters.guide || filters.adjacent || filters.employer || filters.since) || Object.keys(initialFilters).some(key => key !== "oldest_first" && key !== "best_match" &&
+    (typeof filters[key] === "string" ? filters[key].trim() : filters[key]));
+  function close() {
+    requestedDraft.current = null;
+    reading.current = null;
+    editorField.current = null;
+    setSheet(null);
+    setPending(null);
+    setTarget(null);
+  }
+  const checked = session?.catalog?.checked;
+  const preview = session?.catalog?.preview || (previewRows && !!jobs && !!checked);
+  const experience = overview?.personal ? String(overview.profile?.years ?? "").trim() : "";
+  const refreshFeed = live && <button className="plain refresh-feed" aria-label="Refresh"
+    title={checked ? "Checked " + new Date(checked).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + " · Refresh jobs" : "Refresh jobs"}
+    onClick={() => {
+      setNotice("Checking for new openings…");
+      setFeedRevision(n => n + 1);
+    }}><Icon name="refresh" />{!job && "Refresh"}</button>;
+  return <WritingSession.Provider value={{config:writingKey,change:setWritingKey}}>
+    <Navigation {...{ view, session, busy, action }} open={setSheet} board={overview} />
+    {device && <input hidden type="file" ref={fileInput} accept=".pdf,.docx,.txt,.json" onChange={event => {
+      importResume(event.target.files[0]);
+      event.target.value = "";
+    }} />}
+    {sheet === "draftProfile" && <Sheet title={"Create your " + requestedDraft.current.kind} close={close}>
+      <strong>{requestedDraft.current.role.title} · {requestedDraft.current.role.company}</strong>
+      <p>Add your résumé once. We’ll use your experience to draft this application and keep your profile in this browser.</p>
+      <button type="button" className="primary" onClick={selectResume}>Upload résumé</button>
+      <button type="button" onClick={() => { setTarget(null); setSheet("profile"); }}>Enter details by hand</button>
+    </Sheet>}
+    {sheet === "preparing" && <Sheet title={"Preparing your " + target.kind} close={close}>
+      {error ? <p role="alert">{error}</p> : <p role="status">Matching your experience to {target.role.title} at {target.role.company}…</p>}
+    </Sheet>}
+    {sheet === "reading" && <Sheet title="Reading your résumé…" close={close}>
+      <p role="status">Your file stays in this browser.</p>
+    </Sheet>}
+    {sheet === "readError" && <Sheet title="Try another résumé" close={close}>
+      <p role="alert">{target}</p>
+      <button type="button" className="primary" onClick={selectResume}>Choose another file</button>
+    </Sheet>}
+    {overview?.unavailable && <p className="wrap" role="alert">Browser storage is unavailable. You can browse jobs, but changes won’t be saved.</p>}
+    {contact ? <Contact key={view} sponsor={view === "sponsor"} back={() => visit("find")} /> : device && Object.hasOwn(deskPages, view) ? overview ?
+        <DeskView view={view} board={overview} catalog={storedRevision && session.catalog.revision === storedRevision ?
+          {...session.catalog, cached:true} : session.catalog} notice={error || notice} upload={selectResume} edit={field => {
+          editorField.current = typeof field === "string" ? field : null;
+          setTarget(null);
+          setSheet("profile");
+        }}
+        erase={() => setSheet("erase")} help={() => setSheet("demo")} go={openFromProfile} searches={() => setSheet("searches")}
+        Mark={Mark} track={startTracking} dropResume={importResume}
+        filter={pipelineFilter} setFilter={setPipelineFilter}
+        write={write} initial={documentJob} prepare={role => action("write", session, role)}
+        choose={setDocumentJob} hiring={role=>{ setTarget(role); setSheet("hiringContact"); }}
+        remove={doc => { setTarget(doc); setSheet("removeDocument"); }} /> :
+      <main className="empty">{error ? <><p role="alert">{error}</p><button onClick={() => reset(view)}>Try again</button></> :
+        <p>Opening notebook…</p>}</main> :
+    <main className={live ? "wrap job-board" : "wrap"}>
+      <div className="heading">
+        {view === "find" ? (
+          <StreetHeading>{filters.work_filter ? filters.work_filter + " jobs" : "Who’s hiring?"}</StreetHeading>
+        ) : <div className="row chapter">
+          <h1>{views[view][0]}</h1>
+          {live && view === "saved" && overview?.saved > 0 && <button onClick={()=>visit("pipeline")}>Open pipeline <Icon name="arrow" /></button>}
+          {view === "applications" && <StageFilter candidate value={filters.stage_filter || ""}
+            change={stage_filter => filterBy({ stage_filter })} />}
+          {view === "hiring" && <button className="primary" onClick={() => action("post")}>＋ Post a job</button>}
+        </div>}
+        {!(live && view === "saved" && overview?.saved === 0 && !filtered) && <Search filters={filters} change={filterBy} find={view === "find"}
+          questions={live && view === "find"} compare={compareResults} excluded={excluded}
+          defaultYears={experience && +experience >= 0 && +experience <= 80 ? +experience : undefined}
+          filtered={filtered} action={action} busy={busy} loading={filtering || !jobs}
+          pool={view !== "find" ? undefined : live ? session.catalog.jobs : demo ? sampleJobs : undefined} />}
+      </div>
+      {notice && <p role="status">{notice}</p>}
+      {live && view === "find" && <div className="source-info">
+        <FollowUp tracker={overview?.tracker} track={startTracking} />
+        {preview ? <span role="status">Newest jobs first. Loading the full board…</span> :
+          checked && <CatalogInfo since={since} catalog={session.catalog} filters={filters} change={filterBy} />}
+        {checking && session.catalog.cached && !feedRevision && <span role="status">Checking for new openings…</span>}
+        {filters.sharedId && <button className="plain" onClick={()=>reset("find")}>Browse all jobs <Icon name="arrow" /></button>}
+        {(filters.adjacent || overview?.roles.some(role => role.fit?.adjacent)) &&
+          <button className="adjacent" aria-pressed={!!filters.adjacent} onClick={() => filterBy({ adjacent: !filters.adjacent })}>
+            {filters.adjacent ? "Show all titles" : "Beyond my title"} <Icon name={filters.adjacent ? "clear" : "arrow"} />
+          </button>}
+        {overview?.embedding === "loading" && <span role="status">Refining matches on this device…</span>}
+        {overview?.embedding === "unavailable" && <span>Graph and word matches only</span>}
+        {session.catalog.failed && <span role="alert">Couldn’t reach the employer boards.</span>}
+        {session.catalog.failed && checked && <span>Showing a saved copy. Some jobs may have closed.</span>}
+        {session.catalog.partial && !preview && <span>Some employer listings are unavailable.</span>}
+        {!job && (session.catalog.checked || session.catalog.failed) && refreshFeed}
+        {overview?.personal && <button className="plain privacy-info" onClick={() => setSheet("demo")}><Icon name="lock" />How matching works</button>}
+      </div>}
+      {live && filters.adjacent && <p className="adjacent-note">Different job titles that mention skills from your work examples.</p>}
+      {job && error && <p role="alert">{error}</p>}
+      {live && view === "find" && (!session.catalog.checked || preview && !job) ? <p className="empty">{session.catalog.failed ? "Your saved jobs and profile are still available." : "Loading jobs…"}</p> :
+        !jobs ? <p className="empty">{live && overview === null ? "Checking your matches…" : "Loading jobs…"}</p> : !job ?
+        <div className="empty">
+          {error ? <><p role="alert">{error}</p><button onClick={() => changeList(start)}>Try again</button></> :
+            view === "applications" && filters.stage_filter && !filtered ?
+              <p>{filters.stage_filter === "Draft" ? "No drafts yet. Choose Save draft when applying to a job." : "No applications at this stage."}</p> :
+            filters.sharedId ? <p>This job is no longer on the board. <a href="#find">Browse current openings</a></p> :
+            filtered ? <><p>No roles match your search.</p><button onClick={() => reset(view)}>Clear filters</button></> :
+              live && view === "saved" ? <div className="desk-empty">
+                <h2>No bookmarks yet</h2><p>{views[view][1]}</p>
+                <button className="primary" onClick={()=>visit("find")}>Browse jobs <Icon name="arrow" /></button>
+              </div> : <p>{views[view][1]}</p>}
+        </div> :
+        <div className={"spread" + (selected ? " reading" : "")} aria-busy={filtering}>
+          <section className="list" aria-label={views[view][0]} onKeyDown={browse}>
+            <div className="row list-top">
+              <div className="result-count"><h2 aria-live="polite">{job.total} {job.total === 1 ? "role" : "roles"}{view === "find" && (preview ? " so far" : " found")}</h2>
+                {live && view === "find" && refreshFeed}
+              </div>
+              <Picker label="Sort jobs" value={(filters.best_match ?? (live && view === "find" && overview?.personal)) ? "match" : filters.oldest_first ? "old" : "new"}
+                onChange={order => filterBy({ oldest_first: order === "old", best_match: order === "match" })}
+                options={[["new", "Newest first"], ["old", "Oldest first"],
+                  ...(view === "find" && session && (!live || overview?.personal) ? [["match", "Best match"]] : [])]} />
+            </div>
+            {filters.best_match && !job.matches && <p className="match-reasons">Add preferences in My profile to rank these jobs.</p>}
+            {live && view === "find" && overview?.personal && !overview.provisional && overview.profile?.goal && !start &&
+              (filters.best_match ?? true) && ["related","conflict"].includes(visible[0]?.fit?.band) &&
+              <p className="match-reasons" role="status">No close matches for {overview.profile.goal} in these results. Showing alternatives.</p>}
+            {visible.map(item => <Listing key={item.id} item={item} current={selected === item.id}
+              view={view} select={() => selectJob(item.id)} busy={busy} save={() => action("save", session, item)} />)}
+            <Pages start={start} change={changeList} more={jobs.length > pageSize} />
+          </section>
+          {selected && <Detail key={job.id} {...{ job, session, view, action, busy, write }} board={overview} back={backToList}
+            position={start + visible.indexOf(job) + 1} move={moveJob}
+            compare={view !== "hiring" && choices.length > 0 ? () => setSheet("compare") : null} />}
+        </div>}
+      {live && view === "find" && <footer className="board-links">
+        <a href="/openings">All openings</a>
+        <a href="/how-it-works/">How it works</a>
+        <a href="/web-privacy/">Web privacy</a>
+        <a href="/about/">About JustHireMe</a>
+        <button className="plain" onClick={() => visit("contact")}><Icon name="mail" />Contact us</button>
+        <Coffee />
+        <span className="creator">Built by <a href="https://www.siddhvasudev.com/" rel="author noreferrer" target="_blank">Vasudev Siddh</a>
+          <a href="https://x.com/vasu_devs" rel="noreferrer" target="_blank">@vasu_devs</a></span>
+      </footer>}
+    </main>}
+    {sheet === "compare" && (target || job && choices.length > 0) &&
+      <Compare live={live} job={target?.first?.[0] ?? job} alternatives={target?.first} choices={target?.second ?? choices} close={close}
+        select={id => visible.some(row => row.id === id) ? selectJob(id) : reset("find", {...initialFilters, sharedId:id})} />}
+    {sheet === "searches" && session &&
+      <SavedSearches session={session} refresh={refresh} changed={reload} close={close} run={criteria => reset("find", criteria)} />}
+    {sheet === "signin" && <SignIn close={close} signedIn={signedIn} />}
+    {sheet === "erase" && <Sheet title="Delete local data?" close={close} action="Delete from this browser" submit={eraseDevice}>
+      <p>This permanently removes your profile, original résumé, tracker, documents, history, saved jobs, searches, drafts, applications and demo listings from this browser.</p>
+    </Sheet>}
+    {sheet === "demo" && device && <FeatureGuide live={live} close={close} />}
+    {sheet === "track" && <TrackEditor item={target} close={close}
+      save={fields => saveTool("track", { ...fields, id: target.id, job_id: target.linked ? target.id : undefined })}
+      remove={() => saveTool("untrack", { id: target.id, title: target.title, company: target.company })} />}
+    {sheet === "writer" && <Writer {...target} board={overview} close={close}
+      save={fields => saveTool("document", { ...fields, job_id: target.role.id, kind: target.kind })} />}
+    {sheet === "hiringContact" && <HiringEditor role={target} saved={overview.contacts.get(target.id)} close={close}
+      save={contact=>saveTool("hiringContact", {job_id:target.id, contact})} />}
+    {sheet === "removeDocument" && <Sheet title="Delete document?" close={close} action="Confirm deletion"
+      submit={() => saveTool("removeDocument", { job_id: target.id, kind: target.kind })}>
+      <p>This removes your saved {target.kind.toLowerCase()} for {target.title} at {target.company}.</p>
+    </Sheet>}
+    {sheet === "demo" && !device && <Sheet title="Try both sides" close={close} submit={() => location.reload()} action="Reset demo">
+      <p>Apply to a sample job, then open Hiring to review the application. Change its status and check Applications to see the update.</p>
+      <p>Nothing leaves this page. Reloading clears your demo activity.</p>
+    </Sheet>}
+    {sheet === "account" && session && <Sheet title="Account" close={close} submit={logout} action="Sign out">
+      <p>Signed in as <strong>{session.email}</strong></p>
+    </Sheet>}
+    {sheet === "deleteProfile" && <Sheet title="Delete profile?" close={close} action="Confirm deletion" submit={deleteProfile}>
+      <p>This removes your saved profile and matching preferences. Drafts and applications keep their own copies.</p>
+    </Sheet>}
+    {sheet === "discard" && <Sheet title="Discard draft?" close={close} action="Confirm discard" submit={discardDraft}>
+      <p>Your unsent note for {target.title} at {target.company} will be deleted.</p>
+    </Sheet>}
+    {(sheet === "post" || sheet === "edit") && <PostRole job={sheet === "edit" ? target : null} demo={demo} device={device} close={close} submit={publish} />}
+    {sheet === "withdraw" && <Sheet title="Withdraw application?" close={close} submit={withdraw} action="Confirm withdrawal">
+      <p>This deletes your application for {target.title} at {target.company} from both notebooks. The poster may have already read or copied it.</p>
+    </Sheet>}
+    {sheet === "profile" && device && overview &&
+      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || !!requestedDraft.current} focusField={editorField.current}
+        imported={Boolean(target)} replacing={overview.personal} profile={target || (overview.personal ? overview.profile : null)} close={close} submit={saveProfile} />}
+    {((sheet === "profile" && !device) || sheet === "apply") && session &&
+      <CandidateSheet session={session} job={sheet === "apply" ? target : null}
+        remove={() => setSheet("deleteProfile")} close={close} submit={sheet === "apply" ? apply : saveProfile} />}
+  </WritingSession.Provider>;
+}
+
+createRoot(document.getElementById("root")).render(configured || demo ? <Notebook /> :
+  <main className="wrap beta"><a className="brand" href="/"><img src="/justhireme.svg" alt="JustHireMe" /></a>
+    <StreetHeading>Job board</StreetHeading><div className="empty"><p>The web beta isn’t open here yet.</p>
+      <a href="?demo=1">Try the demo</a> · <a href="/#cloud">Join the waitlist</a></div></main>);

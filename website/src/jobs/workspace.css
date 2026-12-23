@@ -1,0 +1,151 @@
+/* Additional tools use the same paper, ink and type as the job board. */
+.model-state { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; color: var(--copy); font-size: 14px }
+.action-list { position: relative }
+.action-list > button.plain[aria-expanded="true"] { background: var(--wash); color: var(--accent) }
+.action-options {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 226px;
+  background: white;
+  border: 1px solid var(--edge);
+  padding: 6px;
+  border-radius: 15px;
+  box-shadow: 0 4px 10px #20365a0a, 0 16px 36px -10px #20365a38;
+  max-height: calc(100dvh - var(--bar-height) - var(--dock-height, 0px) - 14px);
+  overflow: auto;
+}
+.bar .action-list svg { display: block; width: 17px }
+.action-options button.plain { width: 100%; justify-content: start; gap: 12px; border-radius: 9px; padding: 11px 13px; font-weight: 400; color: var(--ink) }
+.action-options button.plain:hover, .action-options button.plain:focus-visible { color: var(--accent); background: var(--wash) }
+.action-options svg { color: var(--accent) }
+.bar .action-options button:nth-last-child(2) { margin-top: 6px }
+.bar .action-options button:nth-child(5) { margin-bottom: 6px }
+.actions .action-list > button { width: 40px; padding: 0; color: var(--copy) }
+.actions .action-list > button svg { stroke-width: 3.5 }
+.job-extras { display: flex; align-items: center; margin-left: auto; gap: 8px }
+.project-links { margin-top: 16px }
+.desk-page { --rule: #20365a20; max-width: 1120px; padding-block: 32px calc(50px + var(--dock-height, 0px)) }
+.desk-page h1 { font-size: clamp(42px, 5vw, 60px) }
+.desk-page h2 { font: 700 23px/1.3 "DM Sans",sans-serif; letter-spacing: -.03em }
+.work-title, .block-head, .doc-line, .doc-types, .doc-export { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.work-title { margin-bottom: 26px }
+.work-title p, .padded > p, .muted { color: var(--copy); font-size: 15px }
+.block { background: white; border: 1px solid var(--rule); border-radius: 18px; min-width: 0; --inset: clamp(18px, 2.5vw, 32px) }
+.pipeline-summary { padding: 12px var(--inset) 24px; margin-bottom: 28px }
+.totals { display: flex; gap: 6px; margin-bottom: 8px; justify-content: space-between }
+.totals button { flex: 1; padding: 8px; display: grid; justify-items: start; justify-content: start; border: 0; font-weight: 400; background: none }
+.totals button:hover, .totals button[aria-pressed="true"] { color: var(--accent); background: var(--wash) }
+.totals button span, .stage { display: flex; align-items: center; gap: 7px; color: var(--copy); font-size: 14px }
+.totals b { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums }
+.totals i, .stage i { width: 8px; height: 8px; border-radius: 50%; flex: none }
+.tone-0 { background: #7990ae }
+.tone-1 { background: #cc5121 }
+.tone-2 { background: #7399d1 }
+.tone-3 { background: #38826b }
+.tone-4 { background: #8e7685 }
+.pipeline-lines { display: flex; gap: 4px; border-radius: 6px; overflow: hidden; background: var(--paper); height: 8px }
+.deadlines { margin: 0 0 28px }
+.deadlines h2 { margin-bottom: 10px }
+.due { text-align: left; padding: 8px 16px 8px 0; background: none; border: 0; justify-content: start; gap: 12px; max-width: 100% }
+.due b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 30ch }
+.calendar { flex: none; color: var(--accent); background: var(--wash); border-radius: 9px; padding: 11px; font-size: 14px }
+.pipeline-row, .doc-line, .event-line { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--rule) }
+.pipeline-row .record { text-align: left; flex: 1; padding: 16px 0; justify-content: start; gap: 14px; border: 0; font-weight: 400; background: none }
+.record:hover b, .due:hover b { color: var(--accent) }
+.record .mark { width: 38px }
+.record small, .due small, .event-line small, .doc-line small { display: block; margin-top: 3px; font-size: 13px; color: var(--copy); font-weight: 400 }
+.pipeline-list { padding-inline: var(--inset) }
+.block-head { padding: 17px 0 }
+.record > span:nth-child(2) { flex: 1 }
+.record .stage { width: 17% }
+.record .note { width: 34%; color: var(--copy); white-space: pre-wrap }
+.pipeline-list .muted { margin-bottom: 20px }
+.padded { padding: var(--inset); margin-bottom: 20px }
+.padded h2, .padded p { margin-bottom: 16px }
+.padded .picker { width: min(100%, 480px) }
+.doc-types { margin-top: 20px }
+.doc-types button { flex: 1; justify-content: start; min-height: 60px; color: var(--accent) }
+.doc-types button svg:last-child { margin-left: auto }
+.doc-line, .event-line { padding: 12px 0 }
+.doc-line button { text-align: left; padding-inline: 0 }
+.doc-line button:last-child { padding-inline: 10px }
+.doc-export { justify-content: start; flex-wrap: wrap }
+.event-line time { margin-left: auto; font-size: 13px; color: var(--copy) }
+.writer { width: min(670px, 95%) }
+.writer textarea { line-height: 1.55 }
+.print-copy { display: none }
+.skill-columns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; align-items: start }
+.skill-columns details { margin: 0; border-top: 1px solid var(--rule); padding: 14px 0 }
+.skill-columns summary { font-weight: 400 }
+.skill-columns summary span { float: right; color: var(--copy); font-size: 13px }
+.skill-columns button.plain { font-size: 14px; color: var(--accent); display: flex; text-align: left; padding: 4px; justify-content: space-between; width: 100% }
+@media (max-width: 760px) {
+  .work-title { margin-bottom: 18px; flex-wrap: wrap }
+  .work-title .primary { font-size: 14px; padding-inline: 10px }
+  .skill-columns { grid-template-columns: 1fr; gap: 0 }
+  .totals { gap: 0 }
+  .totals button { flex: none; padding: 6px 2px }
+  .totals button span { font-size: 12px }
+  .totals i, .record .note, .record .mark, .record > svg { display: none }
+  .totals b { font-size: 22px }
+  .record .stage { width: auto }
+  .doc-types { flex-direction: column; align-items: stretch }
+  .doc-types button { min-height: 46px }
+  .event-line time { max-width: 80px }
+  .bar .action-options { right: -56px }
+  .job-extras:has(.compare) { flex: 1 1 auto }
+  .desk-page { padding-top: 18px }
+  .desk-page .block h2 { font-size: 19px }
+  .block-head .picker { max-width: 60% }
+}
+@media (max-width: 420px) {
+  .totals button span { font-size: 11px }
+  .pipeline-summary { padding-inline: 10px }
+  .doc-export button { font-size: 14px; padding-inline: 9px }
+}
+@media print {
+  html[data-demo]:has(.writer[open]), html[data-demo]:has(.writer[open]) body { background: white; padding: 0 }
+  body:has(.writer[open]) #root > :not(.print-copy), .writer::backdrop { display: none }
+  .print-copy { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12pt; line-height: 1.6 }
+}
+
+/* Keep the evidence next to the role it explains. */
+.source-info { display: flex; align-items: center; gap: 8px; color: var(--copy); margin: -14px 0 12px; font-size: 13px; flex-wrap: wrap }
+.source-info .plain { color: var(--accent); font-size: inherit; min-height: 30px; padding: 2px }
+.source-info .privacy-info { margin-left: auto; color: #336445; font-weight: 400 }
+.privacy-info svg { width: 15px }
+.source-line { color: var(--copy); margin: 0 0 16px; font-size: 14px }
+.employer-link { display: inline-flex; align-items: center; justify-content: center; gap: 12px; background: #c74413; color: white; border-radius: 9px; padding: 12px 18px; text-decoration: none; font-size: 15px; font-weight: bold }
+.employer-link:hover { background: #a5340a }
+.fit-notes { margin: 22px 0 0; border-block: 1px solid var(--rule); font-size: 14px; color: var(--copy) }
+.fit-notes summary { padding: 14px 0; color: #336445; font-weight: 400 }
+.fit-notes summary[data-review="true"] { color: var(--accent); overflow-wrap: anywhere }
+.fit-notes summary span { margin-right: 8px; font-weight: 700 }
+.fit-notes h4, .fit-notes strong { color: var(--ink); margin: 0 }
+.fit-notes blockquote { margin: 8px 0 12px; padding: 2px 12px; border-left: 3px solid #89aa91; line-height: 1.6; color: var(--ink) }
+.fit-notes p { margin-bottom: 8px }
+.fit-notes button.plain { font-size: 14px; color: var(--accent); padding: 4px 0; margin-bottom: 6px }
+@media (max-width: 760px) {
+  .source-info { margin: 0 0 8px; gap: 2px 6px; font-size: 12px }
+  .source-info .privacy-info { margin-left: 0 }
+  .employer-link { flex: 1 1 auto; padding-inline: 12px }
+  .bar .account-actions .demo { font-size: 13px; padding-inline: 8px }
+  .bar .action-list > button.plain { padding-inline: 6px }
+  .bar .action-options { right: -64px }
+}
+.source-info .adjacent { border: 1px solid var(--line); color: var(--accent); background: white; font-size: 13px; min-height: 32px; padding: 4px 10px; margin-right: 6px }
+.source-info .adjacent svg { width: 15px }
+.source-info .adjacent[aria-pressed=true] { background: var(--wash); border-color: #89acdc }
+.adjacent-note { margin: 0 0 14px; font-size: 14px; color: var(--copy) }
+.mark[data-employer="Perplexity"] { background: #d8ebe8; color: #195555 }
+.mark[data-employer="Composio"] { background: #332c27; color: #fff0eb }
+.mark[data-employer="Sarvam"] { background: #fff0eb; color: #803e0c }
+.mark[data-employer="Josys"] { background: #e8e2f5; color: #494276 }
+.mark[data-employer="Ema"] { background: #f5dadd; color: #8d353a }
+.mark[data-employer="Almabase"] { background: #d5e6c3; color: #295340 }
+@media (max-width: 760px) {
+  main:has(.reading) :is(.source-info,.adjacent-note) { display: none }
+  .source-info .adjacent { order: 1 }
+}

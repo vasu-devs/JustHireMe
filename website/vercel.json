@@ -1,0 +1,24 @@
+{
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/openings?view=sitemap" },
+    { "source": "/jobs.xml", "destination": "/api/openings?view=rss" },
+    { "source": "/openings", "destination": "/api/openings?view=directory" },
+    { "source": "/openings/page/:number", "destination": "/api/openings?view=directory&number=:number" },
+    { "source": "/openings/:slug", "destination": "/api/openings?view=job&slug=:slug" }
+  ],
+  "redirects": [
+    { "source": "/jobs", "destination": "/", "permanent": false },
+    { "source": "/jobs/", "destination": "/", "permanent": false },
+    { "source": "/webtest", "destination": "/", "permanent": false },
+    { "source": "/webtest/", "destination": "/", "permanent": false },
+    { "source": "/webtest/index.html", "destination": "/", "permanent": false }
+  ],
+  "crons": [
+    { "path": "/api/collect", "schedule": "0 0 * * *" },
+    { "path": "/api/collect-retry", "schedule": "0 4 * * *" }
+  ],
+  "functions": {
+    "api/collect.js": { "maxDuration": 60 },
+    "api/collect-retry.js": { "maxDuration": 60 }
+  }
+}

@@ -1,0 +1,12 @@
+// Synthetic search intents. The scorer never sees the evaluation patterns.
+// A title check is a diagnostic, not a judgement that someone is qualified.
+export const scenarios = [
+  ["Data Analyst", "Bangalore", "", "2", "SQL, Tableau, Python, Excel", "Built SQL and Tableau dashboards for product KPIs. Used Python to forecast revenue in Excel.", /(?:^|\b)(?:data|product|business|reporting|finance|growth|marketing) analyst|analytics (engineer|analyst)|analyst.*(?:data|analytics)/i],
+  ["Frontend Developer", "India", "", "2", "React, CSS, JavaScript, TypeScript", "Built accessible dashboards using React, TypeScript, JavaScript and CSS.", /(?:engineer|developer).*(?:front.end|frontend|full.stack|web|ui\b|react)|(?:front.end|frontend|full.stack|web|ui\b|react).*(?:engineer|developer)/i],
+  ["Product Designer", "United States", "", "4", "Figma, prototyping, user research, design systems", "Ran user research and prototyping workshops. Built a design system in Figma.", /(?:product|ux|interaction|ui)[ /-]+design|designer.*product/i],
+  ["Recruiting Intern", "India", "", "0", "recruiting, Excel", "Helped the careers office with campus recruiting and scheduling in Excel.", /recruit|talent acquisition|human resources|\bhr\b/i],
+  ["Account Executive", "US", "Remote", "6", "Salesforce, enterprise sales, CRM, contract negotiation", "Closed enterprise sales deals, built a Salesforce CRM playbook and led contract negotiation.", /account executive|sales (?:director|executive|manager)|enterprise sales/i],
+  ["Backend Software Engineer", "India", "", "4", "Java, PostgreSQL, Kafka, Kubernetes, AWS", "Built REST APIs and distributed systems with Java, PostgreSQL and Kafka. Deployed on Kubernetes and AWS.", /(?:backend|back.end|software|platform|full.stack).*(?:engineer|developer)|engineer.*back.?end|\bsde\b/i],
+  ["Senior Product Manager", "Bengaluru", "", "7", "user research, roadmaps, product analytics, product strategy", "Owned product strategy and roadmaps. Ran user research and product analytics for payments.", /product (?:manager|management|lead)|manager.*product/i],
+  ["Content Marketing", "India", "", "3", "copywriting, SEO, content marketing, Google Analytics", "Managed content marketing, SEO and copywriting, measured with Google Analytics.", /content|copywrit|seo|growth marketing/i],
+].map(([goal,region,workplace,years,skills,experience,field])=>({profile:{goal,region,workplace,years,skills,experience},field}));

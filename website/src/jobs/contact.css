@@ -1,0 +1,84 @@
+.contact-page { max-width: 1072px; padding: 22px 0 calc(56px + var(--dock-height, 0px)) }
+.contact-page .back-board { color: var(--copy); margin: 0 0 14px -10px; gap: 3px; font-size: 14px }
+.contact-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(315px, 38%); gap: clamp(36px, 7vw, 112px); align-items: start }
+.contact-page h1 { font-size: clamp(46px, 5vw, 66px); margin-bottom: 12px; outline: none }
+.contact-page p { color: var(--copy); line-height: 1.55; max-width: 54ch }
+.contact-page form { margin-top: 26px; gap: 16px }
+.contact-page textarea { min-height: 130px; resize: vertical }
+.contact-page aside .other-form { display: flex; width: fit-content; margin-top: 10px }
+.contact-page .permission { display: flex; font-weight: 400; gap: 9px; cursor: pointer; align-items: center; min-height: 36px }
+.contact-page .permission input { appearance: none; cursor: pointer; width: 20px; height: 20px; flex: none; margin: 0; padding: 0; display: grid; place-items: center; border: 1.5px solid #7990ae; border-radius: 5px }
+.contact-page .permission input:checked { background: var(--accent); border-color: var(--accent); color: white }
+.contact-page .permission input:checked::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) }
+@media (forced-colors: active) { .contact-page .permission input:checked { border-color: Highlight; color: Highlight } }
+.contact-page .form-note { font-size: 13px; margin-top: -5px }
+.contact-page .primary { justify-self: start; padding: 12px 20px; gap: 16px }
+.contact-page [role=alert] { color: var(--accent) }
+.contact-page .receipt { display: grid; gap: 20px; justify-items: start }
+.contact-page aside { border-radius: 18px; border: 1px solid var(--edge); padding: 0 clamp(20px, 2.3vw, 32px) 30px; background: linear-gradient(var(--sky), var(--card) 46%); overflow: hidden }
+.contact-page .street { aspect-ratio: 3.3; margin-inline: -30px; mix-blend-mode: multiply }
+.contact-page .street .city { width: 100%; left: 0; transform: none }
+.contact-page h2 { font: 700 22px/1.25 "DM Sans", sans-serif; letter-spacing: -.035em; margin: 25px 0 10px }
+.contact-page h2 + p { font-size: 15px }
+.contact-page a, .support-link { display: inline-flex; gap: 9px; align-items: center; text-underline-offset: 4px; text-decoration: none }
+.contact-page aside a { font-size: 15px; font-weight: 700; margin-top: 15px; color: var(--accent); min-height: 36px }
+.contact-page a:hover, .support-link:hover { text-decoration: underline }
+.contact-page aside h2:last-of-type { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 20px }
+.contact-page aside .support-link { background: #a9c5ee; color: var(--ink); border-radius: 9px; padding: 10px 14px }
+.support-link svg:last-child { width: 15px }
+.desktop-link { display: inline-flex; align-items: center; text-decoration: none; text-underline-offset: 4px }
+.desktop-link:hover { text-decoration: underline }
+.bar .action-options a { width: 100%; border-radius: 9px; font-size: 15px; padding: 11px 13px; gap: 12px }
+.bar .action-options a:hover { background: var(--wash); text-decoration: none }
+.job-board .source-info .privacy-info { margin-left: 0 }
+@media (max-width: 760px) {
+  .contact-header nav { display: none }
+  .contact-header, .contact-page { --dock-height: env(safe-area-inset-bottom, 0px) }
+  .contact-page { padding-top: 4px }
+  .contact-page h1 { margin-bottom: 6px; font-size: clamp(37px, 11.5vw, 46px) }
+  .contact-page section > p { font-size: 15px; line-height: 1.4 }
+  .contact-layout { grid-template-columns: minmax(0, 1fr); gap: 30px }
+  .contact-page .back-board { margin-bottom: 6px }
+  .contact-page form { margin-top: 15px; gap: 10px }
+  .contact-page textarea { min-height: 106px }
+  .contact-page .primary { justify-self: stretch }
+  .contact-page .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .contact-page .street { max-height: 170px }
+}
+.board-links { display: flex; gap: 16px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 30px; padding: 15px 0; border-top: 1px solid var(--line); color: var(--copy) }
+.board-links .plain, .board-links a { font-size: 14px; font-weight: 400 }
+.contact-page .street { margin-top: 0; border-radius: 0; background: transparent }
+.contact-page .street .city { width: 166%; left: 50%; transform: translateX(-50%) }
+.contact-page .street .whole-street { display: inline }
+.contact-page .street .shopfronts { display: none }
+@media(max-width: 760px) {
+  .job-board:has(.reading) .board-links { display: none }
+}
+
+.contact-page .jump-contact { display: none }
+@media (max-width: 760px) {
+  .contact-page .jump-contact { display: inline-flex; color: var(--accent); font-size: 14px; gap: 4px; margin-bottom: 6px }
+}
+.job-board .source-info .profile-intro {
+  min-height: 34px; padding: 5px 10px; gap: 5px; background: #edf7f5; color: #235839;
+  border-radius: 8px; margin-left: 6px; font-weight: 700
+}
+.profile-intro svg { width: 15px; height: 15px }
+.job-board .source-info .profile-intro:hover { background: #d5eee8 }
+.profile-monogram {
+  background: #295338; color: #ffffff; font-size: 12px; letter-spacing: -.03em;
+  display: inline-grid; place-items: center; border-radius: 50%; width: 25px; height: 25px
+}
+.board-links a { text-underline-offset: 4px; text-decoration: none }
+.board-links a:hover { text-decoration: underline; color: var(--accent) }
+.board-links .creator { font-size: 14px; flex-basis: 100%; text-align: center }
+.creator a { color: var(--ink); font-weight: 700 }
+.creator a + a { margin-left: 10px; color: var(--accent) }
+@media (max-width:760px) {
+  .profile-monogram { width: 21px; height: 21px; font-size: 11px }
+  .job-board .source-info .profile-intro { margin-left: auto; padding-inline: 7px }
+  .board-links { gap: 10px 16px; padding-bottom: 20px }
+}
+@media (max-width:370px) {
+  .job-board .source-info .profile-intro svg { display: none }
+}

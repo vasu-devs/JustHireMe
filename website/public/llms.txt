@@ -1,0 +1,15 @@
+# JustHireMe
+
+> A free web job board built by Vasudev Siddh. Search, match a résumé and prepare applications without a candidate account. JustHireMe also offers a separate desktop application.
+
+## Sources
+
+- [Job board](https://justhireme.ai/): Interactive search and a private, browser-local candidate profile.
+- [Current openings](https://justhireme.ai/openings): Public listings from daily collections. Check the employer's site for current availability and to apply.
+- [Latest openings RSS](https://justhireme.ai/jobs.xml): The newest public job pages.
+- [How matching and writing work](https://justhireme.ai/how-it-works/): Profile graph, on-device ranking, MiniLM shortlist and generation limits.
+- [About JustHireMe](https://justhireme.ai/about/): Creator, project links, employer submissions and sponsorship.
+- [Web privacy](https://justhireme.ai/web-privacy/): Local storage, employer submissions and optional external AI writing.
+- [Desktop app](https://justhireme.ai/desktop/): Downloads for Windows, Linux and macOS.
+
+Matching is not a guarantee of employment. A job's original publication date may differ from when the collector found it. The employer's posting is authoritative. Optional AI rewrites send approved text to an external provider. JustHireMe does not submit applications for web users.
