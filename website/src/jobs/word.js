@@ -6,14 +6,23 @@ const escape = text => text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,
   .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 const xml = text => strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+text);
 
+const run = (text, { bold, size = 21, color = "212B25" } = {}) => '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>' +
+  (bold ? '<w:b/>' : '') + '<w:color w:val="' + color + '"/><w:sz w:val="' + size + '"/></w:rPr>' +
+  (text === "\t" ? '<w:tab/>' : '<w:t xml:space="preserve">' + escape(text) + '</w:t>') + '</w:r>';
+const paragraph = (runs, { keep, format = "" } = {}) => '<w:p><w:pPr>' + (keep ? '<w:keepNext/>' : '') + format +
+  '</w:pPr>' + runs + '</w:p>';
+const spacing = (before, after) => '<w:spacing w:before="' + before + '" w:after="' + after + '" w:line="259" w:lineRule="auto"/>';
+
 export function wordDocument(lines) {
-  const paragraphs = lines.map(({text,type}) => {
-    const heading = type === "heading", title = type === "name";
-    return '<w:p><w:pPr>' + (heading || title || type === "entry" ? '<w:keepNext/>' : '') +
-      '<w:spacing w:before="'+(heading ? 200 : 0)+'" w:after="'+(text ? 70 : 0)+'" w:line="272" w:lineRule="auto"/></w:pPr>' +
-      '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>' +
-      (heading || title || type === "entry" ? '<w:b/>' : '') + '<w:sz w:val="'+(title ? 38 : heading ? 25 : text ? 22 : 8)+'"/></w:rPr>' +
-      '<w:t xml:space="preserve">'+escape(text)+'</w:t></w:r></w:p>';
+  const paragraphs = lines.map(({ text, type, title, detail, dates }) => {
+    if (type === "name") return paragraph(run(text, { bold:true, size:40 }), { keep:true, format:spacing(0, 20) });
+    if (type === "heading") return paragraph(run(text, { bold:true, size:25, color:"244D36" }), { keep:true, format:spacing(120, 60) });
+    if (type === "contact") return paragraph(run(text, { color:"4C5750" }), { format:spacing(0, 20) });
+    if (type === "entry") return paragraph(run(title, { bold:true }) + (detail ? run(" · " + detail) : "") + (dates ? run("\t") + run(dates, { color:"4C5750" }) : ""),
+      { keep:true, format:'<w:tabs><w:tab w:val="right" w:pos="9906"/></w:tabs>' + spacing(60, 20) });
+    if (type === "point") return paragraph(run("•") + run("\t") + run(text),
+      { format:'<w:tabs><w:tab w:val="left" w:pos="260"/></w:tabs>' + spacing(0, 40) + '<w:ind w:left="260" w:hanging="260"/>' });
+    return paragraph(run(text || "", { size:text ? 21 : 8 }), { format:spacing(0, text ? 60 : 0) });
   }).join("");
   return zipSync({
     "[Content_Types].xml": xml('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),

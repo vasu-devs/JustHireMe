@@ -31,7 +31,7 @@ test("full CV retains the fourth example and both outputs preserve credentials a
   assert.match(full,/Retouched/);
   assert.doesNotMatch(short,/Retouched/);
   for(const doc of [short,full]) for(const term of [profile.email,profile.phone,profile.education,profile.awards,profile.certificates])assert.ok(doc.includes(term));
-  assert.match(compose(profile,role,"Résumé",graph,{lead:"Retouched pictures."}),/Projects\nRetouched/);
+  assert.match(compose(profile,role,"Résumé",graph,{lead:"Retouched pictures."}),/Projects\n• Retouched/);
 });
 test("a different job or a chosen example changes the message, absent skills stay absent",()=>{
   const contact=personalContact({name:"Jaya Singh",email:"hiring@example.org",handle:"https://x.com/testing/"});
@@ -72,12 +72,19 @@ test("only the résumé heading can supply a candidate's contact info",()=>{
 test("drafts choose evidence by role, keep outcomes and omit unrelated work",()=>{
   const candidate={full_name:"Asha",experience:"Intern — Managed events.\nAnalyst — Example Ltd — Built SQL reports used by 40 teams.",skills:"SQL, Excel"};
   const finance={title:"Finance Data Analyst",company:"Docker",description:"SQL and Tableau"};
-  for(const kind of ["Résumé","Cover letter","Cold email","X DM"]){
+  for(const kind of ["Cover letter","Cold email","X DM"]){
     const draft=compose(candidate,finance,kind);
     assert.match(draft,/SQL reports used by 40 teams/);
+    assert.match(draft,/At Example Ltd, I built/);
     assert.doesNotMatch(draft,/events|Tableau/);
   }
-  assert.match(compose(candidate,finance,"CV"),/Managed events/);
+  // A résumé never hides a job. It leads each one with what this role asks for.
+  for(const kind of ["Résumé","CV"]) {
+    const draft=compose(candidate,finance,kind);
+    assert.match(draft,/Intern\n• Managed events\./);
+    assert.match(draft,/Analyst · Example Ltd\n• Built SQL reports/);
+    assert.doesNotMatch(draft,/Tableau/);
+  }
   const events=compose(candidate,{...finance,title:"Events coordinator",description:"Run events"},"Cold email");
   assert.match(events,/I managed events/);
   assert.doesNotMatch(events,/SQL/);
@@ -88,7 +95,7 @@ test("a pasted achievement stays with its dated employer",()=>{
   const job={title:"Analyst",company:"Docker",description:"SQL"};
   for(const kind of ["Résumé","CV"]) {
     const draft=compose(candidate,job,kind,profileGraph(candidate));
-    assert.match(draft,/Analyst \| Acme \| 2022–2024\nBuilt SQL/);
-    assert.equal(draft.includes("Managed events."),kind==="CV");
+    assert.match(draft,/Analyst \| Acme \| 2022–2024\n• Built SQL/);
+    assert.match(draft,/Intern \| Example Inc \| 2020–2021\n• Managed events\./);
   }
 });

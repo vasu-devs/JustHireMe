@@ -2,7 +2,8 @@ import React, { useRef, useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
 import { Network } from "./Network.jsx";
 import { kinds } from "./network.js";
-import { profileGraph, sections } from "./fit.js";
+import { profileGraph, sections, usedIn } from "./fit.js";
+import { headingParts } from "./entries.js";
 import "./graph.css";
 
 import { ModelStatus } from "./ModelStatus.jsx";
@@ -11,15 +12,17 @@ const icons = { projects: "searches", experience: "hiring", certificates: "docum
 const examplesLabel = n => n + (n === 1 ? " example" : " examples");
 
 // Keep every statement readable, including plain-text imports with no title.
-function Entry({ node, skills, selected, choose }) {
-  const [first, ...rest] = node.text.split(" — ");
-  const title = rest.length ? first : "";
+function Entry({ node, skills, selected, choose, edges }) {
+  const { title, detail, dates } = headingParts(node.heading);
+  const edge = selected && edges.find(item => item.from === node.id && item.to === selected.id);
+  const lines = edge ? usedIn(node, edge) : node.units.filter(unit => !unit.heading).map(unit => unit.text);
   return <li className="graph-entry">
     <span className="entry-symbol" style={{ "--entry-color": kinds[node.kind][1] }}><Icon name={icons[node.kind]} /></span>
     <div>
       <span className="entry-kind">{kinds[node.kind][0]}</span>
       {title && <h3>{title}</h3>}
-      <p>{title ? rest.join(" — ") : node.text}</p>
+      {(detail || dates) && <p className="entry-place">{[detail, dates].filter(Boolean).join(" · ")}</p>}
+      {lines.filter(line => line !== detail).map(line => <p key={line}>{line}</p>)}
       {skills.length > 0 && <div className="entry-skills">
         {skills.map(skill => skill === selected ?
           <span key={skill.id}><Icon name="graph" />{skill.label}</span> :
@@ -162,7 +165,7 @@ function ProfileList({ graph, embedding }) {
         <span>{selected ? examplesLabel(examples.length) : entries.length + (entries.length === 1 ? " entry" : " entries")}</span>
       </div>
       {examples.length ? <ol className="graph-branch">
-        {examples.map(node => <Entry key={node.id} node={node} skills={neighbours.get(node.id)} selected={selected} choose={choose} />)}
+        {examples.map(node => <Entry key={node.id} node={node} skills={neighbours.get(node.id)} selected={selected} choose={choose} edges={edges} />)}
       </ol> : <div className="graph-empty">
         <h3>{selected ? "Where did you use " + selected.label + "?" : "Add an example of your work"}</h3>
         <p>{selected ? "Choose Edit profile and mention this skill in the project or role where you used it." :

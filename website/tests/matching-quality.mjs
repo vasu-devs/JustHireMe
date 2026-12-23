@@ -93,7 +93,7 @@ test("React as a tool before an infinitive still supplies graph evidence for out
   const experience = "I used React to make over 50 city maps accessible.";
   const profile = {...p,experience,projects:"",skills:"React"};
   const fit = score("Build accessible maps with React.\nRequired skills\nReact and TypeScript.",profile);
-  assert.deepEqual(fit.proof,[{skill:"React",line:experience}]);
+  assert.deepEqual(fit.proof,[{skill:"React",line:experience,unit:"experience0"}]);
   assert.deepEqual(fit.missing,["TypeScript"]);
   assert.deepEqual(score("Built with React to improve performance.",profile).proof,fit.proof);
   assert.deepEqual(score("We react quickly to support requests.",profile).proof,[]);

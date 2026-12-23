@@ -87,8 +87,9 @@ export async function embed(graph, jobs, publicCount) {
   // The full graph always contributes to the text pass. Bound neural work on
   // unusually fragmented imports and put substantive work examples first.
   const priority = node => ({person:0,experience:1,projects:1,skill:2})[node.kind] ?? 3;
-  const pending = graph.nodes.filter(node => node.text).sort((a,b)=>priority(a)-priority(b))
-    .slice(0,modest ? 48 : 96).map(node => ({
+  // A job is read point by point. A whole entry would not fit the model.
+  const pending = graph.nodes.flatMap(node => node.units ? node.units.map(unit => ({ ...unit, kind:node.kind })) : node)
+    .filter(node => node.text).sort((a,b)=>priority(a)-priority(b)).slice(0,modest ? 48 : 96).map(node => ({
     text: node.text, store: vector => nodes.set(node.id, vector),
   }));
   const pairs = jobs.map(job => {

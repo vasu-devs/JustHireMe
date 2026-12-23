@@ -61,10 +61,13 @@
 .section-title svg { width: 17px }
 .career > section + section { border-top: 1px solid var(--rule); margin-top: 26px; padding-top: 20px }
 .work-section ul, .profile-skills ul { margin: 0; list-style: none; padding: 0 }
-.work-section li { position: relative; padding: 0 0 20px 23px }
-.work-section li::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; background: var(--accent); border-radius: 50% }
-.work-section li:not(:last-child)::after { content: ""; position: absolute; top: 20px; bottom: -4px; left: 3px; border-left: 1px solid var(--edge) }
-.work-section li:last-child { padding-bottom: 0 }
+.work-section > ul > li { position: relative; padding: 0 0 20px 23px }
+.work-section > ul > li::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; background: var(--accent); border-radius: 50% }
+.work-section > ul > li:not(:last-child)::after { content: ""; position: absolute; top: 20px; bottom: -4px; left: 3px; border-left: 1px solid var(--edge) }
+.work-section > ul > li:last-child { padding-bottom: 0 }
+.work-section .work-points { margin-top: 8px; padding-left: 17px; list-style: disc }
+.work-points li { padding: 0 0 5px 2px; line-height: 1.55; color: #384558; text-wrap: pretty }
+.work-points li::marker { color: #9aa8ba }
 .work-section h3 { margin: 0 0 4px; font-size: 17px }
 .work-section p { line-height: 1.6; color: #384558; text-wrap: pretty }
 .add-sections { display: flex; flex-wrap: wrap; gap: 8px }

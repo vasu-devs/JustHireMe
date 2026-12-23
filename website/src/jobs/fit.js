@@ -1,4 +1,5 @@
 import { analyzePosting } from "./requirements.js";
+import { headingParts, readEntries } from "./entries.js";
 import { searchIntent, compareIntent } from "./intent.js";
 export { locationMatches } from "./intent.js";
 
@@ -136,6 +137,8 @@ function vocabularyFor(skills) {
 
 // The reviewed profile is the source of truth. Neither openings nor inferred
 // similarity can create a node or a claim that the candidate used a skill.
+// Each job, project or course is one node. Its `units` are the heading and the
+// points under it, so matching can cite a single point and name where it was.
 export function profileGraph(profile) {
   const person = { id: "person", kind: "person", label: profile.full_name || "You",
     text: [profile.goal, profile.introduction].filter(Boolean).join(". ") };
@@ -145,22 +148,32 @@ export function profileGraph(profile) {
     edges.push({ from: person.id, to: node.id, relation });
   };
   for (const kind of Object.keys(sections)) {
-    const lines = (profile[kind] || "").split("\n").map(line => line.trim()).filter(Boolean);
-    for (const [i, text] of [...new Set(lines)].entries()) {
-      add({ id: kind + i, kind, text, label: text.split(" — ")[0] }, kind);
+    for (const [i, { heading, points }] of readEntries(profile[kind], kind).entries()) {
+      const id = kind + i, lines = [...new Set(points)];
+      const units = (heading ? [heading, ...lines] : lines).map((text, n) => ({ id: n ? id + "." + n : id, text, heading: !n && !!heading }));
+      add({ id, kind, text: units.map(unit => unit.text).join("\n"), heading,
+        label: heading ? headingParts(heading).title || heading : lines[0], units }, kind);
     }
   }
   const entries = nodes.slice(1);
   const skills = (profile.skills || "").split(",").map(s => s.trim()).filter(Boolean);
   for (const { name, regex } of vocabularyFor(skills)) {
-    const evidence = entries.filter(entry => positive(entry.text, regex));
+    const evidence = entries.map(entry => ({ entry, units: entry.units.filter(unit => positive(unit.text, regex)) }))
+      .filter(item => item.units.length);
     const declared = skills.includes(name) || positive(profile.introduction || "", regex);
     if (!declared && !evidence.length) continue;
     const id = "skill:" + name;
     add({ id, kind: "skill", label: name, text: name, declared }, "skill");
-    for (const entry of evidence) edges.push({ from: entry.id, to: id, relation: "uses" });
+    for (const { entry, units } of evidence) edges.push({ from: entry.id, to: id, relation: "uses", units: units.map(unit => unit.id) });
   }
   return { nodes, edges };
+}
+
+// The lines of an entry that show one skill, without repeating its title.
+export function usedIn(node, edge) {
+  const units = node.units.filter(unit => edge.units.includes(unit.id));
+  const points = units.filter(unit => !unit.heading);
+  return (points.length ? points : units).map(unit => unit.heading ? headingParts(unit.text).detail || unit.text : unit.text);
 }
 
 function cosine(a, b) {
@@ -235,7 +248,8 @@ export function buildIndex(jobs, now = Date.now()) {
     for (let i=0;i<terms.length;i++) values[i] /= norm;
   }
   return (profile, graph = profileGraph(profile), vectors, initial) => {
-    const evidenceNodes = graph.nodes.filter(node => sections[node.kind]);
+    const evidenceNodes = graph.nodes.filter(node => sections[node.kind])
+      .flatMap(node => node.units.map(unit => ({ ...unit, kind: node.kind, entry: node.id })));
     const skills = graph.nodes.filter(node => node.kind === "skill");
     const vector = weight(termVector(graph.nodes.map(node => node.text).join("\n")), frequency, jobs.length);
     const query = new Float64Array(ids.size);
@@ -244,7 +258,7 @@ export function buildIndex(jobs, now = Date.now()) {
     const known = new Set(skills.map(node => node.label));
     const links = new Map(evidenceNodes.map(node => [node.id, []]));
     for (const edge of graph.edges) {
-      if (edge.relation === "uses") links.get(edge.from).push(edge.to.slice("skill:".length));
+      if (edge.relation === "uses") for (const unit of edge.units) links.get(unit).push(edge.to.slice("skill:".length));
     }
     const intent = searchIntent(profile);
     // Preferences influence ordering only. They are never evidence of a skill.
@@ -275,7 +289,8 @@ export function buildIndex(jobs, now = Date.now()) {
         const semantic = similarity(node.id);
         const depth = node.kind === "experience" || node.kind === "projects" ? 1 : 0.65;
         const support = linked.reduce((value,name)=>value+weights.get(name),0);
-        return { id:node.id, text:node.text, linked, semantic, depth, rank: (support + semantic) * depth };
+        // Prefer a point that shows the skill in use to a title that names it.
+        return { id:node.id, entry:node.entry, text:node.text, linked, semantic, depth, rank: (support + semantic) * depth * (node.heading ? 0.8 : 1) };
       }).sort((a, b) => b.rank - a.rank);
       const proofDepth = new Map();
       for (const term of relevant) {
@@ -283,7 +298,7 @@ export function buildIndex(jobs, now = Date.now()) {
         const example = evidence.find(item => item.linked.includes(term.name));
         if (example) {
           proofDepth.set(term.name,example.depth);
-          proof.push({ skill: term.name, line: example.text });
+          proof.push({ skill: term.name, line: example.text, unit: example.id });
           if (!excerpt) {
             const position = term.position;
             const start = Math.max(text.lastIndexOf("\n", position) + 1, position - 100);

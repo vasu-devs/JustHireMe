@@ -1,6 +1,8 @@
 import { Picker } from "./Picker.jsx";
 import { Icon } from "./Icon.jsx";
 import { sections } from "./fit.js";
+import { entryLimit, readEntries, writeEntries, writeEntry } from "./entries.js";
+import { skillLimit, skillText, skillsLength } from "./resume.js";
 import React, { useEffect, useRef, useState } from "react";
 import { rpc, sendCode, verifyCode } from "./api.js";
 
@@ -153,7 +155,10 @@ export function CandidateSheet({ session, job, close, submit, remove }) {
 
 function EntryFields({ field, value }) {
   const label = { experience: "Experience", projects: "Project", certificates: "Certification", awards: "Achievement", education: "Education" }[field];
-  const [rows, setRows] = useState(() => (value?.trim() || "").split("\n").map((text, id) => ({ text, id })));
+  const [rows, setRows] = useState(() => {
+    const entries = readEntries(value, field);
+    return (entries.length ? entries.map(writeEntry) : [""]).map((text, id) => ({ text, id }));
+  });
   const next = useRef(rows.length);
   const [removed, setRemoved] = useState(null);
   const list = useRef(null);
@@ -195,8 +200,9 @@ function EntryFields({ field, value }) {
               title="Remove entry" onClick={() => remove(index)}><Icon name="trash" /></button>
           </div>
         </div>
-        <textarea id={"entry-" + id} name={index ? field + "-" + index : field} rows={3} defaultValue={text}
-          placeholder={field === "projects" ? "Project name — What did you build?" : "Describe this entry"} />
+        <textarea id={"entry-" + id} name={index ? field + "-" + index : field} rows={Math.min(12, Math.max(3, text.split("\n").length + 1))} defaultValue={text}
+          placeholder={{ projects:"Bookshop checkout\n• Built the payment flow with Stripe", experience:"Designer · Acme · Mar 2022 – Present\n• What you did and what changed",
+            education:"BSc Statistics · Fergusson College · 2020 – 2023" }[field] || "Name · Issuer · Year"} />
       </div>
     </React.Fragment>)}
     {removed?.index === rows.length && undo}
@@ -231,7 +237,7 @@ function SkillFields({ value }) {
         onClick={() => { setNames(names.filter(item => item !== name)); input.current.focus(); }}>
         {name}<Icon name="clear" /></button>)}
     </div>
-    <p>{names.length} of 20 skills · You can paste a comma-separated list.</p>
+    <p>{names.length} of {skillLimit} skills · You can paste a comma-separated list.</p>
   </div>;
 }
 
@@ -250,12 +256,13 @@ function SectionEditor({ field, profile, close, submit }) {
   const title = sections[field] || { introduction: "About me", skills: "Skills", goal: "Preferences" }[field];
   function save(values) {
     if (sections[field]) {
-      const text = Object.values(values).map(entry => entry.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join("\n");
-      if (text.length > 4000) throw new Error("Shorten this section to 4,000 characters before saving.");
+      // One box is one entry, so a blank line inside it does not split it.
+      const { text, dropped } = writeEntries(Object.values(values).flatMap(entry => readEntries(entry.replace(/\n\s*\n/g, "\n"), field)));
+      if (dropped) throw new Error("Shorten this section to " + entryLimit.toLocaleString("en") + " characters before saving.");
       values = { [field]: text };
     } else if (field === "skills") {
-      const skills = splitSkills(values.selected + "," + values.skills).join(", ");
-      if (skills.length > 500) throw new Error("Shorten your skills to 500 characters before saving.");
+      const names = splitSkills(values.selected + "," + values.skills), skills = skillText(names);
+      if (splitSkills(skills).length < names.length) throw new Error("Keep up to " + skillLimit + " skills. Remove " + (names.length - splitSkills(skills).length) + " before saving.");
       values = { skills };
     }
     return submit({ ...profile, ...values });
@@ -284,14 +291,14 @@ export function ProfileEditor({ session, profile, close, submit, remove, importe
   const action = quick && session.live && !fromProfile ? "Save & see matches" : session.device ? "Save on this device" : "Save profile";
   const more = <>
     {session.live && <>
-      <label>Work experience<textarea name="experience" maxLength={4000} rows={4}
-        defaultValue={profile?.experience} placeholder="One role or accomplishment per line" /></label>
-      <label>Projects<textarea name="projects" maxLength={4000} rows={3}
-        defaultValue={profile?.projects} placeholder="Paste a few résumé bullets, one per line. What did you build, how did you do it, and what changed?" /></label>
+      <label>Work experience<textarea name="experience" maxLength={entryLimit} rows={6}
+        defaultValue={profile?.experience} placeholder={"Designer · Acme · Mar 2022 – Present\n• What you did and what changed\n\nLeave a blank line between jobs"} /></label>
+      <label>Projects<textarea name="projects" maxLength={entryLimit} rows={4}
+        defaultValue={profile?.projects} placeholder={"Bookshop checkout\n• Built the payment flow with Stripe"} /></label>
       <details className="resume-review"><summary>Education, certifications and achievements</summary>
         {["education", "certificates", "awards"].map((key, i) => <label key={key}>
           {["Education", "Certifications", "Achievements"][i]}
-          <textarea name={key} maxLength={4000} rows={2} defaultValue={profile?.[key]} /></label>)}
+          <textarea name={key} maxLength={entryLimit} rows={3} defaultValue={profile?.[key]} /></label>)}
       </details>
     </>}
     {session.device && !session.live && ["experience", "education", "certificates", "awards"].map(key =>
@@ -299,7 +306,7 @@ export function ProfileEditor({ session, profile, close, submit, remove, importe
     {session.device && !session.live && profile?.years && <input type="hidden" name="years" value={profile.years} />}
     <label>Introduction<textarea name="introduction" maxLength={1800} rows={4} defaultValue={profile?.introduction}
       placeholder="Describe a project or achievement you’d like to share." /></label>
-    {session.device && !session.live && <label>Projects<textarea name="projects" maxLength={4000} rows={4}
+    {session.device && !session.live && <label>Projects<textarea name="projects" maxLength={entryLimit} rows={4}
       defaultValue={profile?.projects} placeholder="One project per line. Include the skills you used and what changed." /></label>}
     {session.live && <div className="pair">
       <label>Your email for documents<input type="email" name="email" maxLength={254} defaultValue={profile?.email} /></label>
@@ -310,7 +317,8 @@ export function ProfileEditor({ session, profile, close, submit, remove, importe
   </>;
   return <Sheet editor title={title} className="profile-sheet" focusField={focusField} close={close} action={action} submit={submit}>
     {imported ? <p>{replacing ? "Saving replaces your profile and previous résumé. Your saved jobs and notes stay as they are." :
-      "Check what we found. Your résumé stays in this browser."}</p> :
+      "Check what we found. Your résumé stays in this browser."}{profile.dropped > 0 && " It’s a long one: the last " +
+      (profile.dropped === 1 ? "entry" : profile.dropped + " entries") + " didn’t fit, so check your older work."}</p> :
       <p>{session.device ? "Your profile and board activity stay in this browser, including drafts. Anyone using this browser profile can see them." : session.demo ? "Try the sample profile. Changes last until you reload." :
         "Your profile is private. You decide what to include in each application."}</p>}
     <div className="pair">
@@ -322,8 +330,8 @@ export function ProfileEditor({ session, profile, close, submit, remove, importe
     {session.live && <label>Years of relevant experience (optional)<input name="years" type="number" min="0" max="80" step="0.5" defaultValue={profile?.years} /></label>}
     {!quick && more}
     <label>Skills{quick ?
-      <textarea name="skills" rows={2} maxLength={500} defaultValue={profile.skills} placeholder="Up to 20, separated by commas" /> :
-      <input name="skills" maxLength={500} defaultValue={profile?.skills} placeholder="Up to 20, separated by commas" />}</label>
+      <textarea name="skills" rows={3} maxLength={skillsLength} defaultValue={profile.skills} placeholder="Separated by commas" /> :
+      <input name="skills" maxLength={skillsLength} defaultValue={profile?.skills} placeholder="Separated by commas" />}</label>
     {quick ? <details className="resume-review">
       <summary>Experience and preferences</summary>
       {more}

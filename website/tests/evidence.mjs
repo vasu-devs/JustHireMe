@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildIndex, locationMatches } from "../src/jobs/fit.js";
 import openings from "../api/openings.js";
-import { collect, keys, pack } from "../server/catalog.js";
+import { collect } from "../server/catalog.js";
+import { decodeFeed, encodeFeed } from "../server/feed.js";
 
 const person = {
   skills: "Python", goal: "Data Analyst", introduction: "",
@@ -51,33 +52,11 @@ test("only listed employer links are published, one bad board cannot impersonate
   await openings({ method: "POST" }, res);
   assert.equal(res.statusCode, 405);
   assert.equal(globalThis.fetch.mock.calls.length, 0);
-  // Collect once, then serve the committed public page without touching any employer.
   const { jobs, ...metadata } = await collect(null);
-  const [page] = pack(jobs);
-  const prior = { url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN };
-  process.env.UPSTASH_REDIS_REST_URL = "https://store.invalid";
-  process.env.UPSTASH_REDIS_REST_TOKEN = "mock";
-  t.after(() => {
-    if (prior.url === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
-    else process.env.UPSTASH_REDIS_REST_URL = prior.url;
-    if (prior.token === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
-    else process.env.UPSTASH_REDIS_REST_TOKEN = prior.token;
-  });
-  const reads = [];
-  globalThis.fetch.mock.mockImplementation(async (url, init) => {
-    assert.equal(url, "https://store.invalid/pipeline");
-    assert.ok(!init.body.includes("private-marker"));
-    const [[op, key]] = JSON.parse(init.body);
-    assert.equal(op, "GET");
-    reads.push(key);
-    return { ok:true, json:async()=>[{result:key === keys.current ? JSON.stringify({...metadata, revision:id, pages:1, total:jobs.length}) : page}] };
-  });
-  await openings({ method: "GET", url: "/api/openings?private-marker" }, res);
-  assert.equal(reads.length, 2);
-  const data = JSON.parse(res.body);
-  assert.equal(data.partial, true);
-  assert.deepEqual(data.jobs.map(row => row.title), ["Lead"]);
-  assert.match(headers["Cache-Control"], /s-maxage/);
+  assert.equal(metadata.partial, true);
+  const feed = decodeFeed(await encodeFeed({ ...metadata, jobs, total:jobs.length }));
+  assert.deepEqual(feed.jobs.map(row => [row.title, row.description]), [["Lead", "A description"]]);
+  assert.doesNotMatch(JSON.stringify(feed), /Secret|untrusted|private-marker/);
 });
 
 import { profileGraph } from "../src/jobs/fit.js";
@@ -102,8 +81,8 @@ test("desktop exports produce a profile graph independently of listings", async 
   assert.equal(role.fit.proof[0].skill, "GeoTools");
   assert.deepEqual(profileGraph(profile), graph);
   const draft = compose(profile, role, "Résumé", graph);
-  assert.match(draft, /Routes — Reduced detours/);
-  assert.match(draft, /Planner — Town/);
+  assert.match(draft, /Routes\n• Reduced detours/);
+  assert.match(draft, /Planner · Town\n• Used GeoTools to create maps/);
   assert.doesNotMatch(draft, /manage maps/);
 });
 
@@ -118,7 +97,7 @@ test("embeddings can reverse a tie and reorder evidence without inventing a skil
   });
   assert.ok(second.fit.score > first.fit.score);
   const text = compose(profile, second, "Résumé", graph);
-  assert.match(text, /Second\nFirst/);
+  assert.match(text, /Second\n\nFirst/);
   assert.doesNotMatch(text, /Docker|AWS/);
   assert.deepEqual(second.fit.proof, []);
 });

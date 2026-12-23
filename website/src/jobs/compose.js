@@ -1,162 +1,206 @@
-import { sections } from "./fit.js";
+import { detectedSkills, profileGraph, sections } from "./fit.js";
 import { analyzePosting } from "./requirements.js";
 import { mentions } from "./terms.js";
+import { headingParts, hasRole, isNote, saysAction, unmark } from "./entries.js";
+import { readPlaces } from "./places.js";
 
-export const emailSubject = (profile, role) => [role.title + " at " + role.company, profile.full_name].filter(Boolean).join(" — ");
+// "Senior Engineer (Remote - US) [CONTRACT]" reads badly inside a sentence.
+export const plainTitle = title => {
+  const text = title.replace(/^\s*\[[^\]]*\]\s*/, "")
+    .replace(/\s*[([](?=[^)\]]*(?:remote|hybrid|on-?site|contract|full[- ]time|part[- ]time|temporary|m\/f|f\/m|w\/m|all genders|\bid\b|#|\d{4,}))[^)\]]*[)\]]/gi, "")
+    .replace(/\s+[-–—|]\s+(?:fully )?(?:remote|hybrid|on-?site)\b.*$/i, "").replace(/\s+/g, " ").trim() || title.trim();
+  return /\bcontract\b/i.test(title) && !/\bcontract\b/i.test(text) ? "contract " + text : text;
+};
+export const emailSubject = (profile, role) => [plainTitle(role.title) + " at " + role.company, profile.full_name].filter(Boolean).join(" — ");
 
-const unique = rows => [...new Map(rows.filter(Boolean).map(s=>[s.toLowerCase(),s])).values()];
+const unique = rows => [...new Map(rows.filter(Boolean).map(s => [s.toLowerCase(), s])).values()];
 const sentence = text => text && text.trim().replace(/([^.!?])$/, "$1.");
 const paragraphs = lines => lines.filter(Boolean).join("\n\n");
-const isWork = node => node.kind === "experience" || node.kind === "projects";
+const listing = names => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+const isWork = kind => kind === "experience" || kind === "projects";
 const stop = new Set("about across also and are based both build building candidate company experience from have into more other responsible role skills team teams that their this through using what where will with work working years your".split(" "));
 function words(text) {
   return new Set((text.toLowerCase().match(/\p{L}[\p{L}\d]{3,}/gu) || []).filter(word => !stop.has(word)));
 }
 
-// Keep the fit engine's evidence and semantic order. For unranked jobs (including
-// manual entries), compare each example directly with the title and posting.
-function rankExamples(profile, role, graph, lead) {
+// Score every point of the profile against one job: skills the posting asks
+// for, words shared with its title and duties, similar meaning, and a result.
+function rankUnits(profile, role, graph, lead) {
   const order = new Map(role.fit?.evidence?.map((id, i) => [id, i]));
-  const entries = graph ? graph.nodes.filter(node => sections[node.kind]) :
-    Object.keys(sections).flatMap(kind => (profile[kind] || "").split("\n").filter(Boolean)
-      .map((text, i) => ({ kind, id: kind+i, text })));
-  const title = words(role.title);
-  const posting = words(role.description || "");
+  const units = graph.nodes.filter(node => sections[node.kind])
+    .flatMap((node, entry) => node.units.map(unit => ({ ...unit, kind:node.kind, node, entry })));
+  const title = words(role.title), posting = words(role.description || "");
   const skills = unique([...(role.matches || []), ...(profile.skills || "").split(",").map(s => s.trim())
     .filter(s => mentions(role.description || "", s) || mentions(role.title, s))]);
-  return entries.map((node,index) => {
-    const terms = [...words(node.text)];
-    const overlap = terms.filter(t => posting.has(t)).length;
-    const titleHits = terms.filter(t => title.has(t)).length;
-    const proof = (role.fit?.proof || []).filter(p => p.line === node.text);
-    const matches = role.fit ? proof.map(p => p.skill) : skills.filter(s => mentions(node.text,s));
-    const related = role.fit?.related === node.text;
-    const relevant = node.text === lead || related || matches.length || titleHits || overlap >= 2;
-    const outcome = /\b\d+(?:[.,]\d+)?(?:%|x\b|\s+(?:users|people|teams|hours|days|customers|clients|developers|requests)\b)/i.test(node.text);
-    const score = 10 * matches.length + 4 * titleHits + Math.min(overlap, 5) +
-      (related ? 6 : 0) + (relevant && outcome ? 3 : 0);
-    return {node, index, relevant, score, matches, direct:!!(matches.length || titleHits || overlap >= 2 || node.text === lead)};
-  }).sort((a,b) => Number(b.node.text === lead) - Number(a.node.text === lead) ||
-    b.score - a.score || (order.get(a.node.id) ?? entries.length) - (order.get(b.node.id) ?? entries.length));
+  return units.map((unit, index) => {
+    const terms = [...words(unit.text)];
+    const overlap = terms.filter(term => posting.has(term)).length;
+    const titleHits = terms.filter(term => title.has(term)).length;
+    const matches = role.fit ? role.fit.proof.filter(item => item.unit === unit.id).map(item => item.skill) : skills.filter(s => mentions(unit.text, s));
+    // Proof names the best example of a skill. Others showing it still count.
+    const shown = role.fit ? skills.filter(s => !matches.includes(s) && mentions(unit.text, s)) : [];
+    const related = !!unit.text && role.fit?.related === unit.text, chosen = !!lead && unit.text === lead;
+    const relevant = chosen || related || matches.length > 0 || shown.length > 0 || titleHits > 0 || overlap >= 2;
+    const outcome = /[$€£₹]\s?\d|\b\d+(?:[.,]\d+)*(?:\s?%|x\b|\+|[km]\b|\s+(?:\p{L}+\s)?(?:users|people|teams|hours|days|minutes|weeks|customers|clients|developers|engineers|requests|patients|accounts|sites|deals|tickets|drivers|students|stores|orders)\b)/iu.test(unit.text);
+    // An internship is worth telling, but not ahead of a job.
+    const early = /\b(?:intern(?:ship)?|trainee|volunteer)\b/i.test(unit.node.heading) && !/\bintern/i.test(role.title);
+    const score = 10 * matches.length + 5 * shown.length + 4 * titleHits + Math.min(overlap, 5) + (related ? 6 : 0) + (outcome ? 3 : 0) - (early ? 8 : 0);
+    return { ...unit, index, relevant, outcome, matches:[...matches, ...shown], score:chosen ? Infinity : score, place:order.get(unit.id) ?? units.length };
+  }).sort((a, b) => b.score - a.score || a.place - b.place || a.index - b.index);
 }
 
+const examplesOf = ranked => ranked.filter(unit => isWork(unit.kind) && !unit.heading && !isNote(unit.text));
 export function orderedExamples(profile, role, graph, lead = "") {
-  return rankExamples(profile, role, graph, lead).map(row => row.node);
-}
-
-export const action = /^(built|designed|developed|created|delivered|shipped|improved|managed|wrote|led|launched|implemented|tested|reduced|grew|increased|supported|worked|helped|reported|ran|maintained|analysed|analyzed|automated|collaborated|used|cut|scaled|owned|coordinated|combined|streamlined|migrated|trained|organized|published|introduced)\b/i;
-
-// A pasted résumé often has a dated role heading followed by several bullets.
-// Rank each block by its strongest evidence without separating it from its dates.
-function experienceBlocks(group) {
-  const blocks = [];
-  let heading;
-  for (const row of [...group].sort((a,b) => a.index - b.index)) {
-    const text = row.node.text.replace(/^[-•]\s*/, "");
-    const bullet = action.test(text) || /^(I|We)\b/i.test(text) || /^[-•]\s/.test(row.node.text);
-    if (heading && bullet) {
-      heading.push(row);
-    } else {
-      const block = [row];
-      blocks.push(block);
-      heading = !bullet && /\b(?:19|20)\d{2}\b/.test(text) && text.length <= 120 &&
-        !text.split(" — ").some(part => action.test(part)) ? block : null;
-    }
-  }
-  return blocks.map(block => {
-    const best = block.reduce((a,b) => group.indexOf(a) < group.indexOf(b) ? a : b);
-    return {...best, position:group.indexOf(best), direct:block.some(row => row.direct),
-      text:block.map(row => row.node.text).join("\n")};
-  }).sort((a,b) => a.position - b.position);
+  return examplesOf(rankUnits(profile, role, graph || profileGraph(profile), lead));
 }
 
 // Only quote a concrete duty with vocabulary shared by the selected example.
 // Keep the employer's responsibility separate from the applicant's own claims.
 function sharedDuty(role, example) {
   if (!example || !role.description) return "";
-  const terms = words(example.node.text);
+  const terms = words(example.text);
   return analyzePosting(role).role.split("\n")
-    .map(line => line.replace(/^[•*\s-]+/, "").replace(/[.]$/, "").split(/, (?:including|by|\w+ing) /)[0])
-    .filter(line => /^(?:build|maintain|improve|support|design|develop|manage|implement|lead|create|automate|analy[sz]e|deliver|own) /i.test(line)
-      && line.length <= 105 && !/https?:|@|[!?]|\b(?:you|your|our|we)\b/i.test(line))
-    .map(line => ({line, score:[...words(line)].filter(term => terms.has(term)).length}))
-    .filter(item => item.score)
-    .sort((a,b) => b.score - a.score)[0]?.line || "";
+    .map(line => line.replace(/^[•*\s-]+/, "").replace(/[.;]$/, "").split(/, (?:including|by|\w+ing) /)[0])
+    .filter(line => /^(?:build|maintain|improve|support|design|develop|manage|implement|lead|create|automate|analy[sz]e|deliver|own|prepare|run|write|coordinate|plan|oversee|provide|ensure|conduct|monitor) /i.test(line)
+      && line.length <= 105 && !/https?:|@|[!?:]|\b(?:you|your|our|we|us)\b/i.test(line))
+    .map(line => ({ line, score:[...words(line)].filter(term => terms.has(term)).length }))
+    .filter(item => item.score).sort((a, b) => b.score - a.score)[0]?.line || "";
 }
 
-// Convert only clear action-led résumé fragments. Preserve qualifiers, numbers
-// and joint contributions instead of rewriting an arbitrary claim in first person.
-function prose(text) {
-  const line = text?.trim().replace(/^[-•]\s*/, "");
-  if (!line) return "";
-  const parts = line.split(" — ");
-  const body = parts.find(part => action.test(part) || /^(I|We)\b/i.test(part)) || line;
-  if (action.test(body))
-    return sentence("I " + body[0].toLowerCase() + body.slice(1));
-  if (/^(I|We)\b/i.test(body)) return sentence(body);
-  return sentence(line);
+// "Acme" from "Engineer · Acme, Pune · 2020 – 2022", when it is clearly named.
+export function employerOf(heading) {
+  const { title, detail } = headingParts(heading || "");
+  const parts = [title, ...detail.split(" · ")].map(part => part.trim()).filter(Boolean);
+  if (parts.length < 2 && !/,/.test(title)) return "";
+  const pieces = parts.flatMap((part, i) => i === 0 && hasRole(part) ? part.split(/,\s*/).slice(1) : part.split(/,\s*/).slice(0, 1));
+  const name = pieces.find(part => part && !hasRole(part) && !/volunteer|full[- ]time|part[- ]time|contract|department|team$/i.test(part) &&
+    !readPlaces(part).places.some(place => place.country) && !readPlaces(part).mode);
+  return name ? name.replace(/\s*\([^)]*\)$/, "") : "";
 }
 
-export function compose(profile, role, kind, graph, {contact = {}, lead} = {}) {
-  const { full_name, introduction, portfolio, email, phone } = profile;
-  const title = role.title.replace(/^\[CONTRACT\]\s*/i, "contract ");
-  const target = [title,role.company].filter(Boolean).join(" at ");
-  const ranked = rankExamples(profile, role, graph, lead);
-  const work = ranked.filter(row => isWork(row.node));
-  const declared = (profile.skills || "").split(",").map(s => s.trim()).filter(Boolean);
-  const demonstrated = unique(work.flatMap(row => row.matches));
-  const matched = declared.filter(s => role.matches?.some(m => m.toLowerCase() === s.toLowerCase()) ||
-    mentions(role.description || "",s) || mentions(role.title,s));
-  if (kind === "Résumé" || kind === "CV") {
-    const full = kind === "CV";
-    const details = [email, phone, portfolio].filter(Boolean).join(" · ");
-    const keys = full ? Object.keys(sections) : unique([...work.map(e=>e.node.kind), "education","certificates","awards"]);
-    const parts = keys.map(key => {
-      const rows = ranked.filter(row => row.node.kind === key);
-      const group = key === "experience" ? experienceBlocks(rows) : rows;
-      const relevant = group.filter(row => row.relevant);
-      const focused = (key === "experience" || key === "projects") && relevant.some(row => row.direct);
-      const selected = full ? group : (focused ? relevant : group).slice(0,3);
-      const lines = unique(selected.map(row=>row.text || row.node.text));
-      return lines.length ? [sections[key], ...lines].join("\n") : "";
+// Turn "Built X" into "I built X". Numbers, qualifiers and shared credit stay
+// as written; anything that is not a clear action is not quoted at all.
+function prose(unit, employer = "") {
+  const text = unmark(unit.text);
+  const said = /^(?:I|We)\b/.test(text) ? text : "I " + text[0].toLowerCase() + text.slice(1);
+  return sentence(employer ? "At " + employer + ", " + said.replace(/^We\b/, "we") : said);
+}
+const article = text => (/^(?:[aeio]|u(?!ni|s|ti|k\b))/i.test(text) && !/^(?:eu|one)/i.test(text) || /^[AEFHILMNORSX](?:[A-Z]|\b)/.test(text) ? "an " : "a ") + text;
+// Résumé summaries drop the subject: "Nurse with eight years in…".
+function firstPerson(introduction) {
+  const [first = ""] = (introduction || "").match(/^.+?[.!?](?=\s|$)|^.+$/) || [];
+  const text = first.trim();
+  if (!text || text.length > 260) return "";
+  if (/^(?:I|We|My)\b/.test(text)) return sentence(text);
+  if (saysAction(text)) return prose({ text });
+  if (!hasRole(text.split(/ (?:with|who|specialising|specializing|focused|experienced|seeking|looking) /)[0]) || / (?:is|am|are|was|has) /.test(text.slice(0, 60))) return "";
+  const word = text.split(/\s/)[0], named = /\p{Lu}.*\p{Lu}|\d/u.test(word) || detectedSkills(word).some(skill => /\p{Lu}/u.test(skill));
+  return sentence("I’m " + article(named ? text : text[0].toLowerCase() + text.slice(1)));
+}
+
+function documentText(profile, role, ranked, graph, full) {
+  const { full_name, introduction, portfolio, email, phone, goal } = profile;
+  const best = new Map();
+  for (const unit of ranked) if (!best.has(unit.node)) best.set(unit.node, unit);
+  const nodes = kind => graph.nodes.filter(node => node.kind === kind);
+  // "Tech stack: …" describes the entry, so it closes it and never leads.
+  const rows = node => ranked.filter(unit => unit.node === node && !unit.heading && !isNote(unit.text));
+  const notes = node => ranked.filter(unit => unit.node === node && !unit.heading && isNote(unit.text));
+  const block = (node, points) => [node.heading, ...[...points, ...notes(node)].map(unit => "• " + unmark(unit.text))].filter(Boolean).join("\n");
+  const source = node => rows(node).sort((a, b) => a.index - b.index);
+
+  // Every employer and date stays. Recent and relevant work gets the room.
+  function experience() {
+    const all = nodes("experience");
+    if (full) return all.map(node => block(node, source(node)));
+    const headed = all.filter(node => node.heading), loose = all.filter(node => !node.heading);
+    const chosen = headed.map((node, i) => {
+      const points = rows(node), wanted = points.filter(unit => unit.relevant);
+      const most = i < 2 ? 5 : i < 4 ? 3 : 1, least = i === 0 ? 3 : i < 3 ? 2 : 0;
+      return block(node, (wanted.length >= least ? wanted : points).slice(0, Math.max(least, Math.min(most, wanted.length))));
     });
-    const skills = unique([...demonstrated, ...matched, ...declared]);
-    const skillLine = (full ? skills : skills.slice(0,12)).join(" · ");
-    return paragraphs([[full_name,details].filter(Boolean).join("\n"),
-      (full ? "Curriculum vitae · " : "Target role · ") + target,
-      introduction && "Profile\n" + introduction,
-      ...parts, skillLine && "Skills\n" + skillLine]);
+    const relevant = loose.filter(node => best.get(node).relevant);
+    return [...chosen, ...pick(relevant.length ? relevant : loose, headed.length ? 1 : 4).map(node => block(node, source(node)))];
   }
+  const pick = (list, limit) => [...list].sort((a, b) => ranked.indexOf(best.get(a)) - ranked.indexOf(best.get(b))).slice(0, limit);
+  function projects() {
+    const all = nodes("projects");
+    if (full) return all.map(node => block(node, source(node)));
+    const relevant = all.filter(node => rows(node).some(unit => unit.relevant) || best.get(node).relevant);
+    const others = all.filter(node => !relevant.includes(node) && (node.heading || !relevant.length));
+    return [...pick(relevant, 3), ...pick(others, 3)].slice(0, 3).map(node => block(node, rows(node).slice(0, 3)));
+  }
+  // Loose points read as one list. Entries with a heading get air between them.
+  const join = blocks => blocks.reduce((text, item) => text + (text && (item.startsWith("•") && text.split("\n").at(-1).startsWith("•") ? "\n" : "\n\n")) + item, "");
+  const section = (label, blocks) => blocks.length ? label + "\n" + join(blocks) : "";
+  const flat = kind => nodes(kind).map(node => node.units.map(unit => "• " + unmark(unit.text)).join("\n"));
+
+  const declared = (profile.skills || "").split(",").map(s => s.trim()).filter(Boolean);
+  const asked = s => role.matches?.some(m => m.toLowerCase() === s.toLowerCase()) || mentions(role.description || "", s) || mentions(role.title, s);
+  const known = unique([...ranked.filter(unit => isWork(unit.kind)).flatMap(unit => unit.matches).filter(s => s !== goal), ...declared.filter(asked), ...declared]);
+  const work = [section(sections.experience, experience()), section(sections.projects, projects())];
+  // A newcomer's projects can say more than an unrelated job.
+  const lead = examplesOf(ranked)[0];
+  if (!full && lead?.kind === "projects" && !(Number(profile.years) >= 2)) work.reverse();
+  const skills = known.length ? "Skills\n" + (full ? known : known.slice(0, 18)).join(" · ") : "";
+  return paragraphs([
+    [full_name, goal, [email, phone, portfolio?.replace(/^https:\/\/(?:www\.)?/, "").replace(/\/$/, "")].filter(Boolean).join(" · ")].filter(Boolean).join("\n"),
+    introduction && "Profile\n" + introduction,
+    !full && skills, ...work,
+    section(sections.education, nodes("education").map(node => block(node, source(node)))),
+    ...["certificates", "awards"].map(kind => section(sections[kind], flat(kind))),
+    full && skills,
+  ]);
+}
+
+const spoken = /^(?:english|hindi|spanish|french|german|mandarin|chinese|cantonese|arabic|portuguese|russian|japanese|korean|italian|dutch|tamil|telugu|marathi|bengali|gujarati|kannada|malayalam|punjabi|urdu|polish|turkish)$/i;
+
+export function compose(profile, role, kind, graph, { contact = {}, lead } = {}) {
+  graph ||= profileGraph(profile);
+  const ranked = rankUnits(profile, role, graph, lead);
+  if (kind === "Résumé" || kind === "CV") return documentText(profile, role, ranked, graph, kind === "CV");
+
+  const { full_name, introduction, portfolio, email } = profile;
+  const title = plainTitle(role.title);
   const firstName = contact.name?.trim().split(/\s+/)[0];
   const greeting = firstName ? "Hi " + firstName + "," : "Hello " + role.company + " team,";
-  const relevant = work.filter(row => row.relevant);
-  const first = relevant[0];
-  const examples = unique(relevant.flatMap(row => {
-    const parts = row.node.text.split(" — ").filter(part => action.test(part) || /^(I|We)\b/i.test(part));
-    return parts.length ? parts.map(prose) : [prose(row.node.text)];
-  }));
-  const duty = sharedDuty(role,first);
-  const connection = duty && "You’re looking for someone to " + duty[0].toLowerCase() + duty.slice(1) + ".";
-  const topic = first?.matches.slice(0,2).join(" and ");
-  const signature = ["Best,",full_name,email,portfolio].filter(Boolean).join("\n");
-  const ask = duty ? "Would you be open to a short call about the role?" : topic ? "What would you want the new hire to tackle first with " + topic + "?" :
-    "What would you want the new hire to accomplish in the first few months?";
+  const signature = ["Best,", full_name, email, portfolio].filter(Boolean).join("\n");
+  const examples = examplesOf(ranked).filter(unit => saysAction(unmark(unit.text)));
+  const fitting = examples.filter(unit => unit.relevant);
+  const usable = fitting.length ? fitting : examples.slice(0, 1);
+  // One example, then others from different work before more of the same.
+  const told = usable.slice(0, 1);
+  const rest = examples.filter(unit => unit !== told[0] && (unit.relevant || told[0]?.matches.length && unit.outcome && unit.kind === "experience"));
+  for (const unit of [...rest.filter(unit => unit.node !== told[0]?.node), ...rest])
+    if (told.length < 3 && !told.includes(unit) && !(told.length > 1 && told.some(other => other.node === unit.node)) &&
+      told.reduce((sum, other) => sum + other.text.length, unit.text.length) < 420) told.push(unit);
+  const [first, second] = told;
+  const say = (unit, before) => before?.node === unit.node ? prose(unit).replace(/^I /, "I also ") :
+    prose(unit, unit.kind === "experience" ? employerOf(unit.node.heading) : "");
+  const about = firstPerson(introduction);
+  const duty = first?.relevant ? sharedDuty(role, first) : "";
+  const wanted = duty && "You’re looking for someone to " + duty[0].toLowerCase() + duty.slice(1) + ".";
+  const quoted = told.map(unit => unit.text).join("\n");
+  const others = (profile.skills || "").split(",").map(s => s.trim()).filter(s => s && !spoken.test(s) && !mentions(quoted, s) &&
+    (mentions(role.description || "", s) || mentions(role.title, s))).slice(0, 4);
+  const extra = others.length ? "My skills " + (first ? "also " : "") + "include " + listing(others) + ", which your posting mentions." : "";
+
   if (kind === "Cover letter") return paragraphs([greeting,
-    "I’m applying for the " + title + " position at " + role.company + ".", connection,
-    unique([...examples, introduction && sentence(introduction)]).slice(0,3).join(" "),
-    topic ? "I’d welcome the chance to discuss how your team uses " + topic + " and where I could contribute." :
-      "I’d welcome a conversation about the team’s priorities for this role.", signature]);
+    ["I’m applying for the " + title + " position at " + role.company + ".", about].filter(Boolean).join(" "),
+    [wanted, ...told.map((unit, i) => say(unit, told[i - 1]))].filter(Boolean).join(" "),
+    [extra, "I’d welcome the chance to talk about the role and where I could help first."].filter(Boolean).join(" "), signature]);
+
   if (kind === "X DM") {
-    const intro = "I saw the " + title + " opening at " + role.company + ".";
-    const ask = "Could I send you my résumé?";
     const hello = firstName ? "Hi " + firstName + "!" : "Hi!";
-    for (const detail of [...examples, !examples.length && prose(introduction), topic && "I’ve worked with " + topic + ".", ""]) {
-      const message = [hello, intro, detail, ask].filter(Boolean).join(" ");
+    const opening = "I saw the " + title + " opening at " + role.company + ".", ask = "Could I send you my résumé?";
+    for (const detail of [...usable.flatMap(unit => [say(unit), prose(unit)]), about, extra, ""]) {
+      const message = [hello, opening, detail, ask].filter(Boolean).join(" ");
       if (Array.from(message).length <= 280) return message;
     }
     return "Hi! Are you still hiring? Could I send you my résumé?";
   }
-  const evidence = examples.slice(0,2).join(" ");
+  const evidence = first ? say(first) : about;
+  const more = second && (wanted + evidence).length < 200 ? say(second, first) : "";
   return paragraphs([greeting, "I saw the " + title + " opening at " + role.company + ".",
-    [connection, (duty && evidence.length < 175 ? evidence : examples[0]) || prose(introduction)].filter(Boolean).join(" "), ask, signature]);
+    [wanted, evidence, more, !first && extra].filter(Boolean).join(" "), "Would you be open to a short call about the role?", signature]);
 }

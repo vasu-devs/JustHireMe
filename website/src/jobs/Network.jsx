@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Discovery.jsx";
+import { usedIn } from "./fit.js";
+import { headingParts } from "./entries.js";
 import { annotations, fit, kinds, layout, project, zoomAt } from "./network.js";
 import "./network.css";
 
@@ -187,24 +189,26 @@ function Dot({kind}) {
   return <span aria-hidden="true" className="network-dot" style={{backgroundColor:kinds[kind][1]}} />;
 }
 
-function Details({ node, select, local, toggle }) {
+function Details({ node, select, local, toggle, edges }) {
   const links = node.links.filter(n => n.kind !== "person");
   const heading = node.kind === "skill" ? "Examples" : node.kind === "person" ? "Connections" : "Skills used";
-  const description = node.kind === "person" ? node.text : node.text.slice(node.label.length).replace(/^ — /, "");
+  const { detail, dates } = headingParts(node.heading || "");
+  const points = node.units?.filter(unit => !unit.heading && unit.text !== node.label) || [];
   return <aside className="network-details" aria-label="Selected node" key={node.id}>
     <div className="network-category"><Dot kind={node.kind} />{kinds[node.kind][0]}
       <Tool icon="clear" label="Close details" onClick={() => select(null)} />
     </div>
     <h2>{node.label}</h2>
-    {description && <p>{description}</p>}
+    {node.kind === "person" ? node.text && <p>{node.text}</p> : (detail || dates) && <p className="entry-place">{[detail, dates].filter(Boolean).join(" · ")}</p>}
+    {points.map(unit => <p key={unit.id}>{unit.text}</p>)}
     {node.kind !== "person" && <button className="network-focus" type="button" aria-pressed={local} onClick={toggle}>
       <Icon name="graph" />{local ? "Show full graph" : "Focus on connections"}
     </button>}
     <h3>{heading} · {links.length}</h3>
     {links.length ? links.map(other =>
       <button className="network-link" type="button" key={other.id} onClick={() => select(other)}>
-        <Dot kind={other.kind} />{node.kind === "skill" && other.text !== other.label ?
-          <span><strong>{other.label}</strong>{other.text.slice(other.label.length).replace(/^ — /, "")}</span> :
+        <Dot kind={other.kind} />{node.kind === "skill" && other.heading ?
+          <span><strong>{other.label}</strong>{usedIn(other, edges.find(edge => edge.from === other.id && edge.to === node.id))[0]}</span> :
           <span>{other.label}</span>}<Icon name="next" />
       </button>) : <p>{node.kind === "skill" ? "Add a project or role using this skill in Edit profile." :
         "Mention a skill in this entry to connect it to your work."}</p>}
@@ -296,6 +300,6 @@ export function Network({graph}) {
             </button>)}
       </div>
     </div>
-    {selected && <Details node={selected} select={select} local={local} toggle={() => setLocal(!local)} />}
+    {selected && <Details node={selected} select={select} local={local} toggle={() => setLocal(!local)} edges={source.edges} />}
   </section>;
 }

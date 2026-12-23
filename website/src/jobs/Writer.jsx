@@ -4,7 +4,7 @@ import { Icon } from "./Icon.jsx";
 import { Picker } from "./Picker.jsx";
 import { ModelStatus } from "./ModelStatus.jsx";
 import { Generation } from "./Generation.jsx";
-import { DraftPreview, documentLines } from "./DraftPreview.jsx";
+import { DraftPreview, Lines, documentLines } from "./DraftPreview.jsx";
 import { withEvidence } from "./fit.js";
 import { compose, emailSubject, orderedExamples } from "./compose.js";
 import { hiringContact, personalContact } from "./recruiting.js";
@@ -75,7 +75,7 @@ export function Writer({ board, role, kind, close, save }) {
   const [lead, setLead] = useState(draft?.lead || "");
   const [subject, setSubject] = useState(draft?.subject ?? emailSubject(board.profile,current));
   const [error, setError] = useState("");
-  const examples = orderedExamples(board.profile,current,board.graph).filter(e=>["experience","projects"].includes(e.kind));
+  const examples = orderedExamples(board.profile,current,board.graph);
   const recipient = dm && !contact.manual ? {} : contact;
   const text = edited ?? compose(board.profile, current, kind, board.graph, { contact: recipient, lead });
   const exported = mail ? subject + "\n\n" + text : text;
@@ -83,7 +83,8 @@ export function Writer({ board, role, kind, close, save }) {
   async function pdf() {
     setCreating(true); setError("");
     try {
-      const {exportPdf}=await import("./exportPdf.js");
+      const {exportPdf, printable}=await import("./exportPdf.js");
+      if (!printable(exported)) return setError("The PDF font can’t show some of these letters. Use Word file, or Print and choose Save as PDF.");
       download(kind+" - "+role.company+".pdf",await exportPdf(lines));
     } catch { setError("Couldn’t export the PDF. Try Print and choose Save as PDF."); }
     finally { setCreating(false); }
@@ -130,6 +131,6 @@ export function Writer({ board, role, kind, close, save }) {
     {dm && <small>{Array.from(text).length} characters</small>}
       {board.graph && current.fit && <ModelStatus state={current.fit.embedded ? "ready" : board.embedding === "ready" ? "graph" : board.embedding} />}
   </Sheet>
-    <div className="print-copy">{lines.map(({text,type},i)=><div key={i} className={"line-"+type}>{text || "\u00a0"}</div>)}</div>
+    <div className="print-copy"><Lines lines={lines} /></div>
   </>;
 }

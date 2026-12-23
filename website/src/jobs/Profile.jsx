@@ -1,6 +1,8 @@
 import "./profile.css";
-import { profileGraph, sections } from "./fit.js";
+import { profileGraph, sections, usedIn } from "./fit.js";
 import { mentions } from "./terms.js";
+import { headingParts, readEntries } from "./entries.js";
+import { exportEntries } from "./resume.js";
 import React, { useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
 import { Picker } from "./Picker.jsx";
@@ -11,10 +13,7 @@ function downloadProfile(profile, skills) {
       email: profile.email, phone: profile.phone, priorities: profile.priorities,
       years: profile.years, workplace: profile.workplace, summary: profile.introduction, url: profile.portfolio },
     ...Object.fromEntries(Object.keys(sections).map(kind => [
-      kind === "experience" ? "work" : kind,
-      (profile[kind] || "").split("\n").filter(Boolean).map(text => ({
-        [({ experience: "position", education: "institution", awards: "title" })[kind] || "name"]: text,
-      })),
+      kind === "experience" ? "work" : kind, exportEntries(profile[kind], kind),
     ])),
     skills: skills.map(name => ({ name })),
   };
@@ -205,14 +204,14 @@ function SectionTitle({ label, field, edit }) {
 }
 
 // Opening a dialog or editing another section leaves these lists untouched.
-const WorkEntries = React.memo(function WorkEntries({ value }) {
-  const entries = value.split("\n").map(line => line.trim()).filter(Boolean);
+const WorkEntries = React.memo(function WorkEntries({ value, field }) {
   return <ul>
-    {entries.map((text, i) => {
-      const [title, ...detail] = text.split(" — ");
+    {readEntries(value, field).map(({ heading, points }, i) => {
+      const { title, detail, dates } = headingParts(heading);
       return <li key={i}>
-        {detail.length > 0 && <h3>{title}</h3>}
-        <p>{detail.length ? detail.join(" — ") : text}</p>
+        {title && <h3>{title}</h3>}
+        {(detail || dates) && <p className="work-place">{[detail, dates].filter(Boolean).join(" · ")}</p>}
+        {!heading ? <p>{points[0]}</p> : points.length > 0 && <ul className="work-points">{points.map((point, n) => <li key={n}>{point}</li>)}</ul>}
       </li>;
     })}
   </ul>;
@@ -222,7 +221,7 @@ function WorkSection({ field, label, value, edit }) {
   if (!value?.trim()) return null;
   return <section className="work-section" id={"profile-" + field} tabIndex={-1}>
     <SectionTitle {...{field, label, edit}} />
-    <WorkEntries value={value} />
+    <WorkEntries {...{value, field}} />
   </section>;
 }
 
@@ -252,7 +251,7 @@ function SkillEvidence({ graph, skills, inferred, edit }) {
   const rows = skills.map(skill => ({
     skill,
     examples: graph.edges.filter(edge => edge.relation === "uses" && edge.to === "skill:" + skill && entries.has(edge.from))
-      .map(edge => entries.get(edge.from)),
+      .map(edge => ({ ...entries.get(edge.from), lines: usedIn(entries.get(edge.from), edge) })),
   }));
   const gaps = rows.filter(row => !row.examples.length);
   const active = rows.find(row => row.skill === selection) || gaps[0] || rows[0];
@@ -272,7 +271,8 @@ function SkillEvidence({ graph, skills, inferred, edit }) {
         {active.examples.length ? <>
           <strong>{active.skill} in your work</strong>
           {active.examples.map(example => <div key={example.id}>
-            <p>{example.text}</p>
+            {example.heading && <strong className="work-place">{example.label}</strong>}
+            {example.lines.map(line => <p key={line}>{line}</p>)}
             <button className="plain" onClick={() => edit(example.kind)}>Edit {sections[example.kind].toLowerCase()} ↗</button>
           </div>)}
         </> : <>

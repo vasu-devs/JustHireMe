@@ -16,6 +16,13 @@ dialog.writer { width:min(790px,96%); scrollbar-width:none }
 }
 .draft-preview .line-name { font: normal 38px/1.12 var(--display); margin-bottom:5px }
 .draft-preview .line-heading { font-weight:700; color:#244d36; border-bottom:1px solid var(--line); padding-bottom:3px; margin-bottom:6px }
+.draft-preview .line-contact { color:var(--copy) }
+.line-space { height:.7em }
+.line-entry { display:flex; justify-content:space-between; gap:2px 18px; margin-top:2px }
+.line-dates { white-space:nowrap; color:var(--copy) }
+.line-point { display:flex; margin:2px 0 }
+.line-mark { flex:none; width:15px; white-space:pre }
+@media(max-width:560px) { .line-entry { flex-wrap:wrap } }
 .writer .message-preview { padding:20px; border-radius:10px }
 .writer .doc-export { justify-content:flex-start; flex-wrap:wrap }
 .writer:has(.message-preview) .doc-export .copy { background:var(--ink); color:white }

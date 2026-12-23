@@ -1,0 +1,15 @@
+Kabir Mehta
+kabir@example.org · 9876543210 · Pune
+Objective: Final-year student seeking an internship in data analysis.
+Education
+B.Sc. Statistics, Fergusson College, Pune (2023 - 2026)  CGPA 8.6
+Projects
+Rainfall forecast: Predicted monthly rainfall for 36 districts with Python and scikit-learn.
+Mess menu app | Flutter, Firebase | Jan 2025
+Designed an app that 300 hostel students used to vote on the menu.
+Internships
+Data Intern, Agri Insights, May 2025 – July 2025
+Cleaned 1.2 lakh soil records in pandas and built a Power BI dashboard.
+Languages: English, Hindi, Marathi
+Achievements
+Second place, Statathon 2024
