@@ -116,7 +116,8 @@ export function readEntries(text, kind = "experience") {
   const open = fresh => entry?.heading && !fresh && !entry.closed;
   // Pasted text often has a blank line between a job and its bullets.
   const follows = (fresh, marked) => entry?.heading && !entry.closed && (!fresh || marked || !entry.points.length);
-  for (const raw of String(text || "").split(/\r?\n/)) {
+  const lines = String(text || "").split(/\r?\n/);
+  for (const [at, raw] of lines.entries()) {
     if (!raw.trim()) { gap = true; continue; }
     const line = unmark(raw).replace(/\s+/g, " ");
     if (!line) continue;
@@ -132,7 +133,9 @@ export function readEntries(text, kind = "experience") {
     } else if (marked || saysAction(line)) {
       if (follows(fresh, marked)) entry.points.push(line);
       else start("", [line]);
-    } else if (looksLikeHeading(line, kind)) {
+    } else if (looksLikeHeading(line, kind) ||
+      // A block's first line, right above its bullets, names them however it reads.
+      fresh && line.length <= 150 && !/[.!?;:]$/.test(line) && !detail.test(line) && lines[at + 1]?.trim() && isMarked(lines[at + 1])) {
       const merge = open(fresh) && !entry.points.length && entry.lines < 4 &&
         !(hasDates(entry.heading) && hasDates(line)) &&
         !(kind === "experience" && role.test(entry.heading) && role.test(line)) &&

@@ -189,6 +189,12 @@ function Dot({kind}) {
   return <span aria-hidden="true" className="network-dot" style={{backgroundColor:kinds[kind][1]}} />;
 }
 
+// "Product analyst · Willow Rail" and the line that shows the skill.
+function Example({ entry, edge }) {
+  const { detail } = headingParts(entry.heading), used = usedIn(entry, edge)[0];
+  return <span><strong>{entry.label}{detail && detail !== used && " · " + detail}</strong>{used}</span>;
+}
+
 function Details({ node, select, local, toggle, edges }) {
   const links = node.links.filter(n => n.kind !== "person");
   const heading = node.kind === "skill" ? "Examples" : node.kind === "person" ? "Connections" : "Skills used";
@@ -208,7 +214,7 @@ function Details({ node, select, local, toggle, edges }) {
     {links.length ? links.map(other =>
       <button className="network-link" type="button" key={other.id} onClick={() => select(other)}>
         <Dot kind={other.kind} />{node.kind === "skill" && other.heading ?
-          <span><strong>{other.label}</strong>{usedIn(other, edges.find(edge => edge.from === other.id && edge.to === node.id))[0]}</span> :
+          <Example entry={other} edge={edges.find(edge => edge.from === other.id && edge.to === node.id)} /> :
           <span>{other.label}</span>}<Icon name="next" />
       </button>) : <p>{node.kind === "skill" ? "Add a project or role using this skill in Edit profile." :
         "Mention a skill in this entry to connect it to your work."}</p>}

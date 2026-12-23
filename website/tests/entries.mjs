@@ -48,3 +48,10 @@ test("a heading splits into what, where and when", () => {
   assert.deepEqual(headingParts("Engineer at Stripe (2019 to 2021)"), { title:"Engineer", detail:"Stripe", dates:"2019 – 2021" });
   assert.deepEqual(headingParts("Bookshop checkout"), { title:"Bookshop checkout", detail:"", dates:"" });
 });
+
+test("a long project name above its bullets stays with them", () => {
+  const text = "A library map for readers who use keyboards and screen readers\n• Tested accessibility with ten readers\n\nCommunity garden\n• Organised planting sessions";
+  assert.deepEqual(readEntries(text, "projects"), [
+    { heading:"A library map for readers who use keyboards and screen readers", points:["Tested accessibility with ten readers"] },
+    { heading:"Community garden", points:["Organised planting sessions"] }]);
+});
