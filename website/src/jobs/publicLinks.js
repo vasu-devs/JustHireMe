@@ -7,3 +7,11 @@ export function jobSlug(job) {
   return (words || "job")+"--"+token;
 }
 export const jobPath = job => "/openings/"+jobSlug(job);
+// Find an opening by its ID, so a link survives the employer renaming the role.
+export function slugId(slug) {
+  const token = String(slug ?? "").split("--")[1] || "";
+  if (!/^[\w-]{4,240}$/.test(token)) return "";
+  try {
+    return new TextDecoder().decode(Uint8Array.from(atob(token.replaceAll("-","+").replaceAll("_","/")), c => c.charCodeAt(0)));
+  } catch { return ""; }
+}

@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collect, due, pack, publish, readPart } from "../server/catalog.js";
+import { collect, due } from "../server/catalog.js";
 import { normalize } from "../server/sources.js";
 import { handler, submission } from "../api/submit-job.js";
-import { loadCatalog } from "../src/jobs/catalog.js";
 
 const yesterday = Date.parse("2026-09-01T10:00:00Z");
 const day = 86400000;
@@ -42,35 +41,6 @@ test("daily renewal, deduplication, removals, retention during outage and expiry
   assert.equal(recovered.partial,false);
   assert.equal(recovered.jobs.find(j=>j.id===a.id).firstSeen,initial.checked);
   assert.equal(recovered.jobs.find(j=>j.id===b.id).firstSeen,recovered.checked);
-});
-
-test("split pages are complete and a failed write cannot replace the last manifest",async()=>{
-  const jobs=Array.from({length:480},(_,i)=>({id:i,description:"a".repeat(12000)}));
-  assert.ok(pack(jobs).length>1);
-  const memory = new Map();
-  const store = async ([op,k,v])=>{if(op==="GET")return memory.get(k);memory.set(k,v);return "OK"};
-  let current;
-  const commit=async (_lua,_keys,[token,meta])=>{assert.equal(token,"owner");current=JSON.parse(meta);return 1};
-  const saved=await publish({jobs},"owner",store,commit);
-  const all=(await Promise.all(Array.from({length:saved.pages},(_,i)=>readPart(saved.revision,i,store)))).flat();
-  assert.deepEqual(all,jobs);
-  await assert.rejects(publish({jobs},"owner",async()=>null,commit));
-  assert.equal(current.revision,saved.revision);
-});
-
-test("one request rejects split, duplicate or truncated feeds",async t=>{
-  const data={revision:id,pages:2,jobs:[],total:1,checked:new Date().toISOString()};
-  t.mock.method(globalThis,"fetch",async path=>{
-    assert.equal(path,"/api/openings");
-    return {ok:true,json:async()=>data};
-  });
-  await assert.rejects(loadCatalog(),/Invalid/);
-  data.pages=1;
-  await assert.rejects(loadCatalog(),/Incomplete/);
-  data.total=2;
-  data.jobs=[{id},{id}];
-  await assert.rejects(loadCatalog(),/Incomplete/);
-  assert.equal(globalThis.fetch.mock.calls.length,3);
 });
 
 test("only authorised employer fields can enter the private review inbox", async()=>{
@@ -123,7 +93,7 @@ test("offline and open boards use the published window while private history sta
   assert.equal(update.boards[0].count,2);
   assert.equal(nextExpiry(update),now+2);
   assert.equal(pruneCatalog(update,now+2).jobs.length,1);
-  assert.equal(pruneCatalog(update,now+2*day).jobs.length,0);
+  assert.equal(pruneCatalog(update,now+7*day).jobs.length,0);
   assert.equal(snapshot.jobs.length,3);
   const legacy={checked,jobs:[role(1,30*day),role(2,29*day)]};
   assert.deepEqual(pruneCatalog(legacy,now).jobs.map(job=>job.id),["2"]);

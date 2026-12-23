@@ -5,14 +5,16 @@
   "type": "module",
   "scripts": {
     "predev": "node scripts/prepare-model.mjs",
-    "prebuild": "node scripts/prepare-model.mjs",
     "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/prepare-model.mjs",
     "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "collect": "node scripts/collect.mjs"
   },
   "dependencies": {
     "@huggingface/tokenizers": "0.2.0",
     "@phosphor-icons/react": "^2.1.10",
+    "@vercel/functions": "4.0.8",
     "@vitejs/plugin-react": "^6.0.2",
     "d3-force": "3.0.0",
     "fflate": "0.8.4",

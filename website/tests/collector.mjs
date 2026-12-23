@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { collectionStatus, runCollection } from "../server/collector.js";
-import { collect, activeCatalog, keys } from "../server/catalog.js";
+import { collect } from "../server/catalog.js";
+import { forget, keys, readArchive } from "../server/archive.js";
+import { decodeFeed } from "../server/feed.js";
+import { pruneCatalog } from "../src/jobs/catalog.js";
 import { normalize, sources } from "../server/sources.js";
 import { postingKey } from "../src/jobs/openingLinks.js";
 
@@ -13,6 +16,14 @@ const jobs = sourcesUnderTest.map(({slug,provider,company}, i) => ({
 }));
 function fetchRows(source) { return jobs.filter(job => job.source === source.slug); }
 
+// What a visitor sees at `now`: the published feed, with expired rows dropped.
+async function activeCatalog(store, now) {
+  forget();
+  const catalog = await readArchive(async c => decodeFeed(await c.body()), { store, now, spare:async () => null });
+  const shown = pruneCatalog(catalog, now);
+  return { ...shown, total:shown.jobs.length };
+}
+
 // Deterministic clock and in-memory responses for collector failure paths. The
 // actual Lua transactions are also exercised by the staged deployment check.
 function fixture() {
@@ -21,10 +32,12 @@ function fixture() {
   async function store([op,key,value]) {
     if (op === "GET") return memory.get(key) ?? null;
     if (op === "LRANGE") return [...runs];
-    assert.equal(op,"SET");
+    if (op === "EXPIRE") return 1;
+    assert.ok(["SET","HSET"].includes(op));
     memory.set(key,value);
     return "OK";
   }
+  const pipe = commands => Promise.all(commands.map(store));
   async function script(lua, names, args) {
     const [token] = args;
     if (names.length === 4) {
@@ -45,12 +58,13 @@ function fixture() {
     return 1;
   }
   const run = (now, read = fetchRows, recovery = false) =>
-    runCollection({ store, script, targets:sourcesUnderTest, now, read, recovery });
-  return { store, script, run, memory, runs };
+    runCollection({ store, pipe, script, refresh() { refreshed++; }, spare:async () => null, targets:sourcesUnderTest, now, read, recovery });
+  let refreshed = 0;
+  return { store, pipe, script, run, memory, runs, refreshed:() => refreshed };
 }
 
 test("normal and recovery invocations cannot republish a successful day",async()=>{
-  const {run,store,runs}=fixture();
+  const {refreshed,run,store,runs}=fixture();
   const attempts=await Promise.all([run(start),run(start)]);
   assert.equal(attempts.filter(a=>a.action==="published").length,1);
   const first=await activeCatalog(store,start);
@@ -60,8 +74,10 @@ test("normal and recovery invocations cannot republish a successful day",async()
   assert.equal(runs.length,1);
   assert.equal((await collectionStatus(store,start)).state,"complete");
   assert.equal((await collectionStatus(store,start+day+3*3600000)).state,"overdue");
-  assert.equal((await activeCatalog(store,start+day+3*3600000)).partial,true);
-  await assert.rejects(activeCatalog(store,start+2*day));
+  // A missed day keeps the last board up; after a week it is no longer honest.
+  assert.equal((await activeCatalog(store,start+2*day)).total,2);
+  await assert.rejects(activeCatalog(store,start+7*day),/No recent catalog/);
+  assert.equal(refreshed(),1);
   assert.equal(runs.length,1);
 });
 
@@ -105,7 +121,7 @@ test("interrupted runs are visible and a missing public page can be rebuilt",asy
   await run(start);
   runs.unshift(JSON.stringify({state:"running",started:new Date(start).toISOString()}));
   assert.equal((await collectionStatus(store,start+91000)).state,"interrupted");
-  const key=[...memory.keys()].find(k=>k.endsWith(":0"));
+  const key=[...memory.keys()].find(k=>k.endsWith(":feed:0"));
   assert.ok(key);
   memory.delete(key);
   const rebuilt=await run(start+day);
@@ -155,9 +171,6 @@ test("older stored snapshots are filtered at read time, even before the next col
   const active=await activeCatalog(store,start+1000);
   assert.equal(active.total,0);
   assert.deepEqual(active.boards.map(b=>b.count),[0,0]);
-  const status=await collectionStatus(store,start+1000);
-  assert.equal(status.total,0);
-  assert.equal(status.publishedTotal,2);
 });
 
 test("application deadlines and fallback verification can end an opening sooner",async()=>{
@@ -185,7 +198,7 @@ test("a registry expansion is permitted once, with concurrent calls and normal c
   const f=fixture();
   const first=await f.run(start);
   const extra=sources[2];
-  const options={now:start+120000,store:f.store,script:f.script,targets:[...sourcesUnderTest,extra],
+  const options={now:start+120000,store:f.store,pipe:f.pipe,script:f.script,refresh(){},spare:async()=>null,targets:[...sourcesUnderTest,extra],
     read:s=>s===extra?[{...jobs[0],id:"new",source:extra.slug}]:fetchRows(s)};
   const runs=await Promise.all([runCollection(options),runCollection(options)]);
   assert.equal(runs.filter(r=>r.action==="published").length,1);

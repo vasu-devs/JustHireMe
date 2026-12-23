@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {directory,renderPublic,structuredJob} from "../server/discovery.js";
+import {landingPages,publicPage,structuredJob} from "../server/discovery.js";
+import {slugId} from "../src/jobs/publicLinks.js";
 import {jobSlug,jobPath} from "../src/jobs/publicLinks.js";
 import {prepareRequest,generate,providers,listModels} from "../src/jobs/generation.js";
 
@@ -8,14 +9,17 @@ const opening={provider:"greenhouse",source:"airbnb",id:"greenhouse:airbnb:83760
   location:"Paris, France",workplace:"Hybrid",commitment:"Full-time",company:"A&B",title:"Product <Designer>",
   url:"https://job-boards.greenhouse.io/airbnb/jobs/8376045",posted:"2026-12-11T00:00:00.000Z",
   description:'Build <b>tools</b> & test.\n</script><script>alert(1)</script>'};
-const feed={jobs:[opening,{...opening,stale:true,id:"greenhouse:airbnb:777",url:"https://job-boards.greenhouse.io/airbnb/jobs/777"},
-  {...opening,url:"https://untrusted.example.org/job"}],checked:opening.posted,retentionDays:7};
-const data=directory(feed);
-test("only verified public roles have landing pages and sitemap entries",()=>{
-  assert.equal(data.jobs.length,1);
-  assert.equal(data.until,Date.parse(opening.posted)+2*86400000);
-  assert.ok(renderPublic({view:"sitemap"},data).body.includes(jobPath(opening)));
-  const html=renderPublic({view:"job",slug:jobSlug(opening)},data).body;
+const jobs=[opening,{...opening,stale:true,id:"greenhouse:airbnb:777",url:"https://job-boards.greenhouse.io/airbnb/jobs/777"},
+  {...opening,url:"https://untrusted.example.org/job"}];
+const now=Date.parse(opening.posted)+3600000;
+const rows=landingPages(jobs);
+const catalog={meta:{checked:opening.posted,retentionDays:7},index:async()=>rows.map(({description,...row})=>row),
+  listing:async slug=>rows.find(row=>row.id===slugId(slug))};
+const render=(query,at=now)=>publicPage(query,catalog,at);
+test("only verified public roles have landing pages and sitemap entries",async()=>{
+  assert.equal(rows.length,1);
+  assert.ok((await render({view:"sitemap"})).body.includes(jobPath(opening)));
+  const html=(await render({view:"job",slug:jobSlug(opening)})).body;
   assert.ok(html.includes('/#job/greenhouse%3Aairbnb%3A8376045'));
   assert.ok(html.includes("A&amp;B"));
   assert.doesNotMatch(html,/<script>alert/);
@@ -23,17 +27,26 @@ test("only verified public roles have landing pages and sitemap entries",()=>{
   assert.equal(obj["@type"],"JobPosting");
   assert.equal(obj.jobLocation.address.addressCountry,"FR");
   assert.equal(obj.description.includes("<script>"),false);
-  const listing = renderPublic({view:"directory"},data).body;
+  const listing=(await render({view:"directory"})).body;
   assert.ok(!listing.includes("JobPosting"));
   for (const page of [html, listing]) assert.doesNotMatch(page, /pageviews\.js|_vercel\/insights/);
-  assert.match(renderPublic({view:"rss"},data).body,/A&amp;B/);
+  assert.match((await render({view:"rss"})).body,/A&amp;B/);
   for (const query of [{view:"job",slug:"unknown"},{view:"directory",number:"5000"}]){
-    const response=renderPublic(query,data);
+    const response=await render(query);
     assert.equal(response.status,404);
     assert.match(response.body,/noindex/);
   }
   for (const location of ["Remote, France","Paris","USA","Paris, France / Madrid, Spain"])
     assert.deepEqual(structuredJob({...opening,location}),{});
+});
+test("a job link survives a renamed role, and ends when the listing does",async()=>{
+  const renamed="some-older-title--"+jobSlug(opening).split("--")[1];
+  assert.equal((await render({view:"job",slug:renamed})).status,undefined);
+  assert.ok((await render({view:"job",slug:renamed})).body.includes('rel="canonical" href="https://justhireme.ai'+jobPath(opening)+'"'));
+  const later=now+7*86400000;
+  assert.equal((await render({view:"job",slug:jobSlug(opening)},later)).status,404);
+  assert.ok(!(await render({view:"sitemap"},later)).body.includes(jobPath(opening)));
+  for (const slug of [undefined,"","--","a--%%","a--"+"A".repeat(400)]) assert.equal(slugId(slug),"");
 });
 test("all writers use only the reviewed text and a fixed provider endpoint",async()=>{
   const profile={full_name:"Ada Sample",email:"private@example.org",phone:"+1 111 222 3333",portfolio:"https://test.example.org"};

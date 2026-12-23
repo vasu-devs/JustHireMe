@@ -1,9 +1,12 @@
 import { discoverCareers } from "./careers.js";
 import { sources } from "./boards.js";
 import { randomUUID } from "node:crypto";
-import { redis, redisScript } from "../api/_counter.js";
-import { day } from "../src/jobs/freshness.js";
-import { activeCatalog, collect, due, keys, publish, readSnapshot } from "./catalog.js";
+import { invalidateByTag } from "@vercel/functions";
+import { redis, redisPipeline, redisScript } from "../api/_counter.js";
+import { catalogAge, day } from "../src/jobs/freshness.js";
+import { collect, due } from "./catalog.js";
+import { bundled, failure, keys, publish, stored } from "./archive.js";
+import { decodeFeed } from "./feed.js";
 
 const leaseSeconds = 90;
 const recoveryHour = 4;
@@ -25,11 +28,11 @@ const fail = `
   redis.call('del', KEYS[1])
   return 1`;
 
-export async function runCollection({ recovery = false, now = Date.now(), store = redis, script = redisScript,
-  read, targets } = {}) {
+export async function runCollection({ recovery = false, now = Date.now(), store = redis, pipe = redisPipeline,
+  script = redisScript, spare = bundled, refresh = refreshPages, read, targets } = {}) {
   const started = new Date(now).toISOString();
   const raw = await store(["GET", keys.current]);
-  const prior = JSON.parse(raw);
+  const prior = JSON.parse(raw ?? "null");
   if (recovery && new Date(now).getUTCHours() < recoveryHour) return { action: "early", catalog: prior };
   // A new registry can be activated between scheduled runs. Never let a
   // request specify a URL, board, phase or force flag. One expansion per day
@@ -47,17 +50,18 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     [token, leaseSeconds, JSON.stringify(report), raw || ""]);
   if (action !== "claimed") {
     if (!["attempted", "running", "changed"].includes(action)) throw new Error("Cannot reserve a run");
-    return { action, catalog: JSON.parse(await store(["GET", keys.current])) };
+    return { action, catalog: JSON.parse(await store(["GET", keys.current]) ?? "null") };
   }
 
   let step = "restore";
   try {
-    // Carry over first-seen dates on migration. An expired or damaged page must
-    // not permanently prevent a fresh scan from rebuilding the catalog.
-    const baseline = prior || JSON.parse(await store(["GET", keys.legacy]));
+    // Carry over first-seen dates. A damaged revision must not permanently
+    // prevent a fresh scan, so fall back to the copy shipped with the release.
     let previous;
-    try { previous = baseline && await readSnapshot(baseline, store); }
+    if (prior) try { previous = decodeFeed(await stored(prior, store).body()); }
     catch { report.rebuilt = true; }
+    const copy = previous ? null : await spare();
+    if (copy) previous = decodeFeed(await copy.body());
     step = "collect";
     const [snapshot, discovery] = await Promise.all([
       collect(previous, now, read, targets, recovery && Boolean(prior)),
@@ -71,9 +75,10 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     if (expansion && (!previous || snapshot.boards.every(board=>existing.has(board.key) || board.failed)))
       throw new Error("Expansion unavailable");
     step = "publish";
-    const catalog = await publish(snapshot, token, store, script, {
-      ...report, changes: snapshot.changes, state: snapshot.partial ? "partial" : "complete",
-    });
+    const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store, pipe, script, prior,
+      report: { ...report, changes: snapshot.changes, state: snapshot.partial ? "partial" : "complete" } });
+    // Visitors read from the edge. Tell it there is a newer collection.
+    await refresh();
     return { action: "published", catalog };
   } catch (error) {
     await script(fail, [keys.lease, keys.runs], [token, JSON.stringify({
@@ -81,6 +86,12 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     })]);
     throw error;
   }
+}
+
+export const pageTag = "jobs";
+async function refreshPages() {
+  try { await invalidateByTag(pageTag); }
+  catch (error) { console.error("JOBS_PURGE_FAILED", { message:error.message }); }
 }
 
 // Report publication windows separately from first-time imports. A newly
@@ -105,23 +116,20 @@ export async function collectionStatus(store = redis, now = Date.now()) {
   const [current, history] = await Promise.all([
     store(["GET", keys.current]), store(["LRANGE", keys.runs, 0, 29]),
   ]);
-  const meta = JSON.parse(current);
-  const runs = history.map(value => {
+  const meta = JSON.parse(current ?? "null");
+  const runs = (history || []).map(value => {
     const run = JSON.parse(value);
     if (run.state === "running" && now - Date.parse(run.started) > leaseSeconds * 1000) run.state = "interrupted";
     return run;
   });
-  const age = meta ? now - Date.parse(meta.checked) : Infinity;
-  const overdue = !meta || age >= 26 * 3600000;
-  const active = age < 2 * 86400000 ? await activeCatalog(store, now, meta) : null;
+  const overdue = catalogAge(meta?.checked, now) !== "fresh";
   const latest = runs[0]?.state;
   const state = latest === "running" ? "running" : ["failed", "interrupted"].includes(latest) ? latest :
     overdue ? "overdue" : meta.partial ? "partial" : "complete";
   return {
     state, overdue, checked: meta?.checked || null, revision: meta?.revision || null,
-    total: active?.total ?? 0, publishedTotal: meta?.total ?? null, retentionDays: active?.retentionDays,
-    supply: active ? supplySummary(active,now) : null,
-    changes: meta?.changes, boards: active?.boards || [], runs,
+    total: meta?.total ?? 0, retentionDays: meta?.retentionDays, supply: meta?.supply ?? null,
+    changes: meta?.changes, boards: meta?.boards || [], runs,
   };
 }
 
@@ -135,8 +143,10 @@ export function scheduled(recovery) {
       const { action, catalog } = await runCollection({ recovery });
       const available = catalog && !due(catalog, Date.now());
       return res.status(available ? 200 : action === "running" ? 202 : 503).json({ ...catalog, action });
-    } catch {
-      return res.status(503).json({ error: "Collection failed." });
+    } catch (error) {
+      const code = failure(error);
+      console.error("JOBS_COLLECT_FAILED", { code, message:error.message });
+      return res.status(503).json({ error: "Collection failed.", code });
     }
   };
 }

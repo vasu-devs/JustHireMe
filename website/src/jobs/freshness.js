@@ -5,6 +5,16 @@ export function retentionDays(value) {
   return Number.isInteger(days) && days >= 7 && days <= 30 ? days : 30;
 }
 
+// A collection runs every day. When one is missed, keep showing the last good
+// board with its date for up to a week instead of emptying the page. Every
+// listing still ends on its own expiry date.
+export const catalogDays = 7;
+export function catalogAge(checked, now = Date.now()) {
+  const age = now - Date.parse(checked);
+  if (!(age >= -300000 && age < catalogDays * day)) return "expired";
+  return age < 26 * 3600000 ? "fresh" : "late";
+}
+
 export function expiresAt(job, days) {
   const posted = Date.parse(job.posted);
   const start = job.firstSeen ? Math.min(posted, Date.parse(job.firstSeen)) : posted;

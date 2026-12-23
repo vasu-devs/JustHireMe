@@ -18,7 +18,8 @@
     { "path": "/api/collect-retry", "schedule": "0 4 * * *" }
   ],
   "functions": {
-    "api/collect.js": { "maxDuration": 60 },
-    "api/collect-retry.js": { "maxDuration": 60 }
+    "api/openings.js": { "includeFiles": "data/openings.br" },
+    "api/collect.js": { "maxDuration": 60, "includeFiles": "data/openings.br" },
+    "api/collect-retry.js": { "maxDuration": 60, "includeFiles": "data/openings.br" }
   }
 }

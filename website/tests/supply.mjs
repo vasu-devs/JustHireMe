@@ -1,12 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Writable } from "node:stream";
-import { gunzipSync,brotliDecompressSync } from "node:zlib";
 import { sources,sourceFor } from "../server/boards.js";
 import { boardLinks } from "../server/careers.js";
 import { readBoard,normalize } from "../server/sources.js";
 import { collect } from "../server/catalog.js";
-import { deliver } from "../server/delivery.js";
 import { postingKey,publicId } from "../src/jobs/openingLinks.js";
 
 const now=Date.parse("2026-12-12T12:00:00Z"), signal=new AbortController().signal;
@@ -81,22 +78,6 @@ test("partial upstream pages and rate limits never masquerade as a successful em
   assert.equal(result.partial,true);
   assert.deepEqual(result.boards.map(b=>[b.reason,b.attempts]),[["incomplete-list",1],["rate-limited",1]]);
 });
-test("large streams keep one complete JSON response with or without compression",async()=>{
-  const jobs=Array.from({length:512},(_,i)=>({id:i,title:"Role",company:"Org",description:"ö".repeat(6500)}));
-  for(const [header,codec] of [["gzip, br","br"],["gzip, br;q=0","gzip"],["gzip;q=0",undefined]]) {
-    const data=[],headers={};
-    const sink=new Writable({write(chunk,encoding,done){data.push(chunk);done()}});
-    sink.setHeader=(k,v)=>{headers[k]=v};
-    await deliver({jobs,total:jobs.length,pages:1},header,sink);
-    assert.equal(headers["Content-Encoding"],codec);
-    const bytes=Buffer.concat(data);
-    const json=codec==="br"?brotliDecompressSync(bytes):codec?gunzipSync(bytes):bytes;
-    const result=JSON.parse(json);
-    assert.equal(result.jobs.length,jobs.length);
-    assert.deepEqual(result.jobs.at(-1),jobs.at(-1));
-  }
-});
-
 import { firstMatches, profileGraph, withEvidence } from "../src/jobs/fit.js";
 test("early matches preserve full search, private jobs and on-demand evidence",()=>{
   const profile={goal:"Frontend Developer",region:"India",years:"2",projects:"Built dashboards with React."};

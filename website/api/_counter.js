@@ -31,31 +31,17 @@ export function redisConfigured() {
 }
 
 export async function redis(command) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const results = await redisPipeline([command]);
+  return results ? results[0] : null;
+}
 
-  if (!url || !token) {
-    return null;
-  }
-
-  const response = await fetch(`${url}/pipeline`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify([command]),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Redis request failed with ${response.status}`);
-  }
-
-  const [payload] = await response.json();
-  if (payload?.error) {
-    throw new Error(payload.error);
-  }
-  return payload?.result;
+// Say why the store refused a request, without ever repeating its address,
+// token or the command.
+async function refusal(response) {
+  let detail = "";
+  try { detail = String((await response.json())?.error || ""); } catch { /* Not every refusal has a JSON body. */ }
+  detail = detail.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
+  return new Error(`Redis request failed with ${response.status}${detail ? ": " + detail : ""}`);
 }
 
 export async function redisPipeline(commands) {
@@ -73,11 +59,10 @@ export async function redisPipeline(commands) {
       "content-type": "application/json",
     },
     body: JSON.stringify(commands),
+    signal: AbortSignal.timeout(10000),
   });
 
-  if (!response.ok) {
-    throw new Error(`Redis request failed with ${response.status}`);
-  }
+  if (!response.ok) throw await refusal(response);
 
   const payload = await response.json();
   const error = payload.find((item) => item?.error);

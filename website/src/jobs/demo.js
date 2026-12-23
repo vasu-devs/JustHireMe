@@ -1,6 +1,6 @@
 import { isPublicId } from "./openingLinks.js";
 import { deviceStore, notifyNotebook } from "./storage.js";
-import { rankedCatalog, forgetRanking } from "./catalog.js";
+import { rankedCatalog, forgetCatalog, forgetRanking } from "./catalog.js";
 import { profileGraph, withEvidence } from "./fit.js";
 import { locationMatcher } from "./intent.js";
 import { guidedRows } from "./questions.js";
@@ -181,6 +181,10 @@ function run(board, session, name, data) {
     else {
       const { fit, matches, ...snapshot } = job;
       board.retained.set(id, snapshot);
+      // A job saved in the first second may not have had its description yet.
+      for (const kept of board.retained.values()) {
+        if (!kept.description) kept.description = jobs.find(item => item.id === kept.id)?.description || "";
+      }
     }
   }
   if (["edit", "draft", "apply"].includes(name) && (!job || job.revision !== data.expected_revision ||
@@ -346,7 +350,7 @@ async function readBoard(board, session, name, data) {
   if (session.live && name === "overview" && data.profileOnly) return profileSnapshot(board, session.unavailable);
   if (session.live && board.personal && ["jobs", "overview"].includes(name)) {
     const graph = profileGraph(board.profile);
-    // The first twenty jobs are unranked, but the local profile is already complete.
+    // Every job is listed before its description arrives. Rank once it has.
     if (session.catalog.preview) return run(board, { ...session, graph }, name, data);
     if (!session.catalog.checked && !session.catalog.failed && !session.catalog.jobs.length) {
       return run(board, { ...session, graph, catalog: { jobs: [], state: "loading" } }, name, data);
@@ -383,6 +387,7 @@ export async function demoRequest(session, name, data, signal) {
     tx.oncomplete = () => {
       if (!writing) return resolve(readBoard(read.result ?? temporary, session, name, data));
       if (name === "erase" || name === "setprofile") forgetRanking();
+      if (name === "erase") forgetCatalog().catch(() => {});
       notifyNotebook(name === "erase");
       resolve(result);
     };

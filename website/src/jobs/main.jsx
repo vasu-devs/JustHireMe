@@ -1,6 +1,6 @@
 import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from "./Contact.jsx";
 import { watchNotebook } from "./storage.js";
-import { forgetRanking, loadCatalog, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, rememberCatalog } from "./catalog.js";
+import { forgetRanking, loadCatalog, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog } from "./catalog.js";
 import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
 import { Writer, HiringEditor } from "./Writer.jsx";
 import { JobDrafts } from "./Application.jsx";
@@ -385,7 +385,8 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
     {view === "hiring" && <Applicants job={job} session={session} />}
     <section className="description">
       {live && !job.is_open && <p className="source-line">Saved copy. This listing wasn’t returned by the latest check.</p>}
-      {live ? <Posting text={job.description} /> : <><h3>About the role</h3><p className="prose">{job.description}</p></>}
+      {live && !job.description && session.catalog.preview ? <p role="status">Loading the description…</p> :
+        live ? <Posting text={job.description} /> : <><h3>About the role</h3><p className="prose">{job.description}</p></>}
     </section>
   </article>;
 }
@@ -425,7 +426,7 @@ function Notebook() {
       if (!active || settled || !cached?.checked) return;
       setSession(current => ({ ...current, catalog: { ...cached, failed:false } }));
     });
-    const attempt = online ? loadCatalog(controller.signal, {stored, show:feedRevision ? undefined : preview => {
+    const attempt = online ? loadCatalog(controller.signal, {stored, kept:setStoredRevision, show:feedRevision ? undefined : preview => {
       if (!active || settled) return;
       setSession(current => current.catalog.checked ? current : { ...current, catalog:preview });
     }}) : Promise.reject();
@@ -502,7 +503,6 @@ function Notebook() {
   const [start, setStart] = useState(0);
   const [jobs, setJobs] = useState(null);
   const [excluded, setExcluded] = useState([]);
-  const [previewRows, setPreviewRows] = useState(false);
   const [selected, setSelected] = useState(null);
   const [sheet, setSheet] = useState(null);
   const fileInput = useRef(null);
@@ -629,7 +629,6 @@ function Notebook() {
         if (!result.length && start) setStart(start - pageSize);
         else {
           setExcluded(response.excluded || []);
-          setPreviewRows(!!session?.catalog?.preview);
           setFiltering(false);
           setJobs(result);
           const page = result.slice(0, pageSize);
@@ -645,26 +644,11 @@ function Notebook() {
           setFiltering(false);
           setJobs([]);
           setExcluded([]);
-          setPreviewRows(false);
         }
       }
     }, !live && (filters.search_text || filters.region) ? 180 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [view, filters, start, session, refresh]);
-
-  // Queue the notebook reads above before the much larger public cache
-  // write. Storage limits must never hold up or hide online results.
-  useEffect(() => {
-    const catalog = session?.catalog;
-    if (!live || !catalog?.revision || catalog.preview || catalog.failed || catalog.cached ||
-        catalog.revision === storedRevision) return;
-    const timer = setTimeout(() => {
-      rememberCatalog(catalog).then(saved => {
-        if (saved) setStoredRevision(catalog.revision);
-      }).catch(() => {});
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [session?.catalog, storedRevision]);
 
   useLayoutEffect(() => {
     if (!selected || !job || sheet) return;
@@ -1086,7 +1070,6 @@ function Notebook() {
     setTarget(null);
   }
   const checked = session?.catalog?.checked;
-  const preview = session?.catalog?.preview || (previewRows && !!jobs && !!checked);
   const experience = overview?.personal ? String(overview.profile?.years ?? "").trim() : "";
   const refreshFeed = live && <button className="plain refresh-feed" aria-label="Refresh"
     title={checked ? "Checked " + new Date(checked).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + " · Refresh jobs" : "Refresh jobs"}
@@ -1152,8 +1135,7 @@ function Notebook() {
       {notice && <p role="status">{notice}</p>}
       {live && view === "find" && <div className="source-info">
         <FollowUp tracker={overview?.tracker} track={startTracking} />
-        {preview ? <span role="status">Newest jobs first. Loading the full board…</span> :
-          checked && <CatalogInfo since={since} catalog={session.catalog} filters={filters} change={filterBy} />}
+        {checked && <CatalogInfo since={since} catalog={session.catalog} filters={filters} change={filterBy} />}
         {checking && session.catalog.cached && !feedRevision && <span role="status">Checking for new openings…</span>}
         {filters.sharedId && <button className="plain" onClick={()=>reset("find")}>Browse all jobs <Icon name="arrow" /></button>}
         {(filters.adjacent || overview?.roles.some(role => role.fit?.adjacent)) &&
@@ -1164,13 +1146,13 @@ function Notebook() {
         {overview?.embedding === "unavailable" && <span>Graph and word matches only</span>}
         {session.catalog.failed && <span role="alert">Couldn’t reach the employer boards.</span>}
         {session.catalog.failed && checked && <span>Showing a saved copy. Some jobs may have closed.</span>}
-        {session.catalog.partial && !preview && <span>Some employer listings are unavailable.</span>}
+        {session.catalog.partial && <span>Some employer listings are unavailable.</span>}
         {!job && (session.catalog.checked || session.catalog.failed) && refreshFeed}
         {overview?.personal && <button className="plain privacy-info" onClick={() => setSheet("demo")}><Icon name="lock" />How matching works</button>}
       </div>}
       {live && filters.adjacent && <p className="adjacent-note">Different job titles that mention skills from your work examples.</p>}
       {job && error && <p role="alert">{error}</p>}
-      {live && view === "find" && (!session.catalog.checked || preview && !job) ? <p className="empty">{session.catalog.failed ? "Your saved jobs and profile are still available." : "Loading jobs…"}</p> :
+      {live && view === "find" && !session.catalog.checked ? <p className="empty">{session.catalog.failed ? "Your saved jobs and profile are still available." : "Loading jobs…"}</p> :
         !jobs ? <p className="empty">{live && overview === null ? "Checking your matches…" : "Loading jobs…"}</p> : !job ?
         <div className="empty">
           {error ? <><p role="alert">{error}</p><button onClick={() => changeList(start)}>Try again</button></> :
@@ -1186,7 +1168,7 @@ function Notebook() {
         <div className={"spread" + (selected ? " reading" : "")} aria-busy={filtering}>
           <section className="list" aria-label={views[view][0]} onKeyDown={browse}>
             <div className="row list-top">
-              <div className="result-count"><h2 aria-live="polite">{job.total} {job.total === 1 ? "role" : "roles"}{view === "find" && (preview ? " so far" : " found")}</h2>
+              <div className="result-count"><h2 aria-live="polite">{job.total.toLocaleString()} {job.total === 1 ? "role" : "roles"}{view === "find" && " found"}</h2>
                 {live && view === "find" && refreshFeed}
               </div>
               <Picker label="Sort jobs" value={(filters.best_match ?? (live && view === "find" && overview?.personal)) ? "match" : filters.oldest_first ? "old" : "new"}

@@ -2,141 +2,122 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Writable } from "node:stream";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
-import { deliver, grouped } from "../server/delivery.js";
-import { loadCatalog, rememberCatalog } from "../src/jobs/catalog.js";
+import { decodeFeed, encodeFeed, ordered, sendFeed } from "../server/feed.js";
+import { loadCatalog, offlineCatalog } from "../src/jobs/catalog.js";
 
 const now = Date.now();
 const rows = Array.from({length:90},(_,i)=>({
   id:"greenhouse:example:"+(i+1), provider:"greenhouse", source:"example", company:"Test "+(i%3), title:"Role "+i,
-  description:"Multiline\n₹ 🧭", url:"https://job-boards.greenhouse.io/example/jobs/"+(i+1),
-  posted:new Date(now - (i%4+1)*3600000).toISOString(),
+  description:"Multiline\n₹ 🧭 "+i, url:"https://job-boards.greenhouse.io/example/jobs/"+(i+1),
+  posted:new Date(now - (i%4+1)*3600000 - i*1000).toISOString(),
 }));
-const feed={jobs:rows, total:rows.length, checked:new Date(now).toISOString(), pages:1, revision:"a".repeat(36)};
-const ids = jobs => jobs.map(j=>j.id);
-const byDate = (a,b)=>Date.parse(b.posted)-Date.parse(a.posted);
-async function payload(encoding, input=feed) {
-  const headers = new Headers(), data = [];
-  const sink = new Writable({write(chunk,_,done){data.push(chunk);done();}});
-  sink.setHeader=(key,value)=>headers.set(key,value);
-  await deliver(input,encoding,sink);
-  const bytes=Buffer.concat(data);
-  const decoded=encoding==="br"?brotliDecompressSync(bytes):encoding==="gzip"?gunzipSync(bytes):bytes;
-  return {headers,decoded};
+const feed = {jobs:rows, total:rows.length, checked:new Date(now).toISOString(), revision:"a".repeat(36), boards:[]};
+const ids = jobs => jobs.map(job=>job.id).sort();
+const json = catalog => brotliDecompressSync(encodeFeed(catalog));
+const serve = (bytes,tag) => new Response(bytes,{headers:tag ? {ETag:tag} : {}});
+
+async function sent(body,encoding) {
+  const headers = {}, parts = [];
+  const sink = new Writable({write(part,_,done){ parts.push(part); done(); }});
+  sink.setHeader = (key,value) => { headers[key]=value; };
+  await sendFeed(body,encoding,sink);
+  return {headers,bytes:Buffer.concat(parts)};
 }
 
-test("one standard JSON response, stable ties and the same newest screen for every encoding",async()=>{
-  const expected = grouped(rows).sort(byDate);
-  for (const codec of ["br","gzip","identity"]) {
-    const {headers,decoded}=await payload(codec);
-    assert.equal(headers.get("X-JHM-Preview"),"20");
-    const data=JSON.parse(decoded);
-    assert.equal(data.total,rows.length);
-    assert.deepEqual(data.jobs.sort(byDate),expected);
-    const prefix=decoded.toString().split("\n")[0];
-    assert.deepEqual(JSON.parse(prefix+"]}").jobs,expected.slice(0,20));
+test("one valid JSON document, the same for every encoding, with descriptions after the list",async()=>{
+  const body = encodeFeed(feed);
+  assert.deepEqual(decodeFeed(body).jobs, ordered(rows));
+  for (const [header,codec,open] of [["gzip, br","br",brotliDecompressSync],["gzip, br;q=0","gzip",gunzipSync],["gzip;q=0",undefined,b=>b]]) {
+    const {headers,bytes} = await sent(body,header);
+    assert.equal(headers["Content-Encoding"],codec);
+    assert.equal(headers.Vary,"Accept-Encoding");
+    const text = open(bytes).toString();
+    assert.equal(JSON.parse(text).text.length,90);
+    const list = JSON.parse(text.split("\n")[0]+"]}");
+    assert.deepEqual(ids(list.jobs),ids(rows));
+    assert.ok(list.jobs.every(job=>!("description" in job)));
+    // The newest openings lead, so their descriptions arrive first.
+    assert.equal(list.jobs[0].id,rows[0].id);
   }
 });
 
-test("the first screen is available before EOF, even across a split UTF-8 character",async t=>{
-  const {headers,decoded}=await payload("br");
-  const newline=decoded.indexOf(10)+1, split=decoded.indexOf("🧭")+1;
+test("every job is on screen before the first description, even across a split character",async t=>{
+  const bytes = json(feed), newline = bytes.indexOf(10)+1, split = bytes.indexOf("🧭")+1;
   let stream;
-  const body=new ReadableStream({start(controller){stream=controller;}});
-  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+  const body = new ReadableStream({start(controller){ stream=controller; }});
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
     assert.equal(url,"/api/openings");
-    assert.equal(opts.credentials,"omit");
-    assert.equal(opts.referrerPolicy,"no-referrer");
-    return new Response(body,{headers});
+    assert.equal(options.credentials,"omit");
+    assert.equal(options.referrerPolicy,"no-referrer");
+    return serve(body);
   });
-  const early=Promise.withResolvers();
-  const result=loadCatalog(undefined,{show:early.resolve});
-  stream.enqueue(decoded.subarray(0,split));
-  stream.enqueue(decoded.subarray(split,newline));
-  const preview=await early.promise;
-  assert.equal(preview.jobs.length,20);
-  assert.equal(preview.jobs[0].description,"Multiline\n₹ 🧭");
+  const early = Promise.withResolvers();
+  const result = loadCatalog(undefined,{show:early.resolve});
+  stream.enqueue(bytes.subarray(0,newline));
+  const preview = await early.promise;
   assert.equal(preview.preview,true);
-  assert.equal(await rememberCatalog(preview),false);
-  stream.enqueue(decoded.subarray(newline));stream.close();
-  const complete=await result;
-  assert.deepEqual(ids(complete.jobs.sort(byDate)),ids(grouped(rows).sort(byDate)));
+  assert.deepEqual(ids(preview.jobs),ids(rows));
+  assert.ok(preview.jobs.every(job=>job.description===""));
+  stream.enqueue(bytes.subarray(newline,split));
+  stream.enqueue(bytes.subarray(split));
+  stream.close();
+  const complete = await result;
+  assert.equal(complete.preview,undefined);
+  assert.equal(complete.jobs.find(job=>job.id===rows[7].id).description,rows[7].description);
   assert.equal(globalThis.fetch.mock.calls.length,1);
 });
 
-test("invalid links, truncation and an old response cannot promote an untrusted preview",async t=>{
-  const poisoned={...feed,jobs:rows.map(row=>({...row,url:"https://example.org/untrusted"}))};
-  const {headers,decoded}=await payload("identity",poisoned);
-  let first;
-  let response=new Response(decoded,{headers});
-  t.mock.method(globalThis,"fetch",async()=>response);
-  const result=await loadCatalog(undefined,{show:s=>{first=s;}});
-  assert.equal(result.jobs.length,0);
-  assert.equal(result.revision,undefined);
-  assert.equal(first,undefined);
-  const good=await payload("identity");
-  response=new Response(good.decoded.subarray(0,good.decoded.indexOf(10)+1),{headers});
-  await assert.rejects(loadCatalog(undefined,{show:s=>{first=s;}}));
-  response=Response.json({...feed,checked:new Date(now-49*3600000).toISOString()});
-  await assert.rejects(loadCatalog(),/Invalid/);
-});
-
-test("only a matching validator can reuse a complete saved collection",async t=>{
-  const headers={ETag:'W/"one"'};
-  let response=Response.json(feed,{headers});
-  t.mock.method(globalThis,"fetch",async()=>response);
-  const prior=await loadCatalog();
-  const stored=Promise.resolve({...prior,failed:true,cached:true});
-  response=Response.json(feed,{headers});
-  const current=await loadCatalog(undefined,{stored});
-  assert.equal(prior.jobs,current.jobs);
-  assert.equal(current.failed,false);
-  response=Response.json({...feed,total:100},{headers:{ETag:'W/"two"'}});
-  await assert.rejects(loadCatalog(undefined,{stored}),/Incomplete/);
-});
-
-test("concurrent cold requests share one snapshot and an expiry invalidates the ETag",async t=>{
-  const {default:openings}=await import("../api/openings.js");
-  const {keys,pack}=await import("../server/catalog.js");
-  const prior={...process.env};
-  process.env.UPSTASH_REDIS_REST_URL="https://store.invalid";
-  process.env.UPSTASH_REDIS_REST_TOKEN="fixture";
-  t.after(()=>{
-    for (const key of ["UPSTASH_REDIS_REST_URL","UPSTASH_REDIS_REST_TOKEN"]) {
-      if (prior[key] === undefined) delete process.env[key];
-      else process.env[key]=prior[key];
-    }
-  });
-  const manifest={...feed,pages:1,total:2,boards:[],jobs:undefined};
-  const [part]=pack([{...rows[0],expires:new Date(now+3000).toISOString()},rows[1]]);
-  let time=now;
-  t.mock.method(Date,"now",()=>time);
-  const reads=[];
-  t.mock.method(globalThis,"fetch",async (url,init)=>{
-    assert.equal(url,"https://store.invalid/pipeline");
-    const [[command,key]]=JSON.parse(init.body);
-    assert.equal(command,"GET");
-    reads.push(key);
-    return Response.json([{result:key===keys.current?JSON.stringify(manifest):part}]);
-  });
-  async function get(tag) {
-    const headers={};
-    const res={statusCode:200,setHeader:(name,value)=>{headers[name]=value;},end(body){this.body=body;}};
-    await openings({method:"GET",headers:{"if-none-match":tag}},res);
-    return {status:res.statusCode,body:res.body,headers};
+test("truncated, duplicated, stale and malformed feeds are refused whole",async t=>{
+  const bytes = json(feed), lines = bytes.toString().split("\n");
+  let body;
+  t.mock.method(globalThis,"fetch",async()=>serve(body));
+  for (const [text,reason] of [
+    [bytes.subarray(0,bytes.length-3),/Incomplete/],
+    [bytes.subarray(0,bytes.indexOf(10)+1),/Incomplete/],
+    [lines.toSpliced(3,1).join("\n"),/Incomplete/],
+    [json({...feed,total:91}),/Incomplete/],
+    [json({...feed,jobs:[rows[0],rows[0]],total:2}),/Incomplete/],
+    [json({...feed,checked:new Date(now-7*86400000).toISOString()}),/Invalid/],
+    [json({...feed,checked:new Date(now+3600000).toISOString()}),/Invalid/],
+    [json({...feed,revision:"../x"}),/Invalid/],
+    ["<html>",/./],
+  ]) {
+    body = text;
+    await assert.rejects(loadCatalog(),reason);
   }
-  const [first,second]=await Promise.all([get(),get()]);
-  assert.equal(first.status,200);
-  assert.equal(first.body,second.body);
-  assert.equal(reads.length,2);
-  assert.match(first.headers["Cache-Control"],/s-maxage=3,/);
-  const unchanged=await get(first.headers.ETag);
-  assert.equal(unchanged.status,304);
-  assert.equal(unchanged.body,undefined);
-  assert.equal(reads.length,2);
-  time+=4000;
-  const changed=await get(first.headers.ETag);
-  assert.equal(changed.status,200);
-  assert.notEqual(changed.headers.ETag,first.headers.ETag);
-  assert.deepEqual(ids(JSON.parse(changed.body).jobs),[rows[1].id]);
-  assert.equal(reads.length,4);
+  // A link that isn't the employer's own is dropped and never kept offline.
+  body = json({...feed,jobs:rows.map((row,i)=>i ? row : {...row,url:"https://example.org/untrusted"})});
+  const partial = await loadCatalog();
+  assert.equal(partial.jobs.length,89);
+  assert.equal(partial.revision,undefined);
+});
+
+test("one unreachable employer is ordinary, a tenth of them is worth saying",async t=>{
+  let boards;
+  t.mock.method(globalThis,"fetch",async()=>serve(json({...feed,partial:true,boards})));
+  boards = Array.from({length:20},(_,i)=>({key:"greenhouse:"+i,failed:i<2}));
+  assert.equal((await loadCatalog()).partial,false);
+  boards[2].failed = true;
+  assert.equal((await loadCatalog()).partial,true);
+});
+
+test("the offline copy is compressed, separate from the notebook and reused by its validator",async t=>{
+  const saved = new Map();
+  t.mock.method(globalThis,"fetch",async()=>serve(json(feed),'W/"one"'));
+  globalThis.caches = { open:async()=>({
+    put:async(key,response)=>{ saved.set(key,{bytes:await response.arrayBuffer(),headers:response.headers}); },
+    match:async key=>saved.has(key) ? new Response(saved.get(key).bytes,{headers:saved.get(key).headers}) : undefined,
+  }) };
+  t.after(()=>{ delete globalThis.caches; });
+  const kept = Promise.withResolvers();
+  const first = await loadCatalog(undefined,{kept:kept.resolve});
+  assert.equal(await kept.promise,feed.revision);
+  assert.ok(saved.get("/api/openings").bytes.byteLength < json(feed).length/2);
+  const stored = await offlineCatalog();
+  assert.equal(stored.cached && stored.failed,true);
+  assert.deepEqual(ids(stored.jobs),ids(first.jobs));
+  assert.equal(stored.jobs[0].description,first.jobs[0].description);
+  const again = await loadCatalog(undefined,{stored:Promise.resolve(stored)});
+  assert.equal(again.jobs,stored.jobs);
+  assert.equal(again.failed,false);
 });

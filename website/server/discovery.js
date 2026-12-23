@@ -1,5 +1,5 @@
-import { jobPath, jobSlug } from "../src/jobs/publicLinks.js";
-import { expiresAt } from "../src/jobs/freshness.js";
+import { jobPath } from "../src/jobs/publicLinks.js";
+import { freshJobs } from "../src/jobs/freshness.js";
 import { postingKey, publicId } from "../src/jobs/openingLinks.js";
 import { reviewed } from "../src/jobs/reviewed.js";
 
@@ -60,12 +60,9 @@ function verified(job) {
   const key=postingKey(job.url);
   return key && key.slug===job.source && key.provider===job.provider && publicId(key)===job.id;
 }
-export function directory(catalog) {
-  const jobs=catalog.jobs.filter(verified).sort((a,b)=>Date.parse(b.posted)-Date.parse(a.posted)||a.id.localeCompare(b.id));
-  const links=new Map(jobs.map(job=>[jobSlug(job),job]));
-  const pages=Math.max(1,Math.ceil(jobs.length/pageSize));
-  const until=jobs.reduce((t,job)=>Math.min(t,expiresAt(job,catalog.retentionDays)),Date.parse(catalog.checked)+48*3600000);
-  return {jobs,links,pages,until,checked:catalog.checked};
+// Listings that were confirmed in the last collection and link to the employer.
+export function landingPages(jobs) {
+  return jobs.filter(verified).sort((a,b)=>Date.parse(b.posted)-Date.parse(a.posted)||a.id.localeCompare(b.id));
 }
 
 const date = value => new Date(value).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
@@ -74,7 +71,19 @@ const summary = job => [...new Set([job.company,job.location,job.workplace,job.c
 const missing = () => ({status:404,body:page("/openings","Opening unavailable · JustHireMe","This link is no longer active.",
   '<h1>Opening unavailable</h1><p>The role may have closed or the address may have changed.</p><a class="action" href="/openings">Browse current jobs</a>',{},true)});
 
-export function renderPublic({view,slug,number}, {jobs,links,pages,checked}) {
+// Read only what the page shows: one record for a job, the index for the rest.
+export async function publicPage({view,slug,number}, catalog, now=Date.now()) {
+  const {meta}=catalog;
+  if (view==="job") {
+    const [job]=freshJobs([await catalog.listing(slug)].filter(Boolean),meta.retentionDays,now);
+    return {rows:job ? [job] : [],...renderJob(job,meta.checked)};
+  }
+  const rows=freshJobs(await catalog.index(),meta.retentionDays,now);
+  return {rows,...renderList({view,number},rows,meta.checked)};
+}
+
+function renderList({view,number}, jobs, checked) {
+  const pages=Math.max(1,Math.ceil(jobs.length/pageSize));
   if (view==="sitemap") {
     const paths=[...routes,...Array.from({length:pages},(_,i)=>pagePath(i+1)),...jobs.map(jobPath)];
     return {type:"application/xml",body:xml+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
@@ -85,19 +94,6 @@ export function renderPublic({view,slug,number}, {jobs,links,pages,checked}) {
       '/openings</link><description>Recent openings from public employer boards.</description><lastBuildDate>'+new Date(checked).toUTCString()+'</lastBuildDate>'+
       jobs.slice(0,40).map(job=>'<item><title>'+escape(job.title+" at "+job.company)+'</title><link>'+base+jobPath(job)+'</link><guid>'+base+jobPath(job)+
         '</guid><pubDate>'+new Date(job.posted).toUTCString()+'</pubDate><description>'+escape(summary(job))+'</description></item>').join("")+'</channel></rss>'};
-  }
-  if (view==="job") {
-    const job=links.get(slug);
-    if (!job) return missing();
-    const title=job.title+" at "+job.company;
-    const description=title+summary(job).slice(job.company.length)+". View requirements and apply on the employer’s site.";
-    return {body:page(jobPath(job),title+" | JustHireMe",description,
-      '<a href="/openings">← All openings</a><h1>'+escape(job.title)+'</h1><p class="byline">'+escape(summary(job))+
-      '</p><p>Posted '+date(job.posted)+(job.expires ? " · Listed until "+date(job.expires) : "")+'</p><div class="actions">'+
-      '<a class="action" rel="noopener noreferrer" href="'+escape(job.url)+'">Apply at '+escape(job.company)+' ↗</a>'+
-      '<a href="/#job/'+encodeURIComponent(job.id)+'">Match my profile and draft an application</a></div>'+
-      '<h2>Job description</h2><div class="posting">'+escape(job.description)+'</div>'+
-      '<p class="end">Checked '+date(checked)+'. The employer confirms availability. <a href="/#contact">Report a change</a></p>',structuredJob(job))};
   }
   const n=Number(number||1);
   if (view!=="directory" || !Number.isInteger(n) || n<1 || n>pages || number && String(n)!==number) return missing();
@@ -111,4 +107,17 @@ export function renderPublic({view,slug,number}, {jobs,links,pages,checked}) {
     '<ol class="jobs">'+rows.map(job=>'<li><a href="'+jobPath(job)+'"><strong>'+escape(job.title)+'</strong><span>'+escape(summary(job))+
     '</span><time datetime="'+escape(job.posted)+'">'+date(job.posted)+'</time></a></li>').join("")+'</ol>'+pager,
     {"@type":"CollectionPage",mainEntity:{"@type":"ItemList",itemListElement:rows.map((job,i)=>({"@type":"ListItem",position:i+1,url:base+jobPath(job),name:job.title+" at "+job.company}))}})};
+}
+
+function renderJob(job, checked) {
+  if (!job) return missing();
+  const title=job.title+" at "+job.company;
+  const description=title+summary(job).slice(job.company.length)+". View requirements and apply on the employer’s site.";
+  return {body:page(jobPath(job),title+" | JustHireMe",description,
+    '<a href="/openings">← All openings</a><h1>'+escape(job.title)+'</h1><p class="byline">'+escape(summary(job))+
+    '</p><p>Posted '+date(job.posted)+(job.expires ? " · Listed until "+date(job.expires) : "")+'</p><div class="actions">'+
+    '<a class="action" rel="noopener noreferrer" href="'+escape(job.url)+'">Apply at '+escape(job.company)+' ↗</a>'+
+    '<a href="/#job/'+encodeURIComponent(job.id)+'">Match my profile and draft an application</a></div>'+
+    '<h2>Job description</h2><div class="posting">'+escape(job.description)+'</div>'+
+    '<p class="end">Checked '+date(checked)+'. The employer confirms availability. <a href="/#contact">Report a change</a></p>',structuredJob(job))};
 }

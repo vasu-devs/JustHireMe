@@ -1,50 +1,37 @@
 import { postingKey, publicId } from "./openingLinks.js";
 import { reviewed } from "./reviewed.js";
-import { countBoards, expiresAt, freshJobs, retentionDays } from "./freshness.js";
+import { catalogAge, catalogDays, countBoards, day, expiresAt, freshJobs, retentionDays } from "./freshness.js";
 import { deviceStore } from "./storage.js";
 
-// This key only receives the public, unranked catalog. Never write a board,
-// saved or manually entered jobs, or the ranking worker's result here.
-const snapshotKey = "public-catalog:v1";
-const maxAge = 48 * 60 * 60 * 1000;
-export function recentCatalog(checked) {
-  const age = Date.now() - Date.parse(checked);
-  return age >= -5 * 60 * 1000 && age < maxAge;
-}
-export async function rememberCatalog(catalog) {
-  if (!catalog.revision || catalog.preview || catalog.failed || !recentCatalog(catalog.checked)) return false;
+// The offline copy holds only the public feed, compressed, and lives apart
+// from the notebook. Writing it can never hold up a save or a search.
+const shelf = "jhm-public-jobs", feedUrl = "/api/openings";
+export const recentCatalog = checked => catalogAge(checked) !== "expired";
+
+async function keep(chunks, tag) {
+  if (typeof caches === "undefined" || typeof CompressionStream === "undefined") return false;
+  const body = new Blob(chunks).stream().pipeThrough(new CompressionStream("gzip"));
+  await (await caches.open(shelf)).put(feedUrl, new Response(body, { headers:tag ? { ETag:tag } : {} }));
+  // Boards saved before 2027 kept 22 MB of listings beside the notebook.
   const db = await deviceStore();
-  if (!db) return false;
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("notebook", "readwrite");
-    const store = tx.objectStore("notebook");
-    const prior = store.get(snapshotKey);
-    prior.onsuccess = () => {
-      if (!recentCatalog(prior.result?.checked) || Date.parse(prior.result.checked) <= Date.parse(catalog.checked)) store.put(catalog, snapshotKey);
-    };
-    tx.oncomplete = () => resolve(true);
-    tx.onabort = () => reject(tx.error);
-  });
+  db?.transaction("notebook", "readwrite").objectStore("notebook").delete("public-catalog:v1");
+  return true;
 }
 
 export async function offlineCatalog() {
-  const db = await deviceStore();
-  if (!db) return;
-  const catalog = await new Promise((resolve,reject) => {
-    const read = db.transaction("notebook").objectStore("notebook").get(snapshotKey);
-    read.onsuccess = () => resolve(read.result);
-    read.onerror = () => reject(read.error);
-  });
-  if (!catalog || !recentCatalog(catalog.checked)) return;
-  // Recheck the approved destinations and expiry of any reviewed listings.
-  const jobs = catalog.jobs.filter(validLink);
-  return pruneCatalog({ ...catalog, jobs, revision: jobs.length === catalog.jobs.length ? catalog.revision : undefined,
-    partial: catalog.partial || jobs.length !== catalog.jobs.length,
-    failed: true, cached: true });
+  if (typeof caches === "undefined") return;
+  const saved = await (await caches.open(shelf)).match(feedUrl);
+  if (!saved) return;
+  const catalog = await readFeed(saved.body.pipeThrough(new DecompressionStream("gzip")));
+  return { ...catalog, tag:saved.headers.get("ETag"), failed:true, cached:true };
+}
+
+export async function forgetCatalog() {
+  if (typeof caches !== "undefined") await caches.delete(shelf);
 }
 
 export function pruneCatalog(catalog, now = Date.now()) {
-  if (now >= Date.parse(catalog.checked) + maxAge) return { jobs: [], failed: true };
+  if (catalogAge(catalog.checked, now) === "expired") return { jobs: [], failed: true };
   const jobs = freshJobs(catalog.jobs, catalog.retentionDays, now);
   if (jobs.length === catalog.jobs.length) return catalog;
   return { ...catalog, jobs, boards: countBoards(catalog.boards || [], jobs) };
@@ -52,77 +39,85 @@ export function pruneCatalog(catalog, now = Date.now()) {
 
 export function nextExpiry(catalog) {
   return catalog.jobs.reduce((next, job) => Math.min(next, expiresAt(job, catalog.retentionDays)),
-    Date.parse(catalog.checked) + maxAge);
+    Date.parse(catalog.checked) + catalogDays * day);
 }
 
 function validLink(job) {
   if (job.provider === "reviewed") return reviewed.some(row => row.id === job.id && row.url === job.url && Date.parse(row.expires) > Date.now());
   const key = postingKey(job.url);
-  if (!job.provider) return key?.provider === "ashby"; // Pre-migration cache.
-  return key?.provider === job.provider && key.slug === job.source &&
-    job.id === publicId(key);
+  return !!key && key.provider === job.provider && key.slug === job.source && job.id === publicId(key);
 }
 
-// The first line ends between array elements. Read only a bounded prefix on
-// a second stream branch. The original response still passes all checks.
-async function firstScreen(reader, show, signal) {
-  const decoder = new TextDecoder();
-  let text = "";
-  try {
-    while (text.length < 512 * 1024 && !signal?.aborted) {
-      const {done, value} = await reader.read();
-      if (done || signal?.aborted) return;
-      text += decoder.decode(value, {stream:true});
-      const end = text.indexOf("\n");
-      if (end < 0) continue;
-      const data = JSON.parse(text.slice(0,end) + "]}");
-      if (data.jobs.length !== 20 || !Number.isInteger(data.total) || data.total <= 20 || !data.revision) return;
-      const preview = validateCatalog({...data, total:20});
-      if (preview.revision && preview.jobs.length) show({...preview, preview:true});
-      return;
-    }
-  } finally {
-    // Awaiting cancellation would wait for the other branch to finish.
-    reader.cancel().catch(() => {});
+function accept(list, texts) {
+  const { jobs: rows, checked, revision, total, boards = [], retentionDays: days } = list;
+  if (!Array.isArray(rows) || !recentCatalog(checked) || !/^[a-f0-9-]{36}$/.test(revision)) throw new Error("Invalid feed");
+  if (rows.length !== total || new Set(rows.map(row => row.id)).size !== total) throw new Error("Incomplete catalog");
+  const jobs = rows.map((job, i) => ({ ...job, description:texts?.[i] ?? "", matches:[], is_open:true })).filter(validLink);
+  // One employer in a hundred being unreachable is an ordinary day. Say so
+  // only when enough are missing to change what someone would find.
+  const missing = boards.filter(board => board.failed).length;
+  return pruneCatalog({ checked, boards, jobs, retentionDays:retentionDays(days),
+    partial: missing * 10 > boards.length || jobs.length !== total,
+    revision: jobs.length === total ? revision : undefined });
+}
+
+// Let the page paint and answer clicks between batches of descriptions.
+const breathe = () => globalThis.scheduler?.yield ? scheduler.yield() : new Promise(done => setTimeout(done));
+
+// The first line lists every job. The remaining lines hold the descriptions in
+// the same order (see server/feed.js). `show` gets the whole list as soon as
+// its line arrives. Nothing counts as loaded until the last line does.
+async function readFeed(stream, { show, chunks } = {}) {
+  const reader = stream.getReader(), decoder = new TextDecoder(), texts = [];
+  let rest = "", list, ended = false, parsed = 0;
+  function line(text) {
+    if (!list) {
+      list = JSON.parse(text + "]}");
+      const preview = accept(list);
+      show?.({ ...preview, preview:true });
+    } else if (text === "]}") ended = true;
+    else if (text) texts.push(JSON.parse(text.endsWith(",") ? text.slice(0,-1) : text));
   }
+  try {
+    for (let more = true; more;) {
+      const { done, value } = await reader.read();
+      more = !done;
+      if (value) chunks?.push(value);
+      rest += done ? decoder.decode() : decoder.decode(value, { stream:true });
+      const lines = rest.split("\n");
+      rest = done ? "" : lines.pop();
+      for (const text of lines) {
+        line(text);
+        if ((parsed += text.length) > 1000000) { parsed = 0; await breathe(); }
+      }
+    }
+  } catch (error) {
+    reader.cancel().catch(() => {});
+    throw error;
+  }
+  if (!ended || texts.length !== list.jobs.length) throw new Error("Incomplete catalog");
+  return accept(list, texts);
 }
 
-export async function loadCatalog(signal, {show, stored} = {}) {
+export async function loadCatalog(signal, { show, stored, kept } = {}) {
   // A single public GET, with no user-selected parameters or credentials.
-  const response = await fetch("/api/openings", {
+  const response = await fetch(feedUrl, {
     credentials: "omit", referrerPolicy: "no-referrer", signal, cache: "no-cache", redirect: "error",
   });
   if (!response.ok) throw new Error("Could not refresh employer listings.");
-  // Browsers present a revalidated 304 as a 200 with the full cached
-  // body. Reuse the already validated snapshot instead of decoding twice.
-  const tag = response.headers?.get("ETag");
-  if (tag && stored) {
-    const prior = await stored;
-    if (prior?.revision && prior.tag === tag && recentCatalog(prior.checked)) {
-      response.body?.cancel().catch(() => {});
-      return pruneCatalog({...prior, failed:false});
-    }
+  // Browsers present a revalidated 304 as a 200 with the full cached body.
+  // Reuse the copy that is already read instead of parsing it twice.
+  const tag = response.headers.get("ETag");
+  const prior = tag && await stored;
+  if (prior?.revision && prior.tag === tag && recentCatalog(prior.checked)) {
+    response.body.cancel().catch(() => {});
+    kept?.(prior.revision);
+    return pruneCatalog({ ...prior, failed:false });
   }
-  if (show && response.headers?.get("X-JHM-Preview") === "20" && response.body?.getReader) {
-    // A bad prefix must never prevent loading a valid full response.
-    firstScreen(response.clone().body.getReader(), show, signal).catch(() => {});
-  }
-  const catalog = validateCatalog(await response.json());
-  if (tag && catalog.revision) catalog.tag = tag;
+  const chunks = [];
+  const catalog = await readFeed(response.body, { show, chunks });
+  if (catalog.revision) keep(chunks, tag).then(saved => { if (saved) kept?.(catalog.revision); }).catch(() => {});
   return catalog;
-}
-
-function validateCatalog(data) {
-  const { jobs: rows, checked, partial, pages = 1, revision, total, boards = [],
-    retentionDays: days } = data;
-  if (pages !== 1 || !Array.isArray(rows) || !recentCatalog(checked) ||
-      (revision && (!/^[a-f0-9-]{36}$/.test(revision) || !Number.isInteger(total)))) throw new Error("Invalid feed");
-  if (total !== undefined && (rows.length !== total || new Set(rows.map(row => row.id)).size !== total))
-    throw new Error("Incomplete catalog");
-  const trusted = rows.filter(validLink).map(job => ({ ...job, matches: [], is_open: true }));
-  return pruneCatalog({ checked, partial: partial || trusted.length !== rows.length,
-    revision: total === trusted.length ? revision : undefined,
-    boards, jobs: trusted, retentionDays: retentionDays(days) });
 }
 
 // Show graph matches immediately. Never block the notebook on a model download.
