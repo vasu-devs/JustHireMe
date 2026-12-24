@@ -49,6 +49,9 @@ function isTool(found, before, after) {
   if (!everyday.test(found)) return true;
   const named = naming.test(before), ends = /^\s*(?:[,/|)]|\n|$)/.test(after);
   const role = /^\s+(?:developers?|engineers?|native|js|programming|language|scripts?|services?|code|hooks|components?)\b/i.test(after);
+  // "MONOPOLY GO", "Go/No-Go" and "Growth: Go beyond the brief" are not the language either.
+  if (/^go$/i.test(found) && (found === "GO" && /\p{Lu}\p{L}{2,}\s+$/u.test(before) || /^\s*\/\s*no\b/i.test(after) ||
+    /(?:^|[:•|–—-]\s*|\n\s*)$/.test(before) && !role && /^\s+(?!(?:and|or|is|with|experience|knowledge|proficiency|skills|required|preferred)\b)\p{Ll}/u.test(after))) return false;
   if (/^(?:go|r|c)$/i.test(found)) return /^\p{Lu}/u.test(found) && !/^(?:[-&'’.](?=\p{L})|\s+to\b)/u.test(after) &&
     !/(?:\b(?:series|vitamin|class|grade|schedule|tier|section|appendix|type)\s+|[&-])$/i.test(before) &&
     (named || role || ends || /^\s+(?:and|or)\s+\p{Lu}/u.test(after) || /\p{Lu}[\w+#.]*,?\s+(?:and|or)\s+$/u.test(before));

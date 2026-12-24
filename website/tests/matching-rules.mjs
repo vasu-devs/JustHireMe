@@ -14,11 +14,11 @@ const fit = (changes, profile = person) => buildIndex([{ ...opening, ...changes 
 const topics = description => fit({ description }).topics;
 
 test("everyday words are not skills, and written tools still are", () => {
-  for (const text of ["A culture where everyone can excel.", "You react quickly and excel in a team.", "Own our go to market plan. Go-to-market experience.",
+  for (const text of ["A culture where everyone can excel.", "You react quickly and excel in a team.", "The game MONOPOLY GO! and Pokémon GO, among others", "Making decisive Go/No-Go adjustments.", "Prevent abuse: Go beyond individual cases.", "• Go deep on the systems", "Own our go to market plan. Go-to-market experience.",
     "Join the Cloudforce One REACT team.", "We closed our Series C.", "Lead R&D with the C-suite.", "Fluent in C++ and C#.", "Let's go!"])
     assert.deepEqual(topics(text).filter(name => ["Excel", "React", "Go", "R", "C"].includes(name)), [], text);
   for (const [text, name] of [["Reports in excel and slides.", "Excel"], ["Advanced Excel is needed.", "Excel"], ["REACT, NODE.JS, CSS", "React"], ["Experience with REACT and Node", "React"],
-    ["Services written in Go on Kubernetes.", "Go"], ["Python, Go or Java", "Go"], ["Skills:\nGo\nPython", "Go"], ["Statistics in R.", "R"], ["Drivers in C, C++", "C"], ["Build a UI in React.", "React"]])
+    ["Services written in Go on Kubernetes.", "Go"], ["• Go is required", "Go"], ["Languages: Go and Python", "Go"], ["• Go with gRPC", "Go"], ["GO, PYTHON", "Go"], ["Python, Go or Java", "Go"], ["Skills:\nGo\nPython", "Go"], ["Statistics in R.", "R"], ["Drivers in C, C++", "C"], ["Build a UI in React.", "React"]])
     assert.ok(topics(text).includes(name), text);
   assert.deepEqual(detectedSkills("HTML+CSS+TypeScript"), ["TypeScript", "HTML", "CSS"]);
 });
