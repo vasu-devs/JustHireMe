@@ -218,7 +218,9 @@ export function compareIntent(intent, job, posting, facts = {}) {
   if (intent.terms.has("engineer") && !intent.terms.has("devrel") && title.has("devrel")) factor *= 0.55;
   factor *= experienceFactor;
   if (job.stale) factor *= 0.65;
-  const conflict = gap > 0 || Boolean(foreign) || tooEarly || ["restricted","abroad","different"].includes(location) ||
+  // Six years against "7+ years" is worth saying, not a reason to hide the job.
+  const oneShort = gap > 0 && gap <= 1 && intent.years >= 2;
+  const conflict = gap > 0 && !oneShort || Boolean(foreign) || tooEarly || ["restricted","abroad","different"].includes(location) ||
     pastEntry || Boolean(intent.workplace && !workplace && job.workplace && job.workplace !== "Not listed");
   const check = concerns.length > 0 || location === "check" || experienceFactor < 1 || Boolean(job.stale) ||
     Boolean(intent.places.length && location === "unknown") || Boolean(intent.workplace && !workplace);

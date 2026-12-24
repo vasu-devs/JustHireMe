@@ -94,7 +94,7 @@ export function experienceRequirement(text) {
     for (const m of line.matchAll(/(?<![\d.])(\d{1,2}(?:\.\d+)?)(?:\s*\+|\s*(?:to|[-–—])\s*\d{1,2}\+?)?\s*(?:years?|yrs?|yoe)\b['’]?/gi)) {
       const before = line.slice(Math.max(0,m.index-85),m.index);
       const after = line.slice(m.index+m[0].length,m.index+m[0].length+100);
-      if (/(?:founded|established|for over|our company|we have|we bring|combined|in business|over the (?:last|past)|up to|no more than|preferred|nice to have|bonus|not required)[^.!?;]*$/i.test(before) ||
+      if (/(?:founded|established|for over|our company|we have|we bring|combined|in business|(?:over|in|during|within) the (?:last|past|first)|up to|no more than|preferred|nice to have|bonus|not required)[^.!?;]*$|\bwithin\s+$/i.test(before) ||
           /^[^.!?;]{0,60}\b(?:preferred|a plus|not required|optional|nice to have)\b/i.test(after) ||
           /^\s+(?:ago|old|of age|in business|of history|of operation|of service|of existence|of growth|of success)\b/i.test(after)) continue;
       if (!/^\s+(?:of (?!our\b|company\b)|[^.!?;]{0,48}\bexperience\b|in\b|as\b|building|leading|managing|developing|designing|working|selling|writing|shipping)/i.test(after)

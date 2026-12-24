@@ -67,12 +67,19 @@ const fallback = [
   ["product", /\bproduct\b/],
 ];
 
+// Titles whose loudest word belongs to another line of work.
+const exact = [
+  ["marketing", /\bpublic relations\b/],
+  ["health", /\bquality (?:assurance|control)\b.*\b(?:regulatory affairs|gxp|gcp|gmp|clinical)\b|\b(?:gxp|gcp|gmp|clinical) quality (?:assurance|control)\b/],
+  ["engineering", /\b(?:waymo|autonomous) driver\b|\bdriver (?:understanding|metrics|software|platform)\b/],
+];
+
 const cache = new WeakMap();
 function facets(job) {
   let found = cache.get(job);
   if (found) return found;
   const text = (job.title || "").toLowerCase().replace(/[^\p{L}\p{N}&]+/gu, " ").trim();
-  let category = families[occupation(job.title || "")];
+  let category = exact.find(([, test]) => test.test(text))?.[0] || families[occupation(job.title || "")];
   if (job.title && occupation(job.title) === "content-ops") category = /business development/.test(text) ? "sales" : "marketing";
   category ||= fallback.find(([, test]) => test.test(text))?.[0] || "other";
   found = { category, level: level(job.title || "", job.commitment) || "mid" };

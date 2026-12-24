@@ -30,7 +30,7 @@ const vocabulary = [
 
 // Nobody uses the first without the second. This only clears a requirement; it
 // never adds a skill to the profile or a document.
-const includes = { TypeScript:["JavaScript"], "Next.js":["React", "JavaScript"], React:["JavaScript"], Vue:["JavaScript"], Angular:["JavaScript"], "Node.js":["JavaScript"],
+const includes = { TypeScript:["JavaScript"], "Next.js":["React", "JavaScript", "HTML", "CSS"], React:["JavaScript", "HTML", "CSS"], Vue:["JavaScript", "HTML", "CSS"], Angular:["JavaScript", "HTML", "CSS"], "Node.js":["JavaScript"],
   Django:["Python"], FastAPI:["Python", "REST APIs"], PostgreSQL:["SQL"], MySQL:["SQL"], Snowflake:["SQL"], Tailwind:["CSS"],
   PyTorch:["machine learning"], TensorFlow:["machine learning"], "deep learning":["machine learning"], "retrieval augmented generation":["LLMs"], "usability testing":["user research"] };
 export const implied = skills => new Set([...skills].flatMap(name => includes[name] || []));
@@ -302,7 +302,7 @@ export function openIndex(jobs, now = Date.now()) {
       start += line.length + 1;
     }
     const skills = [...found].sort(([a], [b]) => a - b);
-    if (!peopleWork.test(job.title)) for (const [id, spot] of skills) if (everyJob.has(id)) spot.weight = 0.35;
+    if (!peopleWork.test(job.title)) for (const [id, spot] of skills) if (everyJob.has(id)) { spot.weight = 0.35; spot.passing = true; }
     const titled = new Set(readLine(job.title).spots.map(spot => spot.skill.id).filter(id => tools.has(id)));
     return { job, posting, text, skills, titled, ...ageOf(job), facts:postingFacts(job),
       terms:Uint32Array.from(present), values:Float64Array.from(present, id => 1 + Math.log(times[id])) };
@@ -440,7 +440,7 @@ export function openIndex(jobs, now = Date.now()) {
           }
         }
         else if (known.has(term.name)) listed.push(term.name);
-        else if (term.weight > 0 && !assumed.has(term.name)) gaps.push(term.name);
+        else if (term.weight > 0 && !term.passing && !assumed.has(term.name)) gaps.push(term.name);
       }
       const closest = evidence.reduce((best, entry) => !best || entry.semantic > best.semantic ? entry : best, null);
       const related = closest?.semantic >= 0.42 ? closest.text : "";

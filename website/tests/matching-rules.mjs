@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildIndex, detectedSkills, profileGraph } from "../src/jobs/fit.js";
-import { level, locationMatches, remoteLocationMatcher } from "../src/jobs/intent.js";
+import { experienceMinimum, level, locationMatches, remoteLocationMatcher } from "../src/jobs/intent.js";
 import { occupation } from "../src/jobs/occupation.js";
 import { jobCategory } from "../src/jobs/facets.js";
 import { parseQuestion } from "../src/jobs/questions.js";
@@ -62,7 +62,9 @@ test("titles name the right occupation and seniority", () => {
     ["Infrastructure Audit Lead", "audit"], ["Senior Solutions Architect", "solutions"], ["DevOps Engineer", "platform"], ["React Native Developer", "frontend"]]) assert.equal(occupation(title), expected, title);
   for (const [title, expected] of [["Staff Backend Engineer (Go), Async", "staff"], ["Member of Technical Staff", ""], ["Chief of Staff", ""], ["Staff Accountant", ""],
     ["Staff Nurse", ""], ["Senior Care Assistant", ""], ["Lead Generation Specialist", ""], ["Head of Design", "director"]]) assert.equal(level(title), expected, title);
-  for (const [title, expected] of [["Specialist Sales Engineer, SaaS", "sales"], ["Senior SOC Analyst", "engineering"], ["Data Center Administrator", "engineering"], ["Data Analyst", "data"]])
+  for (const [title, expected] of [["Specialist Sales Engineer, SaaS", "sales"], ["Senior SOC Analyst", "engineering"], ["Data Center Administrator", "engineering"], ["Data Analyst", "data"],
+    ["Public Relations Director, Cybersecurity", "marketing"], ["Associate Director, Quality Assurance (Global Regulatory Affairs)", "health"],
+    ["Tech Lead, Waymo Driver Metrics", "engineering"], ["Delivery Driver", "trades"], ["Senior QA Engineer", "engineering"]])
     assert.equal(jobCategory({ ...opening, title }), expected, title);
 });
 
@@ -132,4 +134,26 @@ test("a skill that includes another clears the requirement without joining the p
   assert.deepEqual(result.missing, ["Rust"]);
   assert.deepEqual(result.gaps, ["Rust"]);
   assert.ok(!result.listed.includes("REST APIs") && !result.listed.includes("SQL"));
+});
+
+test("one year short of the asking is said, not hidden", () => {
+  const seven = "Must have\n7+ years of experience in backend development.\nGo is required.\nPython is required.";
+  const near = fit({ description:seven }, { ...person, years:"6" }), other = fit({ title:"Compliance Engineer", description:"Python helps." }, { ...person, years:"6" });
+  assert.equal(near.band, "review");
+  assert.ok(near.concerns.includes("Posting mentions 7 years of experience"));
+  assert.ok(near.score > other.score);
+  assert.equal(fit({ description:seven }, { ...person, years:"4" }).band, "conflict");
+  assert.equal(fit({ description:"Must have\n1+ years of experience in backend development." }, { ...person, years:"0" }).band, "conflict");
+});
+
+test("a company's history and a deadline after joining are not experience asked for", () => {
+  for (const line of ["Our product has grown a lot in the last 10 years in the UK, with experience in payments.",
+    "An associate degree is acceptable with commitment to obtain a BSN within 3 years of hire in nursing.", "Certification within 2 years of starting."])
+    assert.equal(experienceMinimum(line), null, line);
+  assert.equal(experienceMinimum("A minimum of 3-5 years of relevant tax experience, gained within a large firm."), 3);
+});
+
+test("React is not a gap in HTML and CSS, and hiring boilerplate is never one", () => {
+  const text = "Requirements\nReact, HTML and CSS are required.\nWe run a fair recruitment process and give training.";
+  assert.deepEqual(fit({ title:"Frontend Engineer", description:text }).gaps, []);
 });
