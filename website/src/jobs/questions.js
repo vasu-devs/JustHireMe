@@ -14,18 +14,22 @@ const words = /^(?:reading|nice|cork|salem|york|victoria|split|bath|mobile|globa
 
 // "Austin, TX" and "London, UK": what follows a town belongs to it, says which
 // town it is, and leaves no doubt that it's a place.
-const little = /^(?:in|or|me|hi|ok|oh|it|is|no|at|be|us|de|la|co|id|al|pa|ma|as|so|to|my|by|am)$/i;
-function belongs(tokens, at, city) {
+// Short codes are also words and jobs. "Pune HR" is not in Haryana, and "Boston VA" may be a virtual assistant.
+const little = /^(?:in|on|or|me|hi|ok|oh|it|is|no|at|be|us|de|la|co|id|al|pa|ma|as|so|to|my|by|am|ar|ms|md|va)$/i;
+const sure = /^(?:uk|usa|uae|ind|ka|mh|tn|tg|up|wb|gj)$/i, indian = /^(?:in|dl|kl)$/i;
+function belongs(tokens, at, town) {
   for (const size of [2, 1]) {
-    const word = tokens.slice(at, at + size).join(" ").replace(/[,?]+$/, ""), short = size === 1 && word.length < 4;
-    if (tokens.length < at + size || !short && !knownPlace(word) || little.test(word) && !tokens[at - 1].endsWith(",")) continue;
-    const { places, stated } = readPlaces(city + ", " + (short ? word.toUpperCase() : word));
-    if (stated && places.length === 1 && sameName(places[0].city, city)) return { size, place:places[0] };
+    const word = tokens.slice(at, at + size).join(" ").replace(/[,?]+$/, ""), short = size === 1 && word.length < 4, comma = tokens[at - 1].endsWith(",");
+    if (tokens.length < at + size || !short && !knownPlace(word) || little.test(word) && !comma) continue;
+    const { places, stated } = readPlaces(town.city + ", " + (short ? word.toUpperCase() : word)), [place] = places;
+    if (!stated || places.length !== 1 || !sameName(place.city, town.city)) continue;
+    if (short && !sure.test(word) && (place.country === "in" ? !comma || !indian.test(word) : place.country !== town.country && (!comma || town.country === "in"))) continue;
+    return { size, place };
   }
 }
 // "us" is a country in "remote us" and "jobs in the us", and a word in "join us".
 const meansCountry = (before, after) => /^(?:remote|jobs|roles|the)$/i.test(before) || /^(?:remote|jobs|roles|only|based)$/i.test(after) ||
-  !after && !!before && !/^(?:with|for|about|contact|join|to|at)$/i.test(before);
+  !after && !!before && !/^(?:with|for|about|contact|join|to|at|help|hire|call|r)$/i.test(before);
 
 // The first place someone names: "python jobs in Berlin", "Delhi NCR remote".
 function placeIn(text) {
@@ -36,16 +40,16 @@ function placeIn(text) {
     const after = /^(?:in|from|near|within|around|across)$/i.test(tokens[i - 1] || "");
     const place = knownPlace(named);
     // "SWE" is a job before it is Sweden, and "per" was never Peru.
-    const more = place?.city && belongs(tokens, i + size, place.city), sure = after || more || /^us$/i.test(named) && meansCountry(tokens[i - 1], tokens[i + 1]);
-    if (!place || !sure && (words.test(named) || named.length < 4 && !/^(?:uk|usa|uae|nyc|sf|ncr)$/i.test(named))) continue;
+    const more = place?.city && belongs(tokens, i + size, place), certain = after || more || /^us$/i.test(named) && meansCountry(tokens[i - 1], tokens[i + 1]);
+    if (!place || !certain && (words.test(named) || named.length < 4 && !/^(?:uk|usa|uae|nyc|sf|ncr)$/i.test(named))) continue;
     const name = more && more.place.country !== place.country ? placeName(more.place) : place.city || place.area || placeName(place);
-    return { name:name === "United Kingdom" ? "UK" : name, said:tokens.slice(i, i + size + (more?.size || 0)).join(" ") };
+    return { name:name === "United Kingdom" ? "UK" : name, rest:tokens.filter((_, at) => at < i || at >= i + size + (more?.size || 0)).join(" ") };
   }
 }
 // The place in a search, and the words around it.
 export function placeAsked(typed) {
   const text = typed.trim().replace(/\s+/g, " "), named = placeIn(text);
-  return named ? { place:named.name, others:text.replace(named.said, " ") } : { others:text };
+  return named ? { place:named.name, others:named.rest } : { others:text };
 }
 const yearsPattern = /\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?|yoe)\b/i;
 const filler = /\b(?:what|which|where|show|find|can|could|i|me|my|do|does|a|an|the|are|is|there|have|has|fit|enough|for|from|in|with|of|at|jobs?|roles?|positions?|openings?|work|working|remotely|remote|wfh|experience|years?|yrs?|please|available|apply|to)\b/gi;
@@ -71,7 +75,7 @@ export function parseQuestion(value, defaultYears = 4) {
   const literal = !named && remote && text.match(/\b(?:in|from)\s+([\p{L}.' -]+?)(?=\s+(?:for|with)\b|$)/iu)?.[1]?.trim();
   if (!remote && years === null && !named) return null;
   const place = named?.name || literal;
-  const keywords = text.replace(named?.said || literal || "", " ").replace(yearsPattern," ").replace(filler," ")
+  const keywords = (named ? named.rest : text.replace(literal || "", " ")).replace(yearsPattern," ").replace(filler," ")
     .replace(/[,?]/g," ").trim().replace(/\s+/g," ");
   if (/\b(?:not|except|without|exclude|hybrid|on-site|salary|pay|or)\b/i.test(text)) return null;
   // Naming a place is not asking for remote work.

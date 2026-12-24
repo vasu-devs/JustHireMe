@@ -60,7 +60,7 @@ test("the small words in a search ask for nothing", () => {
 });
 
 test("the place in a search is told apart from the role", () => {
-  assert.deepEqual(placeAsked("marketing in london"), { place:"London", others:"marketing in  " });
+  assert.deepEqual(placeAsked("marketing in london"), { place:"London", others:"marketing in" });
   assert.equal(placeAsked("data analyst new york").place, "New York");
   assert.equal(placeAsked("swe").place, undefined);
   assert.equal(placeAsked("per diem nurse").place, undefined);
@@ -70,10 +70,14 @@ test("the place in a search is told apart from the role", () => {
   for (const [typed, place, others] of [["engineer austin, tx", "Austin", "engineer"], ["engineer austin tx remote", "Austin", "engineer remote"],
     ["engineer new york, ny", "New York", "engineer"], ["engineer in austin texas", "Austin", "engineer in"], ["nurse london, uk", "London", "nurse"],
     ["nurse  london   united kingdom", "London", "nurse"], ["chef birmingham, al", "Birmingham, AL", "chef"], ["analyst london or paris", "London", "analyst or paris"],
-    ["designer remote us", "United States", "designer remote"], ["jobs in the us", "United States", "jobs in the"], ["us remote jobs", "United States", "remote jobs"]]) {
+    ["designer remote us", "United States", "designer remote"], ["jobs in the us", "United States", "jobs in the"], ["us remote jobs", "United States", "remote jobs"],
+    // The letters of a place inside another word stay where they are, and a job's initials are not a state.
+    ["customer success us", "United States", "customer success"], ["trust and safety us", "United States", "trust and safety"], ["parisian baker paris", "Paris", "parisian baker"],
+    ["pune hr", "Pune", "hr"], ["pune, hr", "Pune", "hr"], ["bangalore ts", "Bengaluru", "ts"], ["mumbai ca", "Mumbai", "ca"], ["mumbai, ca", "Mumbai", "ca"], ["london hr", "London", "hr"], ["berlin ar", "Berlin", "ar"],
+    ["boston va", "Boston", "va"], ["toronto on site", "Toronto", "on site"], ["bangalore, ka", "Bengaluru", ""], ["pune india", "Pune", ""], ["java chennai tn", "Chennai", "java"], ["react noida, up", "Noida", "react"], ["engineer cambridge uk", "Cambridge, UK", "engineer"], ["seattle wa", "Seattle", ""], ["toronto, on", "Toronto", ""]]) {
     const asked = placeAsked(typed);
     assert.equal(asked.place, place, typed);
     assert.equal(asked.others.trim().replace(/\s+/g, " "), others, typed);
   }
-  for (const typed of ["us gaap accountant", "austin", "jobs near me", "work with us"]) assert.equal(placeAsked(typed).place, undefined, typed);
+  for (const typed of ["us gaap accountant", "austin", "jobs near me", "work with us", "austin hr", "help us"]) assert.equal(placeAsked(typed).place, undefined, typed);
 });
