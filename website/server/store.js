@@ -1,55 +1,53 @@
-// The one door to the database: Supabase, reached from the server only.
-// supabase/store.sql holds the tables and every function named here.
+// The one door to the database: any Postgres, live on Neon, reached from the
+// server only. server/store.sql holds the tables and every function named here.
+import { attachDatabasePool, getCache } from "@vercel/functions";
+import pg from "pg";
 
-function settings() {
-  const url = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  return url && secret ? { url, secret } : null;
+let pool, opened;
+function connect() {
+  const address = process.env.DATABASE_URL;
+  if (!address) throw new Error("Store missing");
+  if (address === opened) return pool;
+  const url = new URL(address);
+  // Check the certificate everywhere but on this machine, whatever the address asks for.
+  const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+  url.search = "";
+  pool = new pg.Pool({ connectionString:url.href, ssl:!local, max:3, idleTimeoutMillis:5000,
+    connectionTimeoutMillis:8000, query_timeout:30000, allowExitOnIdle:true });
+  // A connection dropped while idle is replaced on the next request.
+  pool.on("error", () => {});
+  attachDatabasePool(pool);
+  opened = address;
+  return pool;
 }
 
-// Say why the store refused, without ever repeating its address, key or the request.
-async function refusal(response) {
-  let detail = "";
-  try { const body = await response.json(); detail = String(body.message || body.error || body.msg || ""); }
-  catch { /* Not every refusal has a JSON body. */ }
-  detail = detail.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
-  return new Error(`Store request failed with ${response.status}${detail ? ": " + detail : ""}`);
+// Say why the store refused, without repeating its address, user or the request.
+function refusal(error) {
+  const { hostname, username } = new URL(process.env.DATABASE_URL);
+  let text = String(error.message);
+  for (const word of [hostname, username]) if (word) text = text.replaceAll(word, "…");
+  return new Error(`Store request failed with ${error.code || "no code"}: ${text.replace(/\s+/g, " ").slice(0, 200)}`);
 }
-
-async function ask(path, { seconds = 10, headers, ...options } = {}) {
-  const at = settings();
-  if (!at) throw new Error("Store missing");
-  // New secret keys go in `apikey` alone. The older service-role keys are
-  // tokens, and Supabase also expects those as a bearer.
-  const sent = { apikey:at.secret, ...headers };
-  if (at.secret.startsWith("eyJ")) sent.authorization = "Bearer " + at.secret;
-  const response = await fetch(at.url + path, { ...options, headers:sent, signal:AbortSignal.timeout(seconds * 1000) });
-  if (!response.ok) throw await refusal(response);
-  return response;
-}
-const asJson = value => ({ headers:{ "content-type":"application/json" }, body:JSON.stringify(value) });
-
-const bucket = "/storage/v1/object/";
 
 export const store = {
-  get ready() { return Boolean(settings()); },
+  get ready() { return Boolean(process.env.DATABASE_URL); },
+  // `name` and the names in `values` come from this code, never from a request.
   async call(name, values = {}) {
-    const args = Object.fromEntries(Object.entries(values).map(([key, value]) => ["p_" + key, value]));
-    return (await ask("/rest/v1/rpc/jhm_" + name, { method:"POST", ...asJson(args) })).json();
+    const given = Object.entries(values).filter(([, value]) => value !== undefined);
+    const text = `select jhm.${name}(${given.map(([part], i) => `p_${part} => $${i + 1}`).join(", ")}) as value`;
+    const sent = given.map(([, value]) => value && typeof value === "object" ? JSON.stringify(value) : value);
+    const open = connect();
+    try { return (await open.query(text, sent)).rows[0].value; }
+    catch (error) { throw refusal(error); }
   },
-  async file(name) {
-    const bytes = Buffer.from(await (await ask(bucket + "jobs/" + name, { seconds:30 })).arrayBuffer());
-    // The free plan has a monthly traffic allowance, and these are nearly all of it.
-    console.log("STORE_READ", { file:name.split(".")[1], bytes:bytes.length });
-    return bytes;
+  // Vercel's cache, shared by every function and allowed to forget. It answers
+  // visitors, so the database can sleep and its monthly traffic lasts.
+  async recall(name) {
+    try { return await getCache({ namespace:"jhm" }).get(name) ?? null; }
+    catch { return null; }
   },
-  async save(name, bytes) {
-    await ask(bucket + "jobs/" + name, { method:"POST", seconds:60, body:bytes, headers:{ "content-type":"application/octet-stream" } });
-  },
-  // Delete every file that belongs to none of these revisions.
-  async tidy(revisions) {
-    const files = await (await ask(bucket + "list/jobs", { method:"POST", ...asJson({ prefix:"", limit:100 }) })).json();
-    const old = files.map(file => file.name).filter(name => !revisions.some(revision => name.startsWith(revision + ".")));
-    if (old.length) await ask(bucket + "jobs", { method:"DELETE", ...asJson({ prefixes:old }) });
+  async keep(name, value, seconds) {
+    try { await getCache({ namespace:"jhm" }).set(name, value, { ttl:seconds }); }
+    catch (error) { console.error("STORE_KEEP_FAILED", { message:error.message }); }
   },
 };

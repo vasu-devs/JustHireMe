@@ -1,24 +1,29 @@
-// What the site needs from its database, checked on the in-memory stand-in and,
-// when TEST_SUPABASE=1, on a real Supabase holding supabase/store.sql. LOCAL_FIRST.md
-// says how to start one. Never point it at the live project: it writes.
+// What the site needs from its database, checked on the in-memory stand-in and
+// on a real Postgres that the test starts for itself. Without the `postgresql`
+// package the real half is skipped. It never touches the live database.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import test from "node:test";
-import { publish, stored } from "../server/archive.js";
+import test, { after } from "node:test";
+import { failure, publish, stored } from "../server/archive.js";
 import { decodeFeed } from "../server/feed.js";
-import { store as supabase } from "../server/store.js";
+import { store as database } from "../server/store.js";
 import { jobPath } from "../src/jobs/publicLinks.js";
 import { memoryStore } from "./memory-store.mjs";
+import { scratchPostgres } from "./scratch-postgres.mjs";
 
-const real = process.env.TEST_SUPABASE === "1";
-if (real && !/^http:\/\/(?:127\.0\.0\.1|localhost):/.test(process.env.SUPABASE_URL || "")) throw new Error("TEST_SUPABASE is for a local Supabase only.");
+const real = await scratchPostgres();
+if (real) process.env.DATABASE_URL = real.url;
+after(() => real?.stop());
+// Vercel's cache isn't here. Its own map lets a test empty it.
+const kept = new Map();
+const postgres = { ready:true, call:database.call, recall:async name => kept.get(name) ?? null, keep:async (name, value) => { kept.set(name, value); }, kept };
 
 const jobs = Array.from({ length:300 }, (_, i) => ({ id:"greenhouse:example:" + (i + 1), provider:"greenhouse", source:"example", company:"Example", title:"Role " + i,
   location:"Berlin, Germany", workplace:"Hybrid", commitment:"Full-time", pay:"", stale:false, description:("Plan the work, number " + i + ". ").repeat(200),
   url:"https://job-boards.greenhouse.io/example/jobs/" + (i + 1), posted:new Date(Date.now() - 3600000 - i * 60000).toISOString() }));
 const snapshot = () => ({ checked:new Date().toISOString(), retentionDays:30, boards:[{ key:"greenhouse:example", count:300 }], partial:false, jobs });
 
-for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Supabase", supabase, !real && "TEST_SUPABASE=1 and a local Supabase"]]) {
+for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Postgres", postgres, !real && "needs the postgresql package"]]) {
   const mark = randomUUID();
   test(name + ": one run at a time, and a new list replaces the old one only when it is complete", { skip }, async () => {
     const known = (await store.call("catalog"))?.revision ?? null;
@@ -30,8 +35,8 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Sup
     await assert.rejects(publish(snapshot(), randomUUID(), { store }), /superseded/);
     assert.equal((await store.call("catalog"))?.revision ?? null, known, "a run without the lease changes nothing");
 
-    const prior = known ? { revision:known } : undefined;
-    const first = await publish(snapshot(), token, { store, prior, report:{ state:"complete", mark } });
+    const first = await publish(snapshot(), token, { store, report:{ state:"complete", mark } });
+    store.kept.clear();
     const live = stored(await store.call("catalog"), store);
     assert.equal(live.meta.revision, first.revision);
     assert.equal(live.meta.total, 300);
@@ -49,13 +54,14 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Sup
     const again = async (slot, before) => {
       const run = await claim(slot, before.revision);
       assert.equal(run.result, "claimed");
-      return publish(snapshot(), run.token, { store, prior:before });
+      return publish(snapshot(), run.token, { store });
     };
     const second = await again("c", first);
     assert.equal(decodeFeed(await stored(first, store).body()).jobs.length, 300);
     const third = await again("d", second);
-    await assert.rejects(stored(first, store).body());
-    assert.equal(await stored(first, store).listing(jobPath(jobs[5]).slice(10)), undefined);
+    store.kept.clear();
+    await assert.rejects(stored(first, store).body(), /missing/);
+    await assert.rejects(stored(first, store).listing(jobPath(jobs[5]).slice(10)), /missing/);
     assert.equal((await stored(second, store).listing(jobPath(jobs[5]).slice(10))).title, "Role 5");
 
     const failed = await claim("e", third.revision);
@@ -67,8 +73,21 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Sup
     await store.call("fail", { token:last.token, report:{ state:"failed", mark } });
   });
 
+  test(name + ": visitors can only cost so much in a day, and the nightly run is never refused", { skip }, async () => {
+    const meta = await store.call("catalog");
+    store.kept.clear();
+    const read = most => store.call("file", { revision:meta.revision, name:"index", most });
+    const size = Math.floor(Buffer.from(await read(null), "base64").length / 750);
+    assert.ok(size > 0);
+    let paid = 0;
+    await assert.rejects(async () => { for (; paid < 9; paid++) await read(size * 8); }, error => failure(error) === "STORE_QUOTA");
+    assert.ok(paid >= 4, "only " + paid + " reads were let through");
+    assert.ok(await read(null));
+    assert.equal(await store.call("file", { revision:meta.revision, name:"nothing", most:1 }), null);
+  });
+
   test(name + ": limits, forms, the waitlist and counters", { skip }, async () => {
-    const admit = () => store.call("admit", { keys:[mark, mark + "all"], limits:[2, 20], seconds:3600 });
+    const admit = () => store.call("admit", { names:[mark, mark + "all"], limits:[2, 20], seconds:3600 });
     const asked = await Promise.all([admit(), admit(), admit(), admit()]);
     assert.equal(asked.filter(Boolean).length, 2);
 
@@ -103,7 +122,7 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Sup
     await store.call("count", { name:mark + "-old", start:100, visitor:mark + "old", seconds:0 });
     const carry = () => store.call("carry", { counters:[{ name:mark + "-old", total:500, start:100 }, { name:mark + "-new", total:7, start:0 }],
       waitlist:[{ email:mark + "-old@example.invalid", list:"cloud", at:Date.parse(received) }], inbox:[{ box:"job", digest:mark, fields:{ id, received, company:"Example" } }] });
-    if (!await carry()) return assert.ok(real, "a used local database has already been carried over");
+    assert.equal(await carry(), true);
     assert.equal(await carry(), false);
     assert.deepEqual(await store.call("totals", { names:[mark + "-old", mark + "-new"] }), { [mark + "-old"]:501, [mark + "-new"]:7 });
     const [row] = await store.call("inbox", { box:"job", id });
@@ -111,16 +130,16 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Sup
   });
 }
 
-test("the key every Supabase project publishes opens nothing here", { skip:!real && "TEST_SUPABASE=1 and a local Supabase" }, async () => {
-  const at = process.env.SUPABASE_URL, headers = { apikey:process.env.PUBLIC_TEST, "content-type":"application/json" };
-  assert.ok(headers.apikey);
-  const { revision } = await supabase.call("catalog");
-  for (const [path, options] of [["/rest/v1/rpc/jhm_catalog", { method:"POST", body:"{}" }], ["/rest/v1/rpc/jhm_inbox", { method:"POST", body:'{"p_box":"job"}' }],
-    ["/rest/v1/rpc/jhm_waiting", { method:"POST", body:'{"p_list":"ios"}' }], ["/rest/v1/waitlist_signups?select=email", {}], ["/storage/v1/object/jobs/" + revision + ".feed.br", {}],
-    ["/storage/v1/object/public/jobs/" + revision + ".feed.br", {}]]) {
-    const response = await fetch(at + path, { ...options, headers });
-    assert.ok(response.status >= 400, path + " answered " + response.status);
-  }
-  const other = await fetch(at + "/rest/v1/inbox?select=*", { headers:{ ...headers, "accept-profile":"jhm" } });
-  assert.ok(other.status >= 400, "the private schema answered " + other.status);
+test("a real Postgres: the file can be run again over data, and a refusal never names the address or user", { skip:!real && "needs the postgresql package" }, async () => {
+  const before = [await database.call("catalog"), await database.call("waiting", { list:"ios" })];
+  await real.load();
+  assert.deepEqual([await database.call("catalog"), await database.call("waiting", { list:"ios" })], before);
+  await assert.rejects(database.call("nothing"), error => failure(error) === "STORE_SETUP");
+  process.env.DATABASE_URL = real.url.replace("scratch:scratch", "scratch:wrong");
+  await assert.rejects(database.call("catalog"), error => failure(error) === "STORE_AUTH" && !/scratch|wrong|127\.0/.test(error.message));
+  process.env.DATABASE_URL = "postgresql://someone:secret@db.invalid/main";
+  await assert.rejects(database.call("catalog"), error => failure(error) === "STORE_UNREACHABLE" && !/someone|secret|db\.invalid/.test(error.message));
+  delete process.env.DATABASE_URL;
+  assert.equal(database.ready, false);
+  await assert.rejects(database.call("catalog"), error => failure(error) === "STORE_SETUP");
 });

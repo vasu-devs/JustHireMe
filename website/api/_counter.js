@@ -32,7 +32,7 @@ export function fromThisSite({ headers }) {
   return headers["sec-fetch-site"] !== "cross-site" && (!headers.origin || local || headers.origin === "https://" + headers.host);
 }
 
-const hashed = value => createHmac("sha256", process.env.COUNTER_HASH_SALT || process.env.SUPABASE_SECRET_KEY || "justhireme-public-counter")
+const hashed = value => createHmac("sha256", process.env.COUNTER_HASH_SALT || process.env.DATABASE_URL || "justhireme-public-counter")
   .update(value).digest("base64url");
 
 // Who is asking, for hourly limits. The address itself is never stored.

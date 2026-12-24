@@ -25,7 +25,7 @@ Three checks need extra setup. `tests/analytics-browser.mjs` takes a saved copy 
 
 ### Collecting
 
-`vercel.json` runs `/api/collect` at 00:00 UTC (05:30 IST) and `/api/collect-retry` at 04:00 UTC (09:30 IST). The second run does nothing after a complete day. Otherwise it retries only the employers that failed. The database allows one attempt per run per day, and no request can name a URL or force another. With `CRON_SECRET` set, only the scheduler can call either address.
+`vercel.json` runs `/api/collect` at 00:00 UTC (05:30 IST) and `/api/collect-retry` at 04:00 UTC (09:30 IST). The second run does nothing after a complete day. Otherwise it retries only the employers that didn’t answer. One whose board no longer exists is not retried. The database allows one attempt per run per day, and no request can name a URL or force another. With `CRON_SECRET` set, only the scheduler can call either address.
 
 Ten workers share 200 seconds of the function’s 300. `npm run collect` allows 15 minutes and does the same work without the database.
 
@@ -51,13 +51,15 @@ If collection stops, the last good board stays up with its date for seven days. 
 
 ### Storing and sending
 
-The database is Supabase, and [supabase/store.sql](supabase/store.sql) is all of it: paste the file into the project’s SQL editor once, then set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (as a Secret) in Vercel. Set `COUNTER_HASH_SALT` once too, to any long random text, so replacing the key later doesn’t count returning visitors again. New values reach the site with the next release. Only the server reaches it, through the functions in that file and `server/store.js`. The tables are in a schema the public API doesn’t expose, and the project’s public key can’t call the functions.
+The database is Postgres on [Neon](https://neon.com), and [server/store.sql](server/store.sql) is all of it. To set it up, run that file once in Neon’s SQL editor or with `psql`, set `DATABASE_URL` in Vercel for Production only, and release. The address contains the password, so store it as a Secret. Set `COUNTER_HASH_SALT` once too, to any long random text, so a new password doesn’t count returning visitors again. Any other Postgres works the same way, with no change to the code. Only the server connects, through `server/store.js` and the functions in that file.
 
-Each collection is one unchanging revision: two files in the private `jobs` bucket (the compressed feed, and an index for the public pages) and one row per public job page. The catalog row names the live one, and changes only after everything is written. The previous revision stays for requests already reading it. A 330-second lease prevents two runs at once.
+Each collection is one unchanging revision, stored as compressed files: the feed in slices, an index for the public pages, and 256 small shelves that hold the public job pages. The catalog row names the live revision, and changes only after everything is written. The previous revision stays for requests already reading it. A 330-second lease prevents two runs at once.
 
-The free plan allows 5 GB of traffic a month. The feed is 7 MB, and Vercel’s edge holds it for a day, so the database should send it only a few times a day: once for each region and each kind of browser compression, and again after a release. That is an estimate. Each read is logged as `STORE_READ` with its size, and Supabase’s usage page has the total. Past the allowance Supabase gives a grace period and then refuses requests until the next month, and the board falls back to its shipped copy.
+**Staying inside the free plan.** Neon’s free plan gives each project 100 compute-hours and 5 GB of traffic a month, and stops the whole project when either runs out. It sleeps after five quiet minutes. Search engines open about 14 job pages an hour, which would keep it awake for some 125 compute-hours. So visitors read from Vercel’s cache, which the nightly run fills, and Neon is left for the run, the forms and the counters.
 
-Supabase pauses a free project that has “low activity” for 7 days. Its documentation says a few database requests a day are typically enough, which the nightly run and ordinary visits should cover. It emails a warning a week ahead, and a paused project can be restored for a year.
+- Vercel’s cache is free up to 1,000,000 read units and 200,000 write units of 8 KB a month. One run writes about 4,100. At today’s traffic, reads should come to about half the allowance. That is an estimate. See **Observability → Runtime Cache** in Vercel.
+- If that cache forgets or is paused, pages read from Neon, up to 140 MB a day (`dailyKilobytes` in `server/archive.js`). After that the board shows its shipped copy until the next day. The limit is there so that a busy month can’t also stop the forms.
+- Each read that reaches Neon is logged as `STORE_READ` with its size.
 
 A page must never load the whole feed to show one job. The earlier version did, at about 5 MB a visit, and is the likely cause of the December 2026 outage.
 
@@ -65,7 +67,7 @@ Every release carries `data/openings.br`. If the database is unavailable, that c
 
 The first line of `/api/openings` is every job without its description, about 4% of the bytes. That is enough to browse, search and save. Descriptions follow, newest 40 first. The board keeps the complete list in Cache Storage and compares revisions on return. Vercel’s edge holds one copy until the next collection clears it.
 
-**Testing the database.** `npm test` uses a stand-in. To check the real thing, start a local Supabase (`supabase init` and `supabase start` in an empty folder), run `supabase/store.sql` in it, then `TEST_SUPABASE=1 node --test tests/store.mjs` with its address and secret key set, and its publishable key as `PUBLIC_TEST`. The same scenario runs against both.
+**Testing the database.** `npm test` runs one scenario against an in-memory stand-in and against a real Postgres, which it starts in `/var/tmp` and throws away. That needs the `postgresql` package. Without it, the real half is skipped.
 
 **The old store.** Until December 2026 this was Upstash, which refused every request once its traffic ran out. `server/carryover.js` copies its counters, waitlist and submissions across on the first night it answers. When the log shows `OLD_STORE_CARRIED`, delete that file and the two `UPSTASH` variables.
 
@@ -126,7 +128,7 @@ Personal data is in IndexedDB, under `justhireme.webtest`. The name is old. Rena
 
 Both forms send only what was typed, limited to six attempts an hour per address. Entries are private, expire after 30 days and send no notification, so read them regularly:
 
-1. In Supabase’s SQL editor, run `select received, box, fields from jhm.inbox order by received desc;`. `box` is `job` or `sponsor`; a name starting `test-` is a test.
+1. In Neon’s SQL editor, run `select received, box, fields from jhm.inbox order by received desc;`. `box` is `job` or `sponsor`; a name starting `test-` is a test.
 2. Confirm the company and the opening on the employer’s own site. Never open a submitted link without checking it.
 3. If the employer uses a supported platform, add its board to `boards.js`. Otherwise add approved public text to `src/jobs/reviewed.js`, with a unique `id` starting `reviewed:`, plus `company`, `title`, `location`, `workplace`, `commitment`, `pay`, `url`, `description`, and ISO dates in `posted` and `expires`. Use “Not listed” for an unknown workplace or commitment, and an empty string for missing pay.
 4. Never commit the raw entry or a contact email. Remove withdrawn jobs promptly.

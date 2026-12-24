@@ -137,7 +137,7 @@ export default async function handler(request, response, { store = database } = 
     // Issues are public. Without a working limit, send nothing.
     if (!store.ready) return send(response, json({ delivered: false, deliveries: [], configured: false }, 202));
     // Three messages an hour from one address, twenty from everyone together.
-    if (!await store.call("admit", { keys:["feedback:" + caller(request), "feedback"], limits:[3, 20], seconds:3600 })) {
+    if (!await store.call("admit", { names:["feedback:" + caller(request), "feedback"], limits:[3, 20], seconds:3600 })) {
       return send(response, json({ error: "Thank you. We have had a lot of messages, so please try again in an hour." }, 429));
     }
 

@@ -116,5 +116,6 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
 
 export function due(meta, now, recovery = false) {
   if (!meta || meta.checked.slice(0, 10) !== new Date(now).toISOString().slice(0, 10)) return true;
-  return recovery && Boolean(meta.partial);
+  // Try again for boards that didn't answer, not for ones that no longer exist.
+  return recovery && (meta.boards || []).some(board => board.failed && board.reason !== "not-found");
 }

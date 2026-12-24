@@ -24,6 +24,7 @@
     "onnxruntime-web": "1.22.0",
     "pdfjs-dist": "6.5.438",
     "pdfmake": "^0.2.20",
+    "pg": "8.23.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "typescript": "^6.0.3",

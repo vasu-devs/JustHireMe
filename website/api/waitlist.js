@@ -5,7 +5,7 @@ import { store as database } from "../server/store.js";
 // POST { email, list?, source?, website? } -> joins a list (idempotent per email + list)
 // GET  ?list=ios                           -> { count } for the on-page social-proof line
 //
-// Stored in public.waitlist_signups, see supabase/store.sql.
+// Stored in jhm.waitlist, see server/store.sql.
 const LISTS = new Set(["ios", "cloud"]);
 const DEFAULT_LIST = "cloud"; // older clients post without `list`
 

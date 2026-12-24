@@ -59,14 +59,15 @@ Before public use, check code delivery, sign-out and the Data API in staging wit
 data (`docs/mobile-ui/notebook-refined`), cropped to remove the status bar and preview banner.
 
 Sign-ups post to `api/waitlist.js` with `list: "ios"` and a `source` (`?ref=` / `utm_source`, or
-the referrer, e.g. `x` for t.co). They are kept in `public.waitlist_signups`, which only the serverless
-function can read or write, and limited to 8 per address per hour. Launch-day queries are at the foot of
-`supabase/store.sql`. Posts without a `list` go to the older `cloud` list.
+the referrer, e.g. `x` for t.co). They are kept in the `jhm.waitlist` table, which only the serverless
+function reads or writes, and limited to 8 per address per hour. Launch-day queries are at the foot of
+`server/store.sql`. Posts without a `list` go to the older `cloud` list.
 
 ## Database
 
-Supabase holds the nightly job list, forms, waitlist and counters. Run `supabase/store.sql` once in the
-SQL editor and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in Vercel. See
+Postgres holds the nightly job list, forms, waitlist and counters. The live one is on
+[Neon](https://neon.com). Run `server/store.sql` in it once and set
+`DATABASE_URL` in Vercel. Any other Postgres works the same way. See
 [Storing and sending](LOCAL_FIRST.md#storing-and-sending).
 
 ## View Counter
@@ -87,7 +88,7 @@ COUNTER_HASH_SALT=...
 
 Set `COUNTER_WRITES_ENABLED=false` as an emergency brake. The page will keep showing the configured baseline or cached count while new writes are paused.
 
-Visitor ids are hashed before they are stored. Set `COUNTER_HASH_SALT` to a stable secret to keep recognising returning visitors if the database key changes.
+Visitor ids are hashed before they are stored. Set `COUNTER_HASH_SALT` to a stable secret to keep recognising returning visitors if the database password changes.
 
 ## Download Counter
 

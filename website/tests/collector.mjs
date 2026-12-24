@@ -76,6 +76,17 @@ test("the second schedule recovers a missed day and retries only failed sources 
   assert.equal(rows[0].stale,false);
 });
 
+test("a board that no longer exists is not tried again the same day",async()=>{
+  const {run}=fixture();
+  const gone=await run(start,source=>{
+    if (source===sourcesUnderTest[1]) throw Object.assign(Error("gone"),{code:"not-found",retry:false});
+    return fetchRows(source);
+  });
+  assert.equal(gone.catalog.partial,true);
+  assert.equal(gone.catalog.boards[1].reason,"not-found");
+  assert.equal((await run(start+5*3600000,()=>{throw Error("nothing should be read")},true)).action,"current");
+});
+
 test("a total outage preserves the last valid revision until a successful recovery",async()=>{
   const {run,store}=fixture();
   const prior=await run(start);
@@ -96,9 +107,10 @@ test("interrupted runs are visible and a missing public page can be rebuilt",asy
   runs.unshift({slot:"killed",report:{state:"running",started:new Date(start).toISOString()}});
   assert.equal((await collectionStatus(store,start+91000)).state,"running");
   assert.equal((await collectionStatus(store,start+331000)).state,"interrupted");
-  const feed=[...store.files.keys()].find(name=>name.endsWith(".feed.br"));
+  const feed=[...store.files.keys()].find(name=>name.endsWith("/feed.0"));
   assert.ok(feed);
   store.files.delete(feed);
+  store.kept.clear();
   const rebuilt=await run(start+day);
   assert.equal(rebuilt.catalog.total,2);
   assert.equal(runs[0].report.rebuilt,true);

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import { catalogAge, expiresAt } from "../src/jobs/freshness.js";
@@ -9,57 +9,65 @@ import { listingFacts } from "./listingFacts.js";
 import { store as database } from "./store.js";
 
 // Each collection is one immutable revision, stored in the shapes it is read:
-//   <revision>.feed.br   a file, the compressed feed the board downloads
-//   <revision>.index.br  a file, listings with a public page, without descriptions
-//   jhm.pages            one row per public job page
-// The catalog row names the live revision. A request reads only what it renders.
-// Never make a page load the feed: that cost 5 MB for every crawler visit.
-const chunk = 600000;
+//   feed.0, feed.1 …     the compressed feed the board downloads, in slices
+//   index                listings with a public page, without descriptions
+//   pages.0 … pages.255  the same listings in full, shelved by ID
+// The catalog row names the live revision. A request reads only what it renders,
+// and looks in Vercel's cache first. If every crawler visit reached the database,
+// it would never sleep, and Neon's free plan counts the hours it is awake.
+const slice = 1200000, shelves = 256, hour = 3600;
+// What visitors may read from the database itself. 140 MB a day stays inside
+// the free 5 GB a month.
+const dailyKilobytes = 140000;
+const shelf = id => "pages." + createHash("sha256").update(id).digest()[0] % shelves;
 const squeeze = value => brotliCompressSync(JSON.stringify(value), { params:{ [constants.BROTLI_PARAM_QUALITY]:9 } });
 const expand = value => JSON.parse(brotliDecompressSync(value));
 
-export async function publish(snapshot, token, { store = database, prior, report = {} } = {}) {
+export async function publish(snapshot, token, { store = database, report = {} } = {}) {
   const jobs = snapshot.jobs.map(listingFacts);
   const revision = randomUUID();
   const meta = { ...snapshot, jobs:undefined, revision, total:jobs.length };
-  const pages = landingPages(jobs);
-  await store.save(revision + ".feed.br", encodeFeed({ ...meta, jobs }));
-  await store.save(revision + ".index.br", squeeze(pages.map(({ description, ...row }) => row)));
+  const pages = landingPages(jobs), files = new Map();
+  const feed = encodeFeed({ ...meta, jobs });
+  for (let from = 0; from < feed.length; from += slice) files.set("feed." + files.size, feed.subarray(from, from + slice));
+  meta.slices = files.size;
+  files.set("index", squeeze(pages.map(({ description, ...row }) => row)));
+  const shelved = Map.groupBy(pages, job => shelf(job.id));
+  for (let i = 0; i < shelves; i++) files.set("pages." + i, squeeze(shelved.get("pages." + i) || []));
 
-  let rows = [], size = 0;
-  const flush = async () => {
-    if (rows.length && !await store.call("add_pages", { token, revision, rows })) throw new Error("Collection superseded");
-    rows = [];
-    size = 0;
-  };
-  for (const job of pages) {
-    const row = [job.id, squeeze(job).toString("base64")];
-    if (size + row[1].length > chunk) await flush();
-    rows.push(row);
-    size += row[1].length + 100;
+  for (const [name, bytes] of files) {
+    const body = bytes.toString("base64");
+    if (!await store.call("add_file", { token, revision, name, body })) throw new Error("Collection superseded");
+    await store.keep(revision + "/" + name, body, 48 * hour);
   }
-  await flush();
-
   // Swap only when every part is stored and this collector still owns the lease.
+  // The previous revision stays for requests already reading it.
   const done = { ...report, revision, total:jobs.length, finished:new Date().toISOString() };
   if (!await store.call("publish", { token, meta, report:done })) throw new Error("Collection superseded");
-  // The previous revision stays for requests already reading it.
-  await store.tidy([revision, prior?.revision].filter(Boolean))
-    .catch(error => console.error("JOBS_TIDY_FAILED", { message:error.message }));
+  await store.keep("catalog", meta, 6 * hour);
   return meta;
 }
 
-export function stored(meta, store = database) {
+// `most` caps what visitors read in a day. The nightly run passes null, for no cap.
+export function stored(meta, store = database, most = dailyKilobytes) {
+  const { revision } = meta;
+  async function file(name) {
+    let body = await store.recall(revision + "/" + name);
+    if (!body) {
+      body = await store.call("file", { revision, name, most });
+      if (!body) throw new Error("Stored file missing");
+      console.log("STORE_READ", { name, kilobytes:Math.round(body.length / 1000) });
+      await store.keep(revision + "/" + name, body, 48 * hour);
+    }
+    return Buffer.from(body, "base64");
+  }
   return {
     meta,
-    body:() => store.file(meta.revision + ".feed.br"),
-    index:() => hold(meta.revision, "index", async () => expand(await store.file(meta.revision + ".index.br"))),
+    body:async () => Buffer.concat(await Promise.all(Array.from({ length:meta.slices }, (_, i) => file("feed." + i)))),
+    index:() => hold(revision, "index", async () => expand(await file("index"))),
     async listing(slug) {
       const id = slugId(slug);
-      // A made-up address can decode to anything. Postgres refuses control characters.
-      if (!id || /[\u0000-\u001f]/.test(id)) return undefined;
-      const value = await store.call("page", { revision:meta.revision, id });
-      return value ? expand(Buffer.from(value, "base64")) : undefined;
+      return id ? expand(await file(shelf(id))).find(job => job.id === id) : undefined;
     },
   };
 }
@@ -82,15 +90,15 @@ export function bundled(file = snapshotFile) {
 export function failure(error) {
   const text = String(error?.message || error);
   return /limit|quota|exceed/i.test(text) ? "STORE_QUOTA" :
-    /\b40[13]\b|unauthori/i.test(text) ? "STORE_AUTH" :
-    /store missing|could not find the function|bucket not found/i.test(text) ? "STORE_SETUP" :
+    /\b28(?:P01|000)\b/.test(text) ? "STORE_AUTH" :
+    /store missing|\b(?:3F000|42883|42P01)\b/i.test(text) ? "STORE_SETUP" :
     /missing|incomplete|invalid|no recent/i.test(text) ? "STORE_DATA" : "STORE_UNREACHABLE";
 }
 
-// Remember the manifest for a minute on a warm instance, and both files for as
-// long as their revision is the live one. A failed read of the manifest is
-// remembered too, so an outage is not hammered.
-const pause = 60000;
+// Remember the manifest for a minute on a warm instance, and the feed and index
+// for as long as their revision is the live one. A failed read of the manifest
+// is remembered too, so an outage is not hammered.
+export const pause = 60000;
 let manifest, checkedAt = -Infinity, held;
 export function forget() { manifest = held = undefined; checkedAt = -Infinity; }
 function hold(revision, part, read) {
@@ -103,11 +111,19 @@ function hold(revision, part, read) {
   return kept[part];
 }
 
+async function current(store) {
+  const kept = await store.recall("catalog");
+  if (kept) return kept;
+  const found = await store.call("catalog");
+  if (found) await store.keep("catalog", found, 6 * hour);
+  return found;
+}
+
 async function latest(store, now) {
   if (now - checkedAt >= pause || now < checkedAt) {
     checkedAt = now;
     manifest = (async () => {
-      const meta = store.ready ? await store.call("catalog") : null;
+      const meta = store.ready ? await current(store) : null;
       if (!meta || catalogAge(meta.checked, now) === "expired") throw new Error("No recent catalog");
       return meta;
     })();

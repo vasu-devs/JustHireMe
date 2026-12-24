@@ -31,7 +31,7 @@ const boards = {
     openai:"OpenAI", sierra:"Sierra", snowflake:"Snowflake", cerebras:"Cerebras", trainline:"Trainline", lemonade:"Lemonade",
     instructure:"Instructure", benchling:"Benchling", persona:"Persona", doctolib:"Doctolib", quantexa:"Quantexa", backmarket:"Back Market",
     preply:"Preply", socure:"Socure", formenergy:"Form Energy", "grow-therapy":"Grow Therapy", bravehealth:"Brave Health", sondermind:"SonderMind",
-    "hinge-health":"Hinge Health", oyster:"Oyster", paddle:"Paddle", supercell:"Supercell", sardine:"Sardine", "montu-uk":"Montu UK",
+    "hinge-health":"Hinge Health", oyster:"Oyster", paddle:"Paddle", supercell:"Supercell", sardine:"Sardine",
     virtahealth:"Virta Health", nash:"Nash", amplify:"Amplify", babbel:"Babbel", classdojo:"ClassDojo", industrious:"Industrious" },
   greenhouse: { enterpret: "Enterpret", gitlab: "GitLab", discord: "Discord", figma: "Figma",
     airtable: "Airtable", twilio: "Twilio", groww: "Groww",

@@ -37,8 +37,8 @@ test("each route reads only what it shows, and an outage never empties the board
   const held = memoryStore();
   let down = false;
   t.mock.getter(store,"ready",()=>true);
-  for (const part of ["call","file","save","tidy"]) t.mock.method(store,part,async(...args)=>{
-    if (down) throw new Error("Store request failed with 402: exceed_egress_quota");
+  for (const part of ["call","recall","keep"]) t.mock.method(store,part,async(...args)=>{
+    if (down && part==="call") throw new Error("Store request failed with XX000: Your project has exceeded the data transfer quota.");
     return held[part](...args);
   });
   const log = t.mock.method(console,"error",()=>{});
@@ -48,8 +48,17 @@ test("each route reads only what it shows, and an outage never empties the board
   assert.equal(await held.call("catalog"),null);
   await publish(snapshot,token);
 
+  // The nightly run has just filled Vercel's cache. Nobody reaches the database.
+  forget();
+  held.reads.length = 0;
+  for (const query of [undefined,pages("directory"),pages("sitemap"),pages("rss"),{view:"job",slug:jobPath(jobs[5]).slice(10)}])
+    assert.equal((await request("/",{},query)).status,200);
+  assert.deepEqual(held.reads,[]);
+
+  // Even when that cache has forgotten everything, a request reads only its share.
   const cost = async (query,headers) => {
     forget();
+    held.kept.clear();
     held.reads.length = 0;
     const response = await request("/",headers,query);
     return {...response,bytes:held.reads.reduce((n,read)=>n+read.bytes,0)};
@@ -60,7 +69,7 @@ test("each route reads only what it shows, and an outage never empties the board
   const job = await cost({view:"job",slug:jobPath(jobs[5]).slice(10)});
   assert.equal(job.status,200);
   assert.ok(job.body.includes("Role 5"));
-  assert.ok(job.bytes<10000,"a job page read "+job.bytes);
+  assert.ok(job.bytes<feed.bytes/20,"a job page read "+job.bytes+" of "+feed.bytes);
   for (const view of ["directory","sitemap","rss"]) {
     const page = await cost(pages(view));
     assert.equal(page.status,200);
@@ -73,19 +82,25 @@ test("each route reads only what it shows, and an outage never empties the board
   assert.match(feed.headers["Vercel-CDN-Cache-Control"],/s-maxage=86400,.*stale-if-error=604800/);
   assert.equal(feed.headers["Vercel-Cache-Tag"],"jobs");
 
-  // Twenty visitors at once on a cold instance: one manifest and one feed.
+  // Twenty visitors at once with nothing kept: one manifest and one feed.
   forget();
+  held.kept.clear();
   held.reads.length = 0;
   await Promise.all(Array.from({length:20},()=>request()));
-  assert.equal(held.reads.length,2);
-  // Three page views need the manifest just read and the page index, once each.
+  assert.deepEqual(held.reads.map(read=>read.name),["catalog",...Array(held.reads.length-1).fill("file")]);
+  assert.equal(held.reads.length-1,[...held.files.keys()].filter(name=>name.includes("/feed.")).length);
+  // Three page views share one reading of the page index.
   held.reads.length = 0;
   for (const view of ["directory","sitemap","rss"]) assert.equal((await request("/",{},pages(view))).status,200);
   assert.equal(held.reads.length,1);
 
-  // The store refuses everything. The copy shipped with the release answers.
+  // The store refuses everything. Vercel's cache still has the list, and once
+  // that has forgotten it, the copy shipped with the release answers.
   down = true;
   forget();
+  assert.equal(await readArchive(c=>c.meta.total,{spare:async()=>null}),1200);
+  forget();
+  held.kept.clear();
   const body = encodeFeed({...snapshot,revision:"b".repeat(36),total:3,jobs:jobs.slice(0,3)});
   const spare = async()=>({meta:decodeFeed(body),body:async()=>body});
   assert.equal((await readArchive(c=>c.meta.total,{spare})),3);
@@ -94,22 +109,9 @@ test("each route reads only what it shows, and an outage never empties the board
   assert.match(JSON.stringify(log.mock.calls.map(call=>call.arguments)),/STORE_QUOTA/);
 });
 
-test("a refusal is explained without the address or the key, and no settings means no request",async t=>{
-  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
-  t.after(()=>{ for (const [name,value] of Object.entries({SUPABASE_URL,SUPABASE_SECRET_KEY})) value===undefined ? delete process.env[name] : process.env[name]=value; });
-  const sent = t.mock.method(globalThis,"fetch",async()=>Response.json({message:"Invalid key for https://store.invalid/rest"},{status:401}));
-  delete process.env.SUPABASE_URL;
-  assert.equal(store.ready,false);
-  await assert.rejects(store.call("catalog"),/Store missing/);
-  assert.equal(sent.mock.callCount(),0);
-  process.env.SUPABASE_URL="https://store.invalid/";
-  process.env.SUPABASE_SECRET_KEY="fixture";
-  await assert.rejects(store.call("catalog"),error=>/401: Invalid key/.test(error.message) && !/store\.invalid|fixture/.test(error.message));
-  assert.equal(sent.mock.calls[0].arguments[0],"https://store.invalid/rest/v1/rpc/jhm_catalog");
-});
-
 test("outage codes separate a used-up plan from a bad key, bad data and no connection",()=>{
-  for (const [message,code] of [["Store request failed with 402: exceed_egress_quota","STORE_QUOTA"],
-    ["Store request failed with 401: Unauthorized","STORE_AUTH"],["Store request failed with 404: Could not find the function public.jhm_catalog","STORE_SETUP"],["Incomplete catalog","STORE_DATA"],["fetch failed","STORE_UNREACHABLE"]])
+  for (const [message,code] of [["Store request failed with XX000: Your project has exceeded the compute time quota.","STORE_QUOTA"],
+    ["Store request failed with 28P01: password authentication failed for user …","STORE_AUTH"],["Store request failed with 42883: function jhm.catalog() does not exist","STORE_SETUP"],
+    ["Incomplete catalog","STORE_DATA"],["Store request failed with ENOTFOUND: getaddrinfo ENOTFOUND …","STORE_UNREACHABLE"]])
     assert.equal(failure(new Error(message)),code);
 });

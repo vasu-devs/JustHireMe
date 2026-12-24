@@ -2,10 +2,11 @@ import { carryOver } from "./carryover.js";
 import { discoverCareers } from "./careers.js";
 import { sources } from "./boards.js";
 import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import { invalidateByTag } from "@vercel/functions";
 import { catalogAge, day } from "../src/jobs/freshness.js";
 import { collect, due } from "./catalog.js";
-import { bundled, failure, publish, stored } from "./archive.js";
+import { bundled, failure, pause, publish, stored } from "./archive.js";
 import { decodeFeed } from "./feed.js";
 import { store as database } from "./store.js";
 
@@ -42,7 +43,7 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     // Carry over first-seen dates. A damaged revision must not permanently
     // prevent a fresh scan, so fall back to the copy shipped with the release.
     let previous;
-    if (prior) try { previous = decodeFeed(await stored(prior, store).body()); }
+    if (prior) try { previous = decodeFeed(await stored(prior, store, null).body()); }
     catch { report.rebuilt = true; }
     const copy = previous ? null : await spare();
     if (copy) previous = decodeFeed(await copy.body());
@@ -59,7 +60,7 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     if (expansion && (!previous || snapshot.boards.every(board=>existing.has(board.key) || board.failed)))
       throw new Error("Expansion unavailable");
     step = "publish";
-    const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store, prior,
+    const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store,
       report: { ...report, changes: snapshot.changes, state: snapshot.partial ? "partial" : "complete" } });
     // Visitors read from the edge. Tell it there is a newer collection.
     await refresh();
@@ -72,6 +73,9 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
 
 export const pageTag = "jobs";
 async function refreshPages() {
+  // Other instances may still remember the last list. Wait them out, or the
+  // edge would fetch that one again and hold it for a day.
+  await wait(pause);
   try { await invalidateByTag(pageTag); }
   catch (error) { console.error("JOBS_PURGE_FAILED", { message:error.message }); }
 }
