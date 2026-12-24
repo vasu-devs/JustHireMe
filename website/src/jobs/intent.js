@@ -1,4 +1,5 @@
-import { experienceRequirement } from "./requirements.js";
+import { languagesNeeded, languagesOf } from "./languages.js";
+import { experienceRequirement, languageRequirement } from "./requirements.js";
 import { discipline, occupation } from "./occupation.js";
 import { placeLabel, placeName, readPlaces, regionCovers, sameName } from "./places.js";
 export { experienceMinimum } from "./requirements.js";
@@ -14,7 +15,7 @@ function samePlace(place, wanted, text) {
   if (wanted.region) return covers(wanted.region, place);
   if (wanted.country && place.country && wanted.country !== place.country) return false;
   if (wanted.city) return sameName(place.city, wanted.city) || !place.country && !!place.city && flat(place.city).includes(flat(wanted.city));
-  if (wanted.area) return sameName(place.area, wanted.area) || (" " + flat(text) + " ").includes(" " + flat(wanted.area) + " ");
+  if (wanted.area) return !!wanted.state && wanted.state === place.state || sameName(place.area, wanted.area) || (" " + flat(text) + " ").includes(" " + flat(wanted.area) + " ");
   return !!wanted.country && place.country === wanted.country;
 }
 
@@ -44,7 +45,7 @@ export function remoteLocationMatcher(region) {
 }
 
 const nation = "(united states(?: of america)?|u\\.?s\\.?a?|united kingdom|uk|india|canada|australia|germany|france|singapore|ireland|spain|netherlands|poland|brazil|mexico|japan|israel)\\b";
-const residence = new RegExp("\\b(?:must (?:currently )?(?:reside|live|be (?:based|located)) in|remote (?:within|only in)|only open to (?:candidates|applicants) (?:based |located )?in|open (?:only|exclusively) to (?:candidates|applicants) (?:based |located )?in|(?:candidates|applicants) (?:based |located )?only in) (?:the )?" + nation, "i");
+const residence = new RegExp("\\b(?:must (?:currently )?(?:reside|live|be (?:based|located)) in|remote (?:within|only in|in)|anywhere in|only open to (?:candidates|applicants) (?:based |located )?in|open (?:only|exclusively) to (?:candidates|applicants) (?:based |located )?in|(?:candidates|applicants) (?:based |located )?only in) (?:the )?" + nation, "i");
 const residents = new RegExp("\\b" + nation + "\\s+residents? only\\b", "i");
 
 // "Remote" on the board can still mean "US only" in the actual posting. Only
@@ -67,7 +68,7 @@ function compareLocation(job, wanted, limit) {
   const placed = wanted.every(want => want.country || want.region);
   const home = place => wanted.some(want => want.region ? covers(want.region, place) : want.country && want.country === place.country);
   if (remote) {
-    const country = limit === undefined ? restriction(job.description || "") : limit;
+    const country = limit === undefined ? restriction(job.title + "\n" + (job.description || "")) : limit;
     if (country && placed && !home({ country })) return { kind:"restricted", country };
   }
   if (!places.length) return { kind:"unknown" };
@@ -120,13 +121,13 @@ export function level(title, commitment) {
 export const reachable = (job, places) => !["different","abroad"].includes(compareLocation(job, places, null).kind);
 
 // What a posting says regardless of who reads it. Ranking works it out once.
-export const postingFacts = job => ({ requirement:experienceRequirement(job.title + "\n" + job.description), limit:isRemote(job) && restriction(job.description || "") || null });
+export const postingFacts = job => ({ requirement:experienceRequirement(job.title + "\n" + job.description), limit:isRemote(job) && restriction(job.title + "\n" + (job.description || "")) || null, languages:languageRequirement(job) });
 
 export function searchIntent(profile) {
-  const years = String(profile.years ?? "").trim();
+  const years = String(profile.years ?? "").trim(), places = preferences(profile.region);
   return { family: occupation(profile.goal || ""), terms: roleTerms(profile.goal || ""), level: level(profile.goal || ""),
     years: years && Number.isFinite(+years) && +years >= 0 ? +years : null,
-    places: preferences(profile.region), workplace: profile.workplace };
+    places, languages: languagesOf(profile, places), workplace: profile.workplace };
 }
 
 function matchTitle(wanted, title) {
@@ -177,6 +178,13 @@ export function compareIntent(intent, job, posting, facts = {}) {
     concerns.push("Workplace is " + job.workplace.toLowerCase());
     factor *= 0.52;
   }
+  // Before a posting is read, its title still says "Swedish Speaking".
+  const languages = facts.languages || (facts.requirement === undefined ? languageRequirement(job) : languagesNeeded(job.title));
+  const foreign = languages.find(any => !any.some(language => intent.languages.has(language)));
+  if (foreign) {
+    concerns.push("Posting asks for " + foreign.slice(0, 3).join(" or "));
+    factor *= 0.25;
+  }
   // An internship is no match for someone with a career behind them.
   const tooEarly = postedLevel === "intern" && levelWanted !== "intern" && (levelWanted && levelWanted !== "junior" || intent.years >= 2);
   let experienceFactor = 1;
@@ -210,7 +218,7 @@ export function compareIntent(intent, job, posting, facts = {}) {
   if (intent.terms.has("engineer") && !intent.terms.has("devrel") && title.has("devrel")) factor *= 0.55;
   factor *= experienceFactor;
   if (job.stale) factor *= 0.65;
-  const conflict = gap > 0 || tooEarly || ["restricted","abroad","different"].includes(location) ||
+  const conflict = gap > 0 || Boolean(foreign) || tooEarly || ["restricted","abroad","different"].includes(location) ||
     pastEntry || Boolean(intent.workplace && !workplace && job.workplace && job.workplace !== "Not listed");
   const check = concerns.length > 0 || location === "check" || experienceFactor < 1 || Boolean(job.stale) ||
     Boolean(intent.places.length && location === "unknown") || Boolean(intent.workplace && !workplace);

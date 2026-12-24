@@ -43,6 +43,20 @@ test("internships and first jobs do not lead for someone with a career", () => {
   assert.equal(fit({ title:"Senior Data Analyst", description:"Python" }, student).band, "conflict");
 });
 
+test("a language the person doesn't list moves a job down, and a local or listed one doesn't", () => {
+  const asks = (posting, who = {}) => fit(posting, { ...person, ...who }).concerns.filter(text => /asks for/.test(text));
+  assert.deepEqual(asks({ title:"Backend Engineer - Swedish Speaking" }), ["Posting asks for Swedish"]);
+  assert.deepEqual(asks({ description:"Requirements\n- Python\n- Fluent in Dutch, Flemish or French" }), ["Posting asks for Dutch or French"]);
+  assert.equal(fit({ title:"Backend Engineer - Swedish Speaking" }).band, "conflict");
+  for (const skills of ["Python, French", "Python, english, french"]) assert.deepEqual(asks({ description:"Fluency in French and English is required." }, { skills }), []);
+  // Someone looking in Berlin probably speaks German, unless their own list leaves it out.
+  assert.deepEqual(asks({ location:"Berlin, Germany", description:"Fluent in German." }, { region:"Berlin" }), []);
+  assert.deepEqual(asks({ location:"Berlin, Germany", description:"Fluent in German." }, { region:"Berlin", skills:"Python, English, Hindi" }), ["Posting asks for German"]);
+  for (const description of ["Fluent in English. Spanish is a plus.", "Fluent in English or Spanish.", "Nice to have\n- Fluent in Italian", "Polish the interface and speak to customers.",
+    "Additional compensation offered to bilingual candidates (Spanish)!", "Build native apps for the French market."]) assert.deepEqual(asks({ description }), [], description);
+  assert.deepEqual(asks({ title:"Commis Chef (Chinese)" }), []);
+});
+
 test("titles name the right occupation and seniority", () => {
   for (const [title, expected] of [["QA/QC Engineer - Transmission Lines", "construction"], ["QA Automation Engineer", "quality"], ["Associate Technical Services Engineer, Cloud", "support"],
     ["Infrastructure Audit Lead", "audit"], ["Senior Solutions Architect", "solutions"], ["DevOps Engineer", "platform"], ["React Native Developer", "frontend"]]) assert.equal(occupation(title), expected, title);
@@ -67,6 +81,11 @@ test("places are compared as places", () => {
   assert.equal(kind("London", "Remote, Israel; Remote, Poland; Remote, United Kingdom"), "remote");
   assert.equal(kind("India", "Bangalore, IND", "Hybrid"), "local");
   assert.equal(kind("Pune", "Bengaluru, India", "Hybrid"), "different");
+  for (const area of ["Northeast", "Remote - Mid-Atlantic", "U.S. Anywhere", "Hartford, U.S"]) assert.equal(kind("Dublin", area), "abroad", area);
+  for (const [state, town] of [["Connecticut", "West Hartford, CT"], ["Texas", "Austin, TX"], ["Texas", "Remote - Texas"], ["California", "San Mateo, CA, United States"]]) assert.equal(kind(state, town, "Hybrid"), "local", town);
+  assert.equal(kind("Texas", "Tulsa, OK", "Hybrid"), "different");
+  for (const title of ["Analyst (Remote in the US)", "Analyst - Remote (Anywhere in the U.S.)"])
+    assert.equal(remoteLocationMatcher("Dublin")({ title, location:"Not listed", workplace:"Remote", description:"" }), "restricted", title);
   assert.equal(kind("India", "Hybrid", "Hybrid"), "unknown");
   assert.equal(locationMatches("Remote, APAC", "India"), true);
   assert.equal(locationMatches("Indiana, USA", "India"), false);

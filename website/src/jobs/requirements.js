@@ -1,3 +1,5 @@
+import { languagesNeeded, namesLanguage } from "./languages.js";
+
 // Scan each clause once. Keep eligibility language separate from evidence of
 // work, so a benefits paragraph or the name of a recruiter cannot earn credit.
 const footer = /\b(?:country hiring guidelines|equal (?:employment )?opportunity|reasonable accommodations?|your recruiting contact|disability accommodation|applicant privacy|scammers? (?:sometimes |may )?impersonate|recruitment fraud|we do not discriminate|privacy (?:notice|policy|statement)|recruitment (?:process|agenc(?:y|ies)|scams?|team will)|fraudulent (?:hiring|job|recruit\w*|activity)|unsolicited (?:r[eé]sum[eé]s?|cvs?|candidates)|(?:process|collect|store|handl)\w* (?:your |of )?personal (?:data|information)|as part of (?:our|the) (?:recruitment|recruiting|hiring) process|our benefits include|pay transparency disclosure|we believe in hiring|one of our values is|how we hire)\b/i;
@@ -57,6 +59,18 @@ export function analyzePosting(job) {
   const qualifications = requirements.join("\n");
   const text = [job.title, ...duties, ...requirements.map(s => "Requirements: " + s), ...other].join("\n");
   return {text, role, qualifications, checks};
+}
+
+// Languages the work can't be done without, leaving out "nice to have" lists.
+export function languageRequirement(job) {
+  const lines = [];
+  let preferred = false;
+  if (namesLanguage(job.description || "")) for (const raw of job.description.split("\n")) {
+    const { footer, heading } = traits(raw.trim());
+    if (heading) preferred = optional.test(heading) || skip.test(heading);
+    if (!footer && !preferred) lines.push(raw);
+  }
+  return languagesNeeded(job.title, lines);
 }
 
 const numbers = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen".split(" ");

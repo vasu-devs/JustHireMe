@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { payLabel } from "../src/jobs/pay.js";
 import { placeLabel, placeMode, placeSummary, readPlaces, regionCovers } from "../src/jobs/places.js";
 
+test("New York beside another big city is a city, not its state", () => {
+  assert.equal(placeSummary("San Francisco, New York"), "San Francisco, New York, US");
+  assert.equal(placeSummary("Remote or Hybrid (Palo Alto, New York)"), "Palo Alto, New York, US");
+  assert.equal(placeSummary("Buffalo, New York"), "Buffalo, NY");
+  assert.equal(placeSummary("Remote - NY, United States · Brooklyn, United States"), "New York, US");
+});
+
 test("one city has one name, however an employer writes it",()=>{
   for (const [text,label] of [
     ["Bangalore, IND","Bengaluru, India"],["bengaluru","Bengaluru, India"],["Bengaluru, KA, India, //KA, India","Bengaluru, India"],

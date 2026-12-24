@@ -1,4 +1,5 @@
 import { detectedSkills } from "./fit.js";
+import { spoken } from "./languages.js";
 import { placeName, readPlaces } from "./places.js";
 import { entryLimit, hasDates, hasRange, hasRole, headingParts, isMarked, readEntries, saysAction, tidyHeading, unmark, writeEntries, yearsOf } from "./entries.js";
 
@@ -139,7 +140,6 @@ function phoneIn(text) {
 }
 // Facts about the person that don't belong on an application.
 const personal = /^(?:father|mother|spouse|husband|guardian)(?:['’]?s)?(?: name)?\b.*[:–-]|^(?:date of birth|d\.?o\.?b\.?|gender|sex|marital status|nationality|religion|caste|passport(?: (?:no|number))?|age|blood group|pan(?: no| number)?|aadhaa?r(?: no| number)?)\s*[:–-]|^(?:place|date|signature)\s*:|\b(?:I|we) (?:do )?hereby (?:declare|solemnly)|\bthe (?:above|information)[\w -]{0,40}\b(?:true|correct)\b|^references? (?:are |is )?(?:available|provided|furnished)/i;
-const spoken = /\b(?:english|hindi|spanish|french|german|mandarin|cantonese|arabic|portuguese|russian|japanese|korean|italian|dutch|tamil|telugu|marathi|bengali|gujarati|kannada|malayalam|punjabi|urdu|polish|turkish|vietnamese|hebrew|swedish)\b/i;
 
 const unfinished = /(?:[,&/–-]|\b(?:and|or|of|the|a|an|with|for|to|in|on|at|by|from|using|into|across|including|via|as|per|between|through|over|under|that|which|while|our|their|its))$/i;
 // Text files and Word keep hard line breaks. A PDF is already joined by layout.

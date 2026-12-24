@@ -2,6 +2,7 @@ import { detectedSkills, profileGraph, sections } from "./fit.js";
 import { analyzePosting } from "./requirements.js";
 import { mentions } from "./terms.js";
 import { headingParts, hasRole, isNote, saysAction, unmark } from "./entries.js";
+import { isLanguage } from "./languages.js";
 import { readPlaces } from "./places.js";
 
 // "Senior Engineer (Remote - US) [CONTRACT]" reads badly inside a sentence.
@@ -153,7 +154,6 @@ function documentText(profile, role, ranked, graph, full) {
   ]);
 }
 
-const spoken = /^(?:english|hindi|spanish|french|german|mandarin|chinese|cantonese|arabic|portuguese|russian|japanese|korean|italian|dutch|tamil|telugu|marathi|bengali|gujarati|kannada|malayalam|punjabi|urdu|polish|turkish)$/i;
 
 export function compose(profile, role, kind, graph, { contact = {}, lead } = {}) {
   graph ||= profileGraph(profile);
@@ -181,7 +181,7 @@ export function compose(profile, role, kind, graph, { contact = {}, lead } = {})
   const duty = first?.relevant ? sharedDuty(role, first) : "";
   const wanted = duty && "You’re looking for someone to " + duty[0].toLowerCase() + duty.slice(1) + ".";
   const quoted = told.map(unit => unit.text).join("\n");
-  const others = (profile.skills || "").split(",").map(s => s.trim()).filter(s => s && !spoken.test(s) && !mentions(quoted, s) &&
+  const others = (profile.skills || "").split(",").map(s => s.trim()).filter(s => s && !isLanguage(s) && !mentions(quoted, s) &&
     (mentions(role.description || "", s) || mentions(role.title, s))).slice(0, 4);
   const extra = others.length ? "My skills " + (first ? "also " : "") + "include " + listing(others) + ", which your posting mentions." : "";
 

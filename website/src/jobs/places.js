@@ -3,9 +3,9 @@
 // `readPlaces` turns either into cities, countries and wide regions; anything
 // it does not recognise keeps its own name and an unknown country.
 const nations = {
-  us:["United States","US","usa","u.s.","u.s.a.","united states of america","america"],
+  us:["United States","US","usa","u.s","u.s.","u.s.a","u.s.a.","united states of america","america"],
   uk:["United Kingdom","UK","u.k.","gb","gbr","great britain","united kindgdom","england","scotland","wales","northern ireland"],
-  in:["India","India","ind","bharat"], ca:["Canada","Canada","can"], au:["Australia","Australia","aus"],
+  in:["India","India","ind","bharat"], ca:["Canada","Canada","can"], au:["Australia","Australia","aus","austrailia"],
   nz:["New Zealand","New Zealand","nzl"], ie:["Ireland","Ireland","irl","republic of ireland"],
   de:["Germany","Germany","deu","deutschland"], fr:["France","France","fra"], es:["Spain","Spain","esp"],
   pt:["Portugal","Portugal","prt"], it:["Italy","Italy","ita"], nl:["Netherlands","Netherlands","nld","the netherlands","netherlands","netherlands","holland"],
@@ -57,7 +57,7 @@ const states = {
 };
 const wide = {
   global:["global","anywhere","worldwide","world wide","world"],
-  emea:["emea"], europe:["europe","european union","eu"], apac:["apac","asia pacific"], asia:["asia"],
+  emea:["emea"], europe:["europe","european union","eu"], apac:["apac","asia pacific"], asia:["asia","southeast asia","south east asia","south asia"],
   americas:["americas","amer"], northamerica:["north america","namer","noram"], latam:["latam","latin america","south america"],
 };
 const wideNames = { global:"Worldwide", emea:"EMEA", europe:"Europe", apac:"APAC", asia:"Asia", americas:"Americas", northamerica:"North America", latam:"Latin America" };
@@ -79,11 +79,15 @@ for (const [code,list] of Object.entries(states)) for (const entry of list.split
   if (name !== "-") stateOf.set(name,code);
   if (short !== "-") codeOf.set(short.toUpperCase(),[...(codeOf.get(short.toUpperCase()) || []),code]);
 }
+// Sales territories that only American employers list on their own.
+for (const area of ["northeast","northwest","southeast","southwest","midwest","mid-atlantic","mid atlantic","north central","south central","pacific northwest","new england"]) stateOf.set(area,"us");
 for (const [region,list] of Object.entries(wide)) for (const alias of list) regionOf.set(alias,region);
 
 const stateName = new Map(states.us.split("|").map(entry => [entry.slice(-2).toUpperCase(), entry.slice(0,-3)]));
 const stateCode = token => stateName.has(token) ? token : [...stateName].find(([, name]) => name === token.toLowerCase())?.[0];
 const onlyState = /\b(?:AK|AZ|CT|FL|GA|HI|IA|KS|MI|MN|MO|MS|NC|ND|NH|NJ|NM|NV|NY|OH|OK|OR|RI|TN|TX|UT|VT|WA|WI|WV|WY)\b|\bUSA?\b|\bNYC\b|\bSan Francisco\b/;
+
+const upstate = /^(?:new york|brooklyn|manhattan|queens|bronx|staten island|long island city|buffalo|rochester|albany|syracuse|yonkers|white plains|ithaca|utica)$/i;
 
 const modes = [["Remote",/\b(?:fully |100% )?remote\b|\bwork from home\b|\bwfh\b|\bhome[- ]based\b|\bdistributed\b/i],["Hybrid",/\bhybrid\b/i],["On-site",/\b(?:on|in)[- ]?(?:site|office)\b/i]];
 const modeWords = /\b(?:fully |100% )?(?:remote(?: friendly| eligible| first)?|hybrid|(?:on|in)[- ]?(?:site|office)|home[- ]based|distributed|flexible)\b/gi;
@@ -99,13 +103,16 @@ function readSegment(segment, american) {
   const text = segment.replace(/\bwashington,?\s+(?:d\.?\s?c\b\.?|district of columbia)/gi, "Washington DC")
     .replace(modeWords, ",").replace(/\bs\.?f\.?\b/g, "SF");
   for (const raw of text.split(/[,()[\]|:]|\s[-–—]\s|[-–—]\s|\s[-–—]|\b(?:in|within|based in)\s+(?:the\s+)?|\bthe\s/)) {
-    const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/(?<=\S) (?:offices?|hq|metro|warehouse|locations|only|\d{5})$/i, "").replace(/^(?:continental|western|eastern|northeast|midwest|southern) (?=us\b)/i, "").replace(/^U\.?S\.?A?\b(?: anywhere| ?\+.*)$/i, "US");
-    if (!token || noise.test(token) || /^\d+$/.test(token)) continue;
+    const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/(?<=\S) (?:offices?|hq|metro|warehouse|locations|only|\d{5})$/i, "").replace(/^(?:continental|western|eastern|northeast|midwest|southern) (?=us\b)/i, "").replace(/^U\.?S\.?A?\.?(?: anywhere| ?\+.*)$/i, "US");
+    // "CT" is Central Time on its own, and Connecticut after a town.
+    if (!token || noise.test(token) && !(token === "CT" && place?.city) || /^\d+$/.test(token)) continue;
     const id = key(token);
     const abbreviated = token === token.toUpperCase() ? codeOf.get(token) : undefined;
     const country = countryOf.get(id), region = regionOf.get(id), state = stateOf.get(id),
       city = cityOf.get(id) || cityOf.get(id.replaceAll("-"," "));
-    if (place?.city && (abbreviated || state) && !place.sure) {
+    // "San Francisco, New York" is two cities. "Buffalo, New York" is one.
+    const another = id === "new york" && place?.country === "us" && cityOf.has(key(place.city || "")) && !upstate.test(place.city);
+    if (place?.city && (abbreviated || state) && !place.sure && !another) {
       // "Bangalore, KA" and "San Jose, CA" confirm or correct the city's country.
       const options = state ? [state] : abbreviated;
       if (!options.includes(place.country) && token !== countryCode(place.country)) place.country = options[0];
@@ -125,8 +132,8 @@ function readSegment(segment, american) {
       Object.assign(place, { city:city?.city || title(token), area:undefined, state:stateCode(place.area) });
     } else if (city && !(place?.city === city.city)) start({ ...city });
     else if (american && !place && token === "DC") start({ ...cityOf.get("washington dc"), sure:true });
-    else if (american && !place && stateName.has(token)) start({ area:title(stateName.get(token)), country:"us", sure:true, short:true });
-    else if (state && !place?.city) start({ area:title(token), country:state, sure:true });
+    else if (american && !place && stateName.has(token)) start({ area:title(stateName.get(token)), country:"us", state:token, sure:true, short:true });
+    else if (state && !place?.city) start({ area:title(token), country:state, state:state === "us" ? stateCode(token) : undefined, sure:true });
     else if (!city && !place && /\p{L}{2}|\p{Lo}/u.test(token) && token.length > 2 && token.length <= 48) {
       // "Bangalore Karnataka", "Tokyo Japan", "Remote USA": words without commas.
       const words = id.split(" ");
@@ -218,7 +225,10 @@ export function placeMode(text) {
 // For a card: at most `limit` names, one country name per run of cities.
 // "Berlin, Munich, Germany · Austin, TX".
 export function placeSummary(text, limit = 3) {
-  const { places } = readPlaces(text);
+  const seen = new Set(), places = readPlaces(text).places.filter(place => {
+    const name = placeName(place);
+    return !seen.has(name) && seen.add(name);
+  });
   const shown = places.slice(0, limit);
   let names = "";
   shown.forEach((place, i) => {
