@@ -186,9 +186,11 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     stood.current = { roles, asked, across, places };
     if (!before.roles || before.roles === roles || before.asked !== asked || before.across !== across || calm()) return;
     const side = (width + gap) / across, timing = { duration:420, easing:"cubic-bezier(.3,0,.1,1)" };
+    // A few new tiles fade in among the ones that stay. When nearly all are new, fading them would blank the page.
+    const few = [...places.keys()].filter(id => !before.places.has(id)).length < places.size / 3;
     for (const [id, at] of places) {
       const from = before.places.get(id);
-      if (from === undefined) tileAt(at).animate({ opacity:[0, 1] }, timing);
+      if (from === undefined) { if (few) tileAt(at).animate({ opacity:[0, 1] }, timing); }
       else if (from !== at) tileAt(at).animate({ transform:[`translate(${(from % across - at % across) * side}px,${(Math.floor(from / across) - Math.floor(at / across)) * step}px)`, "none"] }, timing);
     }
   });

@@ -96,11 +96,22 @@ try {
   await click("Show full graph");
   await click("Close details");
   const dot = node("SQL").locator("circle").first();
+  // Closing the details widens the graph on the next frame. Take hold of the dot once it's still.
+  await dot.evaluate(el => new Promise(done => {
+    let last = "", same = 0;
+    (function look() {
+      const {x,y} = el.getBoundingClientRect(), now = x + "," + y;
+      same = now === last ? same + 1 : 0;
+      last = now;
+      if (same > 4) done(); else requestAnimationFrame(look);
+    })();
+  }));
   const origin = await dot.boundingBox();
   await page.mouse.move(origin.x+origin.width/2,origin.y+origin.height/2);
   await page.mouse.down();
   await page.mouse.move(origin.x-76,origin.y-40,{steps:8});
-  assert.ok((await coords())[0] < initial[0]-45);
+  // The dot follows the pointer on the next frame.
+  await page.waitForFunction(([dot, x]) => dot.cx.baseVal.value < x, [await dot.elementHandle(), initial[0]-45], {timeout:1000});
   await page.mouse.up();
   assert.equal(await details.count(),0);
   await page.reload();
