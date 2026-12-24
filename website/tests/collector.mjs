@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { collectionStatus, runCollection } from "../server/collector.js";
 import { collect } from "../server/catalog.js";
-import { forget, keys, readArchive } from "../server/archive.js";
+import { forget, readArchive } from "../server/archive.js";
 import { decodeFeed } from "../server/feed.js";
 import { pruneCatalog } from "../src/jobs/catalog.js";
 import { normalize, sources } from "../server/sources.js";
 import { postingKey } from "../src/jobs/openingLinks.js";
+import { memoryStore } from "./memory-store.mjs";
 
 const day = 86400000;
 const start = Date.parse("2026-12-12T00:07:00Z");
@@ -24,47 +25,20 @@ async function activeCatalog(store, now) {
   return { ...shown, total:shown.jobs.length };
 }
 
-// Deterministic clock and in-memory responses for collector failure paths. The
-// actual Lua transactions are also exercised by the staged deployment check.
+// A fixed clock and the in-memory store. tests/store.mjs checks that store
+// against a real database.
 function fixture() {
-  const memory = new Map();
-  const runs = [];
-  async function store([op,key,value]) {
-    if (op === "GET") return memory.get(key) ?? null;
-    if (op === "LRANGE") return [...runs];
-    if (op === "EXPIRE") return 1;
-    assert.ok(["SET","HSET"].includes(op));
-    memory.set(key,value);
-    return "OK";
-  }
-  const pipe = commands => Promise.all(commands.map(store));
-  async function script(lua, names, args) {
-    const [token] = args;
-    if (names.length === 4) {
-      if (memory.has(keys.lease)) return "running";
-      if (memory.has(names[1])) return "attempted";
-      if ((memory.get(keys.current) || "") !== args[3]) return "changed";
-      memory.set(keys.lease,token);
-      memory.set(names[1],1);
-      runs.unshift(args[2]);
-      return "claimed";
-    }
-    if (memory.get(keys.lease) !== token) return 0;
-    memory.delete(keys.lease);
-    if (names.length === 3) {
-      memory.set(keys.current,args[1]);
-      runs[0] = args[3];
-    } else runs[0] = args[1];
-    return 1;
-  }
-  const run = (now, read = fetchRows, recovery = false) =>
-    runCollection({ store, pipe, script, refresh() { refreshed++; }, spare:async () => null, targets:sourcesUnderTest, now, read, recovery });
-  let refreshed = 0;
-  return { store, pipe, script, run, memory, runs, refreshed:() => refreshed };
+  let refreshed = 0, clock = start;
+  const store = memoryStore({ now:() => clock });
+  const run = (now, read = fetchRows, recovery = false, options = {}) => {
+    clock = now;
+    return runCollection({ store, refresh() { refreshed++; }, spare:async () => null, targets:sourcesUnderTest, now, read, recovery, ...options });
+  };
+  return { store, run, refreshed:() => refreshed };
 }
 
 test("normal and recovery invocations cannot republish a successful day",async()=>{
-  const {refreshed,run,store,runs}=fixture();
+  const {refreshed,run,store}=fixture(), {runs}=store;
   const attempts=await Promise.all([run(start),run(start)]);
   assert.equal(attempts.filter(a=>a.action==="published").length,1);
   const first=await activeCatalog(store,start);
@@ -117,17 +91,17 @@ test("a total outage preserves the last valid revision until a successful recove
 });
 
 test("interrupted runs are visible and a missing public page can be rebuilt",async()=>{
-  const {run,runs,store,memory}=fixture();
+  const {run,store}=fixture(), {runs}=store;
   await run(start);
-  runs.unshift(JSON.stringify({state:"running",started:new Date(start).toISOString()}));
+  runs.unshift({slot:"killed",report:{state:"running",started:new Date(start).toISOString()}});
   assert.equal((await collectionStatus(store,start+91000)).state,"running");
   assert.equal((await collectionStatus(store,start+331000)).state,"interrupted");
-  const key=[...memory.keys()].find(k=>k.endsWith(":feed:0"));
-  assert.ok(key);
-  memory.delete(key);
+  const feed=[...store.files.keys()].find(name=>name.endsWith(".feed.br"));
+  assert.ok(feed);
+  store.files.delete(feed);
   const rebuilt=await run(start+day);
   assert.equal(rebuilt.catalog.total,2);
-  assert.equal(JSON.parse(runs[0]).rebuilt,true);
+  assert.equal(runs[0].report.rebuilt,true);
 });
 
 test("embedded application URLs are bound to employer, hostname, path and ID",async()=>{
@@ -199,16 +173,17 @@ test("a registry expansion is permitted once, with concurrent calls and normal c
   const f=fixture();
   const first=await f.run(start);
   const extra=sources[2];
-  const options={now:start+120000,store:f.store,pipe:f.pipe,script:f.script,refresh(){},spare:async()=>null,targets:[...sourcesUnderTest,extra],
-    read:s=>s===extra?[{...jobs[0],id:"new",source:extra.slug}]:fetchRows(s)};
-  const runs=await Promise.all([runCollection(options),runCollection(options)]);
+  const later=start+120000, targets=[...sourcesUnderTest,extra];
+  const read=s=>s===extra?[{...jobs[0],id:"new",source:extra.slug}]:fetchRows(s);
+  const again=boards=>f.run(later,read,false,{targets:boards});
+  const runs=await Promise.all([again(targets),again(targets)]);
   assert.equal(runs.filter(r=>r.action==="published").length,1);
-  const active=await activeCatalog(f.store,options.now);
+  const active=await activeCatalog(f.store,later);
   assert.notEqual(active.revision,first.catalog.revision);
   assert.equal(active.total,3);
-  assert.equal((await runCollection(options)).action,"current");
-  assert.equal((await runCollection({...options,targets:[...options.targets,sources[3]]})).action,"attempted");
-  assert.equal(JSON.parse(f.runs[0]).phase,"expansion");
+  assert.equal((await again(targets)).action,"current");
+  assert.equal((await again([...targets,sources[3]])).action,"attempted");
+  assert.equal(f.store.runs[0].report.phase,"expansion");
 });
 
 test("an opening published several times is shown once, under the ID people already saved", async () => {

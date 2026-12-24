@@ -62,7 +62,7 @@ You can object to legitimate-interest processing; because Site analytics are ano
 
 ## 7. Sub-processors / service providers
 
-The Site relies on a small set of providers to function: **Vercel** (static/edge hosting), **Upstash Redis** (view/download counters), and **GitHub** (release hosting and the feedback issue tracker). These providers process data on our behalf under their own terms and privacy/security programs.
+The Site relies on a small set of providers to function: **Vercel** (static/edge hosting), **Supabase** (submissions, waitlists and view/download counters), **Upstash** (earlier records of the same kind, being retired), and **GitHub** (release hosting and the feedback issue tracker). These providers process data on our behalf under their own terms and privacy/security programs.
 
 ## 8. International transfers
 

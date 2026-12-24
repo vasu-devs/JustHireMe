@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { callerAddress, fromThisSite, json, redisConfigured, redisScript, send } from "./_counter.js";
+import { caller, fromThisSite, json, send } from "./_counter.js";
+import { store as database } from "../server/store.js";
 
 const DEFAULT_REPO = "vasu-devs/JustHireMe";
 const VALID_KINDS = new Set(["feedback", "review"]);
@@ -29,16 +29,6 @@ function fenced(message) {
   const fence = "`".repeat(longest + 1);
   return fence + "text\n" + message + "\n" + fence;
 }
-
-// Three messages an hour from one address, twenty from everyone together.
-const admit = `
-  for i, limit in ipairs(ARGV) do
-    if tonumber(redis.call('get', KEYS[i]) or '0') >= tonumber(limit) then return 0 end
-  end
-  for i = 1, #KEYS do
-    if redis.call('incr', KEYS[i]) == 1 then redis.call('expire', KEYS[i], 3600) end
-  end
-  return 1`;
 
 function issueTitle(kind, rating) {
   const prefix = kind === "review" ? "Website review" : "Website feedback";
@@ -112,7 +102,7 @@ async function createGitHubIssue(payload) {
   return { provider: "github", url: issue.html_url, labeled };
 }
 
-export default async function handler(request, response, { run = redisScript, configured = redisConfigured } = {}) {
+export default async function handler(request, response, { store = database } = {}) {
   if (request.method !== "POST") {
     return send(response, json({ error: "Method not allowed" }, 405));
   }
@@ -145,9 +135,9 @@ export default async function handler(request, response, { run = redisScript, co
     };
 
     // Issues are public. Without a working limit, send nothing.
-    if (!configured()) return send(response, json({ delivered: false, deliveries: [], configured: false }, 202));
-    const caller = createHash("sha256").update(callerAddress(request)).digest("hex");
-    if (await run(admit, ["jhm:feedback-rate:" + caller, "jhm:feedback-rate:all"], ["3", "20"]) !== 1) {
+    if (!store.ready) return send(response, json({ delivered: false, deliveries: [], configured: false }, 202));
+    // Three messages an hour from one address, twenty from everyone together.
+    if (!await store.call("admit", { keys:["feedback:" + caller(request), "feedback"], limits:[3, 20], seconds:3600 })) {
       return send(response, json({ error: "Thank you. We have had a lot of messages, so please try again in an hour." }, 429));
     }
 

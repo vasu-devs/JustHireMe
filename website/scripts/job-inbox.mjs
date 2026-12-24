@@ -1,31 +1,17 @@
-// Server-side operator utility. Run only on a private terminal with the existing
-// Upstash server environment. No credentials or inbox entries are written to disk.
-import { redis, redisConfigured } from "../api/_counter.js";
+// What people sent through Post a job and Sponsor. Run it on a private terminal,
+// with the server's Supabase settings. Nothing is written to disk.
+//   vercel env run -e production -- node website/scripts/job-inbox.mjs [--sponsors] [id]
+import { store as database } from "../server/store.js";
 
-export async function inbox(reference, run = redis, sponsor = false) {
-  const prefix = sponsor ? "jhm:sponsor-inbox:" : "jhm:job-inbox:";
-  const results = [];
-  const visited = new Set();
-  let cursor = "0";
-  do {
-    const [next, keys] = await run(["SCAN", cursor, "MATCH", prefix + "*", "COUNT", 100]);
-    cursor = String(next);
-    for (const key of keys) {
-      if (visited.has(key) || !key.startsWith(prefix) || !/^[a-f0-9]{64}$/.test(key.slice(prefix.length))) continue;
-      visited.add(key);
-      const row = JSON.parse(await run(["GET", key]));
-      if (!row) continue;
-      if (reference && reference === row.id) return [row];
-      const { id, received, company, title, location } = row;
-      if (!reference) results.push(sponsor ? { id, received, company } : { id, received, company, title, location });
-    }
-  } while (cursor !== "0");
-  return results.sort((a,b) => b.received.localeCompare(a.received));
+export async function inbox(reference, { store = database, sponsor = false } = {}) {
+  if (reference && !/^[\da-f-]{36}$/i.test(reference)) return [];
+  const rows = await store.call("inbox", { box:sponsor ? "sponsor" : "job", id:reference || null });
+  if (reference) return rows;
+  return rows.map(({ id, received, company, title, location }) => sponsor ? { id, received, company } : { id, received, company, title, location });
 }
 
 if (import.meta.main) {
-  if (!redisConfigured()) throw new Error("Use a server environment with Upstash configured.");
+  if (!database.ready) throw new Error("Use a server environment with Supabase configured.");
   const sponsor = process.argv[2] === "--sponsors";
-  const rows = await inbox(process.argv[sponsor ? 3 : 2], redis, sponsor);
-  console.log(JSON.stringify(rows, null, 2));
+  console.log(JSON.stringify(await inbox(process.argv[sponsor ? 3 : 2], { sponsor }), null, 2));
 }

@@ -50,14 +50,14 @@ test("only authorised employer fields can enter the private review inbox", async
   assert.equal(submission({...body,authorized:""}),undefined);
   const res={setHeader(){},status(code){this.code=code;return this},json(data){this.data=data}};
   const req={method:"POST",body,headers:{host:"justhireme.ai","content-type":"application/json",origin:"https://justhireme.ai"}};
-  let reply=1;
-  const submit=handler({configured:()=>true,run:async(script,keys,[value,ttl])=>{
-    assert.match(keys[1],/^jhm:job-inbox:/);
-    assert.equal(ttl,2592000);
-    assert.ok(!value.includes("NEVER"));
+  let reply="saved";
+  const submit=handler({store:{ready:true,call:async(name,sent)=>{
+    assert.equal(name,"submit");
+    assert.equal(sent.box,"job");
+    assert.ok(!JSON.stringify(sent).includes("NEVER"));
     return reply;
-  }});
-  for (const [result,status] of [[1,201],[0,409],[-1,429],[null,503]]) {
+  }}});
+  for (const [result,status] of [["saved",201],["known",409],["limited",429],[null,503]]) {
     reply=result;await submit(req,res);
     assert.equal(res.code,status);
     assert.ok(!JSON.stringify(res.data).includes(body.email));
@@ -67,15 +67,16 @@ test("only authorised employer fields can enter the private review inbox", async
 });
 
 import { inbox } from "../scripts/job-inbox.mjs";
+import { memoryStore } from "./memory-store.mjs";
 test("operator list shows pending jobs without contacts, lookup requires the matching reference",async()=>{
-  const row={id,company:"Team",email:"review@example.org",title:"Engineer",location:"Delhi",received:"2026-12-01"};
-  const read=async ([op,key])=>{
-    if(op==="SCAN")return ["0",["jhm:job-inbox:"+"a".repeat(64),"jhm:test-inbox:ignored"]];
-    return JSON.stringify(row);
-  };
-  assert.equal((await inbox(null,read))[0].email,undefined);
-  assert.deepEqual(await inbox(id,read),[row]);
-  assert.deepEqual(await inbox("other",read),[]);
+  const store=memoryStore(), fields={company:"Team",email:"review@example.org",title:"Engineer",location:"Delhi"};
+  await store.call("submit",{caller:"a",box:"job",digest:"a",id,fields});
+  await store.call("submit",{caller:"a",box:"test-job",digest:"b",id:id.replace("5","6"),fields});
+  const rows=await inbox(null,{store});
+  assert.deepEqual(rows.map(row=>[row.id,row.company,row.title,row.location,row.email]),[[id,"Team","Engineer","Delhi",undefined]]);
+  assert.equal((await inbox(id,{store}))[0].email,fields.email);
+  assert.deepEqual(await inbox(id.replace("5","6"),{store}),[]);
+  assert.deepEqual(await inbox("other",{store}),[]);
 });
 
 test("offline and open boards use the published window while private history stays separate", async()=>{
@@ -105,11 +106,12 @@ test("sponsor requests are validated and isolated from jobs, synthetic records a
   const req = { method:"POST", headers:{"content-type":"application/json",host:"justhireme.ai",origin:"https://justhireme.ai"},body };
   const res = { setHeader(){},status(code){this.code=code;return this},json(data){this.data=data} };
   const writes = [];
-  let result = 1;
-  const submit = handler({ sponsor:true, configured:()=>true, run:async (_script,keys,[value,ttl])=>{
-    writes.push({keys,row:JSON.parse(value),ttl});
+  let result = "saved";
+  const submit = handler({ sponsor:true, store:{ ready:true, call:async (name,sent)=>{
+    assert.equal(name,"submit");
+    writes.push(sent);
     return result;
-  } });
+  } } });
   for (const invalid of [{name:" "},{company:""},{message:"\n"},{email:"xyz"},{message:"a".repeat(1201)},
     {website:"bot"},{name:"bad\nname"},{message:"bad\u0000text"},{authorized:"no"},{email:"user@other.invalid"}]) {
     await submit({...req,body:{...body,...invalid}},res);
@@ -120,30 +122,25 @@ test("sponsor requests are validated and isolated from jobs, synthetic records a
   assert.equal(writes.length,0);
   await submit(req,res);
   assert.equal(res.code,201);
-  const {keys,row,ttl} = writes[0];
-  assert.deepEqual(res.data,{id:row.id});
-  assert.match(keys[1],/^jhm:sponsor-inbox:[a-f0-9]{64}$/);
-  assert.deepEqual(Object.keys(row).sort(),["company","email","id","message","name","received"]);
-  assert.equal(row.message,body.message);
-  assert.equal(ttl,2592000);
-  for (const [reply,status] of [[0,409],[-1,429],[null,503]]) {
+  const [sent] = writes;
+  assert.deepEqual(res.data,{id:sent.id});
+  assert.equal(sent.box,"sponsor");
+  assert.match(sent.digest,/^[a-f0-9]{64}$/);
+  assert.deepEqual(Object.keys(sent.fields).sort(),["company","email","message","name"]);
+  assert.equal(sent.fields.message,body.message);
+  for (const [reply,status] of [["known",409],["limited",429],[null,503]]) {
     result=reply;
     await submit(req,res); assert.equal(res.code,status);
-    assert.deepEqual(writes.at(-1).keys,keys);
+    assert.equal(writes.at(-1).digest,sent.digest);
   }
-  result=1;
+  result="saved";
   await submit({...req,body:{...body,email:"sponsor@example.invalid"}},res);
   assert.equal(res.code,201);
-  assert.match(writes.at(-1).keys[1],/^jhm:test-sponsor-inbox:/);
-  assert.equal(writes.at(-1).ttl,600);
-  const read=async ([op,key,,pattern])=>{
-    if (op==="SCAN") {
-      assert.equal(pattern,"jhm:sponsor-inbox:*");
-      return ["0",[keys[1],writes.at(-1).keys[1],"jhm:job-inbox:"+"a".repeat(64)]];
-    }
-    assert.equal(key,keys[1]); return JSON.stringify(row);
-  };
-  assert.deepEqual(await inbox(null,read,true),[{id:row.id,received:row.received,company:row.company}]);
-  assert.deepEqual(await inbox(row.id,read,true),[row]);
-  assert.deepEqual(await inbox("unknown",read,true),[]);
+  assert.equal(writes.at(-1).box,"test-sponsor");
+
+  const store=memoryStore();
+  for (const each of [sent,writes.at(-1),{...sent,box:"job",id}]) await store.call("submit",each);
+  assert.deepEqual((await inbox(null,{store,sponsor:true})).map(row=>[row.id,row.company,row.email]),[[sent.id,"North",undefined]]);
+  assert.equal((await inbox(sent.id,{store,sponsor:true}))[0].message,body.message);
+  assert.deepEqual(await inbox("unknown",{store,sponsor:true}),[]);
 });

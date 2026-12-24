@@ -59,34 +59,21 @@ Before public use, check code delivery, sign-out and the Data API in staging wit
 data (`docs/mobile-ui/notebook-refined`), cropped to remove the status bar and preview banner.
 
 Sign-ups post to `api/waitlist.js` with `list: "ios"` and a `source` (`?ref=` / `utm_source`, or
-the referrer, e.g. `x` for t.co). Storage:
+the referrer, e.g. `x` for t.co). They are kept in `public.waitlist_signups`, which only the serverless
+function can read or write, and limited to 8 per address per hour. Launch-day queries are at the foot of
+`supabase/store.sql`. Posts without a `list` go to the older `cloud` list.
 
-1. **Supabase** (preferred): run `supabase/waitlist.sql` once in the SQL editor, then set
-   `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy `SUPABASE_SERVICE_ROLE_KEY`) in Vercel.
-   The table has RLS on and no public policies; only the serverless function can read or write it.
-   Launch-day query and a `notified_at` column for tracking who has been emailed are in the SQL file.
-2. **Upstash Redis** fallback: if Supabase isn't configured, sign-ups go to the sorted set
-   `justhireme:waitlist:ios` using the existing Upstash variables.
+## Database
 
-With Redis configured, sign-ups are also limited to 8 per IP per hour. Posts without a `list` still go
-to the older `cloud` list, so the main page's Cloud waitlist keeps working.
+Supabase holds the nightly job list, forms, waitlist and counters. Run `supabase/store.sql` once in the
+SQL editor and set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in Vercel. See
+[Storing and sending](LOCAL_FIRST.md#storing-and-sending).
 
 ## View Counter
 
 The live unique-view counter is implemented in `api/views.js`.
 
-For persistent counting on Vercel, add these environment variables:
-
-```txt
-UPSTASH_REDIS_REST_URL=...
-UPSTASH_REDIS_REST_TOKEN=...
-VIEW_COUNT_BASELINE=0
-DOWNLOAD_COUNT_BASELINE=0
-```
-
-Each browser gets a local visitor id and the API counts it once with Redis `SET NX`. Counter reads are cached by the API and CDN, and the frontend keeps a six-hour browser cache for visible counters. This keeps the public page from burning through Upstash read commands.
-
-The browser also stores a persistent `justhireme.views.counted` flag, so returning visitors do not keep spending Redis write commands after opening a new tab or browser session. Server-side count reads are cached for 30 minutes by default and CDN responses are cacheable for six hours by default.
+Each browser gets a local visitor id and the API counts it once. Counter reads are cached by the API for 30 minutes and by the CDN for six hours, and the frontend keeps visible counters for six hours. A persistent `justhireme.views.counted` flag stops returning visitors from asking again. `VIEW_COUNT_BASELINE` and `DOWNLOAD_COUNT_BASELINE` are where the counters start.
 
 Useful safety knobs:
 
@@ -98,23 +85,13 @@ COUNTER_VISITOR_TTL_DAYS=400
 COUNTER_HASH_SALT=...
 ```
 
-Set `COUNTER_WRITES_ENABLED=false` as an emergency brake if the Upstash command count starts rising too fast. The page will keep showing the configured baseline or cached count while new writes are paused.
+Set `COUNTER_WRITES_ENABLED=false` as an emergency brake. The page will keep showing the configured baseline or cached count while new writes are paused.
 
-Visitor ids are hashed before they are used in Redis keys. Set `COUNTER_HASH_SALT` to a stable secret to preserve deduplication across deployments without storing raw browser ids server-side.
+Visitor ids are hashed before they are stored. Set `COUNTER_HASH_SALT` to a stable secret to keep recognising returning visitors if the database key changes.
 
 ## Download Counter
 
-The download counter is implemented in `api/downloads.js`. It uses the same visitor id and Redis `SET NX` pattern so one browser is counted once per platform when a real installer asset is clicked. It tracks total downloads plus individual Windows, macOS, and Linux counts. Set `DOWNLOAD_COUNT_BASELINE=0` for a fresh public launch.
-
-When moving to a new Upstash database, set `VIEW_COUNT_BASELINE` and `DOWNLOAD_COUNT_BASELINE` to the totals you want to preserve before deploying. You can also seed Redis directly with:
-
-```txt
-SET justhireme:views:total <view-total>
-SET justhireme:downloads:total <download-total>
-SET justhireme:downloads:windows <windows-total>
-SET justhireme:downloads:mac <mac-total>
-SET justhireme:downloads:linux <linux-total>
-```
+The download counter is implemented in `api/downloads.js`. It uses the same visitor id, so one browser is counted once per platform when a real installer asset is clicked. It tracks total downloads plus individual Windows, macOS, and Linux counts. Set `DOWNLOAD_COUNT_BASELINE=0` for a fresh public launch.
 
 ## Release Downloads
 

@@ -19,7 +19,7 @@ These are operator-provided policies tailored to how JustHireMe works; **they ar
 
 - Governing law: **India** · Venue: **courts of Rajasthan, India**
 - Contact: **pls@justhireme.ai**
-- Site sub-processors: **Vercel** (hosting), **Upstash Redis** (counters), **GitHub** (releases + feedback)
+- Site sub-processors: **Vercel** (hosting), **Supabase** (submissions, waitlists, counters), **Upstash** (earlier records, being retired), **GitHub** (releases + feedback)
 
 Recommended: have these reviewed by a qualified lawyer for your jurisdiction, and keep the sub-processor list accurate if your deployment changes.
 

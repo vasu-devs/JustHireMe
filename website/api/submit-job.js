@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
-import { callerAddress, fromThisSite, redisConfigured, redisScript } from "./_counter.js";
+import { caller, fromThisSite } from "./_counter.js";
+import { store as database } from "../server/store.js";
 
 const digest = value => createHash("sha256").update(value).digest("hex");
 const contact = { company: 100, email: 200 };
@@ -32,16 +33,7 @@ export function submission(body) {
   return fields;
 }
 
-// One atomic admission, with no public read or automatic publishing endpoint.
-const enqueue = `
-  local count = redis.call('incr', KEYS[1])
-  if count == 1 then redis.call('expire', KEYS[1], 3600) end
-  if count > 6 then return -1 end
-  if redis.call('exists', KEYS[2]) == 1 then return 0 end
-  redis.call('set', KEYS[2], ARGV[1], 'EX', ARGV[2])
-  return 1`;
-
-export function handler({ configured = redisConfigured, run = redisScript, sponsor = false } = {}) {
+export function handler({ store = database, sponsor = false } = {}) {
   const form = sponsor ? "Use the sponsorship form." : "Use the job submission form.";
   return async function submit(req, res) {
     res.setHeader("Cache-Control", "no-store");
@@ -57,7 +49,7 @@ export function handler({ configured = redisConfigured, run = redisScript, spons
     const fields = sponsor ? validate(req.body, sponsorFields) : submission(req.body);
     if (!fields) return fail(400, sponsor ? "Check your name, company, work email and sponsorship idea." :
       "Check the details and use a public HTTPS link to the job.");
-    if (!configured()) return fail(503, "The form is unavailable. Please email us instead.");
+    if (!store.ready) return fail(503, "The form is unavailable. Please email us instead.");
     const id = randomUUID();
     // Only non-deliverable test fixtures go to the short-lived test queue.
     const email = fields.email.toLowerCase();
@@ -65,18 +57,19 @@ export function handler({ configured = redisConfigured, run = redisScript, spons
     const sandbox = email.endsWith("@example.invalid") && (sponsor || host === "example.invalid");
     if (!sandbox && (email.endsWith(".invalid") || host.endsWith(".invalid")))
       return fail(400, sponsor ? "Use your work email." : "Use your work email and the public opening URL.");
-    const prefix = sponsor ? (sandbox ? "jhm:test-sponsor-inbox:" : "jhm:sponsor-inbox:") :
-      (sandbox ? "jhm:test-inbox:" : "jhm:job-inbox:");
+    const box = (sandbox ? "test-" : "") + (sponsor ? "sponsor" : "job");
     const key = digest(sponsor ? JSON.stringify([email, fields.company, fields.message]) : fields.url + "\n" + email);
     try {
-      const result = await run(enqueue, ["jhm:submission-rate:" + digest(callerAddress(req)), prefix + key],
-        [JSON.stringify({ ...fields, id, received: new Date().toISOString() }), sandbox ? 600 : 30 * 86400]);
-      if (result === -1) return fail(429, "Too many submissions. Try again in an hour or email us.");
-      if (result === 0) return fail(409, sponsor ? "We already received this inquiry. Email us to change the details." :
+      // Six an hour from one address, and the same thing only once. There is no
+      // public way to read an inbox, and nothing here is published on its own.
+      const result = await store.call("submit", { caller:caller(req), box, digest:key, id, fields });
+      if (result === "limited") return fail(429, "Too many submissions. Try again in an hour or email us.");
+      if (result === "known") return fail(409, sponsor ? "We already received this inquiry. Email us to change the details." :
         "We already received this opening. Email us to change the details.");
-      if (result !== 1) throw new Error();
+      if (result !== "saved") throw new Error("Unexpected answer");
       return res.status(201).json({ id });
-    } catch {
+    } catch (error) {
+      console.error("SUBMISSION_FAILED", { box, message:error.message });
       return fail(503, "We couldn’t confirm receipt. Please retry or email us.");
     }
   };

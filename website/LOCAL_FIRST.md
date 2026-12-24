@@ -19,13 +19,13 @@ Run these in `website/`.
 
 Set `BOARD_URL=<url>` to point the browser or live test at another copy. `SHOTS=<folder>` keeps screenshots from the browser test. `node tests/relevance-eval.mjs` prints the first five matches for eight made-up people on the collected jobs. Its count of matching titles is a rough signal, not a hiring rate.
 
-Three checks need extra setup. `tests/analytics-browser.mjs` takes a saved copy of [Vercel’s script](https://va.vercel-scripts.com/v1/script.js). `tests/jobs-browser.mjs` needs PostgreSQL (see the README). `TEST_QUEUE=1 npm run test:live` also sends one made-up entry per form to a queue that empties itself after ten minutes.
+Three checks need extra setup. `tests/analytics-browser.mjs` takes a saved copy of [Vercel’s script](https://va.vercel-scripts.com/v1/script.js). `tests/jobs-browser.mjs` needs PostgreSQL (see the README). `TEST_QUEUE=1 npm run test:live` also sends one made-up entry per form to a separate queue that forgets them after ten minutes.
 
 ## Jobs
 
 ### Collecting
 
-`vercel.json` runs `/api/collect` at 00:00 UTC (05:30 IST) and `/api/collect-retry` at 04:00 UTC (09:30 IST). The second run does nothing after a complete day. Otherwise it retries only the employers that failed. Redis allows one attempt per run per day, and no request can name a URL or force another. With `CRON_SECRET` set, only the scheduler can call either address.
+`vercel.json` runs `/api/collect` at 00:00 UTC (05:30 IST) and `/api/collect-retry` at 04:00 UTC (09:30 IST). The second run does nothing after a complete day. Otherwise it retries only the employers that failed. The database allows one attempt per run per day, and no request can name a URL or force another. With `CRON_SECRET` set, only the scheduler can call either address.
 
 Ten workers share 200 seconds of the function’s 300. `npm run collect` allows 15 minutes and does the same work without the database.
 
@@ -51,7 +51,11 @@ If collection stops, the last good board stays up with its date for seven days. 
 
 ### Storing and sending
 
-Each collection is one unchanging revision under `jhm:openings:v3:` in Upstash: the compressed feed in parts, an index for the public pages, and one record per public job page. `current` names the live one, and changes only after everything is written. Revisions last nine days. A 330-second lease prevents two runs at once.
+The database is Supabase, and [supabase/store.sql](supabase/store.sql) is all of it: paste the file into the project’s SQL editor once, then set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in Vercel. Only the server reaches it, through the functions in that file and `server/store.js`. The tables are in a schema the public API doesn’t expose, and the project’s public key can’t call the functions.
+
+Each collection is one unchanging revision: two files in the private `jobs` bucket (the compressed feed, and an index for the public pages) and one row per public job page. The catalog row names the live one, and changes only after everything is written. The previous revision stays for requests already reading it. A 330-second lease prevents two runs at once.
+
+The free plan allows 5 GB of traffic a month. The feed is 7 MB, and Vercel’s edge holds it for a day, so the database sends it only a few times. The nightly run also keeps the project awake: Supabase pauses a free one after a week without use.
 
 A page must never load the whole feed to show one job. The earlier version did, at about 5 MB a visit, and is the likely cause of the December 2026 outage.
 
@@ -59,9 +63,13 @@ Every release carries `data/openings.br`. If the database is unavailable, that c
 
 The first line of `/api/openings` is every job without its description, about 4% of the bytes. That is enough to browse, search and save. Descriptions follow, newest 40 first. The board keeps the complete list in Cache Storage and compares revisions on return. Vercel’s edge holds one copy until the next collection clears it.
 
+**Testing the database.** `npm test` uses a stand-in. To check the real thing, start a local Supabase (`supabase init` and `supabase start` in an empty folder), run `supabase/store.sql` in it, then `TEST_SUPABASE=1 node --test tests/store.mjs` with its address and secret key set, and its publishable key as `PUBLIC_TEST`. The same scenario runs against both.
+
+**The old store.** Until December 2026 this was Upstash, which refused every request once its traffic ran out. `server/carryover.js` copies its counters, waitlist and submissions across on the first night it answers. When the log shows `OLD_STORE_CARRIED`, delete that file and the two `UPSTASH` variables.
+
 ### Watching it
 
-`/api/collection-status` shows the revision, each employer’s last read, failures and the last 30 runs. It answers 503 when a run failed or the board is over 26 hours old. Point an uptime check at it. Nothing sends an alert otherwise. `code` says what is wrong: `STORE_QUOTA`, `STORE_AUTH`, `STORE_DATA` or `STORE_UNREACHABLE`.
+`/api/collection-status` shows the revision, each employer’s last read, failures and the last 30 runs. It answers 503 when a run failed or the board is over 26 hours old. Point an uptime check at it. Nothing sends an alert otherwise. `code` says what is wrong: `STORE_QUOTA`, `STORE_AUTH`, `STORE_SETUP` (run `store.sql`), `STORE_DATA` or `STORE_UNREACHABLE`.
 
 ### Public pages
 
@@ -116,7 +124,7 @@ Personal data is in IndexedDB, under `justhireme.webtest`. The name is old. Rena
 
 Both forms send only what was typed, limited to six attempts an hour per address. Entries are private, expire after 30 days and send no notification, so read them regularly:
 
-1. With the private server environment loaded, run `node scripts/job-inbox.mjs`, or add `--sponsors`. Add a reference to see one entry. In Upstash, the same entries are under `jhm:job-inbox:*` and `jhm:sponsor-inbox:*`.
+1. In a private terminal, run `vercel env run -e production -- node website/scripts/job-inbox.mjs`, or add `--sponsors`. Add a reference to see one entry. In Supabase, the same entries are in `jhm.inbox`.
 2. Confirm the company and the opening on the employer’s own site. Never open a submitted link without checking it.
 3. If the employer uses a supported platform, add its board to `boards.js`. Otherwise add approved public text to `src/jobs/reviewed.js`, with a unique `id` starting `reviewed:`, plus `company`, `title`, `location`, `workplace`, `commitment`, `pay`, `url`, `description`, and ISO dates in `posted` and `expires`. Use “Not listed” for an unknown workplace or commitment, and an empty string for missing pay.
 4. Never commit the raw entry or a contact email. Remove withdrawn jobs promptly.

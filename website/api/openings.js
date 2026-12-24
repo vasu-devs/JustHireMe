@@ -14,7 +14,7 @@ function hold(res, seconds) {
     "public, s-maxage=" + seconds + ", stale-while-revalidate=86400, stale-if-error=604800");
   res.setHeader("Vercel-Cache-Tag", pageTag);
 }
-const hours = 6 * 3600;
+const hour = 3600;
 
 async function sendPage(req, res) {
   const { result, limit } = await readArchive(async catalog => {
@@ -22,7 +22,7 @@ async function sendPage(req, res) {
     return { result, limit:until(result.rows, catalog.meta) };
   });
   const missing = result.status === 404;
-  hold(res, missing ? 600 : Math.max(0, Math.min(hours, Math.floor((limit - Date.now()) / 1000))));
+  hold(res, missing ? 600 : Math.max(0, Math.min(6 * hour, Math.floor((limit - Date.now()) / 1000))));
   res.statusCode = result.status || 200;
   res.setHeader("Content-Type", (result.type || "text/html") + "; charset=utf-8");
   res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
@@ -37,8 +37,9 @@ async function sendJobs(req, res) {
     const known = req.headers?.["if-none-match"] === tag;
     return { tag, shipped:catalog.shipped, body:known ? null : await feedBody(catalog) };
   });
-  // Look for the real store again soon after an outage.
-  hold(res, shipped ? 900 : hours);
+  // The browser drops expired listings itself, so the edge can keep the feed
+  // until the next collection. Look for the real store soon after an outage.
+  hold(res, shipped ? 900 : 24 * hour);
   res.setHeader("ETag", tag);
   if (!body) {
     res.statusCode = 304;

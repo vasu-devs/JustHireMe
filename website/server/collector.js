@@ -1,39 +1,21 @@
+import { carryOver } from "./carryover.js";
 import { discoverCareers } from "./careers.js";
 import { sources } from "./boards.js";
 import { randomUUID } from "node:crypto";
 import { invalidateByTag } from "@vercel/functions";
-import { redis, redisPipeline, redisScript } from "../api/_counter.js";
 import { catalogAge, day } from "../src/jobs/freshness.js";
 import { collect, due } from "./catalog.js";
-import { bundled, failure, keys, publish, stored } from "./archive.js";
+import { bundled, failure, publish, stored } from "./archive.js";
 import { decodeFeed } from "./feed.js";
+import { store as database } from "./store.js";
 
 // Longer than the function may run, so a killed run cannot overlap the next.
 const leaseSeconds = 330;
 const recoveryHour = 4;
 
-// Reserve at most one attempt per UTC slot, even on duplicate function delivery.
-// Keep the running record if the process is killed. Status can then report a timeout.
-const claim = `
-  if redis.call('exists', KEYS[1]) == 1 then return 'running' end
-  if redis.call('exists', KEYS[2]) == 1 then return 'attempted' end
-  if (redis.call('get', KEYS[4]) or '') ~= ARGV[4] then return 'changed' end
-  redis.call('set', KEYS[1], ARGV[1], 'EX', ARGV[2])
-  redis.call('set', KEYS[2], '1', 'EX', 172800)
-  redis.call('lpush', KEYS[3], ARGV[3])
-  redis.call('ltrim', KEYS[3], 0, 29)
-  return 'claimed'`;
-const fail = `
-  if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end
-  redis.call('lset', KEYS[2], 0, ARGV[2])
-  redis.call('del', KEYS[1])
-  return 1`;
-
-export async function runCollection({ recovery = false, now = Date.now(), store = redis, pipe = redisPipeline,
-  script = redisScript, spare = bundled, refresh = refreshPages, read, targets } = {}) {
+export async function runCollection({ recovery = false, now = Date.now(), store = database, spare = bundled, refresh = refreshPages, read, targets } = {}) {
   const started = new Date(now).toISOString();
-  const raw = await store(["GET", keys.current]);
-  const prior = JSON.parse(raw ?? "null");
+  const prior = await store.call("catalog");
   if (recovery && new Date(now).getUTCHours() < recoveryHour) return { action: "early", catalog: prior };
   // A new registry can be activated between scheduled runs. Never let a
   // request specify a URL, board, phase or force flag. One expansion per day
@@ -45,13 +27,14 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
 
   const token = randomUUID();
   const phase = expansion ? "expansion" : recovery ? "recovery" : "daily";
-  const slot = keys.slot + started.slice(0, 10) + ":" + phase;
+  const slot = started.slice(0, 10) + ":" + phase;
   const report = { phase, started, state: "running" };
-  const action = await script(claim, [keys.lease, slot, keys.runs, keys.current],
-    [token, leaseSeconds, JSON.stringify(report), raw || ""]);
+  // One attempt per slot, even if the schedule is delivered twice. The running
+  // record stays if the process is killed, so status can report a timeout.
+  const action = await store.call("claim", { token, slot, known:prior?.revision ?? null, report, seconds:leaseSeconds });
   if (action !== "claimed") {
     if (!["attempted", "running", "changed"].includes(action)) throw new Error("Cannot reserve a run");
-    return { action, catalog: JSON.parse(await store(["GET", keys.current]) ?? "null") };
+    return { action, catalog: await store.call("catalog") };
   }
 
   let step = "restore";
@@ -76,15 +59,13 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     if (expansion && (!previous || snapshot.boards.every(board=>existing.has(board.key) || board.failed)))
       throw new Error("Expansion unavailable");
     step = "publish";
-    const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store, pipe, script, prior,
+    const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store, prior,
       report: { ...report, changes: snapshot.changes, state: snapshot.partial ? "partial" : "complete" } });
     // Visitors read from the edge. Tell it there is a newer collection.
     await refresh();
     return { action: "published", catalog };
   } catch (error) {
-    await script(fail, [keys.lease, keys.runs], [token, JSON.stringify({
-      ...report, state: "failed", step, finished: new Date().toISOString(),
-    })]);
+    await store.call("fail", { token, report: { ...report, state: "failed", step, finished: new Date().toISOString() } });
     throw error;
   }
 }
@@ -113,16 +94,11 @@ export function supplySummary(active, now) {
   };
 }
 
-export async function collectionStatus(store = redis, now = Date.now()) {
-  const [current, history] = await Promise.all([
-    store(["GET", keys.current]), store(["LRANGE", keys.runs, 0, 29]),
-  ]);
-  const meta = JSON.parse(current ?? "null");
-  const runs = (history || []).map(value => {
-    const run = JSON.parse(value);
+export async function collectionStatus(store = database, now = Date.now()) {
+  const { catalog: meta, runs } = await store.call("status");
+  for (const run of runs) {
     if (run.state === "running" && now - Date.parse(run.started) > leaseSeconds * 1000) run.state = "interrupted";
-    return run;
-  });
+  }
   const overdue = catalogAge(meta?.checked, now) !== "fresh";
   const latest = runs[0]?.state;
   const state = latest === "running" ? "running" : ["failed", "interrupted"].includes(latest) ? latest :
@@ -142,6 +118,7 @@ export function scheduled(recovery) {
       return res.status(401).end();
     try {
       const { action, catalog } = await runCollection({ recovery });
+      await carryOver();
       const available = catalog && !due(catalog, Date.now());
       return res.status(available ? 200 : action === "running" ? 202 : 503).json({ ...catalog, action });
     } catch (error) {

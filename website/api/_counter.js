@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 export function json(body, status = 200) {
   return { body, status };
@@ -26,84 +26,27 @@ export function countersWritable() {
   return process.env.COUNTER_WRITES_ENABLED !== "false";
 }
 
-export function redisConfigured() {
-  return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
-}
-
-export async function redis(command) {
-  const results = await redisPipeline([command]);
-  return results ? results[0] : null;
-}
-
-// Say why the store refused a request, without ever repeating its address,
-// token or the command.
-async function refusal(response) {
-  let detail = "";
-  try { detail = String((await response.json())?.error || ""); } catch { /* Not every refusal has a JSON body. */ }
-  detail = detail.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
-  return new Error(`Redis request failed with ${response.status}${detail ? ": " + detail : ""}`);
-}
-
-export async function redisPipeline(commands) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  if (!url || !token) {
-    return null;
-  }
-
-  const response = await fetch(`${url}/pipeline`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(commands),
-    signal: AbortSignal.timeout(10000),
-  });
-
-  if (!response.ok) throw await refusal(response);
-
-  const payload = await response.json();
-  const error = payload.find((item) => item?.error);
-  if (error) {
-    throw new Error(error.error);
-  }
-  return payload.map((item) => item?.result);
-}
-
-export async function redisScript(script, keys = [], args = []) {
-  return redis(["EVAL", script, keys.length, ...keys, ...args]);
-}
-
 // Only a page on this site may use its forms.
 export function fromThisSite({ headers }) {
   const local = process.env.NODE_ENV !== "production" && headers.origin === "http://" + headers.host;
   return headers["sec-fetch-site"] !== "cross-site" && (!headers.origin || local || headers.origin === "https://" + headers.host);
 }
 
-export function callerAddress(request) {
-  return (request.headers["x-vercel-forwarded-for"] || request.headers["x-forwarded-for"] || request.socket?.remoteAddress || "unknown").split(",")[0].trim();
+const hashed = value => createHmac("sha256", process.env.COUNTER_HASH_SALT || process.env.SUPABASE_SECRET_KEY || "justhireme-public-counter")
+  .update(value).digest("base64url");
+
+// Who is asking, for hourly limits. The address itself is never stored.
+export function caller({ headers, socket }) {
+  return hashed((headers["x-vercel-forwarded-for"] || headers["x-forwarded-for"] || socket?.remoteAddress || "unknown").split(",")[0].trim());
 }
 
 export function cleanId(value) {
   return String(value || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
 }
 
-export function hashVisitorId(value) {
-  const id = cleanId(value);
-  if (!id) return "";
-  const salt = process.env.COUNTER_HASH_SALT || process.env.UPSTASH_REDIS_REST_TOKEN || "justhireme-public-counter";
-  if (salt) {
-    return createHmac("sha256", salt).update(id).digest("base64url").slice(0, 48);
-  }
-  return createHash("sha256").update(id).digest("base64url").slice(0, 48);
-}
-
 export function visitorKey(prefix, visitorId, scope = "") {
-  const hashed = hashVisitorId(visitorId);
-  if (!hashed) return "";
-  return `${prefix}${scope ? `${scope}:` : ""}${hashed}`;
+  const id = cleanId(visitorId);
+  return id && `${prefix}${scope ? `${scope}:` : ""}${hashed(id)}`;
 }
 
 export function createMemoryCache(ttlMs) {
