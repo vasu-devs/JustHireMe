@@ -96,6 +96,10 @@ Import reads PDF (up to 30 pages), Word and text up to 10 MB, and JSON Résumé 
 
 Each job, project, course and certificate becomes one entry with its own points. A skill connects to the entries that show it in use. This is the profile graph, and both matching and documents read it. Nothing inferred ever becomes a claim.
 
+**My profile** hangs those entries up as posters (`wall.js` decides, `Wall.jsx` draws). Every word on a poster is the person’s own. A line’s strongest figure is set large. Years, versions and names such as “ISO 27001” are not figures. Tally marks and dots appear only when they show the number exactly. Behind each poster are the open jobs that ask for the skills in that line, counted the same way as Skill gaps (`demand.js`). One space is always left, for a skill that jobs like theirs want and no line shows. The counts need the job list, so opening My profile loads it once there is a profile.
+
+Letters are fitted from a table of widths in `wall.js`, not measured. If Sofia Sans Extra Condensed is ever replaced, remake that table.
+
 `compose.js` writes the résumé, CV, cover letter, cold email and message on the device, from the person’s own sentences. The résumé chooses the points nearest the job. The CV keeps everything. Edits stay until the person rebuilds. Documents can be copied, printed or downloaded as PDF or Word.
 
 ### Optional AI

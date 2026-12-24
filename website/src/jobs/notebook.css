@@ -384,6 +384,8 @@ details .prose { margin: 12px 0 }
 .applicant p { margin-top: 8px }
 .applicants { margin-bottom: 28px }
 .empty { text-align: center; padding: 80px 0; color: var(--copy) }
+/* While the jobs load, the foot of the page waits below the fold. */
+p.empty { min-height: 65svh }
 .empty p { margin: 14px 0 }
 [role="status"] { margin-bottom: 15px; color: #35563d }
 [role="alert"] { color: #943c35 }
