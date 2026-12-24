@@ -12,7 +12,8 @@ import { Icon } from "./Icon.jsx";
 export { Icon };
 
 // A phone shows the whole drawing across a much narrower page.
-const street = matchMedia("(max-width:760px)").matches ? smallStreet : wideStreet;
+const small = matchMedia("(max-width:760px)").matches;
+const street = small ? smallStreet : wideStreet;
 
 export function StreetHeading({ children }) {
   return <div className="street">
@@ -91,7 +92,24 @@ function SearchField({ name, label, placeholder, value, change }) {
   </div>;
 }
 
-export function Search({ filters, change, find, filtered, action, busy, loading, questions, compare, excluded, defaultYears, pool = [] }) {
+const label = (list, key) => list.find(([value]) => value === key)?.[1];
+
+// Everything narrowing the list right now, apart from the words typed.
+export function ActiveFilters({ filters, change }) {
+  const named = {
+    region: filters.region.trim(), work_filter: filters.work_filter, category: label(categories, filters.category), level: label(levels, filters.level),
+    employer: filters.employer, job_type: filters.job_type, posted_days: recency[filters.posted_days], with_pay: filters.with_pay && "Pay listed",
+    adjacent: filters.adjacent && "Beyond my title",
+  };
+  const keys = Object.keys(named).filter(key => named[key]);
+  return <>{keys.map(key => <button key={key} aria-label={"Remove filter: " + named[key]} onClick={() => change({ [key]: initialFilters[key] ?? "" })}>
+    {named[key]}<Icon name="clear" /></button>)}
+    {keys.length > 1 && <button className="plain" onClick={() => change({ ...initialFilters, search_text: filters.search_text, adjacent: false, employer: "" })}>Clear all</button>}</>;
+}
+
+export function Search({ filters, change, find, filtered, action, busy, loading, questions, compare, excluded, defaultYears, pool = [], count, enter }) {
+  // The wall has room for one line. Place and workplace move into the filters.
+  const line = count !== undefined;
   const [editing, setEditing] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const bar = useRef(null);
@@ -114,12 +132,12 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
     if (!submitted || loading) return;
     setSubmitted(false);
     if (!bar.current.contains(document.activeElement)) return;
-    const target = bar.current.closest("main")?.querySelector(".listing, .empty button");
+    const target = document.querySelector("main :is(.listing, .tile, .empty button)");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "nearest" });
   }, [submitted, loading]);
-  const label = (list, key) => list.find(([value]) => value === key)?.[1];
   const extra = {
+    ...(line ? { region: filters.region.trim(), work_filter: filters.work_filter } : {}),
     category: label(categories, filters.category),
     level: label(levels, filters.level),
     employer: filters.employer,
@@ -158,7 +176,7 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
   if (questions && filters.guide) return <Questions {...{filters, ask, compare, excluded, loading, busy, action, bar, defaultYears}} />;
 
   return <>
-    <div className="searchbar" role="search" ref={bar} onInput={() => setSubmitted(false)}
+    <div className={line ? "asking" : "searchbar"} role="search" ref={bar} onInput={() => setSubmitted(false)}
       onBlur={() => setSubmitted(false)} onKeyDown={event => {
         if (event.key === "Enter" && event.target.type === "search" && !event.nativeEvent.isComposing) {
           event.preventDefault();
@@ -171,6 +189,12 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
           setSubmitted(true);
         }
       }}>
+      {line ? <>
+        <input type="search" aria-label="Search jobs" aria-keyshortcuts="Control+k Meta+k" autoComplete="off" spellCheck={false} enterKeyHint="search" maxLength={120}
+          placeholder={small ? "Job, company or city" : "Who’s hiring? Type a job, a company or a city"} value={filters.search_text} onFocus={enter} onChange={e => change({ search_text: e.target.value })} />
+        {filters.search_text && <button className="plain erase" aria-label="Clear keywords" onClick={() => { change({ search_text: "" }); bar.current.querySelector("input").focus(); }}><Icon name="clear" /></button>}
+        <output aria-live="polite">{count}</output>
+      </> : <>
       <SearchField name="search_text" label="Search jobs" placeholder="Role, skill or company"
         value={filters.search_text} change={change} />
       <SearchField name="region" label="Location" placeholder="City or region" value={filters.region} change={change} />
@@ -179,12 +203,13 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
         <Picker label="Workplace" value={filters.work_filter} onChange={work_filter => change({ work_filter })}
           options={[["", "All workplaces"], ...workplaces]} />
       </label>
-      <button className="primary filter-button" aria-haspopup="dialog" aria-label={active.length ? "Filters (" + active.length + ")" : "Filters"}
+      </>}
+      <button className={line ? "refine" : "primary filter-button"} aria-haspopup="dialog" aria-label={active.length ? "Filters (" + active.length + ")" : "Filters"}
         onClick={() => setEditing(true)}>
         <Icon name="filters" /><span>Filters</span>{active.length > 0 && <b>{active.length}</b>}
       </button>
     </div>
-    {find ? <div className="search-tools">
+    {line ? null : find ? <div className="search-tools">
       <div className="quick-filters" role="group" aria-label="Quick filters">
         {shortcuts.map(([key, value, label, icon]) => {
           const selected = Boolean(filters[key]);
@@ -216,10 +241,14 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
     </div>}
     {editing && <Sheet title="Filter jobs" close={() => setEditing(false)} action="Show results"
       submit={data => {
-        change({ category: data.category, level: data.level, ...(options.companies.size ? { employer: data.employer } : {}),
+        change({ ...(line ? { region: data.region, work_filter: data.work_filter } : {}), category: data.category, level: data.level, ...(options.companies.size ? { employer: data.employer } : {}),
           job_type: data.job_type, posted_days: Number(data.posted_days), with_pay: !!data.with_pay });
         setEditing(false);
       }}>
+      {line && <>
+        <label>Location<input type="text" name="region" maxLength={120} autoComplete="off" placeholder="City, country or region" defaultValue={filters.region} /></label>
+        <label>Workplace<Picker label="Workplace" name="work_filter" defaultValue={filters.work_filter} options={[["", "All workplaces"], ...workplaces]} /></label>
+      </>}
       <label>Category<Picker label="Category" name="category" defaultValue={filters.category}
         options={[["", "All categories"], ...options.categories]} /></label>
       <label>Experience level<Picker label="Experience level" name="level" defaultValue={filters.level}
@@ -231,6 +260,11 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
         options={[["0", "Any time"], ...Object.entries(recency)]} /></label>
       <label className="check"><input type="checkbox" name="with_pay" defaultChecked={filters.with_pay} />
         Only show jobs with pay listed</label>
+      {line && <div className="more-ways">
+        <button type="button" className="plain" onClick={() => { setEditing(false); openQuestions(); }}><Icon name="find" />Ask about jobs</button>
+        {filtered && !filters.since && <button type="button" className="plain" disabled={busy} onClick={() => { setEditing(false); action("pin"); }}><Icon name="saved" />Save search</button>}
+        <button type="button" className="plain" onClick={() => { setEditing(false); action("searches"); }}><Icon name="searches" />Saved searches</button>
+      </div>}
     </Sheet>}
   </>;
 }

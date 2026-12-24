@@ -89,6 +89,23 @@ function matching(profile, job) {
 // go together when a new collection or ranking replaces them.
 const searchText = new WeakMap();
 const postedTimes = new WeakMap();
+function textOf(job, live = true) {
+  let text = searchText.get(job);
+  if (text === undefined) {
+    text = [[job.title, job.company, job.location, job.workplace, job.commitment].join(" "), job.description || ""].map(part => part.toLowerCase());
+    // The example board’s own jobs can be edited.
+    if (live) searchText.set(job, text);
+  }
+  return text;
+}
+// Reading eight thousand descriptions takes a moment. Start when someone enters
+// the search box, a few at a time, so the first letter doesn't wait for it.
+export async function prepareSearch(jobs) {
+  for (let i = 0; i < jobs.length; i += 150) {
+    jobs.slice(i, i + 150).forEach(job => textOf(job));
+    await new Promise(done => setTimeout(done));
+  }
+}
 function postedTime(job) {
   if (!postedTimes.has(job)) postedTimes.set(job, Date.parse(job.posted));
   return postedTimes.get(job);
@@ -136,12 +153,7 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
     if (category && jobCategory(job) !== category || level && jobLevel(job) !== level) return false;
     if (!inRegion(job.location)) return false;
     if (!terms[0]) return true;
-    let text = searchText.get(job);
-    if (text === undefined) {
-      text = [[job.title, job.company, job.location, job.workplace, job.commitment].join(" "), job.description || ""].map(part => part.toLowerCase());
-      if (live) searchText.set(job, text);
-    }
-    const rank = searchRank(terms, ...text, loose);
+    const rank = searchRank(terms, ...textOf(job, live), loose);
     if (rank) ranks.set(job, rank);
     return rank;
   });
@@ -158,7 +170,14 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
     const order = new Map(rows.map(job => [job, [named(job), worth(job)]]));
     rows.sort((a, b) => order.get(b)[0] - order.get(a)[0] || order.get(b)[1] - order.get(a)[1]);
   }
-  if (live && view_name === "find" && !oldest_first && !filters.employer && !rows.some(job => job.fit))
+  // The wall of companies shows roles by name. Roles that only mention the words
+  // in their text are counted, and wait for the person to ask.
+  let mentioned = 0;
+  if (filters.wall && terms[0] && !filters.wide) {
+    const named = rows.filter(job => ranks.get(job) > 1);
+    if (named.length) { mentioned = rows.length - named.length; rows = named; }
+  }
+  if (live && view_name === "find" && !filters.wall && !oldest_first && !filters.employer && !rows.some(job => job.fit))
     rows = mixEmployers(rows.slice(0, 600), (a, b) => postedTime(a) - postedTime(b) < 86400000 && (!filters.best_match || ranks.get(a) === ranks.get(b))).concat(rows.slice(600));
   const page = results => results.slice(page_start, filters.all ? undefined : page_start + 21).map(job => {
     const application = applications.get(job.id);
@@ -174,7 +193,7 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
     return guidedRows(rows, filters.guide, filters.signal)
       .then(({matches, excluded}) => ({rows:page(matches), excluded}));
   }
-  return page(rows);
+  return filters.wall ? { rows:page(rows), mentioned } : page(rows);
 }
 
 const emptyProfile = { full_name: "", goal: "", region: "", workplace: "", skills: "", projects: "", introduction: "", portfolio: "" };

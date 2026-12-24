@@ -61,8 +61,10 @@ function accept(list, texts) {
     revision: jobs.length === total ? revision : undefined });
 }
 
-// Let the page paint and answer clicks between batches of descriptions.
-const breathe = () => globalThis.scheduler?.yield ? scheduler.yield() : new Promise(done => setTimeout(done));
+// Let the page show the list, paint and answer clicks between batches of
+// descriptions. A plain timer waits its turn behind them. scheduler.yield()
+// comes back ahead of the browser's own store, which the list waits for.
+const breathe = () => new Promise(done => setTimeout(done));
 
 // The first line lists every job. The remaining lines hold the descriptions in
 // the same order (see server/feed.js). `show` gets the whole list as soon as
@@ -88,7 +90,7 @@ async function readFeed(stream, { show, chunks } = {}) {
       rest = done ? "" : lines.pop();
       for (const text of lines) {
         line(text);
-        if ((parsed += text.length) > 1000000) { parsed = 0; await breathe(); }
+        if ((parsed += text.length) > 250000) { parsed = 0; await breathe(); }
       }
     }
   } catch (error) {

@@ -40,7 +40,7 @@ try {
   });
   await context.route("**/chat/completions",route=>{errors.push("Unapproved generation");return route.abort()});
   await page.goto(url,{waitUntil:"domcontentloaded"});
-  await button("Tools").click();await button("Settings").click();
+  await button("More").click();await button("Settings").click();
   await button("Connect OpenRouter").waitFor();
   await shot("connect");
   async function start(){
