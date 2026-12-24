@@ -6,6 +6,9 @@ const digest = bytes => createHash("sha256").update(bytes).digest("base64");
 const pinned = ["pageviews.js", "favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-32.png", "icon-96.png", "icon-192.png",
   "icon-512.png", "site.webmanifest", "justhireme.svg", "shortlist.svg", "shortlist-icon.svg", "fonts/jhm-bazaar.woff2", "fonts/dm-sans.woff2", "ios/fonts/InstrumentSans-Regular.ttf",
   "ios/fonts/InstrumentSans-Bold.ttf", "ios/fonts/InstrumentSerif-Regular.ttf"];
+// The page itself. Everything else is kept when it is first used, or all at
+// once for someone who has added a résumé.
+const first = /^\/(?:fonts\/|shortlist|justhireme\.svg|favicon\.svg)/;
 const model = ["model.onnx", "tokenizer_config.json", "tokenizer.json", "ort-wasm-simd-threaded.wasm",
   "ort-wasm-simd-threaded.mjs"].map(file => "models/minilm/" + file);
 
@@ -55,8 +58,10 @@ export function webtestOffline() {
       const manifest = async paths => Promise.all(paths.map(async path =>
         ["/"+path, "sha256-"+digest(await readFile(resolve(dir,path)))]));
       const app = [...files.values(), ...await manifest(pinned)];
+      const linked = await readFile(resolve(dir, files.get([...files.keys()].find(name => /^main-.*\.css$/.test(name) && html.includes(name)))[0].slice(1)), "utf8");
+      const start = app.map(([path]) => path).filter(path => first.test(path) || html.includes(path) || /\.(?:woff2|css)$/.test(path) && linked.includes(path));
       const models = await manifest(model);
-      const metadata = JSON.stringify({html, app, models});
+      const metadata = JSON.stringify({html, start, app, models});
       const version = digest(metadata + worker);
       const modelVersion = digest(JSON.stringify(models));
       await writeFile(resolve(dir, "webtest-sw.js"),

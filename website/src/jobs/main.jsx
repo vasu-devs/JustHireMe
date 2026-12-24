@@ -46,6 +46,20 @@ async function prepareOffline() {
   } catch { /* Storage restrictions must not prevent online use. */ }
 }
 if (import.meta.env.PROD && live) window.addEventListener("online", prepareOffline);
+// The résumé tools and the matching model are 40 MB. Keep them on the device
+// only for someone who has a résumé here and isn't saving data.
+async function keepTools() {
+  if (!import.meta.env.PROD || !live || !("serviceWorker" in navigator) || navigator.connection?.saveData) return;
+  (await navigator.serviceWorker.ready).active?.postMessage("webtest-keep");
+}
+// A release can replace a part of the page that hasn't been opened yet.
+window.addEventListener("vite:preloadError", event => {
+  const last = Number(sessionStorage.getItem("reloaded") || 0);
+  if (navigator.onLine === false || Date.now() - last < 60000) return;
+  event.preventDefault();
+  sessionStorage.setItem("reloaded", String(Date.now()));
+  location.reload();
+});
 const views = {
   find: ["Find jobs", "No open roles yet. Check back soon."],
   saved: ["Saved", "Save a job to keep it here."],
@@ -329,7 +343,7 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
         <div><strong>{job.company}</strong><Posted job={job} /></div>
       </div>
       {job.total > 1 && <div className="job-steps">
-        <span>{position} of {job.total}</span>
+        <span>{position.toLocaleString()} of {job.total.toLocaleString()}</span>
         <button aria-label="Previous job" disabled={position === 1 || busy} onClick={() => move(-1)}><Icon name="previous" /></button>
         <button aria-label="Next job" disabled={position === job.total || busy} onClick={() => move(1)}><Icon name="next" /></button>
       </div>}
@@ -537,6 +551,9 @@ function Notebook() {
     const timer = setTimeout(() => setNotice(""), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
+  // Wait for the first matches, which leave the model in the browser's cache.
+  const tooled = Boolean(overview?.personal && (overview.profileOnly || overview.embedding && overview.embedding !== "loading"));
+  useEffect(() => { if (tooled) keepTools().catch(() => {}); }, [tooled]);
   // Saving a first profile starts a new ranking pass. Keep the original role
   // and wait for the updated local profile before opening the editor.
   useEffect(() => {
@@ -612,7 +629,8 @@ function Notebook() {
     history.scrollRestoration = "manual";
     // A new address, typed or followed. Entries we have shown carry their place.
     function changePage() {
-      if (!history.state?.place) reset(locationView(), sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters);
+      const place = history.state?.place;
+      if (!place || !sharedJob() && place.view !== locationView()) reset(locationView(), sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters);
     }
     function travel({ state }) {
       const dialog = document.querySelector("dialog[open]");

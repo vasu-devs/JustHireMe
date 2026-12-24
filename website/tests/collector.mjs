@@ -222,3 +222,13 @@ test("an opening published several times is shown once, under the ID people alre
   assert.deepEqual(next.jobs.map(job => job.id).sort(), ["greenhouse:b", "greenhouse:d"]);
   assert.deepEqual(next.changes, { added:0, removed:0, expired:0, carried:0 });
 });
+
+test("titles and plain-text descriptions read cleanly", () => {
+  const source = { slug:"acme", provider:"lever", company:"Acme" };
+  const read = (text, descriptionPlain = "Build things.") => normalize(source, { id:"0f0f0f0f-1111-4222-8333-444444444444", text, descriptionPlain,
+    hostedUrl:"https://jobs.lever.co/acme/0f0f0f0f-1111-4222-8333-444444444444", createdAt:start - day, categories:{ location:"Pune, India" } }, start);
+  for (const [text, title] of [["SW_TypeScript_NodeJS_Developer_ECT","SW TypeScript NodeJS Developer ECT"], ["Senior Engineer ( Web Full Stack) -  Games","Senior Engineer (Web Full Stack) - Games"],
+    ["R&amp;D Lead","R&D Lead"], ["Engineer, C++","Engineer, C++"]]) assert.equal(read(text).title, title);
+  assert.equal(read("Lead", "Lead R&amp;D at acme.com https://acme.com/. <img src=x> New Relic&#39;s team. See docs https://acme.com/docs").description,
+    "Lead R&D at acme.com. New Relic's team. See docs https://acme.com/docs");
+});

@@ -9,7 +9,10 @@
     "prebuild": "node scripts/prepare-model.mjs",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "collect": "node scripts/collect.mjs"
+    "collect": "node scripts/collect.mjs",
+    "test": "node --test \"tests/!(*browser|graph-*|live|*-eval|*-fixture|*-profiles|model-assets).mjs\"",
+    "test:browser": "node --test --test-concurrency=1 tests/browser.mjs tests/graph-network.mjs tests/graph-reading.mjs tests/openrouter-browser.mjs",
+    "test:live": "node --test tests/live.mjs"
   },
   "dependencies": {
     "@huggingface/tokenizers": "0.2.0",

@@ -17,13 +17,11 @@ async function installFiles(key, files) {
   if (missing.length) await cache.addAll(missing);
 }
 
-self.addEventListener("install", event => {
-  event.waitUntil(Promise.all([
-    installFiles(shell, build.app),
-    // Failure to download the model must not disable the graph or editor.
-    installFiles(model, build.models).catch(() => {}),
-  ]));
-});
+// A visitor who is only looking at jobs downloads the page and nothing more.
+const install = () => installFiles(shell, build.app.filter(([url]) => build.start.includes(url)));
+const everything = () => Promise.allSettled([installFiles(shell, build.app), installFiles(model, build.models)]);
+
+self.addEventListener("install", event => event.waitUntil(install()));
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
@@ -55,15 +53,20 @@ self.addEventListener("fetch", event => {
   }
   const cacheName = assets.get(url.pathname);
   if (url.search || !cacheName || request.headers.has("Range")) return;
-  event.respondWith(caches.open(cacheName).then(cache => cache.match(url.pathname))
-    .then(hit => hit || fetch(request)));
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName).catch(() => null);
+    const hit = await cache?.match(url.pathname);
+    if (hit) return hit;
+    const response = await fetch(request);
+    // These addresses never change content, so keep the one just used.
+    if (cache && response.ok && response.type === "basic") event.waitUntil(cache.put(url.pathname, response.clone()).catch(() => {}));
+    return response;
+  })());
 });
 
 self.addEventListener("message", event => {
-  if (event.data === "webtest-repair") {
-    event.waitUntil(Promise.allSettled([installFiles(shell,build.app),installFiles(model,build.models)]));
-    return;
-  }
+  if (event.data === "webtest-repair") return event.waitUntil(install().catch(() => {}));
+  if (event.data === "webtest-keep") return event.waitUntil(everything());
   if (event.data !== "webtest-offline-status" || !event.ports[0]) return;
   event.waitUntil((async () => {
     const complete = async (key, files) => {
@@ -71,8 +74,9 @@ self.addEventListener("message", event => {
       const urls = new Set((await cache.keys()).map(req => new URL(req.url).pathname));
       return files.every(([url]) => urls.has(url));
     };
+    const pageReady = await complete(shell,build.app.filter(([url]) => build.start.includes(url)));
     const appReady = await complete(shell,build.app);
     const modelReady = await complete(model,build.models);
-    event.ports[0].postMessage({appReady,modelReady});
+    event.ports[0].postMessage({pageReady,appReady,modelReady});
   })());
 });

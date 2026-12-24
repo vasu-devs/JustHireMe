@@ -1,10 +1,18 @@
-// Uses an isolated browser. Never signs in, spends credits or sends a draft.
+// Connecting OpenRouter. Opens its real sign-in page in an isolated browser, but
+// never signs in, spends credits or sends a draft. Needs `npm run build` first;
+// BOARD_URL checks another copy.
 import {chromium} from "playwright";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {mkdirSync} from "node:fs";
+import {resolve} from "node:path";
+import {preview} from "vite";
+import {localApi} from "../scripts/local-api.mjs";
 
-const url=process.argv[2], shots=process.env.GEN_SHOTS;
+const shots=process.env.GEN_SHOTS;
+const server=process.env.BOARD_URL ? null : await preview({root:resolve(import.meta.dirname,".."),configFile:false,appType:"mpa",logLevel:"error",
+  preview:{host:"127.0.0.1",port:0,open:false},plugins:[localApi()]});
+const url=process.env.BOARD_URL || "http://127.0.0.1:"+server.httpServer.address().port+"/";
 if(shots) mkdirSync(shots,{recursive:true});
 const browser=await chromium.launch();
 try {
@@ -77,4 +85,4 @@ try {
   assert.ok(!await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes("test-only-session-key")));
   assert.deepEqual(errors,[]);
   console.log("PASS cancel, stale callback rejected, simulated exchange, free default, public model search, switch and disconnect");
-}finally{await browser.close()}
+}finally{await browser.close();await server?.close()}

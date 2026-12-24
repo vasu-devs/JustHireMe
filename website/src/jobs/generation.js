@@ -2,17 +2,19 @@
 function endpoint(name, base, models, path="chat/completions") {
   return { name, models, model:models[0], url:base+"/"+path, catalog:base+"/models" };
 }
+// Suggestions only, checked against each provider's own list on 24 Dec 2026.
+// "Load models" asks the provider for its current ones.
 export const providers = {
-  openai: endpoint("OpenAI","https://api.openai.com/v1",["gpt-4.1-mini","gpt-4.1","gpt-5-mini","gpt-5"]),
-  anthropic: endpoint("Anthropic","https://api.anthropic.com/v1",["claude-sonnet-4-6","claude-opus-4-6","claude-haiku-4-5"],"messages"),
-  gemini: endpoint("Google Gemini","https://generativelanguage.googleapis.com/v1beta/openai",["gemini-3.5-flash","gemini-2.5-pro","gemini-2.5-flash"]),
-  openrouter: endpoint("OpenRouter","https://openrouter.ai/api/v1",["openai/gpt-4.1-mini","openrouter/auto","openrouter/free","anthropic/claude-sonnet-4.6"]),
+  openai: endpoint("OpenAI","https://api.openai.com/v1",["gpt-6-luna","gpt-6.1-terra","gpt-6.2-sol"]),
+  anthropic: endpoint("Anthropic","https://api.anthropic.com/v1",["claude-sonnet-5-6","claude-haiku-5-5","claude-opus-5-6"],"messages"),
+  gemini: endpoint("Google Gemini","https://generativelanguage.googleapis.com/v1beta/openai",["gemini-3.8-flash","gemini-helium","gemini-4-neon"]),
+  openrouter: endpoint("OpenRouter","https://openrouter.ai/api/v1",["openai/gpt-6-luna","openrouter/auto","openrouter/free","anthropic/claude-sonnet-5.6"]),
   deepseek: endpoint("DeepSeek","https://api.deepseek.com/v1",["deepseek-v4-flash","deepseek-v4-pro"]),
   groq: endpoint("Groq","https://api.groq.com/openai/v1",["llama-3.3-70b-versatile","openai/gpt-oss-120b"]),
   mistral: endpoint("Mistral","https://api.mistral.ai/v1",["mistral-small-latest","mistral-large-latest"]),
-  xai: endpoint("xAI","https://api.x.ai/v1",["grok-4.3","grok-4.7"]),
-  together: endpoint("Together AI","https://api.together.xyz/v1",["meta-llama/Llama-3.3-70B-Instruct-Turbo","openai/gpt-oss-120b"]),
-  cerebras: endpoint("Cerebras","https://api.cerebras.ai/v1",["gpt-oss-120b","llama3.1-8b"]),
+  xai: endpoint("xAI","https://api.x.ai/v1",["grok-4.7"]),
+  together: endpoint("Together AI","https://api.together.xyz/v1",["deepseek-ai/DeepSeek-V4.1-Flash","Qwen/Qwen3.5-9B"]),
+  cerebras: endpoint("Cerebras","https://api.cerebras.ai/v1",["gpt-oss-120b","qwen-3.8-27b"]),
 };
 
 function auth(provider,key) {
@@ -56,8 +58,9 @@ export function validateProvider({provider,model,key}) {
 // Mask known identifiers locally. The user reviews the exact editable text,
 // since free-form work examples can still identify a person or an employer.
 export function prepareRequest({role,profile,contact,text}) {
-  const fields = [profile.full_name,profile.email,profile.phone,profile.portfolio,
-    contact.name,contact.email,contact.handle,contact.name?.trim().split(/\s+/)[0]];
+  const first = name => name?.trim().split(/\s+/)[0];
+  const fields = [profile.full_name,profile.email,profile.phone,profile.portfolio,first(profile.full_name),
+    contact.name,contact.email,contact.handle,first(contact.name)];
   const replacements = new Map();
   const mask = value => {
     if (!replacements.has(value)) replacements.set(value,"[[PRIVATE_"+(replacements.size+1)+"]]");
@@ -69,7 +72,9 @@ export function prepareRequest({role,profile,contact,text}) {
     role.description && "Job description (excerpt):\n"+role.description.slice(0,3000),
     "My draft:\n"+text].filter(Boolean).join("\n\n");
   for (const value of new Set(fields.filter(x=>x?.trim()).sort((a,b)=>b.length-a.length))) {
-    if (source.includes(value)) source = source.replaceAll(value,mask(value));
+    // "Art" is a name in "Hi Art," and not in "Article" or "Artificial".
+    const whole = new RegExp("(?<![\\p{L}\\p{N}])"+value.trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}\\p{N}])","gu");
+    source = source.replace(whole,mask);
   }
   source = source.replace(/https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,mask);
   return {source, restore(value, sent) {

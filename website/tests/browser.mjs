@@ -1,0 +1,473 @@
+// Every main journey, in a real browser, against the production build:
+//   npm run test:browser                     the built site with a small made-up board
+//   BOARD_URL=<url> npm run test:browser     any running copy, with its own jobs
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { after, before, test } from "node:test";
+import { strFromU8, unzipSync } from "fflate";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { localApi } from "../scripts/local-api.mjs";
+import { providers } from "../src/jobs/generation.js";
+import { fixture } from "./board-fixture.mjs";
+import { offlineAsset } from "./model-assets.mjs";
+
+const root = resolve(import.meta.dirname, "..");
+const shots = process.env.SHOTS;
+if (shots) mkdirSync(shots, { recursive:true });
+let url = process.env.BOARD_URL, server, browser, down = false, slow = false;
+
+before(async () => {
+  if (!url) {
+    const { body } = await fixture();
+    server = await preview({ root, configFile:false, appType:"mpa", logLevel:"error", preview:{ host:"127.0.0.1", port:0, open:false },
+      plugins:[{ name:"made-up-board", configurePreviewServer(app) {
+        app.middlewares.use((req, res, next) => {
+          if (req.url !== "/api/openings") return next();
+          res.statusCode = down ? 503 : 200;
+          res.setHeader("Content-Type", "application/json");
+          const line = body.indexOf("\n") + 1;
+          if (!slow || down) return res.end(down ? "{}" : body);
+          // The whole list first, and its descriptions when `slow` ends.
+          res.write(body.slice(0, line));
+          const wait = setInterval(() => { if (!slow) { clearInterval(wait); res.end(body.slice(line)); } }, 50);
+        });
+      } }, localApi()] });
+    url = "http://127.0.0.1:" + server.httpServer.address().port + "/";
+  }
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); await server?.close(); });
+
+// A clean visitor. Everything they ask the network for is checked: only this
+// site, only reading, and never a word from the résumé.
+const secret = /Riya|Sharma|98765|riya\.example/i;
+async function visitor(t, { path = "", width = 1440, height = 900, allow = () => false, start, ...options } = {}) {
+  const context = await browser.newContext({ viewport:{ width, height }, acceptDownloads:true, permissions:["clipboard-read", "clipboard-write"], ...options });
+  const page = await context.newPage(), wrong = [];
+  page.setDefaultTimeout(20000);
+  page.on("pageerror", error => wrong.push("page error: " + error.message));
+  page.on("console", message => { if (/violates.*policy/i.test(message.text())) wrong.push(message.text()); });
+  context.on("request", request => {
+    const target = request.url();
+    if (/^(?:blob|data):/.test(target) || allow(request) || request.serviceWorker() && offlineAsset(request, url)) return;
+    if (new URL(target).origin !== new URL(url).origin || request.method() !== "GET" || secret.test(decodeURIComponent(target) + JSON.stringify(request.headers()) + request.postData()))
+      wrong.push(request.method() + " " + target);
+  });
+  await start?.(context, page);
+  t.after(async () => {
+    if (shots && t.passed === false) await page.screenshot({ path:join(shots, "failed " + t.name.replace(/\W+/g, " ") + ".png") }).catch(() => {});
+    await context.close();
+  });
+  await page.goto(url + path);
+  const button = (name, within = page) => within.getByRole("button", typeof name === "string" ? { name, exact:true } : { name });
+  return { context, page, wrong, button, cards:page.locator(".listing"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
+    search:page.getByLabel("Search jobs", { exact:true }), count:page.locator(".result-count h2"),
+    tab:name => page.locator("nav").getByRole("button", { name }).first(),
+    shot:name => shots && page.screenshot({ path:join(shots, name + ".png"), animations:"disabled" }) };
+}
+
+async function addResume(me, file = join(root, "tests/resumes/classic.pdf")) {
+  await me.page.locator("input[type=file]").first().setInputFiles(file);
+  await me.sheet.getByRole("button", { name:/save/i }).last().waitFor();
+  await me.button(/^Save (?:& see matches|on this device|profile)/, me.sheet).click();
+  await me.page.locator("dialog[open]").waitFor({ state:"detached" });
+}
+const ranked = me => me.page.locator(".listing .match-count[data-band]").first().waitFor({ timeout:60000 });
+const text = locator => locator.innerText().then(value => value.trim());
+
+test("someone browsing: search, filter, open, go back, refresh and save", async t => {
+  const me = await visitor(t), { page, cards, paper, search, count, button } = me;
+  await cards.nth(5).waitFor();
+  await page.waitForTimeout(500);
+  const all = await text(count);
+  await search.fill("engineer");
+  await page.waitForFunction(before => document.querySelector(".result-count h2").innerText !== before, all);
+  for (const title of (await cards.locator("strong").allInnerTexts()).slice(0, 6)) assert.match(title, /engineer/i);
+  await search.fill("react");
+  await page.waitForTimeout(400);
+  assert.ok(!(await cards.locator("strong").allInnerTexts()).slice(0, 6).some(title => /Recruiting/.test(title)), "react is not interact");
+  await search.fill("engineer");
+  await page.waitForTimeout(400);
+  const found = await text(count);
+  await page.evaluate(() => scrollTo(0, 300));
+  const place = await page.evaluate(() => scrollY), title = await text(cards.nth(3).locator("strong"));
+  await cards.nth(3).click();
+  await paper.waitFor();
+  assert.equal((await paper.getAttribute("aria-label")).replace(/\s+/g, " "), title);
+  assert.ok(!new URL(page.url()).href.includes("job"), "the address never names the job someone is reading");
+  await me.shot("job");
+  await page.reload();
+  await paper.waitFor();
+  assert.equal((await paper.getAttribute("aria-label")).replace(/\s+/g, " "), title);
+  await page.goBack();
+  await paper.waitFor({ state:"detached" });
+  assert.equal(await search.inputValue(), "engineer");
+  assert.equal(await text(count), found);
+  await page.waitForFunction(y => Math.abs(scrollY - y) < 60, place);
+  const save = page.locator(".quick-save").nth(1);
+  await save.click();
+  await page.waitForFunction(() => document.querySelectorAll('.quick-save[aria-pressed="true"]').length === 1);
+  await page.locator(".toast").waitFor();
+  await me.tab("Saved").click();
+  await page.waitForFunction(() => document.querySelectorAll(".listing").length === 1);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll(".listing").length === 1);
+  await cards.first().click();
+  await paper.waitFor();
+  await page.goBack();
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelectorAll(".listing").length > 3);
+  await me.tab("Pipeline").click();
+  await page.getByRole("heading", { level:1 }).first().waitFor();
+  assert.deepEqual(me.wrong, []);
+});
+
+test("the board is usable before every description has arrived", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  t.after(() => { slow = false; });
+  slow = true;
+  const me = await visitor(t), { page, cards, paper } = me;
+  await cards.nth(5).waitFor();
+  await page.locator(".quick-save").first().click();
+  await me.search.fill("nurse");
+  await page.waitForFunction(() => [...document.querySelectorAll(".listing strong")].every(title => /nurse/i.test(title.textContent)));
+  await cards.first().click();
+  await paper.waitFor();
+  slow = false;
+  await paper.getByText(/Care for patients/).waitFor();
+  await page.goBack();
+  assert.equal(await me.search.inputValue(), "nurse");
+  await me.tab("Saved").click();
+  await page.waitForFunction(() => document.querySelectorAll(".listing").length === 1);
+  assert.deepEqual(me.wrong, []);
+});
+
+test("a posting splits into duties and qualifications", async t => {
+  const me = await visitor(t), { page, cards, paper } = me;
+  await me.search.fill("engineer");
+  await page.waitForTimeout(500);
+  await cards.first().click();
+  await paper.waitFor();
+  const tabs = paper.getByRole("group", { name:"Job description" });
+  if (!await tabs.count()) return t.skip("the first engineer posting on this board has no headings");
+  const whole = (await text(paper.locator(".posting"))).length;
+  await tabs.getByRole("button", { name:/^Qualifications/ }).click();
+  const part = await text(paper.locator(".posting"));
+  assert.ok(part.length && part.length < whole);
+  assert.doesNotMatch(part, /Paid leave|Benefits/);
+  assert.deepEqual(me.wrong, []);
+});
+
+test("someone with a résumé: matches, every document, exports, edits and offline", async t => {
+  const me = await visitor(t), { page, context, cards, paper, button } = me;
+  await cards.first().waitFor();
+  await addResume(me);
+  await ranked(me);
+  await page.waitForFunction(() => !/refining/i.test(document.body.innerText), null, { timeout:120000 });
+  assert.match(await text(cards.first().locator("strong")), /front.?end|full.?stack|software|engineer/i);
+  assert.equal(await cards.first().locator(".match-count").getAttribute("data-band"), "direct");
+  await me.shot("matches");
+  await cards.first().click();
+  await paper.locator(".fit-notes").waitFor();
+  const title = (await paper.getAttribute("aria-label")).trim(), company = await text(paper.locator(".company strong"));
+  const writer = page.locator(".writer"), draft = page.locator('.writer [name="text"]');
+  for (const kind of ["Résumé", "CV", "Cover letter", "Cold email", "X DM"]) {
+    await button(kind, paper).click();
+    await writer.waitFor();
+    const words = await draft.inputValue();
+    assert.ok(words.length > 80, kind + " is not empty");
+    if (kind !== "X DM") assert.match(words, /Riya/, kind);
+    if (/letter|email|DM/.test(kind)) assert.ok(words.includes(company), kind + " names the employer");
+    assert.doesNotMatch(words, /undefined|null|\[object|NaN|\{\{/, kind);
+    if (kind === "X DM") assert.ok([...words].length <= 280);
+    if (kind === "Résumé") {
+      const [pdf] = await Promise.all([page.waitForEvent("download"), button("Download PDF").click()]);
+      assert.equal((await readFile(await pdf.path())).subarray(0, 5).toString(), "%PDF-");
+      const [word] = await Promise.all([page.waitForEvent("download"), button("Word file").click()]);
+      assert.match(strFromU8(unzipSync(await readFile(await word.path()))["word/document.xml"]), /Riya Sharma/);
+      await button("Copy text").click();
+      assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Riya Sharma/);
+    }
+    if (kind === "Cold email") {
+      assert.ok((await page.getByLabel("Subject", { exact:true }).inputValue()).length > 8);
+      await button("Edit draft").click();
+      await draft.fill(words + "\n\nMy own closing line.");
+      await button("Save document").click();
+    } else await button("Close").click();
+    await writer.waitFor({ state:"detached" });
+  }
+  await page.waitForFunction(() => new Promise(done => {
+    const line = new MessageChannel();
+    line.port1.onmessage = ({ data }) => done(data.pageReady && data.appReady && data.modelReady);
+    navigator.serviceWorker.controller?.postMessage("webtest-offline-status", [line.port2]);
+    setTimeout(() => done(false), 1500);
+  }), null, { timeout:120000, polling:1000 });
+  await context.setOffline(true);
+  await page.reload();
+  await paper.waitFor();
+  assert.equal((await paper.getAttribute("aria-label")).trim(), title);
+  await button(/^Cold email/, paper).first().click();
+  assert.match(await draft.inputValue(), /My own closing line\.$/);
+  await button("Close").click();
+  await page.goBack();
+  await ranked(me);
+  assert.deepEqual(me.wrong, []);
+});
+
+test("Word, text and JSON résumés import, and an unreadable file says so", async t => {
+  const { wordDocument } = await import("../src/jobs/word.js");
+  const plain = await readFile(join(root, "tests/resumes/nurse.txt"), "utf8");
+  const files = [
+    { name:"nurse.txt", mimeType:"text/plain", buffer:Buffer.from(plain), goal:/nurse/i },
+    { name:"nurse.docx", mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer:Buffer.from(wordDocument(plain.split("\n").map(text => ({ text, type:"text" })))), goal:/nurse/i },
+    { name:"dev.json", mimeType:"application/json", goal:/Backend Engineer/, buffer:Buffer.from(JSON.stringify({ basics:{ name:"Riya Sharma", label:"Backend Engineer", location:{ city:"Pune" } },
+      work:[{ position:"Backend Engineer", name:"Acme", startDate:"2021-02", highlights:["Ran payment services in Go"] }], skills:[{ name:"Go" }, { name:"PostgreSQL" }] })) }];
+  for (const { goal, ...file } of files) {
+    const me = await visitor(t);
+    await me.cards.first().waitFor();
+    await me.page.locator("input[type=file]").first().setInputFiles(file);
+    await me.sheet.locator('input[name="goal"]').waitFor();
+    assert.match(await me.sheet.locator('input[name="goal"]').inputValue(), goal, file.name);
+    assert.ok((await me.sheet.locator('input[name="full_name"]').inputValue()).length > 3, file.name);
+    assert.deepEqual(me.wrong, []);
+  }
+  const me = await visitor(t);
+  await me.cards.first().waitFor();
+  await me.page.locator("input[type=file]").first().setInputFiles({ name:"broken.pdf", mimeType:"application/pdf", buffer:Buffer.from("not a pdf") });
+  await me.page.getByRole("alert").first().waitFor();
+});
+
+test("matching still works without the language model or without workers", async t => {
+  for (const missing of ["model", "worker"]) {
+    const me = await visitor(t, { serviceWorkers:"block", start:async (context, page) => missing === "model" ? context.route("**/model.onnx", route => route.abort()) :
+      page.addInitScript(() => { window.Worker = class { constructor() { throw Error("Unavailable"); } }; }) });
+    await me.cards.first().waitFor();
+    await addResume(me, join(root, "tests/resumes/developer.txt"));
+    await ranked(me);
+    assert.ok(await me.page.locator('.match-count[data-band="direct"], .match-count[data-band="review"]').count(), missing);
+    assert.deepEqual(me.wrong.filter(item => !/model\.onnx/.test(item)), []);
+  }
+});
+
+test("an API key stays in the tab, and only a reviewed request reaches the provider", async t => {
+  const calls = [], key = "made-up-key-for-this-test";
+  const me = await visitor(t, { serviceWorkers:"block", allow:request => Object.values(providers).some(provider => provider.url === request.url()),
+    start:context => context.route(Object.values(providers).map(provider => provider.url)[0].replace(/^(https:\/\/[^/]+).*/, "$1/**"), async route => {
+      const headers = { "access-control-allow-origin":"*", "access-control-allow-headers":"*" };
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status:204, headers });
+      calls.push(route.request());
+      return route.fulfill(calls.length === 1 ? { status:401, headers, json:{ error:"rejected" } } :
+        { headers, json:{ choices:[{ finish_reason:"stop", message:{ content:"A rewritten draft." } }], content:[{ type:"text", text:"A rewritten draft." }], stop_reason:"end_turn" } });
+    }) });
+  await me.cards.first().waitFor();
+  await addResume(me);
+  await ranked(me);
+  await me.cards.first().click();
+  await me.button("Cover letter", me.paper).click();
+  await me.button("Use my API key").click();
+  await me.page.getByLabel("API key", { exact:true }).fill(key);
+  await me.button("Use in this tab").click();
+  const draft = me.page.locator('.writer [name="text"]'), before = await draft.inputValue();
+  await me.button("Review AI request").click();
+  const request = await me.page.getByLabel(/^Text to send/).inputValue();
+  assert.doesNotMatch(request, secret, "names and contact details are hidden from the provider");
+  assert.deepEqual(calls.map(call => call.url()), [], "nothing is sent before a review");
+  await me.button(/^Send to/).click();
+  await me.page.getByText(/rejected this key/).waitFor();
+  assert.equal(await draft.inputValue(), before);
+  await me.button(/^Send to/).click();
+  await me.button("Use suggestion").click();
+  assert.equal(await draft.inputValue(), "A rewritten draft.");
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => !secret.test(call.postData())), "the request carries no name or contact detail");
+  const stored = await me.page.evaluate(async () => {
+    const db = await new Promise(done => { const open = indexedDB.open("justhireme.webtest"); open.onsuccess = () => done(open.result); });
+    const rows = await new Promise(done => { const all = db.transaction("notebook").objectStore("notebook").getAll(); all.onsuccess = () => done(all.result); });
+    db.close();
+    return JSON.stringify([{ ...localStorage }, { ...sessionStorage }, rows], (_, value) => value instanceof Map ? [...value] : value);
+  });
+  assert.ok(stored.includes("Riya") && !stored.includes(key), "the profile is stored and the key is not");
+  assert.deepEqual(me.wrong, []);
+});
+
+test("notes, follow-ups, drafts, searches and the original résumé survive a restart", async t => {
+  const me = await visitor(t), { page, cards, paper, button } = me, file = join(root, "tests/resumes/classic.pdf");
+  await cards.first().waitFor();
+  await addResume(me, file);
+  await ranked(me);
+  await cards.first().click();
+  const title = (await paper.getAttribute("aria-label")).trim();
+  await button("More job actions", paper).click();
+  await button("Track job").click();
+  await page.getByRole("textbox", { name:"Notes" }).fill("Ask about the team");
+  await page.getByLabel("Follow-up date").fill("2030-12-21");
+  await button("Save to pipeline").click();
+  await page.locator(".toast").waitFor();
+  await page.goBack();
+  await me.search.fill("engineer");
+  await button("Save search").click();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await cards.first().waitFor();
+  await me.tab("Pipeline").click();
+  await page.locator(".record").filter({ hasText:title }).first().click();
+  assert.equal(await page.getByRole("textbox", { name:"Notes" }).inputValue(), "Ask about the team");
+  assert.equal(await page.getByLabel("Follow-up date").inputValue(), "2030-12-21");
+  await button("Close").click();
+  await me.tab(/jobs/i).click();
+  await button("Saved searches").click();
+  await page.locator(".saved-search").filter({ hasText:/engineer/i }).first().waitFor();
+  await button("Close").click();
+  await me.tab(/profile/i).click();
+  const [copy] = await Promise.all([page.waitForEvent("download"), button(/^Download original/).first().click()]);
+  assert.deepEqual(await readFile(await copy.path()), await readFile(file));
+  assert.deepEqual(me.wrong, []);
+});
+
+test("an older tab can't overwrite newer edits, and a failed save keeps the last good profile", async t => {
+  const me = await visitor(t), { page, button } = me;
+  await me.cards.first().waitFor();
+  await addResume(me);
+  await ranked(me);
+  await me.tab(/profile/i).click();
+  const other = await me.context.newPage();
+  await other.goto(url + "#profile");
+  await button("Edit profile", other).click();
+  await other.getByLabel("Full name").fill("Riya Older");
+  await button("Edit profile").click();
+  await page.locator('textarea[name="introduction"]').fill("The newest words.");
+  await button(/^Save/, me.sheet).last().click();
+  await page.locator("dialog[open]").waitFor({ state:"detached" });
+  await button(/^Save/, other.locator("dialog[open]").last()).last().click();
+  await other.getByText(/changed in another tab/).waitFor();
+  await other.close();
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) { const request = put.apply(this, args); this.transaction.abort(); return request; };
+  });
+  await button("Edit profile").click();
+  await page.getByLabel("Full name").fill("Riya Failed");
+  await button(/^Save/, me.sheet).last().click();
+  await page.getByText(/Check available space/).waitFor();
+  assert.equal(await page.getByLabel("Full name").inputValue(), "Riya Failed");
+  page.on("dialog", dialog => dialog.accept());
+  await page.reload();
+  await page.getByText("The newest words.").first().waitFor();
+  await page.getByText("Riya Sharma").first().waitFor();
+});
+
+test("a browser without storage says so instead of pretending to save", async t => {
+  const me = await visitor(t, { start:(context, page) => page.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", { get() { throw new Error("storage denied"); } });
+  }) });
+  await me.cards.first().waitFor();
+  await me.page.locator(".quick-save").first().click();
+  await me.page.getByText(/couldn.t save|storage is unavailable/i).first().waitFor();
+  await me.page.waitForFunction(() => !document.querySelector('.quick-save[aria-pressed="true"]'));
+});
+
+test("every page answers, fits a phone and links only to pages that exist", async t => {
+  const me = await visitor(t, { width:390, height:800, allow:() => true }), seen = new Map([["/", 200]]);
+  const queue = ["/", "/how-it-works/", "/about/", "/web-privacy/", "/openings", "/desktop/", "/ios/"], pages = queue.length;
+  for (let i = 0; i < pages; i++) {
+    const answer = await me.page.goto(new URL(queue[i], url).href);
+    assert.equal(answer.status(), 200, queue[i]);
+    await me.page.waitForTimeout(500);
+    const { wide, links, title } = await me.page.evaluate(() => ({ wide:document.documentElement.scrollWidth - innerWidth, title:document.title,
+      links:[...document.querySelectorAll("a[href]")].map(link => new URL(link.href)).filter(link => link.origin === location.origin).map(link => link.pathname) }));
+    assert.ok(wide <= 1, queue[i] + " is " + wide + "px too wide");
+    assert.ok(title.length > 5, queue[i] + " has a title");
+    for (const path of new Set(links.slice(0, 60))) if (!seen.has(path)) {
+      const { status } = await me.page.request.get(new URL(path, url).href).then(response => ({ status:response.status() }));
+      seen.set(path, status);
+      assert.ok(status < 400, queue[i] + " links to " + path + ", which answers " + status);
+    }
+  }
+});
+
+test("posting a job and sponsoring ask for what's missing and never claim a false success", async t => {
+  const me = await visitor(t, { allow:request => /\/api\/(?:submit-job|sponsor|post-job|contact)/.test(request.url()) });
+  for (const key of ["post-job", "sponsor"]) {
+    await me.page.goto(url + "#" + key);
+    const send = me.page.locator("form button.primary").first();
+    await send.waitFor();
+    await send.click();
+    assert.ok(await me.page.locator("form :invalid").count(), key + " needs its fields");
+    assert.equal(await me.page.locator(".receipt").count(), 0);
+  }
+  assert.deepEqual(me.wrong, []);
+});
+
+test("deleting local data clears this tab and any other", async t => {
+  const me = await visitor(t);
+  await me.cards.first().waitFor();
+  await addResume(me);
+  await ranked(me);
+  const other = await me.context.newPage();
+  await other.goto(url + "#profile");
+  await other.getByText("Riya Sharma").first().waitFor();
+  await me.tab(/profile/i).click();
+  await me.button("Delete local data").first().click();
+  await me.button("Delete from this browser").click();
+  await me.page.getByText("Riya Sharma").first().waitFor({ state:"detached" });
+  await other.getByText("Riya Sharma").first().waitFor({ state:"detached" });
+  await me.page.reload();
+  assert.equal(await me.page.getByText("Riya Sharma").count(), 0);
+});
+
+test("unsaved edits are never lost to Back", async t => {
+  const me = await visitor(t);
+  await me.cards.first().waitFor();
+  await me.tab(/profile/i).click();
+  await me.button("Create my profile").click();
+  await me.sheet.locator('input[name="full_name"]').fill("Riya Sharma");
+  await me.page.goBack();
+  await me.page.getByRole("dialog", { name:"Discard changes?" }).waitFor();
+  await me.button(/keep/i).click();
+  assert.equal(await me.page.locator('input[name="full_name"]').inputValue(), "Riya Sharma");
+});
+
+test("an unavailable server keeps the last board, and a first visit says what to do", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const me = await visitor(t);
+  await me.cards.first().waitFor();
+  await me.page.waitForTimeout(1500);
+  t.after(() => { down = false; });
+  down = true;
+  await me.page.reload();
+  await me.cards.first().waitFor();
+  const stranger = await visitor(t);
+  await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
+  down = false;
+  await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().click();
+  await stranger.cards.first().waitFor();
+});
+
+test("nothing overflows on a phone, and every tab opens by touch", async t => {
+  for (const width of [390, 320]) {
+    const me = await visitor(t, { width, height:780, hasTouch:true, isMobile:true });
+    const fits = async name => {
+      await me.page.waitForTimeout(350);
+      const wide = await me.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(wide <= 1, name + " is " + wide + "px too wide at " + width);
+      await me.shot("phone " + width + " " + name);
+    };
+    await me.cards.first().waitFor();
+    await fits("jobs");
+    await addResume(me);
+    await ranked(me);
+    await fits("matches");
+    await me.cards.first().tap();
+    await me.paper.waitFor();
+    await fits("job");
+    await me.button("Résumé", me.paper).tap();
+    await me.page.locator(".writer").waitFor();
+    await fits("document");
+    await me.button("Close").tap();
+    for (const name of [/saved/i, /pipeline/i, /profile/i, /jobs/i]) { await me.tab(name).tap(); await fits(String(name).replace(/\W|i$/g, "")); }
+    assert.deepEqual(me.wrong, []);
+  }
+});

@@ -1,9 +1,12 @@
-// node tests/relevance-eval.mjs <local JSON catalog>
+// Rank a real board for eight people and list their first five jobs:
+//   node tests/relevance-eval.mjs [catalog.json]     data/openings.br by default
 import { readFileSync } from "node:fs";
+import { snapshotFile } from "../server/archive.js";
+import { decodeFeed } from "../server/feed.js";
 import { buildIndex } from "../src/jobs/fit.js";
 import { scenarios } from "./relevance-profiles.mjs";
 
-const { jobs, revision } = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const { jobs, revision } = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8")) : decodeFeed(readFileSync(snapshotFile));
 const rank = buildIndex(jobs);
 const results = scenarios.map(({profile, field}) => {
   const top = rank(profile).sort((a,b)=> b.fit.score-a.fit.score).slice(0,5);

@@ -21,7 +21,10 @@ function plain(html = "") {
 
 // Some feeds call text plain that still has codes, images or the same address
 // twice: "R&amp;D", "acme.com http://acme.com".
-const tidy = text => decode(text).replace(/<(?:img|br|hr)\b[^>]*>/gi, " ").replace(/\b([\w.-]+\.[a-z]{2,}) \(?https?:\/\/\1\/?\)?(?=[\s.,;)-]|$)/gi, "$1");
+const tidy = text => decode(text).replace(/<(?:img|br|hr)\b[^>]*>/gi, " ").replace(/\b([\w.-]+\.[a-z]{2,}) \(?https?:\/\/\1\/?\)?(?=[\s.,;)-]|$)/gi, "$1").replace(/[ \t]{2,}/g, " ");
+
+// "SW_TypeScript_NodeJS_Developer" and "Engineer ( Web Full Stack)".
+const tidyTitle = text => decode(text).replace(/(?<=[\p{L}\d)])_+(?=[\p{L}\d(])/gu, " ").replace(/([([])\s+/g, "$1").replace(/\s+([)\],])/g, "$1").replace(/\s+/g, " ").trim();
 
 // "Hybrid" and "In-Office" are ways of working, not places. Some employers
 // keep the city in a separate field or in their list of offices.
@@ -136,7 +139,7 @@ export function normalize({ provider, slug, company, countries }, job, now) {
     !date || !Number.isFinite(date.getTime()) || date.getTime() > now + 3600000) return;
   return {
     id: publicId(key),
-    provider, source: slug, company, title: decode(title).replace(/\s+/g, " ").trim(), url, posted: date.toISOString(),
+    provider, source: slug, company, title: tidyTitle(title), url, posted: date.toISOString(),
     ...(expires ? { expires: new Date(expires).toISOString() } : {}),
     location: [...new Set(places.filter(Boolean).map(place => place.trim()))].filter(place => !/^n\/?a$/i.test(place)).join(" · ") || "Not listed",
     workplace: workplaces[token(workplace)] || placeMode(places.filter(Boolean).join("; ")) || "Not listed", commitment: types[token(commitment)] || "Other",

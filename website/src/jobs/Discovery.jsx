@@ -5,10 +5,14 @@ import { rpc } from "./api.js";
 import { cities, experienceOf, parseQuestion, questionText } from "./questions.js";
 import { commitments, Sheet, workplaces } from "./Forms.jsx";
 import { categories, facetOptions, jobCategory, jobLevel, levels } from "./facets.js";
-import street from "./street.webp";
+import wideStreet from "./street.webp";
+import smallStreet from "./street-small.webp";
 
 import { Icon } from "./Icon.jsx";
 export { Icon };
+
+// A phone shows the whole drawing across a much narrower page.
+const street = matchMedia("(max-width:760px)").matches ? smallStreet : wideStreet;
 
 export function StreetHeading({ children }) {
   return <div className="street">

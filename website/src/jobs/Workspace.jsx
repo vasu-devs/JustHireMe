@@ -185,7 +185,7 @@ export function FeatureGuide({ close, live }) {
   </Sheet>;
 }
 
-function OfflineStatus({ catalog }) {
+function OfflineStatus({ catalog, personal }) {
   const [status, setStatus] = useState(null);
   useEffect(() => {
     const service = navigator.serviceWorker;
@@ -209,10 +209,12 @@ function OfflineStatus({ catalog }) {
     };
   }, [catalog]);
   return <p role="status">{!status ? "Preparing offline access. Stay connected while the files download." :
-    !status.appReady ? "Offline files unavailable. Reopen this page online with site storage enabled." :
-    !status.modelReady ? "Résumé tools are available offline. Reconnect and reload to finish downloading the matching model." :
+    !status.pageReady ? "Offline files unavailable. Reopen this page online with site storage enabled." :
+    !personal ? "The job board opens offline. Add your résumé to keep the matching tools here too." :
+    !status.appReady || !status.modelReady ? (navigator.connection?.saveData ? "The job board opens offline. Data Saver is on, so each résumé tool is kept once you've used it." :
+      "The job board opens offline. Stay connected while the résumé tools finish downloading.") :
     !catalog.cached ? "Résumé tools and matching are available offline. Refresh jobs online to save a copy of the board." :
-    <><strong>Available offline</strong> · Résumé tools, matching and {catalog.jobs.length.toLocaleString()} jobs. The saved list expires 48 hours after collection.</>}</p>;
+    <><strong>Available offline</strong> · Résumé tools, matching and {catalog.jobs.length.toLocaleString()} jobs. The saved list lasts seven days.</>}</p>;
 }
 
 function Activity({board,go}) {
@@ -258,7 +260,7 @@ export function DeskView({ view, board, catalog, go, track, filter, setFilter, e
       <div className="work-title"><h1>Settings</h1></div>
       {board.live && <section className="settings-row"><h2>Writing preferences</h2><Generation /></section>}
       <section className="settings-row"><h2>Browser storage</h2><div>
-        {import.meta.env.PROD && board.live && <OfflineStatus catalog={catalog} />}
+        {import.meta.env.PROD && board.live && <OfflineStatus catalog={catalog} personal={board.personal} />}
         <p>Anyone using this browser profile can see your saved work. Clearing site data removes it. Private windows may discard it when closed.</p>
         <div className="doc-export"><button onClick={() => go("profile")}>Go to profile</button>
           <button onClick={() => downloadText("job-tracker.json", JSON.stringify(board.tracker, null, 2))}>Export pipeline</button></div>
