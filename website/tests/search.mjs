@@ -43,6 +43,9 @@ test("a job is found by the other name for it", () => {
   assert.equal(rank("software developer", "Field Marketing Manager", "Our software helps every developer."), 1);
   assert.equal(rank("technical recruiter", "Technical Talent Acquisition Partner"), 3);
   assert.equal(rank("developer", "Sales Engineer"), 0);
+  assert.equal(rank("vp of sales", "Vice President of Sales"), 3);
+  assert.equal(rank("on site", "Site Reliability Engineer Remote - US"), 0);
+  for (const typed of ["on site nurse", "onsite nurse", "on-site nurse"]) assert.equal(rank(typed, "Nurse Acme On-site"), 3, typed);
 });
 
 test("the small words in a search ask for nothing", () => {
@@ -52,6 +55,8 @@ test("the small words in a search ask for nothing", () => {
   assert.deepEqual(searchTerms("work from home jobs"), [["remote"]]);
   assert.deepEqual(searchTerms("jobs"), []);
   assert.deepEqual(searchTerms("in"), [["in"]]);
+  assert.deepEqual(searchTerms("jobs near me"), []);
+  assert.equal(rank("chef near me", "Head Chef"), 3);
 });
 
 test("the place in a search is told apart from the role", () => {
@@ -61,4 +66,14 @@ test("the place in a search is told apart from the role", () => {
   assert.equal(placeAsked("per diem nurse").place, undefined);
   assert.equal(placeAsked("reading teacher").place, undefined);
   assert.equal(placeAsked("teacher in reading").place, "Reading");
+  // What follows a town belongs to it, so it isn't looked for as a word.
+  for (const [typed, place, others] of [["engineer austin, tx", "Austin", "engineer"], ["engineer austin tx remote", "Austin", "engineer remote"],
+    ["engineer new york, ny", "New York", "engineer"], ["engineer in austin texas", "Austin", "engineer in"], ["nurse london, uk", "London", "nurse"],
+    ["nurse  london   united kingdom", "London", "nurse"], ["chef birmingham, al", "Birmingham, AL", "chef"], ["analyst london or paris", "London", "analyst or paris"],
+    ["designer remote us", "United States", "designer remote"], ["jobs in the us", "United States", "jobs in the"], ["us remote jobs", "United States", "remote jobs"]]) {
+    const asked = placeAsked(typed);
+    assert.equal(asked.place, place, typed);
+    assert.equal(asked.others.trim().replace(/\s+/g, " "), others, typed);
+  }
+  for (const typed of ["us gaap accountant", "austin", "jobs near me", "work with us"]) assert.equal(placeAsked(typed).place, undefined, typed);
 });

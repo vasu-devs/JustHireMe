@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { headline, gist, listing, merge, reach, shortPay, terms } from "../src/jobs/gist.js";
+import { headline, gist, howMany, listing, merge, reach, shortPay, terms } from "../src/jobs/gist.js";
 
 let count = 0;
 const job = (more = {}) => ({ id:"j" + ++count, company:"Acme", title:"Engineer", location:"London, UK", workplace:"Hybrid", commitment:"Full-time", pay:"", description:"", posted:"2026-12-20T00:00:00Z", is_open:true, ...more });
@@ -9,7 +9,9 @@ const one = (more = {}) => { const item = job(more); return { id:item.id, job:it
 test("one role in several places is one tile, and the order stays", () => {
   const rows = [job({ title:"Nurse" }), job(), job({ title:"nurse ", location:"Leeds, UK" }), job({ company:"Other", title:"Nurse" })], roles = merge(rows);
   assert.deepEqual(roles.map(role => [role.job.company, role.job.title, role.openings.length]), [["Acme", "Nurse", 2], ["Acme", "Engineer", 1], ["Other", "Nurse", 1]]);
-  assert.equal(roles[0].id, rows[0].id);
+  // Its openings can change places, or one can close, and it's still the same role.
+  assert.equal(merge([rows[2], rows[1], rows[0]])[0].id, roles[0].id);
+  assert.equal(new Set(roles.map(role => role.id)).size, 3);
   assert.deepEqual(merge([]), []);
 });
 
@@ -27,6 +29,11 @@ test("a job says how, where and for how long in a few words", () => {
   assert.deepEqual(said(one({ commitment:"Internship", location:"Not listed", workplace:"Not listed" })), ["", "", "Internship"]);
   const rows = [job({ workplace:"Remote", location:"United States" }), job({ workplace:"Remote", location:"Canada" }), job({ workplace:"Remote", location:"Mexico" })];
   assert.equal(terms(merge(rows)[0]).place, "in the US and 2 more places");
+  assert.equal(howMany(rows), "3 places");
+  const same = [job({ location:"New York, NY" }), job({ location:"New York" }), job({ location:"New York, NY, United States" }), job({ location:"Boston, MA" })];
+  assert.equal(terms(merge(same)[0]).place, "in New York, NY and 1 more place");
+  assert.equal(terms(merge(same.slice(0, 3))[0]).place, "in New York, NY");
+  assert.equal(howMany(same), "4 openings");
   assert.equal(terms(one({ description:"Requirements\n- 5+ years of experience in software engineering" })).extra, "5+ years");
 });
 
@@ -36,16 +43,21 @@ test("without a résumé a tile gives what the posting asks for, and no opinion"
   assert.ok(want.includes("Python") && want.includes("Kubernetes"), want.join());
   assert.match(watch.join("; "), /They ask for German/);
   assert.deepEqual(gist(job()), { have:[], want:[], watch:[] });
+  const heads = text => gist(job({ description:"Requirements\n- " + text })).watch.join();
+  assert.equal(heads("Security clearance is required."), "You need a security clearance");
+  assert.equal(heads("Active security clearance required"), "You need a security clearance");
+  assert.equal(heads("No security clearance is required."), "");
+  assert.equal(heads("No active security clearance required"), "");
 });
 
 test("with a résumé a tile says what overlaps, what doesn't and what to check, in plain words", () => {
   const fit = { score:3.2, band:"review", proof:[{ skill:"React", line:"Built it in React" }], listed:["Figma", "react"], missing:["Go or Rust"], gaps:["Rust", "SQL"],
-    concerns:["Posting mentions 7+ years", "Location listed as Chennai, India", "Check requirements for degree", "Posting asks for German", "Remote work restricted to US", "Workplace is On-site"] };
+    concerns:["Posting mentions 7+ years", "Location listed as Chennai, India", "Location listed as United States", "Check requirements for degree", "Posting asks for German", "Remote work restricted to US", "Workplace is On-site"] };
   const read = gist(job({ fit }), { years:"6", region:"Bengaluru", workplace:"Remote" });
   assert.deepEqual(read.have, ["React", "Figma"]);
   assert.deepEqual(read.want, ["Go or Rust", "SQL"]);
   assert.equal(read.proof.get("React"), "Built it in React");
-  assert.deepEqual(read.watch, ["They ask for 7 years. You have 6", "It’s in Chennai, India. You said Bengaluru", "They ask for German", "You have to live in the US", "It’s on-site. You said remote"]);
+  assert.deepEqual(read.watch, ["They ask for 7 years. You have 6", "It’s in Chennai, India. You said Bengaluru", "It’s in the US. You said Bengaluru", "They ask for German", "You have to live in the US", "It’s on-site. You said remote"]);
 });
 
 test("a long list is cut short and says by how much", () => {

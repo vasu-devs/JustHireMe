@@ -1,5 +1,5 @@
 import { locationMatcher, remoteLocationMatcher } from "./intent.js";
-import { knownPlace, placeName, readPlaces } from "./places.js";
+import { knownPlace, placeName, readPlaces, sameName } from "./places.js";
 import { experienceRequirement } from "./requirements.js";
 
 // The same criteria drive typing, the shortcuts, and saved searches. Leave
@@ -12,6 +12,21 @@ export const cities = {
 // Everyday words that are also places only count after "in" or "from".
 const words = /^(?:reading|nice|cork|salem|york|victoria|split|bath|mobile|global|world|home|us|in|no|at|is|me|can|la|sea|ind|are|goa|bali|porto|durham|lombard|orlando|austin|phoenix|columbus|jackson|newark|burlington)$/i;
 
+// "Austin, TX" and "London, UK": what follows a town belongs to it, says which
+// town it is, and leaves no doubt that it's a place.
+const little = /^(?:in|or|me|hi|ok|oh|it|is|no|at|be|us|de|la|co|id|al|pa|ma|as|so|to|my|by|am)$/i;
+function belongs(tokens, at, city) {
+  for (const size of [2, 1]) {
+    const word = tokens.slice(at, at + size).join(" ").replace(/[,?]+$/, ""), short = size === 1 && word.length < 4;
+    if (tokens.length < at + size || !short && !knownPlace(word) || little.test(word) && !tokens[at - 1].endsWith(",")) continue;
+    const { places, stated } = readPlaces(city + ", " + (short ? word.toUpperCase() : word));
+    if (stated && places.length === 1 && sameName(places[0].city, city)) return { size, place:places[0] };
+  }
+}
+// "us" is a country in "remote us" and "jobs in the us", and a word in "join us".
+const meansCountry = (before, after) => /^(?:remote|jobs|roles|the)$/i.test(before) || /^(?:remote|jobs|roles|only|based)$/i.test(after) ||
+  !after && !!before && !/^(?:with|for|about|contact|join|to|at)$/i.test(before);
+
 // The first place someone names: "python jobs in Berlin", "Delhi NCR remote".
 function placeIn(text) {
   const tokens = text.split(/\s+/);
@@ -21,21 +36,22 @@ function placeIn(text) {
     const after = /^(?:in|from|near|within|around|across)$/i.test(tokens[i - 1] || "");
     const place = knownPlace(named);
     // "SWE" is a job before it is Sweden, and "per" was never Peru.
-    if (!place || !after && (words.test(named) || named.length < 4 && !/^(?:uk|usa|uae|nyc|sf|ncr)$/i.test(named))) continue;
-    const name = place.city || place.area || placeName(place);
-    return { name:name === "United Kingdom" ? "UK" : name, said:named };
+    const more = place?.city && belongs(tokens, i + size, place.city), sure = after || more || /^us$/i.test(named) && meansCountry(tokens[i - 1], tokens[i + 1]);
+    if (!place || !sure && (words.test(named) || named.length < 4 && !/^(?:uk|usa|uae|nyc|sf|ncr)$/i.test(named))) continue;
+    const name = more && more.place.country !== place.country ? placeName(more.place) : place.city || place.area || placeName(place);
+    return { name:name === "United Kingdom" ? "UK" : name, said:tokens.slice(i, i + size + (more?.size || 0)).join(" ") };
   }
 }
 // The place in a search, and the words around it.
-export function placeAsked(text) {
-  const named = placeIn(text);
+export function placeAsked(typed) {
+  const text = typed.trim().replace(/\s+/g, " "), named = placeIn(text);
   return named ? { place:named.name, others:text.replace(named.said, " ") } : { others:text };
 }
 const yearsPattern = /\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?|yoe)\b/i;
 const filler = /\b(?:what|which|where|show|find|can|could|i|me|my|do|does|a|an|the|are|is|there|have|has|fit|enough|for|from|in|with|of|at|jobs?|roles?|positions?|openings?|work|working|remotely|remote|wfh|experience|years?|yrs?|please|available|apply|to)\b/gi;
 
 export function parseQuestion(value, defaultYears = 4) {
-  const text = value.trim().replace(/[?!.]+$/, "").replace(/\bwork(?:ing)?[- ]from[- ]home\b|\bwfh\b/gi, "remote")
+  const text = value.trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "").replace(/\bwork(?:ing)?[- ]from[- ]home\b|\bwfh\b/gi, "remote")
     .replace(/\b(?:no|zero|without(?: any)?) (?:prior |work )?experience\b|\b0 experience\b|\bfreshers?\b/gi, "0 years")
     .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)(?=\s*\+?\s*(?:years?|yrs?)\b)/gi, word =>
       ({ one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, twelve:12, fifteen:15, twenty:20 })[word.toLowerCase()]);

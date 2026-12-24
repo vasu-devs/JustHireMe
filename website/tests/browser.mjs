@@ -17,17 +17,18 @@ import { offlineAsset } from "./model-assets.mjs";
 const root = resolve(import.meta.dirname, "..");
 const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive:true });
-let url = process.env.BOARD_URL, server, browser, down = false, slow = false;
+let url = process.env.BOARD_URL, server, browser, down = false, slow = false, latest;
 
 before(async () => {
   if (!url) {
-    const { body } = await fixture();
+    const { body:first } = await fixture();
     server = await preview({ root, configFile:false, appType:"mpa", logLevel:"error", preview:{ host:"127.0.0.1", port:0, open:false },
       plugins:[{ name:"made-up-board", configurePreviewServer(app) {
         app.middlewares.use((req, res, next) => {
           if (req.url !== "/api/openings") return next();
           res.statusCode = down ? 503 : 200;
           res.setHeader("Content-Type", "application/json");
+          const body = latest || first;
           const line = body.indexOf("\n") + 1;
           if (!slow || down) return res.end(down ? "{}" : body);
           // The whole list first, and its descriptions when `slow` ends.
@@ -196,6 +197,83 @@ test("pointing at a job shows what matters in place, and moving on puts it back"
   assert.deepEqual(me.wrong, []);
 });
 
+test("jobs that open and close while someone is reading leave the one in hand alone", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  t.after(() => { latest = undefined; });
+  const me = await visitor(t, { serviceWorkers:"block" }), { page, cards, count } = me, tile = page.locator('.job[data-at="1"]');
+  await cards.nth(5).waitFor();
+  await page.waitForTimeout(1500);
+  const before = await names(page), total = await text(count), spot = await tile.boundingBox();
+  await page.mouse.move(spot.x + 90, spot.y - 60);
+  await page.mouse.move(spot.x + 90, spot.y + 40, { steps:8 });
+  await page.locator('.job[data-on][data-at="1"]').waitFor();
+  // The first opening of the role in hand closes, another role goes altogether, and two new ones arrive.
+  latest = (await fixture(Date.now(), (rows, post) => {
+    const [held, gone] = [before[1], before[4]], lists = [...rows.values()];
+    const from = title => lists.filter(list => list.some(row => row.title === title)).sort((a, b) => Date.parse(b.find(row => row.title === title).first_published) - Date.parse(a.find(row => row.title === title).first_published))[0];
+    from(held).splice(from(held).findIndex(row => row.title === held), 1);
+    const old = from(gone);
+    old.splice(0, old.length, ...old.filter(row => row.title !== gone));
+    for (const [i, title] of ["Night Porter", "Harbour Pilot"].entries()) lists[i].push({ id:6000000 + i, title, location:{ name:"Oslo, Norway" }, absolute_url:"https://job-boards.greenhouse.io/" + [...rows.keys()][i] + "/jobs/" + (6000000 + i),
+      first_published:new Date(Date.now() - 60000).toISOString(), content:post(["Keep watch"], ["Patience"]) });
+  }, "00000000-1111-4222-8333-555555555555")).body;
+  await page.evaluate(() => dispatchEvent(new Event("online")));
+  await page.waitForFunction(old => document.querySelector(".asking output").innerText !== old, total);
+  const after = await names(page);
+  assert.deepEqual(after.slice(-2).sort(), ["Harbour Pilot", "Night Porter"], "new jobs wait at the end");
+  assert.deepEqual(after.slice(0, -2), before.filter((_, i) => i !== 4), "everything else stays where it was");
+  assert.equal((await names(page))[+await page.locator(".job[data-on]").getAttribute("data-at")], before[1]);
+  await page.mouse.move(4, 4);
+  // They take their own places once the pointer has gone.
+  await page.waitForFunction(() => !/Night Porter|Harbour Pilot/.test([...document.querySelectorAll(".job-name > b")].at(-1).textContent), null, { timeout:5000 });
+  assert.deepEqual(me.wrong, []);
+});
+
+test("a résumé added from inside a job keeps that job open, and the rest is ranked behind it", async t => {
+  const me = await visitor(t), { page, cards, paper, button, sheet } = me;
+  await cards.nth(5).waitFor();
+  const choose = async press => {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), press()]);
+    await chooser.setFiles(join(root, "tests/resumes/classic.pdf"));
+    await button(/^Save (?:& see matches|on this device|profile)/, sheet).click();
+  };
+  await cards.nth(3).click();
+  await paper.waitFor();
+  const title = await paper.getAttribute("aria-label");
+  await choose(() => button(/^Add your résumé to see/, paper).click());
+  await page.locator("dialog[open]").waitFor({ state:"detached" });
+  await ranked(me);
+  assert.equal(await paper.getAttribute("aria-label"), title);
+  await paper.getByRole("button", { name:/^Add your résumé/ }).waitFor({ state:"detached" });
+  await page.keyboard.press("Escape");
+  await paper.waitFor({ state:"detached" });
+  await page.waitForFunction(() => document.activeElement.closest(".jobs"));
+  const other = await visitor(t);
+  await other.cards.nth(5).waitFor();
+  await other.cards.nth(3).click();
+  await other.button("Cover letter", other.paper).click();
+  const [chooser] = await Promise.all([other.page.waitForEvent("filechooser"), other.button("Upload résumé", other.sheet).click()]);
+  await chooser.setFiles(join(root, "tests/resumes/classic.pdf"));
+  await other.button(/^Save (?:& see matches|on this device|profile)/, other.sheet).click();
+  await ranked(other);
+  await other.button("Save document", other.sheet).waitFor();
+  const reach = await other.page.locator(".job").evaluateAll(list => list.map(item => parseFloat(item.style.getPropertyValue("--f"))));
+  assert.ok(reach[0] > 40 && reach.every((value, i) => !i || value <= reach[i - 1]), "closest first, as the heading says: " + reach);
+  assert.deepEqual([...me.wrong, ...other.wrong], []);
+});
+
+test("a link to a job that has closed says so, and Back still works", async t => {
+  const me = await visitor(t, { path:"#job/" + encodeURIComponent("greenhouse:nobody:1") }), { page, cards, paper } = me;
+  await page.locator(".toast[data-shown]").filter({ hasText:"That job has closed" }).waitFor();
+  assert.equal(new URL(page.url()).hash, "#find");
+  await cards.nth(2).click();
+  await paper.waitFor();
+  await page.goBack();
+  await paper.waitFor({ state:"detached" });
+  assert.ok(await cards.count() > 5);
+  assert.deepEqual(me.wrong, []);
+});
+
 test("the keyboard reaches every job, and shows the same as pointing", async t => {
   const me = await visitor(t), { page, cards, paper } = me, at = () => page.evaluate(() => +document.activeElement.closest(".job")?.dataset.at);
   await cards.nth(5).waitFor();
@@ -284,6 +362,14 @@ test("a posting splits into duties and qualifications", async t => {
   const whole = (await text(paper.locator(".posting"))).length;
   await tabs.getByRole("button", { name:/^Qualifications/ }).click();
   const part = await text(paper.locator(".posting"));
+  // Selecting some of it, and letting go outside the card, isn't a press outside.
+  const line = await paper.locator(".posting li, .posting p").first().boundingBox();
+  await page.mouse.move(line.x + 30, line.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(40, line.y + 60, { steps:5 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  assert.equal(await paper.count(), 1);
   assert.ok(part.length && part.length < whole);
   assert.doesNotMatch(part, /Paid leave|Benefits/);
   assert.deepEqual(me.wrong, []);

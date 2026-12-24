@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { kinds } from "./Application.jsx";
 import { Apply, Pay, Where, posted } from "./Board.jsx";
 import { withEvidence } from "./fit.js";
-import { gist, headline } from "./gist.js";
+import { gist, headline, howMany } from "./gist.js";
 import { Icon } from "./Icon.jsx";
 import { Picker } from "./Picker.jsx";
 import { placeLabel } from "./places.js";
@@ -39,7 +39,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     <div className="over-facts">
       <Pay job={job} />
       <span>{job.is_open ? posted(job.posted) : "Closed"}</span>
-      {role.openings.length > 1 && <span className="over-places">{role.openings.length} places <Places {...{ job, choose }} openings={role.openings} /></span>}
+      {role.openings.length > 1 && <span className="over-places">{howMany(role.openings)} <Places {...{ job, choose }} openings={role.openings} /></span>}
     </div>
     {job.guidance?.map(({ label, proof }) => <p key={label}><b>{label}</b>{proof && proof !== job.location && " " + proof.replace(/^[-•]\s*/, "")}</p>)}
     {have.length > 0 && <section>

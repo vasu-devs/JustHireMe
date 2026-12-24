@@ -140,9 +140,9 @@
   .toast { background:#000; border-radius:22px; padding:11px 20px; font:520 15px/1.4 var(--body) }
 
   /* Sheets opened from here: the same letters, the same round corners. */
-  dialog { border-radius:34px; padding:26px 30px } dialog::backdrop { background:rgba(255,255,255,.84) }
+  dialog { border-radius:34px; padding:26px 30px } @media (min-height:500px) { dialog.editor { padding-bottom:0 } } dialog::backdrop { background:rgba(255,255,255,.84) }
   dialog { box-shadow:0 30px 90px -30px #00000059, 0 0 0 1px #0000000f }
-  dialog h2 { font:400 27px/1.14 var(--inky); letter-spacing:-.018em }
+  dialog input[type=checkbox] { accent-color:#000 } dialog h2 { font:400 27px/1.14 var(--inky); letter-spacing:-.018em }
   dialog :is(input:not([type=checkbox]), textarea, .picker) { border-radius:16px } .sheet-actions button { border-radius:26px; font-weight:560 } .sheet-actions .primary { background:#000; color:#fff }
   dialog .close { border-radius:50% } dialog :focus-visible { outline-color:#000 }
   dialog details > summary { list-style:none; color:#000 } dialog summary::-webkit-details-marker { display:none }

@@ -1,7 +1,7 @@
 // What a tile says about a job, in a few plain words. All of it is read from the
 // posting, or from the match with a résumé. What can't be read is left out.
 import { asks } from "./fit.js";
-import { placeSummary } from "./places.js";
+import { placeName, placeSummary, readPlaces } from "./places.js";
 import { payLabel } from "./pay.js";
 
 // One role advertised in nine cities is one role with nine places to apply. The order stays.
@@ -13,7 +13,7 @@ export function merge(rows) {
     if (!plain.has(job.title)) plain.set(job.title, job.title.toLowerCase().replace(/\s+/g, " ").trim());
     const key = job.company + "\n" + plain.get(job.title), role = found.get(key);
     if (role) role.openings.push(job);
-    else found.set(key, { id:job.id, job, openings:[job] });
+    else found.set(key, { id:key, job, openings:[job] });
   }
   return [...found.values()];
 }
@@ -37,12 +37,19 @@ export function read(job) {
   return kept.get(job.id);
 }
 
+// Three openings in New York are one place, however each one spells it.
+const placesIn = location => readPlaces(location).places.map(place => place.city ? place.city + "|" + place.country : placeName(place)).filter(Boolean);
+const distinct = openings => new Set(openings.flatMap(item => placesIn(item.location))).size;
+export function howMany(openings) {
+  return openings.length + (distinct(openings) === openings.length ? " places" : " openings");
+}
+
 // "Remote", "in the US", "5+ years"
 export function terms({ job, openings }) {
   const how = known(job.workplace), two = placeSummary(job.location, 2), more = /^(.*) \+(\d+)$/.exec(two);
   // "San Francisco, New York, US" is two cities in one country.
   const first = more ? placeSummary(job.location, 1).replace(/ \+\d+$/, "") : two.replace(" · ", " or ").replace(/^([^,]+?), ((?!.* or )[^,]+, [^,]+)$/, "$1 or $2");
-  const others = (more ? +more[2] + 1 : 0) + openings.length - 1;
+  const others = Math.max(0, distinct(openings) - (more ? 1 : distinct([job])));
   const place = first && first.split(" or ").map(name => the[name] || name).join(" or ") + (others ? " and " + others + (others > 1 ? " more places" : " more place") : "");
   const years = (job.fit && !job.fit.unread ? job.fit.requirement : read(job)?.requirement)?.minimum;
   return { how, place:how && place ? "in " + place : place, extra:[known(job.commitment) !== "Full-time" && known(job.commitment), years > 0 && years + "+ years"].filter(Boolean).join(", ") };
@@ -52,7 +59,7 @@ const said = (concern, { years, region, workplace } = {}) => {
   const [, asked] = /^Posting mentions (\d+(?:\.\d+)?)/.exec(concern) || [];
   if (asked) return "They ask for " + asked + (asked === "1" ? " year" : " years") + (years ? ". You have " + years : "");
   return concern.startsWith("Check requirements for ") ? "" : concern
-    .replace(/^Location listed as (.*)$/, (_, place) => "It’s in " + place + (region ? ". You said " + region : ""))
+    .replace(/^Location listed as (.*)$/, (_, place) => "It’s in " + (the[place] || place) + (region ? ". You said " + region : ""))
     .replace(/^Remote work restricted to (.*)$/, (_, place) => "You have to live in " + (place === "US" || place === "UK" ? "the " : "") + place)
     .replace(/^Workplace is (.*)$/, (_, how) => "It’s " + how.toLowerCase() + (workplace ? ". You said " + workplace.toLowerCase() : ""))
     .replace(/^Posting asks for /, "They ask for ")
@@ -62,7 +69,7 @@ const said = (concern, { years, region, workplace } = {}) => {
 // The few conditions worth a warning, only where the posting states them outright.
 const conditions = [
   [/\b(?:no (?:visa )?sponsorship|(?:unable|not able|(?:do|will|can) ?not|don['’]t|can['’]t|won['’]t)\b.{0,24}\bsponsor)/i, "They don’t sponsor visas"],
-  [/\bsecurity clearance (?:is )?required\b|\bmust (?:hold|have)\b.{0,30}\bsecurity clearance\b/i, "You need a security clearance"],
+  [/(?<!\b(?:no|not|without)\b[^.;,]{0,40})\bsecurity clearance (?:is )?required\b|\bmust (?:hold|have)\b.{0,30}\bsecurity clearance\b/i, "You need a security clearance"],
   [/\bmust be (?:legally )?authori[sz]ed to work\b/i, "You must already be allowed to work there"],
 ];
 

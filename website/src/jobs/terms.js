@@ -8,7 +8,7 @@ export function mentions(text, term) {
 // What someone types in the search box, read as words. "react" finds React,
 // not "interact", and "java" doesn't find JavaScript.
 const short = { ml:"machine learning", ai:"artificial intelligence", qa:"quality assurance", hr:"human resources",
-  sre:"site reliability", swe:"software engineer", js:"javascript", ts:"typescript", k8s:"kubernetes" };
+  sre:"site reliability", swe:"software engineer", js:"javascript", ts:"typescript", k8s:"kubernetes", vp:"vice president" };
 // Two names for one job. Next to another word they mean the same: a "frontend
 // developer" is hired as a Frontend Engineer.
 const twins = { developer:["engineer", "engineering"], engineer:["developer", "engineering"], programmer:["developer", "engineer"], accountant:["accounting"], recruiter:["recruitment", "talent acquisition"] };
@@ -16,15 +16,15 @@ const twins = { developer:["engineer", "engineering"], engineer:["developer", "e
 const small = new Set("a an and around at for from in near of on or the to with".split(" "));
 const jobWords = new Set("job jobs role roles opening openings position positions vacancy vacancies".split(" "));
 const joined = /\b(front|back)[ -]?end\b|\b(full)[ -]?stack\b/g;
-const home = /\bwork(?:ing)?[- ]from[- ]home\b|\bwfh\b/g;
+const home = /\bwork(?:ing)?[- ]from[- ]home\b|\bwfh\b/g, office = /\bon[- ]?site\b/g, close = /\bnear me\b/g;
 const letter = /[\p{L}\p{N}]/u;
 export function searchTerms(typed) {
-  const words = typed.toLowerCase().replace(joined, (all, end, full) => full ? "fullstack" : end + "end").replace(home, "remote").replace(/[,;?!]+/g, " ").trim();
+  const words = typed.toLowerCase().replace(joined, (all, end, full) => full ? "fullstack" : end + "end").replace(home, "remote").replace(office, "on-site").replace(close, " ").replace(/[,;?!]+/g, " ").trim();
   const all = words ? words.split(/\s+/) : [], left = all.filter(word => !small.has(word) && !jobWords.has(word));
   const list = left.length || all.some(word => jobWords.has(word)) ? left : all;
   return list.map(word => {
     const [, first, last] = word.match(/^(front|back|full)(end|stack)$/) || [];
-    return first ? [word, first + "-" + last, first + " " + last] : short[word] ? [word, short[word]] :
+    return first ? [word, first + "-" + last, first + " " + last] : word === "on-site" ? [word, "onsite", "on site"] : short[word] ? [word, short[word]] :
       list.length > 1 && twins[word] ? [word, ...twins[word]] : [word];
   });
 }

@@ -50,7 +50,7 @@ function More({ role, profile, waiting, live, save, applied }) {
     <div className="job-foot">
       <span>{posted(job.posted)}</span>
       <button className="pill soft round" aria-pressed={!!kept.saved} aria-label={(kept.saved ? "Unsave " : "Save ") + job.title + " at " + job.company} onClick={() => save(kept)}><Icon name="saved" filled={kept.saved} /></button>
-      {job.url && <Apply job={job} applied={applied}>Apply</Apply>}
+      {kept.url && <Apply job={kept} applied={applied}>Apply</Apply>}
     </div>
   </div>;
 }
@@ -74,13 +74,13 @@ const Tile = memo(function Tile({ role, at, colour, hot, tab, long, stage, Mark,
 
 // The opened job grows out of its tile, and goes back into it.
 function Over({ open, from, colour, close, children }) {
-  const [up, setUp] = useState(open), last = useRef(null), box = useRef(null);
+  const [up, setUp] = useState(open), last = useRef(null), box = useRef(null), outside = useRef(false), around = event => event.target.matches(".over, .over-veil, .over-room");
   if (open) { last.current = children; if (!up) setUp(true); }
   useLayoutEffect(() => {
     if (!up) return;
     const card = box.current.querySelector(".over-card"), veil = box.current.querySelector(".over-veil"), start = from();
     const way = open ? "normal" : "reverse", timing = { duration:open ? 280 : 200, easing:"cubic-bezier(.3,0,.1,1)", direction:way, fill:"both" };
-    const place = card.getBoundingClientRect(), height = Math.min(place.height, innerHeight * 1.2);
+    const place = card.getBoundingClientRect(), height = Math.min(place.height, Math.max(0, -place.top) + innerHeight * 1.2);
     const moves = calm() ? [] : [veil.animate({ opacity:[0, 1] }, timing), card.animate(start ? {
       transform:[`translate(${start.left - place.left}px,${start.top - place.top}px)`, "none"],
       clipPath:[`inset(0 ${Math.max(0, place.width - start.width)}px ${Math.max(0, place.height - start.height)}px 0 round 22px)`, `inset(0 0 ${place.height - height}px 0 round 34px)`],
@@ -101,28 +101,28 @@ function Over({ open, from, colour, close, children }) {
     rest.forEach(part => { part.inert = true; });
     return () => { page.style.overflow = ""; rest.forEach(part => { part.inert = false; }); };
   }, [open]);
-  return up && createPortal(<div className="over" ref={box} style={{ "--k":colour }} inert={!open || undefined} onClick={event => { if (event.target.matches(".over, .over-veil, .over-room")) close(); }}>
+  return up && createPortal(<div className="over" ref={box} style={{ "--k":colour }} inert={!open || undefined}
+    // Letting go outside after selecting some text is not a press outside.
+    onPointerDown={event => { outside.current = around(event); }} onClick={event => { if (outside.current && around(event)) close(); }}>
     <div className="over-veil" />
     <div className="over-room"><div className="over-card">{open ? children : last.current}</div></div>
   </div>, document.body);
 }
 
-// New matches can arrive while someone is reading. The tiles keep their places
-// until the person has moved on, and only their contents are brought up to date.
-function useOrder(roles, turn, held) {
+// New jobs and matches can arrive while someone is reading. The tiles keep their
+// places until the person has moved on: what they say is brought up to date,
+// jobs that closed are taken out, and new ones wait at the end.
+function useOrder(roles, turn, held, moved) {
   const kept = useRef(null);
   return useMemo(() => {
     const before = kept.current;
     if (before?.turn === turn && held.current()) {
-      const fresh = new Map(roles.map(role => [role.id, role]));
-      if (before.roles.length === fresh.size && before.roles.every(role => fresh.has(role.id))) {
-        kept.current = { turn, roles:before.roles.map(role => fresh.get(role.id)) };
-        return kept.current.roles;
-      }
-    }
-    kept.current = { turn, roles };
-    return roles;
-  }, [roles, turn]);
+      const fresh = new Map(roles.map(role => [role.id, role])), order = [];
+      for (const { id } of before.roles) if (fresh.has(id)) { order.push(fresh.get(id)); fresh.delete(id); }
+      kept.current = { turn, roles:order.concat([...fresh.values()]), late:true };
+    } else kept.current = { turn, roles };
+    return kept.current;
+  }, [roles, turn, moved]);
 }
 
 // Someone can have kept the Berlin opening of a role that also stands in London. The tile speaks for the one they kept.
@@ -136,7 +136,15 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
   const [hot, setHot] = useState(null), [tab, setTab] = useState(0), [row, setRow] = useState(0), [width, setWidth] = useState(room), [lettered, setLettered] = useState(false);
   const held = useRef(null);
   held.current = () => !!now.current || !!open || scrollY > 260;
-  const roles = useOrder(rows, turn, held);
+  // The job someone was looking at can close.
+  useLayoutEffect(() => {
+    if (!now.current || all.current.some(role => role.id === now.current.id)) return;
+    now.current = null;
+    setHot(null);
+  });
+  const [moved, setMoved] = useState(0), { roles, late } = useOrder(rows, turn, held, moved), all = useRef(roles);
+  all.current = roles;
+  const roleOf = node => all.current[+node.dataset.at]?.id;
   const across = Math.max(1, Math.floor((width + gap) / (least + gap))), step = tall + gap, wide = (width - gap * (across - 1)) / across - 88;
   const stages = useMemo(() => new Map((tracker || []).filter(item => item.stage && item.stage !== "Interested").map(item => [item.id, item.stage === "Applied" ? "Sent" : item.stage])), [tracker]);
 
@@ -195,8 +203,10 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     return () => clearTimeout(done);
   }, [fits]);
 
-  const shown = Math.ceil(innerHeight / step), lines = Math.ceil(roles.length / across), mine = hot?.tap ? Math.floor(hot.at / across) : null;
-  const first = Math.max(0, Math.min(row - spare, mine ?? Infinity)), end = Math.min(lines, Math.max(row + shown + spare, (mine ?? -1) + 1));
+  const shown = Math.ceil(innerHeight / step), lines = Math.ceil(roles.length / across), spot = hot?.tap ? roles.findIndex(role => role.id === hot.id) : -1;
+  const first = Math.max(0, row - spare), end = Math.min(lines, row + shown + spare);
+  // A tapped card is taller than its row. Far out of view it's only its height that stays.
+  const extra = spot < 0 ? [0, 0] : [Math.floor(spot / across) < first ? hot.tap - tall : 0, Math.floor(spot / across) >= end ? hot.tap - tall : 0];
   const visible = roles.slice(first * across, end * across), tabbed = tab >= first * across && tab < end * across ? tab : Math.min(roles.length - 1, row * across);
 
   // Read what is on screen in spare moments, so pointing at a tile never waits for it.
@@ -215,12 +225,12 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
   const tileAt = at => grid.current.querySelector(`[data-at="${at}"]`);
   function light(node, event) {
     const { left, top, width } = node.getBoundingClientRect();
-    change({ at:+node.dataset.at, x:event ? event.clientX - left : width / 2, y:event ? event.clientY - top : tall / 2 });
+    change({ id:roleOf(node), x:event ? event.clientX - left : width / 2, y:event ? event.clientY - top : tall / 2 });
   }
   function show(node, { event, tap, byKey } = {}) {
     clearTimeout(timer.current);
     const before = node.getBoundingClientRect().top;
-    if (now.current?.at !== +node.dataset.at) light(node, event);
+    if (now.current?.id !== roleOf(node)) light(node, event);
     const height = node.querySelector(".job-card").offsetHeight, { top, bottom } = node.getBoundingClientRect(), roof = grid.current.closest(".find").querySelector(".seek").getBoundingClientRect().bottom;
     const up = !tap && top + height > innerHeight - 8 && bottom - height > roof;
     change({ ...now.current, on:true, up, byKey, tap:tap && height, y:up ? now.current.y + height - tall : now.current.y });
@@ -238,25 +248,26 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     const slow = far < 40 && far / Math.max(1, event.timeStamp - t) < .9;
     last.current = { t:event.timeStamp, x:event.clientX, y:event.clientY };
     const here = now.current;
-    if (node && here?.on && here.at === +node.dataset.at) return;
+    if (node && here?.on && here.id === roleOf(node)) return;
     clearTimeout(timer.current);
     if (!node) return here && change(null);
-    if (here?.at !== +node.dataset.at) light(node, event);
+    if (here?.id !== roleOf(node)) light(node, event);
     if (slow) show(node, { event });
-    else timer.current = setTimeout(() => { if (node.isConnected && now.current?.at === +node.dataset.at) show(node); }, 60);
+    else timer.current = setTimeout(() => { if (node.isConnected && now.current?.id === roleOf(node)) show(node); }, 60);
   }
   function leave(event) {
     if (event.pointerType === "touch") return;
     clearTimeout(timer.current);
     if (now.current) change(null);
+    if (late) setMoved(n => n + 1);
   }
   function press(event) {
     const node = event.target.closest(".job");
     if (!node || event.target.closest("button:not(.job-top), a") || getSelection().toString()) return;
     const at = +node.dataset.at;
-    if (touch.current && !(now.current?.on && now.current.at === at)) return show(node, { event, tap:true });
+    if (touch.current && !(now.current?.on && now.current.id === roles[at].id)) return show(node, { event, tap:true });
     setTab(at);
-    origin.current = { id:roles[at].id, at, colour:colourOf(at, across) };
+    origin.current = null;
     choose(lead(roles[at]));
   }
   function arrows(event) {
@@ -270,24 +281,27 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     top?.focus({ preventScroll:true });
     top?.scrollIntoView({ block:"nearest" });
   }
-  // Where the opened job came from: its tile, if that is still on screen.
+  // The opened job's own tile, wherever it stands by now.
+  const placeOf = id => all.current.findIndex(role => role.openings.some(item => item.id === id));
+  if (open && origin.current?.id !== open.id) origin.current = { id:open.id, colour:colourOf(Math.max(0, placeOf(open.id)), across) };
   const from = () => {
-    const at = origin.current ? origin.current.at : -1, card = roles[at]?.id === origin.current?.id && tileAt(at)?.querySelector(".job-card");
+    const card = origin.current && tileAt(placeOf(origin.current.id))?.querySelector(".job-card");
     if (!card) return null;
     const { left, top, width, height } = card.getBoundingClientRect(), on = card.parentElement.hasAttribute("data-on");
     return top > -tall && top < innerHeight ? { left, top, width, height:on ? height : tall } : null;
   };
   const opened = useRef(false);
   useEffect(() => {
-    if (opened.current && !open) tileAt(origin.current?.at)?.querySelector(".job-top").focus({ preventScroll:true });
+    // Its place may be far off by now, if a résumé has moved it. Then the jobs as a whole take the focus.
+    if (opened.current && !open) (from() ? tileAt(placeOf(origin.current.id)).querySelector(".job-top") : grid.current).focus({ preventScroll:true });
     opened.current = !!open;
   }, [open]);
   const calls = useRef(null);
   calls.current = { save, applied };
   const shared = useMemo(() => ({ profile, waiting, save:job => calls.current.save(job), applied:job => calls.current.applied(job) }), [profile, waiting]);
   return <>
-    <section className="jobs" aria-label="Open jobs" ref={grid} data-fits={fits || undefined} data-fresh={fresh || undefined}
-      style={{ gridTemplateColumns:`repeat(${across},minmax(0,1fr))`, paddingTop:first * step, paddingBottom:Math.max(0, lines - end) * step }}
+    <section className="jobs" aria-label="Open jobs" ref={grid} tabIndex={-1} data-fits={fits || undefined} data-fresh={fresh || undefined}
+      style={{ gridTemplateColumns:`repeat(${across},minmax(0,1fr))`, paddingTop:first * step + extra[0], paddingBottom:Math.max(0, lines - end) * step + extra[1] }}
       onPointerDown={event => { touch.current = event.pointerType === "touch"; }} onPointerMove={move} onPointerLeave={leave} onClick={press} onKeyDown={arrows}
       onFocus={event => {
         if (!event.target.matches(".job-top:focus-visible")) return;
@@ -298,7 +312,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
       onBlur={event => { if (now.current?.byKey && !event.currentTarget.contains(event.relatedTarget)) change(null); }}>
       {visible.map((role, i) => {
         const at = first * across + i;
-        return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.at === at ? hot : null} tab={tabbed === at} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
+        return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : null} tab={tabbed === at} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
           long={lettered && measure(headline(role.job.title)) > wide * 1.84} Mark={Mark} shared={shared} />;
       })}
     </section>

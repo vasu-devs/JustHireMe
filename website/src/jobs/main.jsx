@@ -16,7 +16,7 @@ import { ActiveFilters, Compare, Icon, initialFilters, SavedSearches, Search, St
 import { Blank, Board } from "./Board.jsx";
 import { DidYouSend, Opened, Places } from "./Opened.jsx";
 import { Logo, hop } from "./Logo.jsx";
-import { merge } from "./gist.js";
+import { howMany, merge } from "./gist.js";
 import { MyJobs, myJobs } from "./MyJobs.jsx";
 import { PageTop } from "./PageTop.jsx";
 import { age } from "./Tiles.jsx";
@@ -362,7 +362,7 @@ function Detail({ job, session, view, back, from = "All jobs", action, busy, com
       <button className="leave" aria-label={"Back to " + from.toLowerCase()} title={"Back to " + from.toLowerCase()} onClick={back}><span>{from}</span><Icon name="clear" /></button>
     </div>
     <dl className="job-facts">
-      {(openings.length > 1 || listed(job.location)) && <div><dt>{openings.length > 1 ? openings.length + " places" : "Where"}</dt>
+      {(openings.length > 1 || listed(job.location)) && <div><dt>{openings.length > 1 ? howMany(openings) : "Where"}</dt>
         <dd>{openings.length > 1 ? <Places {...{ job, openings, choose }} /> : placeLabel(job.location) || job.location}</dd></div>}
       {listed(job.workplace) && <div><dt>Workplace</dt><dd>{job.workplace}</dd></div>}
       {listed(job.commitment) && <div><dt>Type</dt><dd>{job.commitment}</dd></div>}
@@ -643,8 +643,8 @@ function Notebook() {
   const choices = live && job ? visible.filter(row => row.id !== job.id && (row.saved || row.company === job.company)).slice(0, 40) : visible.filter(row => row.id !== job.id);
   const isOpen = !!selected && job?.id === selected;
   const arriving = !!selected && !isOpen && live && (!session.catalog.checked || session.catalog.preview) && !session.catalog.failed;
-  // Someone who changes their profile beside a job stays with that job.
-  const staying = live && Boolean(overview?.personal) && (keeping || isOpen);
+  // Someone who adds a résumé or changes their profile beside a job stays with that job.
+  const staying = live && (isOpen || keeping && Boolean(overview?.personal));
   const total = visible[0]?.total ?? 0;
   useEffect(() => { if (mine && selected && !mine.some(row => row.id === selected)) setSelected(null); }, [mine, selected]);
   const reload = () => setRefresh(n => n + 1);
@@ -818,13 +818,22 @@ function Notebook() {
           const page = onWall ? result : result.slice(0, pageSize);
           const step = stepping.current;
           if (step) setSelected(page.at(step > 0 ? 0 : -1)?.id ?? null);
-          else if (filters.sharedId && page.length) setSelected(filters.sharedId);
-          else if (!keeping && selected && !page.some(row => row.id === selected)) {
-            const [row] = device ? await rpc(session, "jobs", { ...initialFilters, view_name:"find", sharedId:selected, reading:true, page_start:0 }, controller.signal).then(result => result.rows ?? result) : [];
-            if (controller.signal.aborted) return;
-            setOpened(old => row ? { ...row, total:1 } : old?.id === selected ? old : null);
-            const complete = !live || session.catalog.checked && !session.catalog.preview || session.catalog.failed;
-            if (!row && complete) setSelected(id => id === selected && opened?.id !== selected ? null : id);
+          else {
+            // A link leads to one job, which can have closed since it was shared.
+            const shared = page.length ? filters.sharedId : undefined, wanted = shared || selected;
+            const found = page.some(row => row.id === wanted);
+            if (shared && found) setSelected(shared);
+            else if (!keeping && wanted && !found) {
+              const [row] = device ? await rpc(session, "jobs", { ...initialFilters, view_name:"find", sharedId:wanted, reading:true, page_start:0 }, controller.signal).then(result => result.rows ?? result) : [];
+              if (controller.signal.aborted) return;
+              const complete = !live || session.catalog.checked && !session.catalog.preview && !checking || session.catalog.failed;
+              setOpened(old => row ? { ...row, total:1 } : old?.id === wanted ? old : null);
+              if (row || !complete) { if (shared) setSelected(shared); }
+              else if (opened?.id !== wanted) {
+                setSelected(id => id === wanted || id === selected ? null : id);
+                if (shared && onWall) { leaveShared(); setNotice("That job has closed. Here is everything that’s open."); }
+              }
+            }
           }
         }
       } catch (e) {
@@ -839,7 +848,7 @@ function Notebook() {
     // The board waits for a pause in typing, so it changes once.
     }, onWall ? jobs && searching ? 130 : 0 : !live && (filters.search_text || filters.region) ? 180 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [view, filters, start, session, refresh]);
+  }, [view, filters, start, session, refresh, !!filters.sharedId && checking]);
 
   useLayoutEffect(() => {
     if (!selected || !job || sheet) return;
@@ -958,7 +967,7 @@ function Notebook() {
   }
 
   function selectJob(id, row = visible.find(item => item.id === id)) {
-    if (!selected) {
+    if (!isOpen) {
       remember();
       if (device) history.pushState({ place:{ ...history.state?.place, selected:id }, step:true }, "");
     }
@@ -1159,7 +1168,7 @@ function Notebook() {
   async function keepProgress(item, changes) {
     try {
       const { company, title, description, location, workplace, url } = item;
-      await rpc(session, "track", { id: item.id, ...(item.linked ? { job_id: item.id } : { company, title, description, location, workplace, url }), ...changes });
+      await rpc(session, "track", { id: item.id, ...(item.linked && { job_id: item.id }), company, title, description, location, workplace, url, ...changes });
       reload();
       return true;
     } catch (e) { setError(e.message); }
@@ -1253,7 +1262,6 @@ function Notebook() {
       if (request) {
         tabs.current = {};
         if (view === "documents") setDocumentJob(request.role.id);
-        if (view === "find") setFilters(current => ({ ...current, best_match: false }));
         setTarget(request);
         setError("");
         setSheet("preparing");

@@ -23,7 +23,7 @@ const kinds = [
 ];
 const cities = ["Bengaluru, India", "Chicago, IL", "London, United Kingdom", "Remote - India", "Remote - US", "Hybrid - Mumbai, India"];
 
-export async function fixture(now = Date.now()) {
+export async function fixture(now = Date.now(), change, revision = "00000000-1111-4222-8333-444444444444") {
   const boards = sources.filter(source => source.provider === "greenhouse").slice(0, 16);
   const rows = new Map(boards.map(board => [board.slug, []]));
   let id = 5000000;
@@ -32,8 +32,9 @@ export async function fixture(now = Date.now()) {
     rows.get(board.slug).push({ id:++id, title, location:{ name:city }, absolute_url:"https://job-boards.greenhouse.io/" + board.slug + "/jobs/" + id,
       first_published:new Date(now - (at + 1) * 3 * 3600000).toISOString(), content:post(duties, needs, at % 2 ? "$120,000 - $150,000" : "") });
   }
+  change?.(rows, post);
   const snapshot = await collect(null, now, async source => rows.get(source.slug).map(row => normalize(source, row, now)).filter(Boolean), boards);
   const jobs = snapshot.jobs.map(listingFacts);
-  const feed = { ...snapshot, revision:"00000000-1111-4222-8333-444444444444", total:jobs.length, jobs };
+  const feed = { ...snapshot, revision, total:jobs.length, jobs };
   return { jobs, body:brotliDecompressSync(encodeFeed(feed)).toString() };
 }

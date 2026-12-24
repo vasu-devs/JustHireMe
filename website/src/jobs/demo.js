@@ -176,10 +176,10 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
   }
   // The board shows roles by name. Roles that only mention the words
   // in their text are counted, and wait for the person to ask.
-  let mentioned = 0, rest = [];
+  let rest = [];
   if (filters.wall && terms[0] && !filters.wide) {
     const named = rows.filter(job => ranks.get(job) > 1);
-    if (named.length) { rest = rows.filter(job => ranks.get(job) <= 1); mentioned = rest.length; rows = named; }
+    if (named.length) { rest = rows.filter(job => ranks.get(job) <= 1); rows = named; }
   }
   if (live && view_name === "find" && !oldest_first && !filters.employer && !rows.some(job => job.fit)) {
     // A role open in nine cities is one of its employer's cards, not nine. Among a
@@ -200,11 +200,13 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
       }),
     };
   });
+  // How many more tiles they would add, not how many openings.
+  const more = (rows, rest) => rest.length ? merge([...rows, ...rest]).length - merge(rows).length : 0;
   if (live && view_name === "find" && filters.guide) {
     return guidedRows(rows, filters.guide, filters.signal).then(async ({ matches, excluded }) => ({ rows:page(matches), excluded,
-      mentioned:rest.length ? (await guidedRows(rest, filters.guide, filters.signal)).matches.length : 0 }));
+      mentioned:more(matches, rest.length ? (await guidedRows(rest, filters.guide, filters.signal)).matches : rest) }));
   }
-  return filters.wall ? { rows:page(rows), mentioned } : page(rows);
+  return filters.wall ? { rows:page(rows), mentioned:more(rows, rest) } : page(rows);
 }
 
 const emptyProfile = { full_name: "", goal: "", region: "", workplace: "", skills: "", projects: "", introduction: "", portfolio: "" };
@@ -291,9 +293,11 @@ function run(board, session, name, data) {
       const title = (job?.title || data.title || "").trim();
       if (!company || !title) throw new Error("Add a company and a job title.");
       board.tracker ??= new Map();
+      // A listed job keeps its own words. One that has gone since keeps what the person saw.
+      const { description, location, workplace, url } = job ? {} : data;
       board.tracker.set(key, { id: key, company, title, stage: data.stage, deadline: data.deadline,
-        description: data.description?.trim() || "", location: data.location?.trim(), workplace: data.workplace,
-        note: data.note.trim(), url: data.url?.trim(), sample: prior?.sample });
+        description: description?.trim() || "", location: location?.trim(), workplace,
+        note: data.note.trim(), url: url?.trim(), sample: prior?.sample });
       return key;
     }
     case "untrack":
