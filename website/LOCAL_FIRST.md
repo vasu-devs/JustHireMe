@@ -1,170 +1,131 @@
 # JustHireMe in the browser
 
-## What runs today
+A server collects public jobs once a day and gives every visitor the same list. Everything about the visitor stays in their browser: the résumé, matching, documents, saved jobs and notes. There are no accounts.
 
-The homepage is the job board. **Desktop app** opens `/desktop/`, where **Find jobs** returns to the board. **Buy me a coffee** opens the creator’s public page in a new tab. Neither link preloads its destination. Both are also available under **Tools**. Existing `/webtest` links redirect to `/` in production, preserving profile and contact bookmarks. Run `node tests/homepage-browser.mjs https://justhireme.ai/` with Playwright installed to check the desktop keyboard and mobile touch paths. Set `HOME_SHOTS` to an output directory for screenshots.
+Keep that boundary. Never put a search, profile, match or opened job in a URL, a log or a request to our server.
 
-The default `/` page requests a shared catalog. Each board refresh makes one GET to `/api/openings` with no query, credentials or referrer. The server reads one committed revision from the shared database and returns all eligible jobs together, streamed with Brotli or gzip for browsers. Employer grouping improves compression. Sort by date or match after decoding. A missing storage page or truncated response cannot replace the last complete board. An open board refreshes daily, on reconnection or on request. Returning visitors can filter by the first time a role appeared since their previous visit. The previous collection timestamp stays in browser storage. No candidate information is required to collect listings.
+## Commands
 
-### Ask about jobs
+Run these in `website/`.
 
-Choose **Ask about jobs**, or type a supported question into the keyword search and press Enter. Try “Remote Python jobs from Bengaluru with 4 years of experience?” or “Compare Zapier and Twilio”. The controls change real filters. **Save search** keeps those criteria on this device. **All filters** returns to the ordinary board.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | The site with hot reload, using the jobs in `data/openings.br` |
+| `npm run collect` | Reads every employer and writes `data/openings.br`. About 90 seconds |
+| `npm test` | Every quick check: collecting, storing, matching, résumé reading, documents |
+| `npm run build` | The production site |
+| `npm run test:browser` | Every main journey in Chromium, against the build, with a made-up board. Needs `npx playwright install chromium` once |
+| `npm run test:live` | Read-only check of justhireme.ai after a release |
 
-The browser reads the existing public postings. It uses rules for remote locations, experience and comparisons. There is no paid generation step, API key or extra request per question. Hosting, data transfer and collection still use the existing infrastructure. The optional writing integrations are separate.
+Set `BOARD_URL=<url>` to point the browser or live test at another copy. `SHOTS=<folder>` keeps screenshots from the browser test. `node tests/relevance-eval.mjs` prints the first five matches for eight made-up people on the collected jobs. Its count of matching titles is a rough signal, not a hiring rate.
 
-The India shortcuts recognise a set of common cities, their states and explicit regional lists. Other places use the listing’s location. An employer can have additional restrictions. The experience control starts with the saved profile value or an editable four-year example. It checks stated years only. Open the excluded counts to see unclear requirements, and check the employer’s listing before applying.
+Three checks need extra setup. `tests/analytics-browser.mjs` takes a saved copy of [Vercel’s script](https://va.vercel-scripts.com/v1/script.js). `tests/jobs-browser.mjs` needs PostgreSQL (see the README). `TEST_QUEUE=1 npm run test:live` also sends one made-up entry per form to a queue that empties itself after ten minutes.
 
-### First results and refresh
+## Jobs
 
-The API sends the newest 20 jobs at the beginning of the same JSON array, followed by a newline, then the remaining jobs grouped by employer. Older clients still parse the full JSON. A browser may show this first screen while loading, after checking its date and employer URLs. It never promotes that prefix to a saved catalog. A complete, unexpired local copy takes priority during refresh. Full feeds still require matching counts and unique IDs. Only complete validated revisions are written to the public snapshot.
+### Collecting
 
-An HTTP validator covers the revision, remaining count, retention period and partial status. Concurrent requests can share one public snapshot for up to 60 seconds on the same server instance, capped by the earliest expiry. The browser starts the offline package after the initial feed attempt. Its matching files still download for offline use. Keyword and date caches use weak references to immutable rows and never enter storage.
+`vercel.json` runs `/api/collect` at 00:00 UTC (05:30 IST) and `/api/collect-retry` at 04:00 UTC (09:30 IST). The second run does nothing after a complete day. Otherwise it retries only the employers that failed. Redis allows one attempt per run per day, and no request can name a URL or force another. With `CRON_SECRET` set, only the scheduler can call either address.
 
-For a local verification, run `node tests/questions.mjs` and `node tests/first-screen.mjs`. After `npm run build`, set `DAY_FEED` to a directory with the public response in `page0.json` and run `node tests/first-screen-browser.mjs` with Playwright installed. It holds the first screen open, saves a job, changes a search, completes the response and interrupts the next reload. Set `BOARD_DIST` to test an alternate build directory.
+Ten workers share 200 seconds of the function’s 300. `npm run collect` allows 15 minutes and does the same work without the database.
 
-### Vercel Web Analytics
+`server/boards.js` lists the employers: 334 on Ashby, Greenhouse, Lever, SmartRecruiters, Recruitee and Workday. A few rules keep the list useful.
 
-[The shared loader](public/pageviews.js) uses Vercel’s [HTML integration](https://vercel.com/docs/analytics/package#beforesend). It counts one page view per document on `https://justhireme.ai` for the board, desktop, iOS, About, How it works and Web privacy. It sends a fixed page URL without query parameters or fragments. It skips the demo, offline loads, preview hosts and referrals with an external path or query. The directory and individual openings remain script-free. No custom events, user identification or per-job tracking are configured. The desktop download and visit counters are separate.
+- **Window.** 30 days by default. Employers that post hundreds of jobs a month keep 7 or 14, so none fills the board.
+- **Country.** SmartRecruiters is read one country at a time. India unless `countries` in `boards.js` says otherwise.
+- **Newest first.** SmartRecruiters and Workday need one request per job, so each employer is limited to its newest 150. Jobs already known are not requested again.
+- **Duplicates.** Postings with the same employer, title, place and text appear once.
+- **Links.** Every job must open on its employer’s registered address (`src/jobs/openingLinks.js`, `src/jobs/employerLinks.js`).
 
-For local verification, run `node tests/analytics-browser.mjs /path/to/script.js` with Playwright Chromium and a saved copy of [Vercel’s production client](https://va.vercel-scripts.com/v1/script.js). The test intercepts all traffic and checks the actual page-view payload. Only the local loader is included in the offline cache.
+Most Workday sites refuse automated readers. Leave those out. Do not work around the block.
 
-Before release, [enable Web Analytics](https://vercel.com/docs/analytics/quickstart) on the Vercel project and check that no other integration injects a tracker. Deploy after enabling it. In a normal browser, check that `/_vercel/insights/script.js` loads once, a single POST to `/_vercel/insights/view` succeeds and the visit appears in the project’s Analytics tab. A script 404 can indicate that the deployment predates enablement. See [Vercel’s troubleshooting guide](https://vercel.com/docs/analytics/troubleshooting).
+`server/listingFacts.js` fills in pay, workplace and hours only from explicit text. If a posting contradicts itself, the field stays empty.
 
-### Public pages and sharing
+**Adding an employer.** Find its board on one of the six platforms, confirm on the company’s own site that the board belongs to it, add it to `boards.js`, then run `npm run collect` and `npm test`. `server/careers.js` looks for board links on some company career pages and reports them under `runs[].discovery` in `/api/collection-status`. It never adds one by itself.
 
-`/openings`, `/sitemap.xml`, `/jobs.xml` and job pages read the shared catalog. Unverified and stale postings are excluded. JobPosting data requires a clear city and country. **More job actions → Copy job link** copies the public listing URL. Opening one of those pages tells the host which public listing was viewed. A fragment on the return link selects that job in the local board. Profile, match and draft data stay out of public links.
+### How long a job stays
 
-Edit `scripts/public-info.mjs` and run `node scripts/public-info.mjs` to regenerate the checked-in About, How it works and Web privacy pages. Run `node tests/discovery.mjs` for routing, structured data and writer checks. Use `node tests/discovery-live.mjs` after a release to verify public assets, the sitemap, RSS and sample job pages on justhireme.ai.
+A job’s clock starts when it was published or first seen, whichever is earlier. Editing the posting does not restart it. `JOB_RETENTION_DAYS` can shorten 30 days to as few as 7. An employer’s own deadline, a successful read without the job, or two days of failed reads end it sooner.
 
-### Listing lifetime
+If collection stops, the last good board stays up with its date for seven days. Each job still ends on its own day.
 
-The production default is 30 rolling days from publication. Set the server environment variable `JOB_RETENTION_DAYS` to an integer from 7 to 30 to change it. Missing or invalid values use 30. The earlier of first sighting and publication bounds the age. Rechecking the same opening daily or editing the posting date does not restart its clock. Employer deadlines, removal on a successful scan, and a 48-hour verification limit for failed employers can end visibility sooner.
+### Storing and sending
 
-The collector drops expired rows before publishing a new revision. The API also filters existing snapshots at read time. The browser independently checks ages on download, offline reload, expiry and tab resume. Expired roles leave search and matching. Saved copies and application records remain private and are marked unavailable. Internal storage pages expire after four days and local copies may still contain old data until replaced. The visibility cutoff is separate from physical deletion.
+Each collection is one unchanging revision under `jhm:openings:v3:` in Upstash: the compressed feed in parts, an index for the public pages, and one record per public job page. `current` names the live one, and changes only after everything is written. Revisions last nine days. A 330-second lease prevents two runs at once.
 
-### Central collection
+A page must never load the whole feed to show one job. The earlier version did, at about 5 MB a visit, and is the likely cause of the December 2026 outage.
 
-The production schedule in `vercel.json` calls `/api/collect` daily at 00:00 UTC (05:30 IST). A second schedule calls `/api/collect-retry` at 04:00 UTC (09:30 IST). A successful day makes the second call a no-op. For a partial run it revisits failed employers only. If the main run never started or failed completely, recovery scans the full registry. These are scheduled times, not completion deadlines. Neither job needs a visitor, a running laptop or any candidate information.
+Every release carries `data/openings.br`. If the database is unavailable, that copy is served. Run `npm run collect` before a release so it is recent.
 
-The registry in `server/boards.js` lists public employers on Ashby, Greenhouse, Lever, Recruitee, SmartRecruiters and Workday. SmartRecruiters currently covers India only. The Workday adapter searches the registered career site with an empty query. Both paginated adapters read the recent job detail before publication. A timed-out, over-budget or incomplete board is treated as unavailable. SmartRecruiters limits each board to 1,000 list entries and 80 recent details. Workday limits each to 500 list entries and 60 details. No candidate search query reaches an employer.
+The first line of `/api/openings` is every job without its description, about 4% of the bytes. That is enough to browse, search and save. Descriptions follow, newest 40 first. The board keeps the complete list in Cache Storage and compares revisions on return. Vercel’s edge holds one copy until the next collection clears it.
 
-The employers in `weeklyIndia` use a rolling seven-day window. The collector still walks every India results page before requesting recent details. It accepts a qualifications section with at least 120 characters of plain text when the employer has left the role section blank. The earlier of the job deadline and the retention limit travels with each listing, including cached copies and offline results. Other boards retain the configured window.
+### Watching it
 
-Before storage, `server/listingFacts.js` fills missing pay, workplace and hours from explicit employer text. Existing structured values take precedence. Conflicting work arrangements stay unknown. Where a range needs local context or multiple pay bands are given, the pay field points to the description. There is no currency conversion or salary estimate. Snapshots without a current facts version get the same processing on read.
+`/api/collection-status` shows the revision, each employer’s last read, failures and the last 30 runs. It answers 503 when a run failed or the board is over 26 hours old. Point an uptime check at it. Nothing sends an alert otherwise. `code` says what is wrong: `STORE_QUOTA`, `STORE_AUTH`, `STORE_DATA` or `STORE_UNREACHABLE`.
 
-Eight collector workers interleave platforms over a shared 39-second budget. Listing-only boards can retry transient failures once. A rate-limit response ends the attempt immediately. Successful responses include counts of rows received and rejected before age filtering. Workday and SmartRecruiters count fetched details. A failed board includes a reason. The recovery schedule revisits failed boards only. Public URLs must match the provider, employer and job identity in `src/jobs/openingLinks.js` and `src/jobs/employerLinks.js`. HTML is converted to plain text. Employer dates, first sighting and deadlines still bound visibility.
+### Public pages
 
-The collector also inspects the fixed company careers pages in `server/careers.js`. Only public HTML is read. The scanner does not run scripts, follow discovered URLs or add a new employer automatically. Inspect `runs[].discovery` at `/api/collection-status` for candidate board links, unavailable pages and pages with no recognised link. The latter may rely on JavaScript or a custom platform. Discovery failures are kept separate from job-feed failures. Confirm employer ownership and a working public application before adding a registry entry. For custom destinations also register the exact host and path. A new deployment with missing board keys permits one additional expansion scan through the normal collector per UTC date. The expansion uses the normal lease and publication checks. Existing boards are also refreshed.
+`/openings`, each job page, `/sitemap.xml` and `/jobs.xml` are for search engines and sharing. They leave out unverified jobs, and `JobPosting` data needs a clear city and country. Edit About, How it works and Web privacy in `scripts/public-info.mjs`, then run that script.
 
-Both scheduled handlers support an optional Vercel CRON_SECRET. Without it the endpoints are callable publicly. An atomic Redis reservation permits only one attempt per UTC date and phase. Request parameters cannot select URLs or force a second attempt.
+`public/pageviews.js` counts one page view per visit to the live site through Vercel Web Analytics. It sends a fixed address without the query or fragment, and skips the demo, offline visits and previews. Web Analytics must be on in the Vercel project.
 
-Compressed pages live under `jhm:openings:v2:` in the existing Upstash store. A 90-second lease protects publication. Pages expire after four days. The current revision changes only after every page has been stored. An unsuccessful board carries forward flagged listings if verified within 48 hours. A successful empty board removes prior openings. If all sources fail, the old revision stays active. The board flags a snapshot older than 26 hours and refuses to serve a new feed after 48 hours. Public reads never scrape employers. Local Vite development forwards no parameters to the shared catalog.
+## Matching
 
-**Monitoring.** Read `/api/collection-status` for the active revision, per-board verification timestamps, failed sources, counts, changes and the last 30 attempts. The current eligible count is `total`. The count at publication is `publishedTotal`. A failed or interrupted run, an overdue catalog or unavailable storage returns HTTP 503. Partial updates have state `partial` and list failed sources. No email or chat alerts are sent. Additions count newly observed IDs, including existing roles discovered on new boards. The employer's publication date remains independent. Removed roles disappeared from successful feeds, while expired roles aged out during an outage.
+One worker ranks the jobs on the device. It reads only those the person could take, going by place, so most of the feed is skipped. Everything else is placed by its title, place and level.
 
-The `supply` object reports distinct job IDs and employer names from successfully checked boards. Its `posted24h` and `posted7d` use the source date and the rolling cutoff at `asOf`. They only cover jobs still available in the catalog. The latest board check is `checked`. Lever supplies a creation timestamp and Workday a start date, so these windows are approximate. Manually reviewed roles and carried listings are excluded from verified counts. `withPay`, `withWorkplace` and `withJobType` measure filter coverage on that verified set.
+1. The 96 likeliest titles are ranked first and shown.
+2. The rest are read and ranked.
+3. MiniLM compares the top 40 with the résumé by meaning. Without the model, or with Data Saver on, the second ranking stands.
 
-Run `node tests/central-live.mjs` for a read-only verification of the live revision, URL validation, IDs, age limits, one-request delivery and company totals. During the ten-minute CDN cache window after publication, the board may briefly serve the previous complete snapshot. Run `node tests/collector.mjs` for simulated retries, missed runs, stale data and failure recovery.
+The ranking is kept on the device and reused until the jobs, profile or build change.
 
-Run `node tests/supply.mjs` to check source ownership, pagination, discovery, delivery and early results. `node tests/supply-browser.mjs https://justhireme.ai/` is a dated smoke test using the December 13 inventory, six platforms and an India-based frontend candidate. Fixture employers and the expected first role may change as jobs close. It checks the actual application links on the board without contacting employers or submitting applications.
+What counts, roughly in order: the occupation and title, skills shown in real work, skills only listed, similar wording, then priorities the person typed under **Adjust match**. A job drops when it is in another place or country, is the wrong level, asks for more years, asks for a language the profile does not list, or has a different working arrangement. Older postings lose a little.
 
-### Job submissions and sponsorship inquiries
+- **Places** (`places.js`) reads the many ways employers write a city, state, country or region. An unknown place is left unknown.
+- **Languages** (`languages.js`) come from the title and required lines, never from “nice to have”. If a résumé lists no language at all, the local one is assumed.
+- **Occupations** (`occupation.js`) keep a sales engineer apart from a software engineer.
+- **Labels.** *Role match*, *Check details*, *Other role* and *Outside preferences*. A strong similarity cannot cancel a conflict of place or experience.
 
-**Post a job** (`/#post-job`, also accessible at `/#contact`) sends a free listing request to `/api/submit-job`. **Sponsor** (`/#sponsor`) sends a proposal to `/api/sponsor`. Both links appear above the results and under Tools. Only an explicit submission sends form details. Neither form includes the visitor's candidate profile. The server never visits submitted links. Sponsorship does not collect payment, access candidate data or affect rankings.
+A match is a suggestion. It is not a prediction of an interview. Visa rules and degree requirements are shown for the person to check, not decided.
 
-The endpoints share a six-attempt hourly limit per hashed IP address. The job inbox rejects repeat email and link pairs. The sponsor inbox rejects repeat email, company and message combinations. Private records expire after 30 days and rate counters after an hour. Both queues require manual review. There are no public inbox reads, automatic publications or email notifications.
+**Ask about jobs** turns a question such as “remote Python jobs from Bengaluru with 4 years of experience” into ordinary filters. It uses rules, not a paid model.
 
-For sponsorship inquiries, use `node scripts/job-inbox.mjs --sponsors` in the website folder with the private server environment, or filter for `jhm:sponsor-inbox:*` in Upstash. Append the receipt reference after `--sponsors` to read a specific proposal and contact details. The list shows only reference, date and company. Follow up manually by email.
+## Résumé and documents
 
-Run `node tests/business-browser.mjs https://justhireme.ai/` to check both forms in a browser. The default run does not submit. Setting `TEST_QUEUE=1` sends one synthetic request per form to the isolated ten-minute test queues on the live site. Set `FORM_SHOTS` to a directory for screenshots.
+Import reads PDF (up to 30 pages), Word and text up to 10 MB, and JSON Résumé up to 1 MB. A scan without a text layer cannot be read, and the page says so. The person reviews the fields before anything is saved. The original file is kept unless they untick the box.
 
-For job submissions, follow these steps.
+Each job, project, course and certificate becomes one entry with its own points. A skill connects to the entries that show it in use. This is the profile graph, and both matching and documents read it. Nothing inferred ever becomes a claim.
 
-1. In the private Upstash console, filter for `jhm:job-inbox:*`. Alternatively, with the existing server credentials in the environment, run `node scripts/job-inbox.mjs` from the website folder and pass a reference as its sole argument to see one submission. Do not put server credentials in browser code. QA uses synthetic addresses and URLs under example.invalid, which go to an isolated ten-minute test namespace.
-2. Verify the company's identity and opening independently through the employer's careers page. For a supported provider add its verified public board to `server/boards.js` and test all links. For other employers, use only approved public copy in `src/jobs/reviewed.js`. Never copy a raw submission or contact email into source control.
-3. A reviewed listing needs a stable `reviewed:` ID with a unique suffix, company, title, location, workplace, commitment, pay, HTTPS application URL in `url`, description and ISO timestamps in `posted` and `expires`. Use “Not listed” for unspecified workplace or commitment and an empty string for missing pay. Deploy the reviewed registry with the board. It will be included at the next collection. Remove withdrawn records promptly.
-4. Run `node tests/daily.mjs` and `node tests/evidence.mjs`. Run `node tests/daily-browser.mjs https://justhireme.ai/` with Playwright for a read-only smoke test. Only `TEST_QUEUE=1` enables the isolated synthetic submission test on the live hosts.
+`compose.js` writes the résumé, CV, cover letter, cold email and message on the device, from the person’s own sentences. The résumé chooses the points nearest the job. The CV keeps everything. Edits stay until the person rebuilds. Documents can be copied, printed or downloaded as PDF or Word.
 
-Opening `/#profile` reads the browser notebook without requesting the catalog or starting the matching worker. After browsing jobs, editing a section still saves directly to IndexedDB. The screen uses the committed revision and discards stale rankings. A later visit to the board uses the new profile. The graph visualization loads when opened. After an initial visit, use Tools → Settings to check offline availability. Load Find jobs once while connected to include the job list.
+### Optional AI
 
-The production build generates a service worker scoped to `/`. Only the job board and its legacy addresses use the offline HTML fallback. Desktop, iOS and API routes never fall back to job search. After the new worker is active the app unregisters the old `/webtest` worker on the same origin. The IndexedDB name remains `justhireme.webtest` so profiles and saved work need no reimport. Cache Storage holds only allowlisted, integrity-checked static assets including the résumé readers, graph, fonts, PDF worker, matching worker and MiniLM. The app can reopen in the same browser profile without a connection. A missing model falls back to graph and text matching. Online visits retry missing files. Browser update checks can still happen. No API response is stored by the service worker.
+A person can connect OpenRouter or paste a key for OpenAI, Anthropic, Gemini, DeepSeek, Groq, Mistral, xAI, Together AI or Cerebras. The key lives in the tab’s memory and is gone on reload. Names, email and phone are masked, the exact text is shown first, and only **Send** posts it, straight to that provider. The suggested models in `generation.js` go out of date. Check them every few months.
 
-The browser commits the entire validated, unranked job list to a separate IndexedDB key. When a refresh fails or the browser restarts offline, it can use a snapshot under 48 hours old, measured from collection. The board labels this copy and rechecks the shared feed on reconnect. Older snapshots are ignored on load. Listings can close before the next refresh. Application links, new jobs, sending messages and employer submissions need a connection. Personal data stays in the browser unless you copy, export or share it. Other software with access to those destinations may sync the output.
+## Offline and storage
 
-Run `node tests/offline-browser.mjs https://justhireme.ai/` with Playwright Chromium to check offline import, matching, graph evidence, saved work, exports and reconnection. For a local production build, omit the URL and set DAY_FEED to a directory with the single public response saved as page0.json. The fixture server rejects all requests while disconnected, including any browser update probes.
+The first visit installs only the page. The résumé readers, PDF writer and 34 MB matching model are kept as they are used, or together once a person has their first matches. After that, matching, documents and saved work all function without a connection. Tools → Settings shows what is ready.
 
-Use the pencil beside each heading to edit that section. Each project, role, qualification or award has its own field. Newlines inside a field become spaces so the entry stays together. The full editor and text import still accept one entry per line. Reordering affects the reviewed profile and its export, leaving the original upload untouched. Run `node tests/profile-browser.mjs https://justhireme.ai/` with Playwright installed to exercise this flow with an isolated synthetic profile.
+Personal data is in IndexedDB, under `justhireme.webtest`. The name is old. Renaming it would lose people’s profiles. Tabs tell each other about changes, and an older tab cannot overwrite a newer edit. **Delete local data** removes all of it in every tab. There is no sync or backup, so clearing site data erases everything. **Export profile** saves a copy.
 
-**Upload résumé** reads the selected file locally. Only an explicit save creates or replaces the profile. The graph is derived from the reviewed profile alone. Each line in experience, projects, education, certifications and achievements is a separate entry. Skills link to entries by recognized terms or user-specified skill names. Older profiles keep their original combined work lines in Projects until edited. Similarity never creates a skill claim. The network uses a separate copy of the nodes for the force simulation. Moving or hiding nodes only changes the current view. The guest graph uses a read-only example that never enters storage or ranking.
+## Post a job and Sponsor
 
-The matching worker ranks every listing on the device. It compares target role and title aliases, evidence from the profile graph, skills, TF-IDF text similarity and explicit preferences. Examples using a skill carry more weight than a list. Mismatches in seniority, years, region or workplace reduce rank. Older openings get a gradual discount based on the original posting date. A fresh scrape does not reset their age. A separate discount applies if the last collection could not verify the source. Missing skills from apparent requirements trigger a reminder to check the listing. None of these rules establishes eligibility. A blank experience field is unknown and zero is an explicit value. The geography and English-language requirements rules are incomplete, especially for complex alternatives, visa requirements and remote-work exceptions.
+Both forms send only what was typed, limited to six attempts an hour per address. Entries are private, expire after 30 days and send no notification, so read them regularly:
 
-The board distinguishes role matches, roles with details to check, alternatives and conflicts. A role match requires target alignment and evidence beyond a bonus. A geographic, work arrangement, internship or minimum experience conflict cannot be cancelled by a strong embedding. When the top results have no aligned roles, the board says so and still allows browsing. The experience parser keeps the line that supplied the minimum, treats independent minima separately and flags conditional paths for review. It cannot determine years spent using a particular skill from total years. A role match is a search suggestion, never a probability of an interview.
+1. With the private server environment loaded, run `node scripts/job-inbox.mjs`, or add `--sponsors`. Add a reference to see one entry. In Upstash, the same entries are under `jhm:job-inbox:*` and `jhm:sponsor-inbox:*`.
+2. Confirm the company and the opening on the employer’s own site. Never open a submitted link without checking it.
+3. If the employer uses a supported platform, add its board to `boards.js`. Otherwise add approved public text to `src/jobs/reviewed.js`, with a unique `id` starting `reviewed:`, plus `company`, `title`, `location`, `workplace`, `commitment`, `pay`, `url`, `description`, and ISO dates in `posted` and `expires`. Use “Not listed” for an unknown workplace or commitment, and an empty string for missing pay.
+4. Never commit the raw entry or a contact email. Remove withdrawn jobs promptly.
 
-For catalogs larger than 800 listings, the worker first scores the 96 most promising titles by target, location, workplace, seniority and recency, plus any manual roles. This provisional ordering is displayed during refinement. All jobs stay searchable. The full graph pass still runs independently over the entire catalog, using a shared vocabulary and numeric term arrays. The worker sends only IDs and fit information back to the main thread, where results are joined to the original descriptions.
+## Releasing
 
-The worker sends the complete graph ranking to the board, then calculates cosine similarity between MiniLM embeddings for profile entries, skills, the target and summary, and a shortlist of the top 40 public openings plus manually entered jobs. The shortlist is global, before board filters. Other listings retain the graph ranking. A position without strong word overlap may miss semantic refinement. The résumé uses the ranked work examples and up to three entries per section. The CV keeps every entry in the reviewed profile. Neither can recover content omitted at import. Both use the saved wording. A candidate may select a different lead example before editing a draft.
+1. `npm run collect`, `npm test`, `npm run build`, `npm run test:browser`.
+2. From the repository root, `vercel build --prod`, then `vercel deploy --prebuilt --prod`. Never a plain `vercel deploy`. It uploads private folders.
+3. `npm run test:live`.
 
-### Writing preferences
+## Known limits
 
-Drafts start locally. Choose **Connect OpenRouter** in the writer or under **Tools → Settings → Writing preferences** to open a separate sign-in window. The approval form suggests a one-day expiry, which you can change. Approving access creates a key in your OpenRouter account. JustHireMe keeps it in this tab only. Disconnect clears it locally. Revoke it in OpenRouter settings. The free router selects an available free model. Other models may spend your credits.
-
-**Use my API key** lets you connect directly to OpenAI, Anthropic, Google Gemini, OpenRouter, DeepSeek, Groq, Mistral, xAI, Together AI or Cerebras. **Load models** retrieves the provider’s list directly with your key (OpenRouter uses its public list without a key). Search the results or enter an ID manually. Some models may require different permissions or APIs. Use a restricted key and a model ID your account can access. The key is held in page memory and cleared on removal, reload or leaving the page. Avoid using it on a shared computer. The provider can charge for requests and may retain their contents.
-
-**Review AI request** shows the editable job excerpt and draft. Known contact fields are masked, but the remaining text may identify you. Check it before sending. Only **Send** posts the reviewed text, writing instructions, model and authorization directly to the selected provider. OpenRouter can forward text to the model provider. A suggestion is separate from the saved document until accepted and saved. A provider error leaves the draft intact.
-
-Run `node tests/openrouter-browser.mjs https://justhireme.ai/` in an isolated Playwright browser. It opens the real sign-in page and public catalog, then uses simulated approval and key exchange to check the callback, model selection and disconnect. It never authorizes an account.
-
-Run `node tests/generation-browser.mjs https://justhireme.ai/` to check the job link, profile import, all five editors and key lifetime. The test intercepts external requests, uses fake keys and simulates replies. It does not verify paid API access.
-
-### Job overview and writing
-
-In **Find jobs** or **Saved**, open a listing and choose a draft under **Generate for this job**. The first time, import a résumé or enter your profile by hand. After you save the profile, the selected draft opens for the same job. **Saved** on a draft means you can reopen your edits. From **Pipeline**, choose **Drafts** for an opening or a manually added job.
-
-Select **Match overview** for evidence, gaps and hiring contacts. From **Tools → Documents**, search the feed or add a job from another site with its description, location and workplace. The overview compares evidence with a posting excerpt, distinguishes apparent requirements from other mentions and shows preference conflicts. The **Adjust match** form accepts up to five comma-separated priority phrases. These raise scores when the posting mentions them. They do not create skills or proof.
-
-Run `node tests/job-drafts-browser.mjs https://justhireme.ai/` with Playwright to exercise all five drafts for two public openings using a synthetic profile. The test depends on the two named openings remaining live. Set `DRAFT_SHOTS` to save screenshots.
-
-The writer assembles editable text locally from the profile, contact, role and matching graph, without a hosted language model. The résumé, CV, cover letter, cold email and X DM each have a separate draft by job ID. Email subjects are saved with the draft. Edits supersede generated content until the user chooses to rebuild. **Copy** writes to the system clipboard on request. Open a formatted preview, choose **Edit draft** to make changes, then **Preview** to check them. **Download PDF** creates an A4 file locally for résumés, CVs and cover letters. **Word file** exports a .docx and **Print** opens the browser dialog. Email subjects and message bodies copy separately. Nothing is sent to the employer.
-
-Contact suggestions come from hiring instructions in a job description and, for Composio’s Ashby board, [the employer’s recruitment invitation](https://composio.dev/blog/series-a). The latter links a company account, not an individual. No third-party contact search runs. These contact hints can be incomplete or outdated. Review the source before use. Saving a contact replaces the suggestions for that job until the entry is removed. The candidate’s own email and phone are separate, optional profile fields for documents. Drafts and downloaded files can contain those details.
-
-Run `node tests/application.mjs` for controlled examples. Run `node tests/application-browser.mjs https://justhireme.ai/` for the live browser check with Playwright and Chromium, or omit the URL and set PROFILE_FEED to a catalog fixture. The test uses a Developer Relations Engineer opening on Composio’s board. Set APP_SHOTS to an output directory to keep screenshots and exported example files.
-
-The dev and build scripts verify the pinned quantized all-MiniLM-L6-v2 weights and tokenizer and copy ONNX Runtime Web from npm. In the browser, these static assets come from the same origin (about 34 MiB before compression). The model uses a single WASM thread, up to 64 tokens per input, masked mean pooling and 384-dimensional unit vectors. When section headings allow, MiniLM encodes separate excerpts for duties and qualifications and combines their cosine similarities with weights of 65% and 35%. Otherwise it uses one excerpt. It considers the closest evidence, the profile summary and up to three linked examples. To limit memory, it handles up to 96 profile nodes, or 48 with four or fewer logical cores or up to 4 GiB of reported device memory. The first pass still uses the complete graph. Text matching skips recognised employer introductions and administrative sections. Some postings have ambiguous headings or mix requirements and benefits. Only complete public feeds that fit the shortlist can write public listing embeddings to IndexedDB. The personalized subset is never written to that cache. Candidate and manual role embeddings are recomputed in memory and released with the worker. If the model or worker fails, the board and writer retain graph and word matching. The graph is accessible without an available job feed.
-
-To check ranking from the website folder, run `node tests/relevance.mjs` for controlled pairs and `node tests/relevance-eval.mjs catalog.json` for an offline catalog containing jobs and a revision. With Chromium and Playwright available, `node tests/relevance-browser.mjs https://justhireme.ai/` imports eight synthetic profiles, checks the initial and refined results and monitors request destinations. Set MATCH_RESULTS to an output JSON path and MATCH_SHOTS to an existing screenshot directory. Compare only runs with the same catalog revision. The title patterns are a coarse diagnostic, not qualification or hiring rates. Review employers, locations and stated requirements separately.
-
-Each explicit save commits locally to IndexedDB, including bookmarks, listing copies, searches, tracker notes, follow-ups, documents and up to 200 activity entries before a profile exists. Unsaved edits and temporary filters are transient. Import supports text-based PDF (up to 30 pages), DOCX and plain text up to 10 MB, and JSON Résumé up to 1 MB. PDF.js and the DOCX reader run on demand from the offline package or the same site. The DOCX reader inflates only word/document.xml and rejects XML larger than 8 MB. Text extraction uses English section headings, the matching vocabulary and simple name and title heuristics. Multi-column reading order and unfamiliar headings can produce imperfect results. Image-only PDFs need a text layer. Review the fields before saving. Matching uses up to 20 skills, 4,000 characters per evidence section and 1,800 characters of summary. Saving keeps the reviewed fields and, by default, the original bytes separately. Uncheck the copy option to retain only the reviewed fields. Editing the profile leaves the original intact. Older imports only kept reviewed fields, so their original files cannot be reconstructed. No automatic device sync or remote backup exists.
-
-The app requests persistent storage after a profile save. The browser can decline. Clearing site data, private browsing, or browser eviction can remove local work. Deleting data removes the notebook record, including the original file. Any files explicitly downloaded by the user remain outside browser storage. Other tabs receive a change or deletion signal without profile data. An editor opened on an older revision cannot replace a newer record. The simulation lives at `/?demo=1`. It uses the same device profile and history, separate fictional listings and simulated submissions. Opening a real listing is a direct navigation to the employer's posting with no referrer. Submission takes place on the employer site.
-
-The separate `/jobs/` implementation can send profiles, searches, drafts and applications to Supabase when configured. Turning that backend on would break the proposed privacy boundary. The desktop UI in `src/web/` still calls the Python service. Serving it in a web tab does not move its calculations into the browser.
-
-## Proposed privacy boundary
-
-Publish a read-only, versioned feed of public openings from the jobs database. Return the same changes to everyone on a given feed version, including closures. A visitor downloads the initial snapshot, then asks only for changes since the last version. Filter and rank locally. Keep keywords, profile identifiers, opened job IDs, match scores and embeddings out of URLs, analytics and logs. A hosting provider can still see network metadata such as the requesting IP and time.
-
-Use a dedicated app origin for real profiles. Scripts on the same origin can share browser storage across paths. Serve app code, model weights and fonts from trusted infrastructure, keep third-party analytics off that origin, and restrict network destinations. Do not put privileged database credentials in the client.
-
-| Workflow | On the candidate’s device | Outside the browser |
-| --- | --- | --- |
-| Job discovery | Cache openings by stable ID and revision, filter, compare and save searches. Retain closed job details for the local tracker. | Import, deduplicate, validate and expire public jobs. Only authorized publishers can change listings. |
-| Profile and résumé | Parse files locally, let candidates correct the result and record where each fact came from. | Importing from a URL contacts that provider. Offer a file import instead. |
-| Skill and project graph | Store skills, projects, experience and credentials as nodes. Link each claim to résumé or project evidence. Inspect and delete links locally. | No candidate graph service needed. |
-| Embeddings | Run the same tokenizer and MiniLM model as desktop in a worker. Cache vectors by content hash, model version and preprocessing version. Recompute only changes. | Deliver pinned model assets once. Optionally distribute precomputed vectors for public jobs. Never upload user vectors. |
-| Fit and explanations | Port evidence coverage, occupation, seniority, eligibility gates and calibration. Return the relevant project evidence and gaps. Show the matching mode if inference is unavailable. | No per-candidate search endpoint. Compare results with desktop fixtures before claiming equivalent rankings. |
-| Saved jobs, activity and pipeline | Persist notes, stages, drafts, reminders, preferences and feedback in IndexedDB. Support export, restore and erase. | No automatic cross-device state. Browser data can be cleared or evicted. |
-| Tailoring and outreach | Compose, edit and export locally by default. | Explicitly approved AI rewrites send the reviewed text directly to the selected provider. |
-| Applications | Open the employer’s job page or export the package. Record attempts and outcomes locally. | An employer receives only what the candidate chooses to submit. A hosted inbox and shared status updates require an explicit exchange or another integration. |
-| Automation | Prepare a checklist and hand off to the candidate. | A normal tab cannot reliably operate arbitrary third-party forms, read email, or keep running after close. Keep those capabilities in a separately authorized extension, desktop app or supported integration. |
-
-## Checks before accepting real candidate data
-
-1. Use synthetic profiles with distinct marker strings. Compare network captures for two candidates using the same feed version. Verify that searches, edits, scoring, exports and deletions send no candidate data. Check telemetry, errors and outgoing links too.
-2. Disconnect after initial sync. Import a résumé, edit a skill, inspect its evidence, rerank cached jobs, save a draft and reopen the app. Verify persistence and deletion across tabs and restarts.
-3. Test a low-memory phone, missing GPU support, a failed model download, storage denial, eviction and recovery from an exported backup. Label a lexical fallback explicitly. Benchmark time, peak memory and download size with a representative job corpus.
-4. Compare browser and desktop results for the same inputs, including conflicting qualifications, negated requirements, missing credentials and sparse job descriptions. Confirm that a closed role cannot still appear open after refresh.
-5. Verify that only a deliberate handoff shares information with an employer. Never label a local draft as delivered.
-
-See [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API), [browser storage limits](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), [same-origin policy](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy) and [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/).
+- Only employers on six platforms are read. The board covers technology, finance, sales and design best. Hospitals, schools, shops and offices have fewer employers, mostly in the US, UK and India.
+- The matching model handles English best.
+- The `/jobs/` pages are an older version that can send data to Supabase if configured. Keep it off.
+- The desktop app’s interface in the repository’s `src/web/` still needs its Python service. It is not part of this site.
