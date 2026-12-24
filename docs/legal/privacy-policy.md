@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** 2026-05-29
+**Effective date:** 2026-12-24
 **Applies to:** the JustHireMe desktop application ("the Software") and the JustHireMe website/download pages ("the Site").
 
 > This Privacy Policy reflects how JustHireMe handles data today and is not a substitute for professional legal advice.

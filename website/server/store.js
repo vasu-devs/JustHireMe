@@ -38,7 +38,10 @@ export const store = {
     return (await ask("/rest/v1/rpc/jhm_" + name, { method:"POST", ...asJson(args) })).json();
   },
   async file(name) {
-    return Buffer.from(await (await ask(bucket + "jobs/" + name, { seconds:30 })).arrayBuffer());
+    const bytes = Buffer.from(await (await ask(bucket + "jobs/" + name, { seconds:30 })).arrayBuffer());
+    // The free plan has a monthly traffic allowance, and these are nearly all of it.
+    console.log("STORE_READ", { file:name.split(".")[1], bytes:bytes.length });
+    return bytes;
   },
   async save(name, bytes) {
     await ask(bucket + "jobs/" + name, { method:"POST", seconds:60, body:bytes, headers:{ "content-type":"application/octet-stream" } });

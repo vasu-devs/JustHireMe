@@ -419,6 +419,16 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
   </article>;
 }
 
+// The words stay until the box has faded, so it never shrinks to an empty pill.
+function Toast({ notice }) {
+  const [words, setWords] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setWords(notice), notice ? 0 : 250);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  return <p className="toast" role="status" data-shown={!!notice || undefined}>{notice || words}</p>;
+}
+
 function Notebook() {
   const [writingKey,setWritingKey] = useState(null);
   useEffect(() => {
@@ -1402,12 +1412,12 @@ function Notebook() {
       <p>This deletes your application for {target.title} at {target.company} from both notebooks. The poster may have already read or copied it.</p>
     </Sheet>}
     {sheet === "profile" && device && overview &&
-      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || !!requestedDraft.current} focusField={editorField.current} focusText={editorText.current} focusText={editorText.current}
+      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || !!requestedDraft.current} focusField={editorField.current} focusText={editorText.current}
         imported={Boolean(target)} replacing={overview.personal} profile={target || (overview.personal ? overview.profile : null)} close={close} submit={saveProfile} />}
     {((sheet === "profile" && !device) || sheet === "apply") && session &&
       <CandidateSheet session={session} job={sheet === "apply" ? target : null}
         remove={() => setSheet("deleteProfile")} close={close} submit={sheet === "apply" ? apply : saveProfile} />}
-    <p className="toast" role="status" data-shown={!!notice || undefined}>{notice}</p>
+    <Toast notice={notice} />
   </WritingSession.Provider>;
 }
 

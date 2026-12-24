@@ -53,7 +53,7 @@ export function stored(meta, store = database) {
   return {
     meta,
     body:() => store.file(meta.revision + ".feed.br"),
-    index:async () => expand(await store.file(meta.revision + ".index.br")),
+    index:() => hold(meta.revision, "index", async () => expand(await store.file(meta.revision + ".index.br"))),
     async listing(slug) {
       const id = slugId(slug);
       // A made-up address can decode to anything. Postgres refuses control characters.
@@ -83,15 +83,25 @@ export function failure(error) {
   const text = String(error?.message || error);
   return /limit|quota|exceed/i.test(text) ? "STORE_QUOTA" :
     /\b40[13]\b|unauthori/i.test(text) ? "STORE_AUTH" :
-    /could not find the function|bucket not found/i.test(text) ? "STORE_SETUP" :
+    /store missing|could not find the function|bucket not found/i.test(text) ? "STORE_SETUP" :
     /missing|incomplete|invalid|no recent/i.test(text) ? "STORE_DATA" : "STORE_UNREACHABLE";
 }
 
-// Remember the manifest for a minute on a warm instance, and one feed body per
-// revision. A failed read is remembered too, so an outage is not hammered.
+// Remember the manifest for a minute on a warm instance, and both files for as
+// long as their revision is the live one. A failed read of the manifest is
+// remembered too, so an outage is not hammered.
 const pause = 60000;
 let manifest, checkedAt = -Infinity, held;
 export function forget() { manifest = held = undefined; checkedAt = -Infinity; }
+function hold(revision, part, read) {
+  if (held?.revision !== revision) held = { revision };
+  const kept = held;
+  if (!kept[part]) {
+    kept[part] = read();
+    kept[part].catch(() => { delete kept[part]; });
+  }
+  return kept[part];
+}
 
 async function latest(store, now) {
   if (now - checkedAt >= pause || now < checkedAt) {
@@ -119,13 +129,7 @@ export async function readArchive(view, { store = database, now = Date.now(), sp
   return view(copy);
 }
 
-export async function feedBody(catalog) {
-  if (held?.revision !== catalog.meta.revision) {
-    const pending = held = { revision:catalog.meta.revision, body:catalog.body() };
-    pending.body.catch(() => { if (held === pending) held = undefined; });
-  }
-  return held.body;
-}
+export const feedBody = catalog => hold(catalog.meta.revision, "feed", () => catalog.body());
 
 // The earliest moment a rendered page would show an expired listing.
 export function until(rows, meta) {

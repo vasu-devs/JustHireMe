@@ -110,7 +110,7 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   const save = page.locator(".quick-save").nth(1);
   await save.click();
   await page.waitForFunction(() => document.querySelectorAll('.quick-save[aria-pressed="true"]').length === 1);
-  await page.locator(".toast").waitFor();
+  await page.locator(".toast[data-shown]").waitFor();
   await me.tab("Saved").click();
   await page.waitForFunction(() => document.querySelectorAll(".listing").length === 1);
   await page.reload();
@@ -311,7 +311,7 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await page.getByRole("textbox", { name:"Notes" }).fill("Ask about the team");
   await page.getByLabel("Follow-up date").fill("2030-12-21");
   await button("Save to pipeline").click();
-  await page.locator(".toast").waitFor();
+  await page.locator(".toast[data-shown]").waitFor();
   await page.goBack();
   await me.search.fill("engineer");
   await button("Save search").click();

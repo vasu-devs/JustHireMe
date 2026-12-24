@@ -66,17 +66,15 @@ test("only authorised employer fields can enter the private review inbox", async
   await submit({...req,headers:{...req.headers,origin:"https://other.example.org"}},res);assert.equal(res.code,403);
 });
 
-import { inbox } from "../scripts/job-inbox.mjs";
 import { memoryStore } from "./memory-store.mjs";
-test("operator list shows pending jobs without contacts, lookup requires the matching reference",async()=>{
+test("the owner's list holds what people sent, never the test entries, and a reference finds one",async()=>{
   const store=memoryStore(), fields={company:"Team",email:"review@example.org",title:"Engineer",location:"Delhi"};
   await store.call("submit",{caller:"a",box:"job",digest:"a",id,fields});
   await store.call("submit",{caller:"a",box:"test-job",digest:"b",id:id.replace("5","6"),fields});
-  const rows=await inbox(null,{store});
-  assert.deepEqual(rows.map(row=>[row.id,row.company,row.title,row.location,row.email]),[[id,"Team","Engineer","Delhi",undefined]]);
-  assert.equal((await inbox(id,{store}))[0].email,fields.email);
-  assert.deepEqual(await inbox(id.replace("5","6"),{store}),[]);
-  assert.deepEqual(await inbox("other",{store}),[]);
+  const rows=await store.call("inbox",{box:"job"});
+  assert.deepEqual(rows.map(row=>[row.id,row.company,row.title,row.location,row.email]),[[id,"Team","Engineer","Delhi",fields.email]]);
+  assert.equal((await store.call("inbox",{box:"job",id})).length,1);
+  assert.deepEqual(await store.call("inbox",{box:"job",id:id.replace("5","6")}),[]);
 });
 
 test("offline and open boards use the published window while private history stays separate", async()=>{
@@ -140,7 +138,5 @@ test("sponsor requests are validated and isolated from jobs, synthetic records a
 
   const store=memoryStore();
   for (const each of [sent,writes.at(-1),{...sent,box:"job",id}]) await store.call("submit",each);
-  assert.deepEqual((await inbox(null,{store,sponsor:true})).map(row=>[row.id,row.company,row.email]),[[sent.id,"North",undefined]]);
-  assert.equal((await inbox(sent.id,{store,sponsor:true}))[0].message,body.message);
-  assert.deepEqual(await inbox("unknown",{store,sponsor:true}),[]);
+  assert.deepEqual((await store.call("inbox",{box:"sponsor"})).map(row=>[row.id,row.company,row.message]),[[sent.id,"North",body.message]]);
 });

@@ -78,6 +78,10 @@ test("each route reads only what it shows, and an outage never empties the board
   held.reads.length = 0;
   await Promise.all(Array.from({length:20},()=>request()));
   assert.equal(held.reads.length,2);
+  // Three page views need the manifest just read and the page index, once each.
+  held.reads.length = 0;
+  for (const view of ["directory","sitemap","rss"]) assert.equal((await request("/",{},pages(view))).status,200);
+  assert.equal(held.reads.length,1);
 
   // The store refuses everything. The copy shipped with the release answers.
   down = true;

@@ -51,11 +51,13 @@ If collection stops, the last good board stays up with its date for seven days. 
 
 ### Storing and sending
 
-The database is Supabase, and [supabase/store.sql](supabase/store.sql) is all of it: paste the file into the project’s SQL editor once, then set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in Vercel. Only the server reaches it, through the functions in that file and `server/store.js`. The tables are in a schema the public API doesn’t expose, and the project’s public key can’t call the functions.
+The database is Supabase, and [supabase/store.sql](supabase/store.sql) is all of it: paste the file into the project’s SQL editor once, then set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (as a Secret) in Vercel. Set `COUNTER_HASH_SALT` once too, to any long random text, so replacing the key later doesn’t count returning visitors again. New values reach the site with the next release. Only the server reaches it, through the functions in that file and `server/store.js`. The tables are in a schema the public API doesn’t expose, and the project’s public key can’t call the functions.
 
 Each collection is one unchanging revision: two files in the private `jobs` bucket (the compressed feed, and an index for the public pages) and one row per public job page. The catalog row names the live one, and changes only after everything is written. The previous revision stays for requests already reading it. A 330-second lease prevents two runs at once.
 
-The free plan allows 5 GB of traffic a month. The feed is 7 MB, and Vercel’s edge holds it for a day, so the database sends it only a few times. The nightly run also keeps the project awake: Supabase pauses a free one after a week without use.
+The free plan allows 5 GB of traffic a month. The feed is 7 MB, and Vercel’s edge holds it for a day, so the database should send it only a few times a day: once for each region and each kind of browser compression, and again after a release. That is an estimate. Each read is logged as `STORE_READ` with its size, and Supabase’s usage page has the total. Past the allowance Supabase gives a grace period and then refuses requests until the next month, and the board falls back to its shipped copy.
+
+Supabase pauses a free project that has “low activity” for 7 days. Its documentation says a few database requests a day are typically enough, which the nightly run and ordinary visits should cover. It emails a warning a week ahead, and a paused project can be restored for a year.
 
 A page must never load the whole feed to show one job. The earlier version did, at about 5 MB a visit, and is the likely cause of the December 2026 outage.
 
@@ -124,7 +126,7 @@ Personal data is in IndexedDB, under `justhireme.webtest`. The name is old. Rena
 
 Both forms send only what was typed, limited to six attempts an hour per address. Entries are private, expire after 30 days and send no notification, so read them regularly:
 
-1. In a private terminal, run `vercel env run -e production -- node website/scripts/job-inbox.mjs`, or add `--sponsors`. Add a reference to see one entry. In Supabase, the same entries are in `jhm.inbox`.
+1. In Supabase’s SQL editor, run `select received, box, fields from jhm.inbox order by received desc;`. `box` is `job` or `sponsor`; a name starting `test-` is a test.
 2. Confirm the company and the opening on the employer’s own site. Never open a submitted link without checking it.
 3. If the employer uses a supported platform, add its board to `boards.js`. Otherwise add approved public text to `src/jobs/reviewed.js`, with a unique `id` starting `reviewed:`, plus `company`, `title`, `location`, `workplace`, `commitment`, `pay`, `url`, `description`, and ISO dates in `posted` and `expires`. Use “Not listed” for an unknown workplace or commitment, and an empty string for missing pay.
 4. Never commit the raw entry or a contact email. Remove withdrawn jobs promptly.
