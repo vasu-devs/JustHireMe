@@ -5,10 +5,13 @@ import { placeSummary } from "./places.js";
 import { payLabel } from "./pay.js";
 
 // One role advertised in nine cities is one role with nine places to apply. The order stays.
+const plain = new Map();
 export function merge(rows) {
   const found = new Map();
+  if (plain.size > 40000) plain.clear();
   for (const job of rows) {
-    const key = job.company + "\n" + job.title.toLowerCase().replace(/\s+/g, " ").trim(), role = found.get(key);
+    if (!plain.has(job.title)) plain.set(job.title, job.title.toLowerCase().replace(/\s+/g, " ").trim());
+    const key = job.company + "\n" + plain.get(job.title), role = found.get(key);
     if (role) role.openings.push(job);
     else found.set(key, { id:job.id, job, openings:[job] });
   }
