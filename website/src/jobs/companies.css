@@ -6,50 +6,13 @@
   scrollbar-width:none;
 }
 :root[data-live]::-webkit-scrollbar { display:none }
-.wall-board, .page, .topline { width:auto; max-width:none; margin:0; padding-inline:clamp(12px,1.75vw,36px) }
+.page { width:auto; max-width:none; margin:0; padding-inline:clamp(12px,1.75vw,36px) }
 
 .unseen { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 
-/* One line: the name, the question, your jobs, you. */
-header:has(> .topline) { background:#fffffff2; border:0; box-shadow:none }
-.topline { display:flex; align-items:center; gap:clamp(12px,1.8vw,34px); min-height:82px }
-.topline .brand img { width:152px }
-.topline [role=search] { flex:1; min-width:0; display:flex; align-items:center; background:#f0f2f6; border-radius:13px; height:54px; padding:0 6px 0 20px; transition:background .15s, box-shadow .15s }
-.topline [role=search]:focus-within { background:#fff; box-shadow:0 0 0 2.5px var(--accent) }
-.topline [role=search] input { flex:1; min-width:0; border:0; background:none; padding:0; height:100%; outline:0; font-size:19px; font-weight:560; text-overflow:ellipsis }
-.topline [role=search] input::-webkit-search-cancel-button { display:none }
-.topline [role=search] input::placeholder { color:#626979; opacity:1 }
-.topline output { font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; margin-inline:12px 8px }
-.topline .erase { color:var(--copy) }
-.topline .refine { border:0; background:#fff; border-radius:9px; min-height:42px; padding:0 15px; font-weight:680 }
-.topline .refine:hover:not(:disabled) { color:var(--accent) }
-.topline .refine b { background:var(--accent); color:#fff; border-radius:9px; min-width:20px; font-size:13px; line-height:20px }
-.topline .refine svg { width:18px }
-.topline > .plain, .topline .action-list > .plain { font-size:17px; font-weight:680; color:var(--ink); padding:8px 0; white-space:nowrap; border-radius:6px }
-.topline > .plain:hover, .topline .action-list > .plain:hover { color:var(--accent); background:none }
-.topline .action-list svg { width:24px; height:24px; stroke-width:2.8 }
-.topline .action-options svg { width:18px; height:18px; stroke-width:1.75 }
-.topline .action-options a { display:flex; align-items:center; width:100%; border-radius:9px; font-size:16px; padding:11px 13px; gap:12px; color:var(--ink); text-decoration:none }
-.topline .action-options a:hover { background:var(--wash); color:var(--accent) }
-.topline .action-options a svg:last-child:not(:first-child) { width:15px; margin-left:auto }
-.topline .add-resume { background:var(--ink); color:#fff; border:0; border-radius:11px; min-height:44px; padding:0 18px; white-space:nowrap; font-weight:680; flex:none }
-.topline .add-resume:hover:not(:disabled) { background:#2b3040 }
-.topline .profile-monogram { margin:0 }
 
-.narrowed { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:15.5px }
-.narrowed:empty { display:none }
-.narrowed:not(:empty) { padding-bottom:12px }
-.narrowed button { min-height:34px; padding:4px 12px; font-size:15px; font-weight:640; border:0; border-radius:8px; background:var(--wash); color:#1f3cc4 }
-.narrowed button svg { width:15px }
-.narrowed button.plain { background:none; color:var(--copy); padding-inline:4px }
-.narrowed .both { display:flex; background:#f0f2f6; border-radius:10px; padding:3px }
-.narrowed .both button { background:none; color:var(--copy) }
-.narrowed .both [aria-pressed=true] { background:#fff; color:var(--ink) }
-.wall-after [role=status] { margin:0; color:inherit }
-.wall-after { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; margin-top:26px; color:var(--copy); font-size:15px }
 
 .companies { position:relative }
-.wall-board > p.empty { min-height:82vh }
 .tiles { position:relative; transition:height .5s cubic-bezier(.3,.9,.3,1) }
 /* A new search fades in over the last one. */
 .tiles:not(:only-child) { animation:arrive .22s both }
@@ -91,7 +54,7 @@ header:has(> .topline) { background:#fffffff2; border:0; box-shadow:none }
 .inside { position:relative; z-index:3; display:grid; grid-template-columns:minmax(310px,36%) minmax(0,1fr); gap:clamp(24px,3.6vw,76px); animation:arrive .3s .2s both; min-height:80vh }
 @media(min-width:1780px) { .inside { grid-template-columns:640px minmax(0,1fr) } }
 @keyframes arrive { from { opacity:0 } }
-.inside aside { background:var(--back); color:var(--text); border-radius:0; padding:clamp(14px,1.5vw,28px); position:sticky; top:92px; align-self:start; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; min-height:min(420px,60vh) }
+.inside aside { background:var(--back); color:var(--text); border-radius:0; padding:clamp(14px,1.5vw,28px); position:sticky; top:16px; align-self:start; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; min-height:min(420px,60vh) }
 .inside aside h2 { font:820 clamp(36px,3.4vw,66px)/.92 var(--display); display:flex; align-items:center; gap:.24em; margin-bottom:.32em; letter-spacing:-.004em }
 .inside aside .mark { width:.92em; height:auto; font-size:inherit; flex:none }
 .inside aside .mark:not(.employer-icon) { display:none }
@@ -130,36 +93,13 @@ header:has(> .topline) { background:#fffffff2; border:0; box-shadow:none }
 .inside .posting-switch button.plain { font-size:17px; font-weight:640 }
 .inside .posting-switch button[aria-pressed=true] { border-color:var(--accent) }
 
-.other-companies { display:flex; flex-wrap:wrap; gap:2px 24px; margin-top:20px }
-.other-companies button { font:700 23px/1.3 var(--display); min-height:0; padding:3px 0; gap:6px; color:var(--ink); border-radius:4px }
-.other-companies button span { font-weight:560; color:var(--copy) }
-.other-companies .widen { color:var(--accent) }
-.wall-board .board-links { margin-top:44px }
 
-@media(max-width:1180px) { .topline { flex-wrap:wrap; gap:8px 18px; padding-block:12px 10px; min-height:0 } .topline .brand { margin-right:auto } .topline [role=search] { order:9; flex:1 0 100% } }
 @media(max-width:760px) {
-  .topline { gap:8px 14px }
-  .topline .brand img { width:118px }
-  .topline > .plain, .topline .action-list > .plain { font-size:16px }
-  .topline .add-resume { min-height:38px; padding:0 12px; font-size:15px }
-  .topline .add-resume svg { display:none }
-  .topline [role=search] { height:50px; padding-left:15px }
-  .topline [role=search] input { font-size:17px }
-  .topline output { font-size:15px; margin-inline:8px 4px }
-  .topline .refine { padding:0 11px } .topline .refine span { display:none }
   .inside { display:block; min-height:0 }
   .inside aside { position:relative; top:0; max-height:300px; min-height:0; margin-bottom:22px; padding:16px 16px 10px }
   .inside aside h2 { font-size:44px; margin-bottom:8px }
   .inside .paper { padding-bottom:30px }
   .inside .actions .employer-link { flex:1 1 auto; justify-content:center }
-  .other-companies button { min-height:36px }
   .paper-top .leave span { display:none } .paper-top .leave { width:44px; padding:0; border-radius:50% }
-}
-/* The line holds together on the smallest phones, with saved jobs counted. */
-@media(max-width:430px) { .topline { gap:8px 11px } .topline .brand img { width:106px } .topline .add-resume { padding:0 10px } }
-@media(max-width:365px) {
-  .topline { gap:8px 9px } .topline .brand img { width:90px } .topline > .plain { font-size:15px }
-  .topline .add-resume { width:40px; padding:0; justify-content:center } .topline .add-resume svg { display:block }
-  .topline .add-resume span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 }
 @media(prefers-reduced-motion:reduce) { .tile, .tile[data-moves], .tiles, .tiles.past, .tiles:not(:only-child), .wall-heading, .inside { transition:none; animation:none } }

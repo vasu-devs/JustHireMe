@@ -125,8 +125,8 @@ function readFilters({ region, work_filter, years }) {
     { region:place, work_filter, guide:worked === null ? undefined : { place:"", years:worked } };
 }
 
-export function Search({ filters, change, find, filtered, action, busy, loading, questions, bare, tell, compare, defaultYears, pool = [], count, enter }) {
-  // The wall has room for one line. Place and workplace move into the filters.
+export function Search({ filters, change, find, filtered, action, busy, loading, questions, tell, compare, defaultYears, pool = [], count, enter, children }) {
+  // The live board asks one question. Place and workplace are among the filters.
   const line = count !== undefined;
   const [editing, setEditing] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -150,7 +150,7 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
     if (!submitted || loading) return;
     setSubmitted(false);
     if (!bar.current.contains(document.activeElement)) return;
-    const target = document.querySelector("main :is(.listing, .tile, .empty button)");
+    const target = document.querySelector("main :is(.listing, .job-top, .empty button)");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "nearest" });
   }, [submitted, loading]);
@@ -201,8 +201,9 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
         }
       }}>
       {line ? <>
+        <Icon name="find" />
         <input type="search" aria-label="Search jobs" aria-keyshortcuts="Control+k Meta+k" autoComplete="off" spellCheck={false} enterKeyHint="search" maxLength={120}
-          placeholder={small ? "Job, company or city" : "Who’s hiring? Type a job, a company or a city"} value={filters.search_text} onFocus={enter} onChange={e => change({ search_text: e.target.value })} />
+          placeholder={small ? "Job or city" : "Try remote, London or marketing"} value={filters.search_text} onFocus={enter} onChange={e => change({ search_text: e.target.value })} />
         {filters.search_text && <button className="plain erase" aria-label="Clear keywords" onClick={() => { change({ search_text: "" }); bar.current.querySelector("input").focus(); }}><Icon name="clear" /></button>}
         <output aria-live="polite">{count}</output>
       </> : <>
@@ -215,10 +216,11 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
           options={[["", "All workplaces"], ...workplaces]} />
       </label>
       </>}
-      {!bare && <button className={line ? "refine" : "primary filter-button"} aria-haspopup="dialog" aria-label={active.length ? "Filters (" + active.length + ")" : "Filters"}
+      <button className={line ? "pill white refine" : "primary filter-button"} aria-haspopup="dialog" aria-label={active.length ? "Filters (" + active.length + ")" : "Filters"}
         onClick={() => setEditing(true)}>
         <Icon name="filters" /><span>Filters</span>{active.length > 0 && <b>{active.length}</b>}
-      </button>}
+      </button>
+      {children}
     </div>
     {line ? null : find ? <div className="search-tools">
       <div className="quick-filters" role="group" aria-label="Quick filters">

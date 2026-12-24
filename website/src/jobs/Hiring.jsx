@@ -6,7 +6,7 @@ export function FollowUp({ tracker, track }) {
   const next = tracker?.filter(item => item.deadline && item.stage !== "Closed")
     .sort((a,b) => a.deadline.localeCompare(b.deadline))[0];
   return next && <button className="plain follow-up" onClick={() => track(next)}>
-    <Icon name="time" />Follow up with {next.company} · {new Date(next.deadline + "T12:00").toLocaleDateString("en-GB", {day:"numeric",month:"short"})}
+    <Icon name="time" />Follow up with {next.company} {next.deadline < new Date().toISOString().slice(0, 10) ? "now, it was due" : "on"} {new Date(next.deadline + "T12:00").toLocaleDateString("en-GB", {day:"numeric",month:"short"})}
   </button>;
 }
 

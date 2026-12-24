@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gist, listing, merge, reach, shortPay, terms } from "../src/jobs/gist.js";
+import { headline, gist, listing, merge, reach, shortPay, terms } from "../src/jobs/gist.js";
 
 let count = 0;
 const job = (more = {}) => ({ id:"j" + ++count, company:"Acme", title:"Engineer", location:"London, UK", workplace:"Hybrid", commitment:"Full-time", pay:"", description:"", posted:"2026-12-20T00:00:00Z", is_open:true, ...more });
@@ -65,4 +65,10 @@ test("more colour always means a better score, and no match means no colour", ()
     last = now;
   }
   assert.equal(last, 100);
+});
+
+test("a title is shown the way a person would write it", () => {
+  assert.equal(headline("SW_TypeScript_NodeJS_Developer_ECT"), "SW TypeScript NodeJS Developer ECT");
+  assert.equal(headline("Senior Software Engineer - Systems"), "Senior Software Engineer\u00a0- Systems");
+  assert.equal(headline("Front-end Engineer"), "Front-end Engineer");
 });

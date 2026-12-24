@@ -1,6 +1,6 @@
 /* Every page beside the wall: white, the same lettering, and the companies' colours for colour. */
 :root[data-live] {
-  --bar-height:82px; --dock-height:0px; --control-radius:11px; --panel-radius:18px; --card:#fff; --mint:#eef1ff; --rule:var(--edge); --field:#f0f2f6;
+  --bar-height:0px; --dock-height:0px; --control-radius:11px; --panel-radius:18px; --card:#fff; --mint:#eef1ff; --rule:var(--edge); --field:#f0f2f6;
   background:var(--paper);
 
   button:not(.plain,.tile,.primary,.role,.face), .doc-export button { border-color:transparent }
@@ -168,7 +168,6 @@
 
   .board-links { border-top:1.5px solid var(--edge); justify-content:flex-start; padding-top:20px } .board-links .creator { text-align:left }
 
-  @media(max-width:1180px) { --bar-height:128px }
   @media(max-width:760px) {
     .page-top { align-items:flex-start; margin-bottom:18px }
     .page-top p { font-size:16.5px }

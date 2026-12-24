@@ -1,0 +1,94 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { kinds } from "./Application.jsx";
+import { Apply, Pay, Where, posted } from "./Board.jsx";
+import { withEvidence } from "./fit.js";
+import { gist, headline } from "./gist.js";
+import { Icon } from "./Icon.jsx";
+import { Picker } from "./Picker.jsx";
+import { placeLabel } from "./places.js";
+import { Posting } from "./Posting.jsx";
+
+const known = value => value && value !== "Not listed" && value !== "Other";
+const Tick = () => <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 6.6L4.9 9.4 10 3" /></svg>;
+
+// The same role is often open in several places. Each has its own page to apply on.
+export function Places({ job, openings, choose }) {
+  const seen = new Map();
+  const options = openings.map(item => {
+    const name = [placeLabel(item.location) || item.location, openings.some(other => other.workplace !== item.workplace) && known(item.workplace) && item.workplace].filter(Boolean).join(", ");
+    seen.set(name, (seen.get(name) || 0) + 1);
+    return [item.id, seen.get(name) > 1 ? name + " (" + seen.get(name) + ")" : name];
+  });
+  return <Picker label="Choose a location" value={job.id} options={options} onChange={id => choose(openings.find(item => item.id === id))} />;
+}
+
+// A job someone pressed: what overlaps, what doesn't, what to know, then apply. The posting itself waits until it's wanted.
+export function Opened({ role, job, board, Mark, busy, close, choose, save, applied, write, more, addResume, allFrom, waiting }) {
+  const [proof, setProof] = useState(null), [reading, setReading] = useState(false), personal = !!board?.personal;
+  const compared = useMemo(() => personal ? withEvidence(job, board) : job, [job, board, personal]);
+  const { have, want, watch, proof:lines } = useMemo(() => gist(compared, personal ? board.profile : undefined), [compared]);
+  useEffect(() => setProof(null), [job.id]);
+  const notes = [job.stale && "We couldn’t recheck this opening. Confirm it on their site", ...watch].filter(Boolean);
+  return <article className="paper" tabIndex={-1} aria-label={job.title}>
+    <div className="over-head">
+      <Mark company={job.company} />
+      <p><b>{job.company}</b><Where role={{ job, openings:[job] }} /></p>
+      <button className="pill soft round" aria-label="Close" onClick={close}><Icon name="clear" /></button>
+    </div>
+    <h2>{headline(job.title)}</h2>
+    <div className="over-facts">
+      <Pay job={job} />
+      <span>{job.is_open ? posted(job.posted) : "Closed"}</span>
+      {role.openings.length > 1 && <span className="over-places">{role.openings.length} places <Places {...{ job, choose }} openings={role.openings} /></span>}
+    </div>
+    {job.guidance?.map(({ label, proof }) => <p key={label}><b>{label}</b>{proof && proof !== job.location && " " + proof.replace(/^[-•]\s*/, "")}</p>)}
+    {have.length > 0 && <section>
+      <h3>You have{lines.size > 0 && !proof && <span>Press one to see where your résumé says so.</span>}</h3>
+      <div className="skills-row">{have.map(name => lines.has(name) ? <button key={name} className="skill" aria-pressed={proof === name} onClick={() => setProof(proof === name ? null : name)}><Tick />{name}</button> :
+        <span key={name} className="skill"><Tick />{name}</span>)}</div>
+      {proof && <p className="over-proof" role="status">{lines.get(proof)}</p>}
+    </section>}
+    {want.length > 0 && <section>
+      <h3>{have.length ? "They also want" : "They want"}</h3>
+      <div className="skills-row">{want.map(name => <span key={name} className="skill want">{name}</span>)}</div>
+    </section>}
+    {notes.length > 0 && <section><h3>Heads up</h3>{notes.map(note => <p key={note}>{note}.</p>)}</section>}
+    {!personal && board && <button className="over-link" onClick={addResume}>{want.length ? "Add your résumé to see which of this you have" : "Add your résumé to see how it fits you"}</button>}
+    <div className="over-do">
+      {job.is_open && job.url && <Apply job={job} applied={applied}>{"Apply at " + job.company}</Apply>}
+      <button className="pill soft save-job" disabled={busy} aria-pressed={!!job.saved} onClick={() => save(job)}><Icon name="saved" filled={job.saved} /><span>{job.saved ? "Saved" : "Save"}</span></button>
+      {more}
+    </div>
+    <section aria-label="Write for this job">
+      <h3>Write it for me<span>Free, and made in this browser.</span></h3>
+      <div className="skills-row">{kinds.map(([kind, hint]) => {
+        const kept = board?.documents.has(job.id + ":" + kind);
+        return <button key={kind} className="skill want" disabled={!board} aria-label={kind} title={kept ? "Open your draft" : hint} data-saved={kept || undefined} onClick={() => write(job, kind)}>{kept && <Tick />}{kind}</button>;
+      })}</div>
+    </section>
+    <div className="over-posting" data-open={reading || undefined}>
+      <button className="over-link" aria-expanded={reading} onClick={() => setReading(!reading)}>The whole posting<Icon name="down" /></button>
+      {reading && <div>{job.description ? <Posting text={job.description} /> : <p role="status">{waiting ? "Loading the description…" : "They haven’t written more than this."}</p>}</div>}
+    </div>
+    {allFrom && <button className="over-link" onClick={() => allFrom(job.company)}>{"More at " + job.company}</button>}
+  </article>;
+}
+
+// Someone back from an employer's page is asked once. The answer is the only record they need to keep.
+export function DidYouSend({ job, answer }) {
+  const [back, setBack] = useState(false);
+  useEffect(() => {
+    setBack(false);
+    if (!job) return;
+    // The new tab takes a moment to open, and this one can report itself in view until it does.
+    const from = performance.now(), look = () => { if (document.visibilityState === "visible" && performance.now() - from > 800) setBack(true); };
+    document.addEventListener("visibilitychange", look);
+    window.addEventListener("focus", look);
+    return () => { document.removeEventListener("visibilitychange", look); window.removeEventListener("focus", look); };
+  }, [job]);
+  return job && back && <div className="did-you" role="status">
+    <span>Did you send it to {job.company}?</span>
+    <button className="pill black" onClick={() => answer(true)}>Yes</button>
+    <button className="pill soft" onClick={() => answer(false)}>No</button>
+  </div>;
+}

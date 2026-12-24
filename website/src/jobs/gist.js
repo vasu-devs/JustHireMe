@@ -18,6 +18,9 @@ export function merge(rows) {
 // "$156K–$205K" is "$156–205k" on a tile.
 export const shortPay = pay => payLabel(pay).replace(/([^\d\s.]+)([\d.]+)([KML])–\1([\d.]+)\3/, "$1$2–$4$3").replace(/(\d)K/g, "$1k");
 
+// A title as a person would write it: no underscores, and no line that starts with a dash.
+export const headline = title => title.replace(/_+/g, " ").replace(/\s+([-–—|])\s+/g, "\u00a0$1 ").trim();
+
 const the = { "United States":"the US", "United Kingdom":"the UK", "United Arab Emirates":"the UAE", Netherlands:"the Netherlands", Philippines:"the Philippines", Worldwide:"any country" };
 const known = value => value && value !== "Not listed" && value !== "Other" ? value : "";
 

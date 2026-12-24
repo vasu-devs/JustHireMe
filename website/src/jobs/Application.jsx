@@ -6,7 +6,7 @@ import { Channels } from "./Writer.jsx";
 import { hiringContact } from "./recruiting.js";
 import { placeLabel } from "./places.js";
 
-const kinds = [
+export const kinds = [
   ["Résumé","Selected experience for this role","documents"],
   ["CV","Full experience and credentials","profile"],
   ["Cover letter","A letter to the hiring team","drafts"],

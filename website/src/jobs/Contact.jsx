@@ -99,11 +99,7 @@ export function clearVisit() {
   try { localStorage.removeItem(visitKey); } catch { /* Storage may be disabled. */ }
 }
 
-// Someone new, who hasn't come for a particular page. Without storage there is no telling, so they aren't greeted every time.
-export function firstVisit() {
-  if (location.hash === "#welcome") return true;
-  try { return !location.hash && !localStorage.getItem(visitKey); } catch { return false; }
-}
+// Whether anyone has used the board here before. Without storage there is no telling.
 export function lastVisit() {
   try { return localStorage.getItem(visitKey); } catch { return null; }
 }
@@ -119,6 +115,6 @@ export function CatalogInfo({ catalog, filters, change, since }) {
   return <>
     {(fresh > 0 || filters.since) && <button className="adjacent" aria-pressed={Boolean(filters.since)}
       onClick={() => change({ since: filters.since ? "" : since })}>
-      {fresh} new since last visit{filters.since && <Icon name="clear" />}</button>}
+      {fresh.toLocaleString()} new since your last visit{filters.since && <Icon name="clear" />}</button>}
   </>;
 }

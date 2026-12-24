@@ -263,7 +263,7 @@ function LiveProfile({ board, market, edit, upload, erase, visit, notice, dropRe
       </div>
       <div className="quiet-actions">
         <button onClick={() => edit()}><Icon name="edit" /><span>Edit profile</span></button>
-        <button className="leave" aria-label="Back to all companies" title="Back to all companies" onClick={() => visit("find")}><span>All companies</span><Icon name="clear" /></button>
+        <button className="leave" aria-label="Back to all jobs" title="Back to all jobs" onClick={() => visit("find")}><span>All jobs</span><Icon name="clear" /></button>
       </div>
     </div>
     <Wall {...{graph, demand, state, space, skill, edit, visit, Mark}} />

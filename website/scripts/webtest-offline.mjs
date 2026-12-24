@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 const digest = bytes => createHash("sha256").update(bytes).digest("base64");
 const pinned = ["pageviews.js", "favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-32.png", "icon-96.png", "icon-192.png",
   "icon-512.png", "site.webmanifest", "justhireme.svg", "shortlist.svg", "shortlist-icon.svg", "fonts/jhm-bazaar.woff2",
-  "fonts/sofia-sans.woff2", "fonts/sofia-sans-condensed.woff2", "fonts/sofia-sans-extra-condensed.woff2"];
+  "fonts/young-serif.woff2", "fonts/instrument-sans.woff2", "fonts/sofia-sans.woff2", "fonts/sofia-sans-condensed.woff2", "fonts/sofia-sans-extra-condensed.woff2"];
 // The page itself. Everything else is kept when it is first used, or all at
 // once for someone who has added a résumé.
 const first = /^\/(?:fonts\/|shortlist|justhireme\.svg|favicon\.svg)/;

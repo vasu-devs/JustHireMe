@@ -7,6 +7,8 @@ import { locationMatcher } from "./intent.js";
 import { guidedRows } from "./questions.js";
 import { mentions, searchRank, searchTerms } from "./terms.js";
 import { jobCategory, jobLevel } from "./facets.js";
+import { merge } from "./gist.js";
+import { payLabel } from "./pay.js";
 // The browser board shares its saved device profile across the old and new routes.
 const samples = [
   ["Product Designer", "Papertrail", "Bengaluru, India", "Hybrid", "Full-time", "₹18–26 lakh / year", 18,
@@ -170,15 +172,22 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
     const order = new Map(rows.map(job => [job, [named(job), worth(job)]]));
     rows.sort((a, b) => order.get(b)[0] - order.get(a)[0] || order.get(b)[1] - order.get(a)[1]);
   }
-  // The wall of companies shows roles by name. Roles that only mention the words
+  // The board shows roles by name. Roles that only mention the words
   // in their text are counted, and wait for the person to ask.
   let mentioned = 0, rest = [];
   if (filters.wall && terms[0] && !filters.wide) {
     const named = rows.filter(job => ranks.get(job) > 1);
     if (named.length) { rest = rows.filter(job => ranks.get(job) <= 1); mentioned = rest.length; rows = named; }
   }
-  if (live && view_name === "find" && !filters.wall && !oldest_first && !filters.employer && !rows.some(job => job.fit))
-    rows = mixEmployers(rows.slice(0, 600), (a, b) => postedTime(a) - postedTime(b) < 86400000 && (!filters.best_match || ranks.get(a) === ranks.get(b))).concat(rows.slice(600));
+  if (live && view_name === "find" && !oldest_first && !filters.employer && !rows.some(job => job.fit)) {
+    // A role open in nine cities is one of its employer's cards, not nine. Among a
+    // day's jobs, the ones that say what they pay come first.
+    const newest = rows.reduce((last, job) => Math.max(last, postedTime(job)), 0), rank = job => filters.best_match && ranks.get(job) || 0;
+    const roles = new Map(merge(rows).map(role => [role.job, role.openings]));
+    const order = new Map([...roles.keys()].map(job => [job, [rank(job), -Math.floor((newest - postedTime(job)) / 86400000), +!!payLabel(job.pay)]]));
+    const jobs = [...roles.keys()].sort((a, b) => { const [r, d, p] = order.get(a), [s, e, q] = order.get(b); return s - r || e - d || q - p; });
+    rows = mixEmployers(jobs, (a, b) => order.get(a).every((value, i) => value === order.get(b)[i])).flatMap(job => roles.get(job));
+  }
   const page = results => results.slice(page_start, filters.all ? undefined : page_start + 21).map(job => {
     const application = applications.get(job.id);
     return {
