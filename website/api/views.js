@@ -1,4 +1,4 @@
-import { cacheableJson, cleanId, countersWritable, createMemoryCache, envInt, json, send, visitorKey } from "./_counter.js";
+import { awaitingOldCounts, cacheableJson, cleanId, countersWritable, createMemoryCache, envInt, json, send, visitorKey } from "./_counter.js";
 import { store as database } from "../server/store.js";
 
 const NAME = "views";
@@ -22,7 +22,8 @@ export default async function handler(request, response, { store = database } = 
     const baseline = Number.parseInt(process.env.VIEW_COUNT_BASELINE || "0", 10);
 
     if (request.method === "GET") {
-      return send(response, cacheableJson(await getViewCount(store, baseline)));
+      const unknown = store.ready && await awaitingOldCounts(store);
+      return send(response, cacheableJson(unknown ? { configured: true, total: null } : await getViewCount(store, baseline)));
     }
 
     if (request.method !== "POST") {
@@ -47,6 +48,7 @@ export default async function handler(request, response, { store = database } = 
     const { counted, total } = await store.call("count", {
       name: NAME, start: baseline, visitor: visitorKey(NAME + ":", visitorId), seconds: VISITOR_TTL_SECONDS,
     });
+    if (await awaitingOldCounts(store)) return send(response, json({ configured: true, counted, total: null }));
     COUNT_CACHE.set({ configured: true, total });
 
     return send(response, json({

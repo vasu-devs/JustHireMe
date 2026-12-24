@@ -101,11 +101,19 @@ test("the old store's records move over on the first night it answers, and only 
   await carryOver(store);
   assert.equal(errors.mock.calls[0].arguments[0], "OLD_STORE_WAITING");
   assert.deepEqual(await store.call("totals", { names:["views"] }), { views:51 });
+  // Fresh copies, so no count is left over from the tests above.
+  const [{ default:views }, { default:downloads }] = await Promise.all([import("../api/views.js?carry"), import("../api/downloads.js?carry")]);
+  const count = async (run, request) => { const res = reply(); await run({ headers:{}, ...request }, res, { store }); return res.body; };
+  for (const run of [views, downloads]) assert.deepEqual(await count(run, { method:"GET" }), { configured:true, total:null }, "an unread count is never shown as zero");
+  assert.deepEqual(await count(views, { method:"POST", body:{ visitorId:"early-visitor" } }), { configured:true, counted:true, total:null });
+  assert.deepEqual(await count(downloads, { method:"POST", body:{ visitorId:"early-visitor", platform:"mac" } }), { configured:true, counted:true, platform:"mac", total:null });
 
   down = false;
   await carryOver(store);
   assert.deepEqual(told.mock.calls[0].arguments, ["OLD_STORE_CARRIED", { counters:3, waitlist:1, inbox:1 }]);
-  assert.deepEqual(await store.call("totals", { names:["views", "downloads:windows", "downloads:mac", "downloads:linux"] }), { views:901, "downloads:windows":700, "downloads:linux":200 });
+  assert.deepEqual(await store.call("totals", { names:["views", "downloads:windows", "downloads:mac", "downloads:linux"] }), { views:902, "downloads:windows":700, "downloads:mac":305, "downloads:linux":200 });
+  assert.equal((await count(views, { method:"GET" })).total, 902, "nothing counted before the copy is remembered after it");
+  assert.equal((await count(downloads, { method:"GET" })).total, 1205);
   assert.equal(await store.call("waiting", { list:"cloud" }), 1);
   assert.equal((await store.call("inbox", { box:"job" }))[0].company, "Example");
   const before = asked.mock.callCount();

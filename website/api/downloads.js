@@ -1,4 +1,4 @@
-import { cacheableJson, cleanId, countersWritable, createMemoryCache, envInt, json, send, visitorKey } from "./_counter.js";
+import { awaitingOldCounts, cacheableJson, cleanId, countersWritable, createMemoryCache, envInt, json, send, visitorKey } from "./_counter.js";
 import { store as database } from "../server/store.js";
 
 export const platforms = ["windows", "mac", "linux"];
@@ -49,7 +49,8 @@ export default async function handler(request, response, { store = database } = 
     const baseline = baselineTotal();
 
     if (request.method === "GET") {
-      return send(response, cacheableJson(await getDownloadCounts(store, baseline)));
+      const unknown = store.ready && await awaitingOldCounts(store);
+      return send(response, cacheableJson(unknown ? { configured: true, total: null } : await getDownloadCounts(store, baseline)));
     }
 
     if (request.method !== "POST") {
@@ -80,6 +81,7 @@ export default async function handler(request, response, { store = database } = 
       name: counterName(platform), start: downloadStart(platform),
       visitor: visitorKey("downloads:", visitorId, platform), seconds: VISITOR_TTL_SECONDS,
     });
+    if (await awaitingOldCounts(store)) return send(response, json({ configured: true, counted, platform, total: null }));
     // A fresh instance knows only this platform. Read the others before
     // anything is shown or cached.
     const known = await getDownloadCounts(store, baseline);

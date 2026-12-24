@@ -40,6 +40,12 @@ export function caller({ headers, socket }) {
   return hashed((headers["x-vercel-forwarded-for"] || headers["x-forwarded-for"] || socket?.remoteAddress || "unknown").split(",")[0].trim());
 }
 
+// True until server/carryover.js has brought over the old store's counts. A total
+// would look as if it had started from nothing, so none is given. Goes with it.
+export async function awaitingOldCounts(store) {
+  return Boolean(process.env.UPSTASH_REDIS_REST_URL) && !(await store.call("totals", { names: ["carried-over"] }))["carried-over"];
+}
+
 export function cleanId(value) {
   return String(value || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
 }

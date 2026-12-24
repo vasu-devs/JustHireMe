@@ -1,7 +1,7 @@
 // Copies what the old Upstash store held into the database, once. Upstash refused
 // every request when the site moved, so the nightly run asks again each night
-// until it answers. Delete this file, its call in collector.js, jhm.carry and
-// the two UPSTASH variables once the log shows OLD_STORE_CARRIED.
+// until it answers. Delete this file, its call in collector.js, jhm.carry,
+// awaitingOldCounts and the two UPSTASH variables once the log shows OLD_STORE_CARRIED.
 import { downloadStart, platforms } from "../api/downloads.js";
 import { store as database } from "./store.js";
 
