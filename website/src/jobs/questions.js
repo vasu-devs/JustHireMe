@@ -20,10 +20,16 @@ function placeIn(text) {
     if (tokens.length < i + size || !/^[\p{L}.,'’ -]{2,}$/u.test(named)) continue;
     const after = /^(?:in|from|near|within|around|across)$/i.test(tokens[i - 1] || "");
     const place = knownPlace(named);
-    if (!place || !after && words.test(named)) continue;
+    // "SWE" is a job before it is Sweden, and "per" was never Peru.
+    if (!place || !after && (words.test(named) || named.length < 4 && !/^(?:uk|usa|uae|nyc|sf|ncr)$/i.test(named))) continue;
     const name = place.city || place.area || placeName(place);
     return { name:name === "United Kingdom" ? "UK" : name, said:named };
   }
+}
+// The place in a search, and the words around it.
+export function placeAsked(text) {
+  const named = placeIn(text);
+  return named ? { place:named.name, others:text.replace(named.said, " ") } : { others:text };
 }
 const yearsPattern = /\b(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?|yoe)\b/i;
 const filler = /\b(?:what|which|where|show|find|can|could|i|me|my|do|does|a|an|the|are|is|there|have|has|fit|enough|for|from|in|with|of|at|jobs?|roles?|positions?|openings?|work|working|remotely|remote|wfh|experience|years?|yrs?|please|available|apply|to)\b/gi;

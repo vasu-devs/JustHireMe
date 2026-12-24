@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { searchRank, searchTerms } from "../src/jobs/terms.js";
+import { placeAsked } from "../src/jobs/questions.js";
 
 const rank = (typed, name, description = "", loose) => searchRank(searchTerms(typed), name.toLowerCase(), description.toLowerCase(), loose);
 
@@ -42,4 +43,21 @@ test("a job is found by the other name for it", () => {
   assert.equal(rank("software developer", "Field Marketing Manager", "Our software helps every developer."), 1);
   assert.equal(rank("technical recruiter", "Technical Talent Acquisition Partner"), 3);
   assert.equal(rank("developer", "Sales Engineer"), 0);
+});
+
+test("the small words in a search ask for nothing", () => {
+  assert.equal(rank("engineer in berlin", "Platform Engineer Acme Berlin, Germany"), 3);
+  assert.equal(rank("jobs in berlin", "Accountant Acme Berlin, Germany"), 3);
+  assert.equal(rank("head of sales", "Head of Sales"), 3);
+  assert.deepEqual(searchTerms("jobs"), []);
+  assert.deepEqual(searchTerms("in"), [["in"]]);
+});
+
+test("the place in a search is told apart from the role", () => {
+  assert.deepEqual(placeAsked("marketing in london"), { place:"London", others:"marketing in  " });
+  assert.equal(placeAsked("data analyst new york").place, "New York");
+  assert.equal(placeAsked("swe").place, undefined);
+  assert.equal(placeAsked("per diem nurse").place, undefined);
+  assert.equal(placeAsked("reading teacher").place, undefined);
+  assert.equal(placeAsked("teacher in reading").place, "Reading");
 });

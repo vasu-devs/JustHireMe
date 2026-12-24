@@ -12,11 +12,15 @@ const short = { ml:"machine learning", ai:"artificial intelligence", qa:"quality
 // Two names for one job. Next to another word they mean the same: a "frontend
 // developer" is hired as a Frontend Engineer.
 const twins = { developer:["engineer", "engineering"], engineer:["developer", "engineering"], programmer:["developer", "engineer"], accountant:["accounting"], recruiter:["recruitment", "talent acquisition"] };
+// "Jobs in Berlin" asks for Berlin. The small words, and the ones for "job", ask for nothing.
+const small = new Set("a an and around at for from in near of on or the to with".split(" "));
+const jobWords = new Set("job jobs role roles opening openings position positions vacancy vacancies".split(" "));
 const joined = /\b(front|back)[ -]?end\b|\b(full)[ -]?stack\b/g;
 const letter = /[\p{L}\p{N}]/u;
 export function searchTerms(typed) {
   const words = typed.toLowerCase().replace(joined, (all, end, full) => full ? "fullstack" : end + "end").replace(/[,;?!]+/g, " ").trim();
-  const list = words ? words.split(/\s+/) : [];
+  const all = words ? words.split(/\s+/) : [], left = all.filter(word => !small.has(word) && !jobWords.has(word));
+  const list = left.length || all.some(word => jobWords.has(word)) ? left : all;
   return list.map(word => {
     const [, first, last] = word.match(/^(front|back|full)(end|stack)$/) || [];
     return first ? [word, first + "-" + last, first + " " + last] : short[word] ? [word, short[word]] :

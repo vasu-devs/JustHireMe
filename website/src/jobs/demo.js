@@ -4,7 +4,7 @@ import { forgetCatalog } from "./catalog.js";
 import { forgetRanking, rankedCatalog } from "./ranking.js";
 import { profileGraph, withEvidence } from "./fit.js";
 import { locationMatcher } from "./intent.js";
-import { guidedRows } from "./questions.js";
+import { guidedRows, placeAsked } from "./questions.js";
 import { mentions, searchRank, searchTerms } from "./terms.js";
 import { jobCategory, jobLevel } from "./facets.js";
 import { merge } from "./gist.js";
@@ -134,7 +134,9 @@ function mixEmployers(rows, alike) {
 function listings({ jobs, profile, saved, drafts, applications }, filters, live) {
   const { view_name, search_text, region, work_filter, job_type, with_pay, posted_days, oldest_first, page_start, category, level } = filters;
   const hiring = view_name === "hiring";
-  const terms = searchTerms(search_text);
+  // "Marketing in London" is a role and a place. Employers write the place in many ways, so it's compared as one.
+  const { place, others } = live && !region ? placeAsked(search_text) : { others:search_text }, there = place && locationMatcher(place);
+  const terms = searchTerms(search_text), words = place ? searchTerms(others) : terms;
   const ranks = new Map();
   const inRegion = locationMatcher(region);
   const cutoff = Date.now() - posted_days * 86400000;
@@ -155,7 +157,7 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
     if (category && jobCategory(job) !== category || level && jobLevel(job) !== level) return false;
     if (!inRegion(job.location)) return false;
     if (!terms[0]) return true;
-    const rank = searchRank(terms, ...textOf(job, live), loose);
+    const rank = searchRank(there?.(job.location) ? words : terms, ...textOf(job, live), loose);
     if (rank) ranks.set(job, rank);
     return rank;
   });
