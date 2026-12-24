@@ -569,7 +569,7 @@ For a strong lead, the customizer produces:
 | Output | Purpose |
 | --- | --- |
 | Tailored resume PDF | Role-specific resume package |
-| Cover letter PDF | Focused application narrative |
+| Cover letter PDF | A greeting, three short paragraphs and a sign-off, with space between each part |
 | Founder message | Short direct outreach |
 | LinkedIn note | Concise connection/message draft |
 | Cold email | Longer outreach draft |

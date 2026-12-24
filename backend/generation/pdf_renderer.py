@@ -544,7 +544,7 @@ def _render(md_text: str, filename: str, kind: str = "resume") -> str:
             i += 1
 
             if not stripped:
-                emit_blank(0.9 if kind == "resume" else 1.4)
+                emit_blank(line_height(size("body")) if kind == "cover" else 1.4)
                 continue
 
             if re.match(r'^[-*]{3,}$', stripped):
