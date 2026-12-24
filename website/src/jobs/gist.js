@@ -61,7 +61,7 @@ const conditions = [
 ];
 
 // Two employers in a row write "Python" and "python". Say it once.
-const once = names => [...new Map(names.toReversed().map(name => [name.toLowerCase(), name])).values()].reverse();
+const once = names => names.filter((name, i) => names.findIndex(other => other.toLowerCase() === name.toLowerCase()) === i);
 
 // `have` and `want` with a résumé, `want` alone without one.
 export function gist(job, profile) {
