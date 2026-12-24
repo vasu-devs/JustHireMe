@@ -16,9 +16,10 @@ const twins = { developer:["engineer", "engineering"], engineer:["developer", "e
 const small = new Set("a an and around at for from in near of on or the to with".split(" "));
 const jobWords = new Set("job jobs role roles opening openings position positions vacancy vacancies".split(" "));
 const joined = /\b(front|back)[ -]?end\b|\b(full)[ -]?stack\b/g;
+const home = /\bwork(?:ing)?[- ]from[- ]home\b|\bwfh\b/g;
 const letter = /[\p{L}\p{N}]/u;
 export function searchTerms(typed) {
-  const words = typed.toLowerCase().replace(joined, (all, end, full) => full ? "fullstack" : end + "end").replace(/[,;?!]+/g, " ").trim();
+  const words = typed.toLowerCase().replace(joined, (all, end, full) => full ? "fullstack" : end + "end").replace(home, "remote").replace(/[,;?!]+/g, " ").trim();
   const all = words ? words.split(/\s+/) : [], left = all.filter(word => !small.has(word) && !jobWords.has(word));
   const list = left.length || all.some(word => jobWords.has(word)) ? left : all;
   return list.map(word => {

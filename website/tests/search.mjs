@@ -49,6 +49,7 @@ test("the small words in a search ask for nothing", () => {
   assert.equal(rank("engineer in berlin", "Platform Engineer Acme Berlin, Germany"), 3);
   assert.equal(rank("jobs in berlin", "Accountant Acme Berlin, Germany"), 3);
   assert.equal(rank("head of sales", "Head of Sales"), 3);
+  assert.deepEqual(searchTerms("work from home jobs"), [["remote"]]);
   assert.deepEqual(searchTerms("jobs"), []);
   assert.deepEqual(searchTerms("in"), [["in"]]);
 });
