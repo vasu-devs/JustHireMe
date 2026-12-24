@@ -35,3 +35,11 @@ test("a half-typed word still finds something", () => {
   assert.equal(rank("kubern", "Engineer", "Run Kubernetes."), 0);
   assert.equal(rank("kubern", "Engineer", "Run Kubernetes.", true), 1);
 });
+
+test("a job is found by the other name for it", () => {
+  assert.equal(rank("frontend developer", "Frontend Engineer Merge Money"), 3);
+  assert.equal(rank("software developer", "Senior Software Engineer"), 3);
+  assert.equal(rank("software developer", "Field Marketing Manager", "Our software helps every developer."), 1);
+  assert.equal(rank("technical recruiter", "Technical Talent Acquisition Partner"), 3);
+  assert.equal(rank("developer", "Sales Engineer"), 0);
+});

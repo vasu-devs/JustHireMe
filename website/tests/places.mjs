@@ -59,5 +59,5 @@ test("a card shows one short amount, in the employer's currency and period",()=>
     ["Base · €85.000—€105.000 EUR","€85K–€105K"],["OTE · $94,000 - $104,000","OTE $94K–$104K"],["CA$200K – CA$230K","CA$200K–CA$230K"],["£25 - £35 per hour","£25–£35 an hour"],
     ["Annual OTE Salary · $72,887.50—$110,250 USD","OTE $72.9K–$110.3K"],["Annual Base Salary Range · $125,000—$125,000 USD","$125K"],["₹1,200,000 - ₹1,800,000","₹12L–₹18L"],
     ["¥20M – ¥35M • Offers Equity","¥20M–¥35M"],["¥11,673,877 – ¥14,592,347","¥11.7M–¥14.6M"],["SGD 144K – SGD 189K • Offers Equity","SGD 144K–189K"],
-    ["PLN 128K – PLN 160K • Multiple Ranges","PLN 128K–160K"],["USD 150,000 - 170,000","$150K–$170K"],["See pay ranges in description",""],["",""],[undefined,""]]) assert.equal(payLabel(pay),label,pay);
+    ["PLN 128K – PLN 160K • Multiple Ranges","PLN 128K–160K"],["USD 150,000 - 170,000","$150K–$170K"],["₹64,10,100 – ₹96,15,100 • Offers Equity","₹64.1L–₹96.2L"],["₹30L – ₹50L • Offers Equity","₹30L–₹50L"],["₹1,20,00,000","₹120L"],["Base · ₹9,424,500—₹9,424,500 INR","₹94.2L"],["$90K – $1.2M","$90K–$1.2M"],["See pay ranges in description",""],["",""],[undefined,""]]) assert.equal(payLabel(pay),label,pay);
 });

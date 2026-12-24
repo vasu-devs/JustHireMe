@@ -9,14 +9,19 @@ export function mentions(text, term) {
 // not "interact", and "java" doesn't find JavaScript.
 const short = { ml:"machine learning", ai:"artificial intelligence", qa:"quality assurance", hr:"human resources",
   sre:"site reliability", swe:"software engineer", js:"javascript", ts:"typescript", k8s:"kubernetes" };
+// Two names for one job. Next to another word they mean the same: a "frontend
+// developer" is hired as a Frontend Engineer.
+const twins = { developer:["engineer", "engineering"], engineer:["developer", "engineering"], programmer:["developer", "engineer"], accountant:["accounting"], recruiter:["recruitment", "talent acquisition"] };
 const joined = /\b(front|back)[ -]?end\b|\b(full)[ -]?stack\b/g;
 const letter = /[\p{L}\p{N}]/u;
 export function searchTerms(typed) {
   const words = typed.toLowerCase().replace(joined, (all, end, full) => full ? "fullstack" : end + "end").replace(/[,;?!]+/g, " ").trim();
-  return words ? words.split(/\s+/).map(word => {
+  const list = words ? words.split(/\s+/) : [];
+  return list.map(word => {
     const [, first, last] = word.match(/^(front|back|full)(end|stack)$/) || [];
-    return first ? [word, first + "-" + last, first + " " + last] : short[word] ? [word, short[word]] : [word];
-  }) : [];
+    return first ? [word, first + "-" + last, first + " " + last] : short[word] ? [word, short[word]] :
+      list.length > 1 && twins[word] ? [word, ...twins[word]] : [word];
+  });
 }
 
 // A name may be half typed, so its words count from their first letters. In

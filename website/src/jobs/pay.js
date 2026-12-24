@@ -2,11 +2,14 @@
 // "$153K – $170K • Offers Equity", "€85.000—€105.000 EUR". A card has room for
 // one short range. The opened job keeps the employer's own words.
 const sign = "(?:CA|US|AU|A|C|S|SG|HK|NZ|R)?[$€£₹¥₱]|(?:SGD|SEK|NOK|DKK|CHF|PLN|CZK|HUF|RON|ILS|AED|SAR|HKD|NZD|AUD|CAD|USD|EUR|GBP|INR|BRL|MXN|ZAR|KRW|THB|MYR|PHP|IDR)(?=\\s?\\d)";
-const amounts = new RegExp("(" + sign + ")\\s?(\\d[\\d.,]*)\\s?([kKmM]?)(?:\\s*(?:to|[-–—])\\s*(?:" + sign + ")?\\s?(\\d[\\d.,]*)\\s?([kKmM]?))?");
-const units = { k:1000, m:1000000 };
+// "L" and "Cr" are lakh and crore: ₹30L is ₹3,000,000.
+const unit = "((?:[kKmML]|[Ll]akh|Cr)(?![a-z]))?";
+const amounts = new RegExp("(" + sign + ")\\s?(\\d[\\d.,]*)\\s?" + unit + "(?:\\s*(?:to|[-–—])\\s*(?:" + sign + ")?\\s?(\\d[\\d.,]*)\\s?" + unit + ")?");
+const units = { k:1000, m:1000000, l:100000, lakh:100000, cr:10000000 };
 const signs = { USD:"$", EUR:"€", GBP:"£", INR:"₹" };
 const number = (text, unit = "") => {
-  const plain = text.replace(/[.,]+$/, "").replace(/[.,](?=\d{3}(?:\D|$))/g, "").replace(",", ".");
+  // Indian figures group in twos before the last three: 64,10,100.
+  const plain = text.replace(/[.,]+$/, "").replace(/^\d{1,2}(?:,\d{2})+,\d{3}$/, all => all.replace(/,/g, "")).replace(/[.,](?=\d{3}(?:\D|$))/g, "").replace(",", ".");
   return Number(plain) * (units[unit.toLowerCase()] || 1);
 };
 const tenth = value => String(Math.round(value * 10) / 10);
