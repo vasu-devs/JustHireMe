@@ -1,4 +1,4 @@
-import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from "./Contact.jsx";
+import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, firstVisit, lastVisit } from "./Contact.jsx";
 import { watchNotebook } from "./storage.js";
 import { forgetRanking, prepareRanking } from "./ranking.js";
 import { loadCatalog, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog } from "./catalog.js";
@@ -33,7 +33,7 @@ import { FollowUp } from "./Hiring.jsx";
 import "./desk.css";
 import "./companies.css";
 import "./pages.css";
-import { firstVisit, forgetWelcome, Front } from "./Front.jsx";
+import { Front } from "./Front.jsx";
 
 const device = document.documentElement.hasAttribute("data-demo");
 const demo = device || new URLSearchParams(location.search).get("demo") === "1";
@@ -160,7 +160,7 @@ function Navigation({ view, session, busy, action, open, board, children, home }
       {children}
       <button className="plain" aria-current={view === "saved" ? "page" : undefined} disabled={busy} onClick={() => action("saved")}>My jobs{board?.saved > 0 && <>{" "}<b>{board.saved}</b></>}</button>
       {board?.personal ? <button className="plain" aria-current={["profile", "graph", "skills"].includes(view) ? "page" : undefined} disabled={busy} onClick={() => action("profile")}>My profile</button> :
-        <button className="add-resume" disabled={!board} onClick={() => action("match")}><Icon name="upload" />Upload résumé</button>}
+        <button className="add-resume" disabled={!board} onClick={() => action("match")}><Icon name="upload" /><span>Upload résumé</span></button>}
       <ActionList label="More" compact>
         {board?.personal ? null : tab("profile")}
         {tab("tools")}
@@ -681,7 +681,6 @@ function Notebook() {
     forgetRanking(true);
     if (live) {
       clearVisit();
-      forgetWelcome();
       setSince(null);
       // Forget the cache marker as well. Don't recreate the erased
       // snapshot until the next successful refresh.

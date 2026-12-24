@@ -28,6 +28,18 @@ export function paint(company) {
   return found;
 }
 
+// Where two tiles of much the same colour touch, the later one draws a line on that side.
+const parts = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+export function seams(names, boxes) {
+  const colours = names.map(name => parts(paint(name).back)), near = (a, b) => Math.abs(a - b) < 1.5;
+  const alike = (a, b) => colours[a].reduce((sum, n, i) => sum + Math.abs(n - colours[b][i]), 0) < 44;
+  const over = (a, from, b, to) => Math.min(a + from, b + to) - Math.max(a, b) > 2;
+  return boxes.map((box, i) => {
+    const meets = side => boxes.some((other, k) => k !== i && side(other) && alike(i, k));
+    return { left:meets(other => near(other.x + other.w, box.x) && over(other.y, other.h, box.y, box.h)), top:meets(other => near(other.y + other.h, box.y) && over(other.x, other.w, box.x, box.w)) };
+  });
+}
+
 // One role advertised in nine cities is one role with nine places to apply.
 export function employers(rows) {
   const found = new Map();

@@ -17,7 +17,7 @@ if(shots) mkdirSync(shots,{recursive:true});
 const browser=await chromium.launch();
 try {
   const context=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844},
-    storageState:{cookies:[],origins:[{origin:new URL(url).origin,localStorage:[{name:"justhireme.welcomed",value:"1"}]}]}});
+    storageState:{cookies:[],origins:[{origin:new URL(url).origin,localStorage:[{ name:"justhireme.lastBoardCheck", value:new Date().toISOString() }]}]}});
   const page=await context.newPage();
   page.setDefaultTimeout(14000);
   const button=name=>page.getByRole("button",{name,exact:true});

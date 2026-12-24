@@ -2,9 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readdirSync } from "node:fs";
 import { brands } from "../src/jobs/brands.js";
-import { employers, lettering, paint, squares, wall } from "../src/jobs/companies.js";
+import { employers, lettering, paint, seams, squares, wall } from "../src/jobs/companies.js";
 
 const job = (company, title, more = {}) => ({ id:company + title + (more.location || ""), company, title, location:"London, UK", posted:"2026-12-20T00:00:00Z", ...more });
+
+test("neighbours of one colour get a line between them, and nobody else does", () => {
+  const boxes = [{ x:0, y:0, w:100, h:100 }, { x:100, y:0, w:100, h:100 }, { x:200, y:0, w:100, h:100 }, { x:0, y:100, w:100, h:50 }];
+  assert.deepEqual(seams(["Stripe", "Stripe", "Figma", "Stripe"], boxes).map(({ left, top }) => [left, top]), [[false, false], [true, false], [false, false], [false, true]]);
+  // Corners that only touch don't count.
+  assert.deepEqual(seams(["Stripe", "Stripe"], [boxes[1], { x:0, y:100, w:100, h:50 }]).map(({ left, top }) => left || top), [false, false]);
+});
 
 test("one role in several places is one role", () => {
   const [stripe, figma] = employers([job("Stripe", "Account Executive"), job("Figma", "Designer"),

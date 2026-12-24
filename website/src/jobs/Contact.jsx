@@ -99,6 +99,11 @@ export function clearVisit() {
   try { localStorage.removeItem(visitKey); } catch { /* Storage may be disabled. */ }
 }
 
+// Someone new, who hasn't come for a particular page. Without storage there is no telling, so they aren't greeted every time.
+export function firstVisit() {
+  if (location.hash === "#welcome") return true;
+  try { return !location.hash && !localStorage.getItem(visitKey); } catch { return false; }
+}
 export function lastVisit() {
   try { return localStorage.getItem(visitKey); } catch { return null; }
 }

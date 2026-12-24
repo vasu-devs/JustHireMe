@@ -47,7 +47,7 @@ const secret = /Riya|Sharma|98765|riya\.example/i;
 async function visitor(t, { path = "", width = 1440, height = 900, allow = () => false, start, met = true, ...options } = {}) {
   const context = await browser.newContext({ viewport:{ width, height }, acceptDownloads:true, permissions:["clipboard-read", "clipboard-write"],
     // Someone who has been here before goes straight to the board.
-    ...(met && { storageState:{ cookies:[], origins:[{ origin:new URL(url).origin, localStorage:[{ name:"justhireme.welcomed", value:"1" }] }] } }), ...options });
+    ...(met && { storageState:{ cookies:[], origins:[{ origin:new URL(url).origin, localStorage:[{ name:"justhireme.lastBoardCheck", value:new Date().toISOString() }] }] } }), ...options });
   const page = await context.newPage(), wrong = [];
   page.setDefaultTimeout(20000);
   page.on("pageerror", error => wrong.push("page error: " + error.message));
@@ -96,13 +96,18 @@ test("a first visit: one company at a time, then the board, and never again unas
   await first.waitFor();
   const name = (await text(first)).replace(",", "");
   await front.getByText(/^[\d,]+ open jobs at [\d,]+ companies/).first().waitFor();
-  // It moves on by itself, and waits while someone points at a name.
-  await page.waitForFunction(last => document.querySelector(".front-sheet:not([data-past]) .front-name")?.textContent !== last + ",", name);
+  // It moves on by itself, and waits while someone points at the way in. A mouse left on a name doesn't stop it.
+  const moves = last => page.waitForFunction(last => document.querySelector(".front-sheet:not([data-past]) .front-name")?.textContent !== last, last);
+  await moves(name + ",");
+  await sheet.locator(".front-go").hover();
+  await page.waitForTimeout(900);
+  const waits = await text(sheet.locator(".front-name"));
+  await page.waitForTimeout(3000);
+  assert.equal(await text(sheet.locator(".front-name")), waits);
   await sheet.locator(".front-name").hover();
+  await moves(waits);
   await page.waitForTimeout(900);
   const held = await text(sheet.locator(".front-name"));
-  await page.waitForTimeout(3000);
-  assert.equal(await text(sheet.locator(".front-name")), held);
   // Its name opens its jobs, and Back leads to the companies.
   await sheet.locator(".front-name").click();
   await paper.waitFor();
@@ -629,6 +634,22 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.button("Résumé", me.paper).tap();
     await me.page.locator(".writer").waitFor();
     await fits("document");
+    await me.button("Close").tap();
+    // With a job kept, the header is still one line, and the icons beside a title have names.
+    await me.button("Save", me.paper).tap();
+    const line = await me.page.locator(".topline").evaluate(node => [...node.children].filter(item => item.getAttribute("role") !== "search" && item.getBoundingClientRect().height).map(item => { const { top, height } = item.getBoundingClientRect(); return top + height / 2; }));
+    assert.ok(Math.max(...line) - Math.min(...line) < 6, "the header wraps at " + width);
+    await me.go("saved", "tap");
+    await me.button("Add a job from another site").tap();
+    await me.page.getByLabel("Company", { exact:true }).fill("Blue Tokai");
+    await me.page.getByLabel("Job title").fill("Brand designer");
+    await me.button("Add to My jobs").tap();
+    await me.paper.waitFor();
+    await fits("added");
+    await me.go("profile", "tap");
+    await me.button("Edit profile").tap();
+    await me.page.locator("dialog[open]").waitFor();
+    await fits("edit");
     await me.button("Close").tap();
     for (const name of ["saved", "profile"]) { await me.go(name, "tap"); await fits(name); }
     await me.page.locator(".topline .brand").tap();

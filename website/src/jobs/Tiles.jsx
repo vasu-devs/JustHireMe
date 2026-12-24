@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { lettering, paint } from "./companies.js";
+import { lettering, paint, seams } from "./companies.js";
 
 const face = "820 100px \"Sofia Sans Extra Condensed\"";
 let pen;
@@ -49,21 +49,22 @@ function useLettering() {
 // nothing flies about. Only the tile someone presses ever moves.
 function Tiles({ wall, open, moved, column, choose, Mark, phone, past }) {
   const { tiles, headings = [], boxes, height, columnWidth, columnHeight } = wall, pad = phone ? 9 : 14;
+  const lines = useMemo(() => seams(tiles.map(tile => tile.name), boxes), [wall]);
   return <div className={past ? "tiles past" : "tiles"} aria-hidden={past || undefined} inert={past || !!open}
     style={past ? undefined : { height:open ? columnHeight : height }}>
     {headings.map(({ text, count, x, y }) => <h2 className="wall-heading" key={text} style={{ left:x, top:y }}>{text}{count && <span>{count}</span>}</h2>)}
     {tiles.map((tile, i) => {
       // Whole pixels, so no light shows between neighbours.
       const box = boxes[i], x = Math.round(box.x), y = Math.round(box.y), w = Math.round(box.x + box.w) - x, h = Math.round(box.y + box.h) - y, mine = open?.id === tile.id, inner = w - pad * 2, job = tile.job;
-      const { size, lines } = lettering(tile.name, measure, inner, job ? h * .62 : h);
+      const { size, lines:words } = lettering(tile.name, measure, inner, job ? h * .62 : h);
       // The number and the logo sit on one line, however narrow the tile.
       const letter = Math.max(15, Math.min(size, Math.floor(inner / (.6 * ((tile.count ? String(tile.count).length * .43 : 0) + 1.7)))));
-      const room = h - pad * 2 - letter * .94 * lines.length - Math.max(17, letter * .6) * 1.24 - 22;
+      const room = h - pad * 2 - letter * .94 * words.length - Math.max(17, letter * .6) * 1.24 - 22;
       const shown = !job && w > 190 ? Math.max(0, Math.min(5, Math.floor(room / 22))) : 0, { back, text } = paint(tile.name);
       const place = mine ? { left:0, top:0, width:columnWidth, height:column || columnHeight } : { left:x, top:y, width:w, height:h };
-      return <button className="tile" key={tile.id} data-company={tile.name} aria-expanded={mine} data-mine={mine || undefined} data-moves={mine || moved === tile.id || undefined}
+      return <button className="tile" key={tile.id} data-company={tile.name} data-seam={!mine && [lines[i].left && "left", lines[i].top && "top"].filter(Boolean).join(" ") || undefined} aria-expanded={mine} data-mine={mine || undefined} data-moves={mine || moved === tile.id || undefined}
         aria-label={tile.label} style={{ "--back":back, "--text":text, ...place, "--letter":letter + "px", padding:pad }} onClick={() => choose(tile)}>
-        <span className="tile-name">{lines.map(line => <span key={line}>{line}</span>)}</span>
+        <span className="tile-name">{words.map(line => <span key={line}>{line}</span>)}</span>
         <span className="tile-count">{tile.count && <span>{tile.count}</span>}<Mark company={tile.name} /></span>
         {shown > 0 && <span className="tile-roles">{tile.roles.slice(0, shown).map(role => <span key={role}>{role}</span>)}</span>}
         {job && <span className="tile-job"><b>{job}</b>{tile.due && <em data-late={tile.late || undefined}>{tile.due}</em>}</span>}

@@ -65,6 +65,11 @@ header:has(> .topline) { background:#fffffff2; border:0; box-shadow:none }
   z-index:2;
   transition:left .5s cubic-bezier(.3,.9,.3,1), top .5s cubic-bezier(.3,.9,.3,1), width .5s cubic-bezier(.3,.9,.3,1), height .5s cubic-bezier(.3,.9,.3,1), opacity .24s, background-color .15s, scale .16s;
 }
+/* Neighbours of the same colour are told apart by a hairline, never a gap. */
+.tile { --seam:color-mix(in srgb,var(--text) 34%,transparent) }
+.tile[data-seam=left] { box-shadow:inset 1.5px 0 var(--seam) }
+.tile[data-seam=top] { box-shadow:inset 0 1.5px var(--seam) }
+.tile[data-seam="left top"] { box-shadow:inset 1.5px 1.5px var(--seam) }
 .tile:hover:not(:disabled) { background:color-mix(in srgb,var(--back) 88%,var(--text)) }
 .tile:active:not(:disabled) { background:var(--back); scale:.985 }
 .tile:focus-visible { outline:3px solid currentColor; outline-offset:-6px; z-index:1 }
@@ -149,5 +154,12 @@ header:has(> .topline) { background:#fffffff2; border:0; box-shadow:none }
   .inside .actions .employer-link { flex:1 1 auto; justify-content:center }
   .other-companies button { min-height:36px }
   .paper-top .leave span { display:none } .paper-top .leave { width:44px; padding:0; border-radius:50% }
+}
+/* The line holds together on the smallest phones, with saved jobs counted. */
+@media(max-width:430px) { .topline { gap:8px 11px } .topline .brand img { width:106px } .topline .add-resume { padding:0 10px } }
+@media(max-width:365px) {
+  .topline { gap:8px 9px } .topline .brand img { width:90px } .topline > .plain { font-size:15px }
+  .topline .add-resume { width:40px; padding:0; justify-content:center } .topline .add-resume svg { display:block }
+  .topline .add-resume span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 }
 @media(prefers-reduced-motion:reduce) { .tile, .tile[data-moves], .tiles, .tiles.past, .tiles:not(:only-child), .wall-heading, .inside { transition:none; animation:none } }

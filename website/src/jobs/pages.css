@@ -15,7 +15,7 @@
 
   .page { padding-block:6px 60px; min-height:calc(100svh - 160px) }
   .page h1, .live-profile h1 { font:820 clamp(50px,5.2vw,88px)/.92 var(--display); letter-spacing:-.006em; outline:0 }
-  .page h2 { font:800 31px/1.05 var(--display) }
+  .page h2:not(.inside h2) { font:800 31px/1.05 var(--display) }
   .page-top { display:flex; align-items:flex-end; justify-content:space-between; gap:12px 28px; margin-bottom:26px }
   .page-top p { font-size:18px; line-height:1.4; color:var(--copy); margin-top:8px; max-width:62ch }
   .page-actions, .wall-top .quiet-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:10px; flex:none }
@@ -173,7 +173,7 @@
     .page-top { align-items:flex-start; margin-bottom:18px }
     .page-top p { font-size:16.5px }
     .leave { width:44px; padding:0; border-radius:50% } .leave span { display:none }
-    .page-actions > button:not(.leave) span, .wall-top .quiet-actions > button:not(.leave) span { display:none }
+    .page-actions > button:not(.leave) span, .wall-top .quiet-actions > button:not(.leave) span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
     .page-actions > button:not(.leave), .wall-top .quiet-actions > button:not(.leave) { width:44px; padding:0; border-radius:50% }
     .page-actions, .wall-top .quiet-actions { flex-wrap:nowrap; gap:8px; margin:0 }
     .wall-top { display:flex; align-items:flex-start }

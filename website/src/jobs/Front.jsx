@@ -3,30 +3,23 @@ import { paint } from "./companies.js";
 import { partners } from "./partners.js";
 import "./front.css";
 
-const welcomed = "justhireme.welcomed", face = size => `820 ${size}px "Sofia Sans Extra Condensed"`;
+const face = size => `820 ${size}px "Sofia Sans Extra Condensed"`;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const swift = "cubic-bezier(.76,0,.24,1)";
 
-export function firstVisit() {
-  if (location.hash === "#welcome") return true;
-  try { return !location.hash && !localStorage.getItem(welcomed); } catch { return false; }
-}
-function remember() {
-  try { localStorage.setItem(welcomed, "1"); } catch { /* It will greet them again. */ }
-}
-export function forgetWelcome() {
-  try { localStorage.removeItem(welcomed); } catch { /* Storage may be disabled. */ }
-}
-
 // Names most people know, in colours that differ from one to the next. Only the ones hiring today are used.
-const known = ["Airbnb", "Duolingo", "Notion", "Lyft", "Figma", "Cloudflare", "Stripe", "Reddit", "Discord", "Pinterest", "Anthropic", "Coinbase", "Databricks", "Monzo", "MongoDB", "Datadog", "OpenAI", "Nasdaq"];
+const known = ["Airbnb", "MongoDB", "Lyft", "Figma", "Cloudflare", "Stripe", "Anthropic", "Nasdaq", "Databricks", "Coinbase", "OpenAI", "Datadog", "Duolingo", "Notion", "Reddit", "Discord", "Pinterest", "Monzo"];
+// A company's own tile, if it can be seen behind this page.
+const tileOf = name => [...document.querySelectorAll(".tiles:not(.past) .tile")].find(tile => tile.dataset.company === name && tile.getBoundingClientRect().bottom < innerHeight + 60);
 const nobody = { name:"Somebody", back:"#e8501c", text:"#10131a", waiting:true };
 
 // Everyone the page addresses, in turn. Until the list arrives it can only say "Somebody".
 function guests(board) {
   if (!board?.everyone.length) return [nobody];
   const hiring = new Map(board.everyone.map(company => [company.name, company]));
-  const names = known.filter(name => hiring.has(name)), few = names.length < 4;
+  const listed = known.filter(name => hiring.has(name)), placed = listed.filter(tileOf);
+  // Best are the ones that can fold into their own tile, whatever the window shows of the wall.
+  const names = placed.length > 3 ? placed : listed, few = names.length < 4;
   const people = (few ? board.everyone.slice(0, 12).map(company => company.name) : names).map(name => ({ name, ...paint(name), role:hiring.get(name).roles[0].openings[0] }));
   // A company that helps gets a turn of its own, after every third employer.
   return people.flatMap((guest, i) => i % 3 === 2 && partners.length ? [guest, { ...partners[(i - 2) / 3 % partners.length], partner:true }] : [guest]);
@@ -82,11 +75,11 @@ function Sheet({ guest, size, line, leave, first, past }) {
 // The first thing a new visitor sees. It asks one company at a time, then folds
 // into that company's place on the wall, which has been loading underneath.
 export function Front({ board, down, done }) {
-  const dialog = useRef(null), leaving = useRef(false), list = useMemo(() => guests(board), [board]);
+  const dialog = useRef(null), leaving = useRef(false), cast = useRef(null);
   const [turn, setTurn] = useState({ now:nobody, past:null, at:-1, n:0 }), [held, setHeld] = useState(false);
+  // Pointing at a link, or the way in, stops the page. A mouse left lying on a name only slows it.
   const [size, setSize] = useState(null), [away, setAway] = useState(document.hidden);
-  const latest = useRef(list), waiting = turn.now.waiting;
-  latest.current = list;
+  const waiting = turn.now.waiting, ready = !!board?.everyone.length;
 
   useLayoutEffect(() => {
     const page = dialog.current;
@@ -103,13 +96,13 @@ export function Front({ board, down, done }) {
   }, []);
 
   useEffect(() => {
-    if (!size || held || away || latest.current[0].waiting || !waiting && calm()) return;
-    const timer = setTimeout(() => setTurn(({ now, at, n }) => {
-      const next = (at + 1) % latest.current.length;
-      return { now:latest.current[next], past:now, at:next, n:n + 1 };
-    }), waiting ? 700 : 2500);
+    if (!size || held === "still" || away || !ready || !waiting && calm()) return;
+    const timer = setTimeout(() => {
+      const people = cast.current ||= guests(board);
+      setTurn(({ now, at, n }) => ({ now:people[(at + 1) % people.length], past:now, at:(at + 1) % people.length, n:n + 1 }));
+    }, waiting ? 700 : held ? 6500 : 2500);
     return () => clearTimeout(timer);
-  }, [turn, size, held, away, list]);
+  }, [turn, size, held, away, ready]);
 
   useEffect(() => {
     const tint = document.querySelector("meta[name=theme-color]"), before = tint?.content;
@@ -120,17 +113,16 @@ export function Front({ board, down, done }) {
   async function leave(guest) {
     if (leaving.current) return;
     leaving.current = true;
-    remember();
-    setHeld(true);
+    setHeld("still");
     const page = dialog.current, sheet = page.querySelector(".front-sheet:not([data-past])"), name = sheet.querySelector(".front-name");
-    const tile = [...document.querySelectorAll(".tiles:not(.past) .tile")].find(item => item.dataset.company === turn.now.name), place = tile?.getBoundingClientRect();
+    const tile = tileOf(turn.now.name), place = tile?.getBoundingClientRect();
     if (!calm() && sheet.animate) {
       const { clientWidth:width, clientHeight:height } = page, timing = { duration:820, easing:swift, fill:"forwards" };
       // A sheet still on its way up gets there first, quickly.
       await Promise.all(sheet.getAnimations({ subtree:true }).filter(move => move instanceof Animation && !(move instanceof CSSTransition)).map(move => { move.playbackRate = 3; return move.finished; })).catch(() => {});
       page.dataset.leaving = "";
       const moves = [];
-      if (place && place.top < height && place.bottom > 0) {
+      if (place) {
         // Fold into the company's own tile, name on name.
         moves.push(sheet.animate({ clipPath:["inset(0 0 0 0)", `inset(${place.top}px ${width - place.right}px ${height - place.bottom}px ${place.left}px)`] }, timing));
         const to = tile.querySelector(".tile-name").getBoundingClientRect(), from = name.getBoundingClientRect();
@@ -152,10 +144,10 @@ export function Front({ board, down, done }) {
   }, [board, down]);
   return <dialog className="front" ref={dialog} tabIndex={-1} aria-label="Welcome to JustHireMe" onCancel={event => { event.preventDefault(); leave(); }}
     onKeyDown={event => { if (event.target === dialog.current && ["Enter", " ", "ArrowDown", "PageDown"].includes(event.key)) { event.preventDefault(); leave(); } }}
-    onFocus={event => { if (event.target.matches("a:focus-visible,button:focus-visible")) setHeld(true); }} onBlur={() => setHeld(leaving.current)}
+    onFocus={event => { if (event.target.matches("a:focus-visible,button:focus-visible")) setHeld("still"); }} onBlur={() => setHeld(leaving.current && "still")}
     onWheel={event => { if (event.deltaY > 12) leave(); }} onTouchStart={event => { start.current = event.touches[0].clientY; }}
     onTouchMove={event => { if (start.current - event.touches[0].clientY > 60) leave(); }}
-    onPointerOver={event => { if (event.pointerType === "mouse") setHeld(leaving.current || !!event.target.closest("a,button")); }}>
+    onPointerOver={event => { if (event.pointerType === "mouse") setHeld(leaving.current || event.target.closest("header a, footer :is(a,button)") ? "still" : !!event.target.closest("button")); }}>
     <h1 className="unseen">JustHireMe. Open jobs, straight from the companies hiring.</h1>
     {turn.past && <Sheet key={turn.n - 1} guest={turn.past} {...{ size, line, leave }} past />}
     <Sheet key={turn.n} guest={turn.now} {...{ size, line, leave }} first={turn.n === 0} />
