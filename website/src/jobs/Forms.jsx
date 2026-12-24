@@ -251,7 +251,7 @@ function Preferences({ profile, custom = true }) {
       options={[["", "Any workplace"], ...workplaces]} /></label>
   </div>
     {custom && <label>Prioritise jobs that mention
-      <input name="priorities" maxLength={160} defaultValue={profile?.priorities} placeholder="Up to 5 phrases, separated by commas" /></label>}
+      <input name="priorities" maxLength={160} defaultValue={profile?.priorities} placeholder="Up to 5, separated by commas" /></label>}
   </>;
 }
 

@@ -3,6 +3,7 @@ import { Generation } from "./Generation.jsx";
 import { downloadText } from "./Writer.jsx";
 import { semanticLimit } from "./fit.js";
 import { skillDemand } from "./demand.js";
+import { placeLabel } from "./places.js";
 import React, { useEffect, useState } from "react";
 import { Icon } from "./Discovery.jsx";
 import { Sheet } from "./Forms.jsx";
@@ -115,7 +116,7 @@ function SkillRow({skill, jobs, go}) {
   return <details onToggle={event => setVisible(event.currentTarget.open ? 8 : 0)}>
     <summary>{skill}<span>{jobs.length} {jobs.length === 1 ? "job" : "jobs"}</span></summary>
     {jobs.slice(0,visible).map(job => <button className="plain" key={job.id} onClick={() => go("find",job.id)}>
-      <span>{job.title}<small>{[job.company,job.location].filter(Boolean).join(" · ")}</small></span><Icon name="next" /></button>)}
+      <span>{job.title}<small>{[job.company,placeLabel(job.location) || job.location].filter(Boolean).join(" · ")}</small></span><Icon name="next" /></button>)}
     {visible > 0 && jobs.length > visible && <button onClick={()=>setVisible(visible+8)}>Show more jobs</button>}
   </details>;
 }

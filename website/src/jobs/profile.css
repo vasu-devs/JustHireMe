@@ -1,11 +1,11 @@
 /* My profile: the wall, then what is pinned up beside it. */
 main.live-profile { padding-block:18px calc(32px + var(--dock-height, 0px)) }
-.posted { --street:"Sofia Sans Condensed", "Arial Narrow", sans-serif; font-family:"Sofia Sans", sans-serif; text-rendering:geometricPrecision; word-spacing:.03em }
-.posted button, .posted a { font-family:inherit; font-weight:640; font-size:16px; text-rendering:inherit; word-spacing:inherit }
+.posted { font-size:16px }
+.posted button, .posted a { font-weight:640; font-size:16px }
 .posted [role=alert] { margin-bottom:14px }
 .wall-top { display:flex; align-items:flex-end; justify-content:space-between; gap:16px 32px; margin-bottom:18px }
-.posted h1 { font:800 clamp(42px, 4vw, 60px)/.98 var(--street); letter-spacing:-.012em }
-.posted h2 { margin:0; font:800 27px/1.05 var(--street); letter-spacing:-.005em }
+.posted h1 { font:800 clamp(42px, 4vw, 60px)/.98 var(--display); letter-spacing:-.012em }
+.posted h2 { margin:0; font:800 27px/1.05 var(--display); letter-spacing:-.005em }
 .wall-top p { margin-top:3px; font-size:18px; line-height:1.35; color:var(--copy) }
 .wall-top h1 + p { font-size:20px; color:var(--ink); font-weight:560 }
 .wall-top p + p { margin-top:2px }
@@ -23,7 +23,7 @@ main.live-profile { padding-block:18px calc(32px + var(--dock-height, 0px)) }
 .section-title .plain:hover { background:var(--wash) }
 .section-title svg { width:17px }
 .skills ul { list-style:none; margin:12px 0; padding:0; display:flex; flex-wrap:wrap; gap:7px }
-.skills li button { min-height:38px; padding:6px 12px; gap:8px; border:1.5px dashed var(--accent); border-radius:3px; background:none; font:680 18px/1 var(--street) }
+.skills li button { min-height:38px; padding:6px 12px; gap:8px; border:1.5px dashed var(--accent); border-radius:3px; background:none; font:680 18px/1 var(--display) }
 .skills li button[data-shown] { border:1.5px solid var(--edge); background:var(--card) }
 .skills li button b { font-weight:560; color:var(--copy) }
 .skills li button:is([aria-pressed=true], [aria-pressed=true]:hover) { background:var(--ink); border-color:var(--ink); color:#fff }
@@ -67,7 +67,6 @@ main.live-profile { padding-block:18px calc(32px + var(--dock-height, 0px)) }
 }
 @media (prefers-reduced-motion:reduce) { .wall .resume-drop { transition:none } }
 
-.section-editor h2 { font: 700 26px/1.25 "DM Sans", sans-serif; letter-spacing: -.03em }
 .edit-entries, .edit-skills { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
 .edit-entries .row > div { display: flex }
 .edit-entries .row { flex-wrap: wrap }

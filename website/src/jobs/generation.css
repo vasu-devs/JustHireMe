@@ -1,20 +1,20 @@
-.writing-mode { background: #edf7f5; padding: 10px 14px; border-radius: 10px; color: #244d36; font-size: 14px; min-width: 0 }
+.writing-mode { background: #edf7f5; padding: 10px 14px; border-radius: 10px; color: #244d36; font-size: 15px; min-width: 0 }
 .writing-mode, .key-form, .writing-mode label { display:grid; grid-template-columns:minmax(0,1fr); gap:9px }
 .writing-mode .writing-actions { display:flex; gap:6px 12px; flex-wrap:wrap; align-items:center }
 .writing-actions strong { margin-right:auto; overflow-wrap:anywhere }
-.writing-mode button { font-size:14px; padding:6px 11px; min-height:36px }
+.writing-mode button { font-size:15px; padding:6px 11px; min-height:36px }
 .writing-mode .plain { color:var(--accent); padding:4px 0; text-align:left; min-height:32px }
-.writing-mode .forget-key { justify-self:start; font-size:13px; font-weight:400; text-decoration:underline }
-.writing-mode p { color:var(--copy); font-size:14px; margin:0 }
+.writing-mode .forget-key { justify-self:start; font-size:14px; font-weight:400; text-decoration:underline }
+.writing-mode p { color:var(--copy); font-size:15px; margin:0 }
 .writing-mode [role=alert] { color:#943c35 }
-.writing-mode input,.writing-mode textarea,.writing-mode .picker { width:100%; color:var(--ink); font-size:16px; font-weight:400; background-color:white }
+.writing-mode input,.writing-mode textarea,.writing-mode .picker { width:100%; color:var(--ink); font-size:17px; font-weight:400; background-color:white }
 dialog.writer { width:min(790px,96%); scrollbar-width:none }
 .writer .draft-preview {
   background:white; color:var(--ink); border:1px solid var(--line);
-  padding:clamp(20px,4vw,48px); font:400 16px/1.52 "DM Sans",sans-serif;
+  padding:clamp(20px,4vw,48px); font:400 17px/1.5 var(--body);
   white-space:pre-wrap; overflow-wrap:anywhere; user-select:text;
 }
-.draft-preview .line-name { font: normal 38px/1.12 var(--display); margin-bottom:5px }
+.draft-preview .line-name { font: 800 40px/1 var(--display); margin-bottom:5px }
 .draft-preview .line-heading { font-weight:700; color:#244d36; border-bottom:1px solid var(--line); padding-bottom:3px; margin-bottom:6px }
 .draft-preview .line-contact { color:var(--copy) }
 .line-space { height:.7em }
@@ -49,7 +49,7 @@ dialog.writer { width:min(790px,96%); scrollbar-width:none }
   .writer .writing-actions { gap:2px 10px }
   .writer .writing-actions strong { flex-basis:100% }
   .writer .doc-export { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
-  .writer .doc-export button { white-space:nowrap; padding-inline:4px; font-size:13px }
+  .writer .doc-export button { white-space:nowrap; padding-inline:4px; font-size:14px }
   .writer .doc-export .primary svg { display:none }
   .writer .subject-line { grid-template-columns:minmax(0,1fr) auto; align-items:end }
   .writer .subject-line .copy { min-height:42px }

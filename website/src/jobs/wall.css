@@ -1,5 +1,3 @@
-@font-face { font-family:"Sofia Sans"; src:url("/fonts/sofia-sans.woff2") format("woff2"); font-weight:1 1000; font-display:swap }
-@font-face { font-family:"Sofia Sans Condensed"; src:url("/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight:1 1000; font-display:swap }
 /* Posters are drawn to this font's own widths. Wait for it, never swap. */
 @font-face { font-family:"Sofia Sans Extra Condensed"; src:url("/fonts/sofia-sans-extra-condensed.woff2") format("woff2"); font-weight:1 1000; font-display:block }
 
@@ -37,7 +35,7 @@
 .wall .bill[data-lifted] .face { transform:rotateX(104deg); opacity:0; pointer-events:none }
 
 .letters { display:block; white-space:nowrap; word-spacing:0 }
-.face small { display:block; font:560 var(--type)/1.28 "Sofia Sans", sans-serif; letter-spacing:-.005em; text-wrap:pretty; overflow-wrap:break-word }
+.face small { display:block; font:560 var(--type)/1.28 var(--body); letter-spacing:-.005em; text-wrap:pretty; overflow-wrap:break-word }
 .face small b { font-weight:760 }
 .face .change { display:grid; gap:4px }
 .face .foot, .face .last, .face .art { margin-top:auto }
@@ -55,11 +53,11 @@
 .under {
   position:absolute; top:0; left:0; min-height:100%; width:max(100%, 236px); padding:12px 13px; border:1.5px solid var(--pen); border-radius:2px;
   display:flex; flex-direction:column; justify-content:space-between; gap:9px; background:#fff; color:var(--copy);
-  font:400 14.5px/1.34 "Sofia Sans", sans-serif; cursor:pointer; visibility:hidden; opacity:0; transition:opacity .15s .3s, visibility 0s .45s;
+  font:400 14.5px/1.34 var(--body); cursor:pointer; visibility:hidden; opacity:0; transition:opacity .15s .3s, visibility 0s .45s;
 }
 .bill[data-last] .under { left:auto; right:0 }
 .bill[data-lifted] .under { visibility:visible; opacity:1; transition:none; box-shadow:0 8px 22px -10px #20365a55 }
-.under b { display:block; color:var(--ink); font:800 20px/1.1 "Sofia Sans Condensed", sans-serif; margin-bottom:3px }
+.under b { display:block; color:var(--ink); font:800 20px/1.1 var(--display); margin-bottom:3px }
 .under q { display:block; margin-top:5px; color:var(--ink); quotes:none; text-wrap:pretty }
 .wanted { display:flex; flex-wrap:wrap; gap:5px }
 .wall .wanted button { padding:0; border:0; background:none; min-height:0; border-radius:9px; transition:transform .15s }
@@ -68,11 +66,11 @@
 .under.roomy { padding:15px 17px 12px; font-size:16.5px }
 .under.roomy b { font-size:31px; line-height:1; letter-spacing:-.005em }
 .roomy .wanted { display:grid; gap:2px }
-.wall .roomy .wanted button { justify-content:flex-start; gap:10px; padding:4px; margin-inline:-4px; text-align:left; font:400 14.5px/1.2 "Sofia Sans", sans-serif; color:var(--copy); border-radius:4px }
+.wall .roomy .wanted button { justify-content:flex-start; gap:10px; padding:4px; margin-inline:-4px; text-align:left; font:400 14.5px/1.2 var(--body); color:var(--copy); border-radius:4px }
 .wall .roomy .wanted button:hover:not(:disabled) { transform:none; background:var(--wash) }
 .roomy .wanted button > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.roomy .wanted strong { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--ink); font:720 17.5px/1.1 "Sofia Sans Condensed", sans-serif }
-.wall .mend { align-self:flex-start; min-height:30px; padding:0; border:0; background:none; color:var(--accent); font:640 14.5px/1.2 "Sofia Sans", sans-serif; text-decoration:underline; text-underline-offset:3px }
+.roomy .wanted strong { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--ink); font:720 17.5px/1.1 var(--display) }
+.wall .mend { align-self:flex-start; min-height:30px; padding:0; border:0; background:none; color:var(--accent); font:640 14.5px/1.2 var(--body); text-decoration:underline; text-underline-offset:3px }
 @media (prefers-reduced-motion:reduce) {
   .bill, .wall .face, .under, .wall .wanted button { transition:none }
   .bill:hover .face { transform:none }

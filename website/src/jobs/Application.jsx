@@ -4,6 +4,7 @@ import { Icon } from "./Icon.jsx";
 import { Picker } from "./Picker.jsx";
 import { Channels } from "./Writer.jsx";
 import { hiringContact } from "./recruiting.js";
+import { placeLabel } from "./places.js";
 
 const kinds = [
   ["Résumé","Selected experience for this role","documents"],
@@ -90,7 +91,7 @@ export function Documents({board, write, remove, initial, choose, edit, upload, 
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const tracked = new Set(board.tracker.map(item=>item.id));
   const matches = words.length ? targets.filter(job=>{
-    const label = [job.title,job.company,job.location].join(" ").toLowerCase();
+    const label = [job.title,job.company,job.location,placeLabel(job.location)].join(" ").toLowerCase();
     return words.every(word=>label.includes(word));
   }) : targets;
   const shortList = matches.filter(job=>tracked.has(job.id));
@@ -109,7 +110,7 @@ export function Documents({board, write, remove, initial, choose, edit, upload, 
     {targets.length > 0 && <div className="choose-role">
       <input type="search" aria-label="Find a target job" placeholder="Role, company or location" value={query} onChange={e=>{setLimit(50);setQuery(e.target.value);}} />
       {options.length ? <Picker label="Target job" value={role?.id ?? ""} onChange={select}
-        options={[["","Choose a job"], ...choices.map(job=>[job.id,[job.title,job.company,job.location].filter(t=>t && t!=="Not listed").join(" · ")])]} /> :
+        options={[["","Choose a job"], ...choices.map(job=>[job.id,[job.title,job.company,placeLabel(job.location) || job.location].filter(t=>t && t!=="Not listed").join(" · ")])]} /> :
         <p>No matching jobs. Try another title or company.</p>}
     </div>}
     {initial && !selected && !words.length && <p role="status">This job is unavailable. Choose a different opening.</p>}
@@ -117,14 +118,14 @@ export function Documents({board, write, remove, initial, choose, edit, upload, 
       <h2>{words.length ? "Search results" : shortList.length ? "In your pipeline" : "Choose a job to start writing"}</h2>
       {(words.length || !shortList.length ? options : shortList).slice(0,5).map(job=>
         <button key={job.id} className="plain" onClick={()=>select(job.id)}>
-          <span><b>{job.title}</b><small>{[job.company,job.location].filter(Boolean).join(" · ")}</small></span><Icon name="next" />
+          <span><b>{job.title}</b><small>{[job.company,placeLabel(job.location) || job.location].filter(Boolean).join(" · ")}</small></span><Icon name="next" />
         </button>)}
     </section>}
     {!role && options.length>limit && <p className="muted target-hint">First {limit} of {options.length.toLocaleString()} in the menu. <button className="plain" onClick={()=>setLimit(limit+50)}>Load more</button></p>}
     {role ? <div className="application-kit block" key={role.id}>
       <div className="job-focus">
         <div><strong>{role.company}</strong><h2>{role.title}</h2>
-          <p>{[role.location,role.workplace,role.commitment].filter(t=>t && t!=="Not listed").join(" · ")}</p></div>
+          <p>{[placeLabel(role.location) || role.location,role.workplace,role.commitment].filter(t=>t && t!=="Not listed").join(" · ")}</p></div>
         {role.url && <a href={role.url} target="_blank" rel="noreferrer">View opening <Icon name="outward" /></a>}
         {!role.is_open && <button className="plain" onClick={()=>track(role)}>Edit job</button>}
       </div>

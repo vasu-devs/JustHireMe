@@ -30,8 +30,7 @@ export function offlineAsset(request, url) {
     /^\/pageviews\.js$/,
     /^\/webtest(?:\/(?:index\.html)?)?$/,
     /^\/(?:(?:favicon|justhireme|shortlist(-icon)?)\.svg|favicon\.ico|site\.webmanifest|(?:apple-touch-icon|icon-(?:32|96|192|512))\.png)$/,
-    /^\/fonts\/(?:jhm-bazaar|dm-sans)\.woff2$/,
-    /^\/ios\/fonts\/Instrument(?:Sans-(?:Regular|Bold)|Serif-Regular)\.ttf$/,
+    /^\/fonts\/(?:jhm-bazaar|sofia-sans(?:-(?:extra-)?condensed)?)\.woff2$/,
     /^\/assets\/main-[\w-]{8}\.(?:js|css)$/, // The board's entry is now the root index.
     /^\/assets\/(?:client|webtest|rolldown-runtime|exportPdf|EmployerLogo|ProfileGraph|browser|resume|docx|pdf|street|word)-[\w-]{8}\.(?:js|css|webp)$/,
     /^\/webtest\/assets\/(?:fit-worker-[\w-]{8}\.js|pdf\.worker\.min-[\w-]{8}\.mjs)$/,

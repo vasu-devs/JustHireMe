@@ -93,7 +93,7 @@ export function annotations(points, width, height, focus, near) {
     const isRoot = node.kind === "person";
     const size = (small ? 13 : 15) + (isRoot ? 2 : 0);
     const bold = isRoot || node === focus;
-    measure.font = (bold ? "700 " : "400 ") + size + 'px "Instrument Sans", sans-serif';
+    measure.font = (bold ? "700 " : "400 ") + size + 'px "Sofia Sans", sans-serif';
     const max = Math.min(width-18, small ? 126 : 202);
     const words = node.label.trim().split(/\s+/);
     const lines = [];

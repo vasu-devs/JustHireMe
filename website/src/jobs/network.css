@@ -2,7 +2,7 @@
 .desk-page:has(.graph-title) { max-width: 1320px; padding-top: 20px }
 .work-title.graph-title { position: relative; margin: 0; padding: 0 0 18px; justify-content: start; gap: 16px; min-height: 88px }
 .work-title.graph-title h1 {
-  margin-right: auto; padding: 0; font: 700 clamp(30px,3.1vw,42px)/1.1 "DM Sans", sans-serif; letter-spacing: -.045em;
+  margin-right: auto; padding: 0; font-size: clamp(40px,3.6vw,54px);
 }
 .graph-title .street {
   position: absolute; bottom: 0; left: 47%; transform: translateX(-50%); width: min(30%,328px);
@@ -32,10 +32,10 @@
 .network-search label, .network-zoom { background: var(--card); border-radius: 10px; border: 1px solid var(--line); color: var(--ink) }
 .network-search label { gap: 8px; padding: 0 12px }
 .network-search label:focus-within { border-color: var(--accent) }
-.network-search input { padding: 9px 0; font-size: 16px; width: 100%; min-width: 0; outline: none }
+.network-search input { padding: 9px 0; font-size: 17px; width: 100%; min-width: 0; outline: none }
 .network-search label svg { flex: none; color: var(--copy) }
 .network-search input::placeholder, .network-count { color: var(--copy) }
-.network-count { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums }
+.network-count { font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums }
 .network-results { position: absolute; inset: calc(100% + 5px) 0 auto; min-width: min(300px,75vw); background: var(--card); padding: 5px; border-radius: 10px;
   border: 1px solid var(--line); box-shadow: 0 4px 10px #20365a0a, 0 16px 36px -10px #20365a38; max-height: min(290px,38dvh); overflow-y: auto }
 .network-results button, .network-results p { justify-content: flex-start; gap: 10px; text-align: left; width: 100%; padding: 10px }
@@ -52,24 +52,24 @@
 .network-stage text { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round }
 .network-stage:active, .network-stage:active g[role=button] { cursor: grabbing }
 .network-key { padding: 4px 12px 10px; gap: 0 3px; justify-content: center; flex-wrap: wrap }
-.network-key button { color: var(--copy); gap: 7px; min-height: 38px; padding: 7px 10px; font-size: 14px }
+.network-key button { color: var(--copy); gap: 7px; min-height: 38px; padding: 7px 10px; font-size: 15px }
 .network-key button[aria-pressed=false] { text-decoration: line-through; color: var(--copy) }
 .network-key button[aria-pressed=false] span { opacity: .35 }
 .network-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none }
 .network-details { border-left: 1px solid var(--line); padding: 18px 22px; flex: none; width: min(345px,36%); overflow-y: auto; background: var(--card) }
 .network-details, .network-results { scrollbar-color: #b7c4d5 transparent; scrollbar-width: thin; overscroll-behavior: contain }
-.network-category { color: var(--copy); gap: 8px; font-size: 15px }
+.network-category { color: var(--copy); gap: 8px; font-size: 16px }
 .network-category button { margin-left: auto; margin-right: -8px }
-.desk-page .network-details h2 { font-size: 23px; line-height: 1.3; margin: 7px 0 12px }
+.desk-page .network-details h2 { font-size: 28px; line-height: 1.05; margin: 7px 0 12px }
 .network-details p { color: var(--copy); margin: 10px 0 }
 .network-details button.network-focus { color: var(--accent); font-weight: 700; background-color: var(--wash); border: 1px solid #ae3d1136; margin-top: 4px; padding: 8px 14px }
 .network-details button.network-focus:hover { border-color: var(--accent); background: var(--wash) }
-.network-details h3 { font-size: 16px; margin: 25px 0 10px; color: var(--copy) }
-.network-details .network-link { width: 100%; padding: 14px 6px; border-radius: 0; text-align: left; justify-content: start; border-top: 1px solid var(--line); align-items: start; gap: 10px; font-size: 16px }
+.network-details h3 { font-size: 17px; margin: 25px 0 10px; color: var(--copy) }
+.network-details .network-link { width: 100%; padding: 14px 6px; border-radius: 0; text-align: left; justify-content: start; border-top: 1px solid var(--line); align-items: start; gap: 10px; font-size: 17px }
 .network-link .network-dot { margin-top: 7px }
 .network-link strong { display: block; margin-bottom: 3px }
 .network-link svg { color: var(--accent); margin-left: auto; flex: none; margin-top: 2px }
-.network-guide { margin-top: 12px; gap: 8px; flex-wrap: wrap; justify-content: space-between; font-size: 14px; color: var(--copy) }
+.network-guide { margin-top: 12px; gap: 8px; flex-wrap: wrap; justify-content: space-between; font-size: 15px; color: var(--copy) }
 .network-guide .model-state { margin: 0 }
 @media(max-width: 1000px) {
   .graph-title .street, .network-count { display: none }
@@ -91,11 +91,11 @@
   .network-field { grid-template-rows: auto minmax(0,1fr) auto auto }
   .network-details { width: 100%; flex: 0 1 auto; border-left: 0; border-top: 1px solid var(--line); max-height: 41dvh; padding-block: 8px 16px }
   .network-key { gap: 0; padding: 0 4px 7px }
-  .network-key button { font-size: 13px; min-height: 34px; padding: 6px; gap: 5px }
+  .network-key button { font-size: 14px; min-height: 34px; padding: 6px; gap: 5px }
   .network-dot { width: 8px; height: 8px }
   .network-guide { line-height: 1.5 }
 }
-.graph-title h1 small { display: block; font: 15px/1.4 "DM Sans",sans-serif; color: var(--copy); letter-spacing: 0 }
+.graph-title h1 small { display: block; font: 16px/1.4 var(--body); color: var(--copy); letter-spacing: 0 }
 @media (max-width:760px) {
   .network { scroll-margin-top: calc(var(--bar-height) + 4px) }
   .network:not([data-wide=true]):has(.network-details) .network-field { height: max(370px,calc(100dvh - 420px)) }
@@ -106,6 +106,6 @@
 }
 @media (max-width: 374px) {
   .network-key { padding-inline: 0 }
-  .network-key button { padding-inline: 4px; font-size: 13px }
+  .network-key button { padding-inline: 4px; font-size: 14px }
   .network:not([data-wide=true]) .network-details { max-height: 205px }
 }

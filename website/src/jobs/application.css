@@ -1,38 +1,38 @@
 .job-board .paper .actions:has(+ .job-drafts) { margin-bottom: 14px }
 .job-drafts { border-top: 1px solid var(--rule); padding-top: 9px; margin-bottom: 19px }
-.job-drafts .kit-heading { font-size: 15px; gap: 0 10px; margin-bottom: 6px }
+.job-drafts .kit-heading { font-size: 16px; gap: 0 10px; margin-bottom: 6px }
 .job-drafts .kit-heading .plain, .pipeline-row .pipeline-drafts {
-  color: var(--accent); font-size: 14px; gap: 5px; padding: 3px 0; min-height: 36px
+  color: var(--accent); font-size: 15px; gap: 5px; padding: 3px 0; min-height: 36px
 }
 .job-drafts svg, .pipeline-row .pipeline-drafts svg { width: 16px; height: 16px }
 .draft-choices { display: flex; flex-wrap: wrap; gap: 7px }
 .draft-choices button {
   flex: 1 0 auto; gap: 6px; padding: 8px 10px; min-height: 42px;
-  background: var(--mist); border-color: var(--edge); font-size: 14px; line-height: 1.25
+  background: var(--mist); border-color: var(--edge); font-size: 15px; line-height: 1.25
 }
 .draft-choices svg { color: var(--accent) }
 .draft-choices button:hover:enabled { background: var(--wash); border-color: var(--accent) }
 .draft-choices button[data-saved=true] { background: #eff8f0; border-color: #b5d7be }
 .draft-choices button[data-saved=true] svg { display: none }
-.draft-choices button span { color: #286245; font-size: 12px }
+.draft-choices button span { color: #286245; font-size: 13px }
 @container (max-width: 535px) {
   .draft-choices button { min-height: 44px; gap: 4px; padding-inline: 7px }
   .draft-choices button:nth-child(n+4) { flex-basis: 40% }
   .draft-choices button[data-saved=true] { flex-direction: column; gap: 1px; padding-block: 4px }
-  .job-drafts .kit-heading, .job-drafts .kit-heading .plain { font-size: 13px }
+  .job-drafts .kit-heading, .job-drafts .kit-heading .plain { font-size: 14px }
 }
 @container (max-width: 330px) {
   .draft-choices svg, .job-drafts .kit-heading svg { display: none }
 }
 @media (max-width: 600px) {
-  .pipeline-row .pipeline-drafts { flex-direction: column; flex-shrink: 0; font-size: 13px }
+  .pipeline-row .pipeline-drafts { flex-direction: column; flex-shrink: 0; font-size: 14px }
   .pipeline-row .record { gap: 6px; flex-wrap: wrap }
-  .pipeline-row .record .stage { flex-basis: 100%; font-size: 13px }
+  .pipeline-row .record .stage { flex-basis: 100%; font-size: 14px }
 }
 .choose-role { display: grid; grid-template-columns: minmax(160px, .65fr) minmax(0, 1.35fr); gap: 12px; margin-bottom: 16px; align-items: center }
 .choose-role input, .choose-role .picker { background-color: white; min-height: 48px; width: 100% }
 .saved-documents .doc-line > button:last-child { flex: none; white-space: nowrap }
-.choose-role input { font-size: 16px }
+.choose-role input { font-size: 17px }
 .application-kit {
   display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(338px, 1fr);
   background: var(--card); margin-bottom: 20px;
@@ -43,21 +43,21 @@
   background: linear-gradient(100deg,var(--sky),var(--paper)); border-radius: 17px 17px 0 0; border-bottom: 1px solid var(--rule)
 }
 .job-focus > div { margin-right: auto; flex: 1 1 250px }
-.job-focus strong { font-size: 15px; color: var(--accent) }
-.application-kit .job-focus h2 { font-size: clamp(24px, 3.4vw, 36px); letter-spacing: -.045em; line-height: 1.15; margin: 4px 0 7px }
-.job-focus a { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; text-decoration: none }
+.job-focus strong { font-size: 16px; color: var(--accent) }
+.application-kit .job-focus h2 { font-size: clamp(30px, 3.4vw, 42px); margin: 4px 0 7px }
+.job-focus a { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; text-decoration: none }
 .job-focus a:hover { color: var(--accent) }
-.application-kit p { color: var(--copy); font-size: 15px; line-height: 1.55 }
+.application-kit p { color: var(--copy); font-size: 16px; line-height: 1.55 }
 .kit-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap }
-.application-kit .plain, .writer .rebuild { color: var(--accent); padding: 0; font-size: 14px; min-height: 34px }
-.application-kit h3 { font: 700 17px/1.35 "DM Sans",sans-serif; letter-spacing: -.02em }
+.application-kit .plain, .writer .rebuild { color: var(--accent); padding: 0; font-size: 15px; min-height: 34px }
+.application-kit h3 { font-size: 21px }
 .reading { margin-top: 20px }
 .reading p { margin-top: 6px }
 .reading .proven { color: #2f6849; font-weight: 700 }
-.channels small, .application-kit small { display: block; font-size: 13px; font-weight: 400; color: var(--copy) }
+.channels small, .application-kit small { display: block; font-size: 14px; font-weight: 400; color: var(--copy) }
 .evidence-pair { margin-top: 18px; border-left: 3px solid #88aa90; padding-left: 16px }
-.match-overview blockquote { margin: 4px 0 14px; font-size: 16px; line-height: 1.55 }
-.reading details { margin: 12px 0 0; font-size: 14px }
+.match-overview blockquote { margin: 4px 0 14px; font-size: 17px; line-height: 1.55 }
+.reading details { margin: 12px 0 0; font-size: 15px }
 .reading details summary { color: #336445 }
 .checks { padding-top: 20px; border-top: 1px solid var(--rule) }
 .checks strong { color: var(--ink) }
@@ -66,25 +66,25 @@
 .prepare > h2 { margin-bottom: 10px }
 .prepare > button {
   width: 100%; justify-content: flex-start; gap: 14px; background: transparent; text-align: left;
-  padding: 13px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; font-size: 16px;
+  padding: 13px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; font-size: 17px;
 }
 .prepare > button svg { color: var(--accent); flex: none }
 .prepare > button svg:last-child { margin-left: auto; color: var(--copy) }
 .prepare > button:hover { color: var(--accent); background: var(--mist) }
 .prepare .kit-heading { margin: 25px 0 8px }
 .channel, .subject-line { display: flex; justify-content: space-between; gap: 12px; align-items: center }
-.channel { padding: 7px 0; line-height: 1.5; font-size: 15px }
+.channel { padding: 7px 0; line-height: 1.5; font-size: 16px }
 .channel span { min-width: 0; overflow-wrap: anywhere }
 .channel small a { color: var(--accent) }
-.copy { background: transparent; font-size: 14px; padding: 8px 12px }
-.channel .copy { flex-shrink: 0; max-width: 46%; padding: 5px 9px; min-height: 34px; font-size: 13px }
+.copy { background: transparent; font-size: 15px; padding: 8px 12px }
+.channel .copy { flex-shrink: 0; max-width: 46%; padding: 5px 9px; min-height: 34px; font-size: 14px }
 .prepare > small { margin-top: 10px }
 .subject-line { align-items: flex-end }
 .writer .channels { background: var(--wash); padding: 4px 14px; border-radius: 9px }
 .writer .model-state { margin: 6px 0 0 }
 .writer .rebuild { justify-self: start }
 .writer .doc-export { gap: 8px }
-.writer .doc-export button { font-size: 14px; padding: 8px 12px }
+.writer .doc-export button { font-size: 15px; padding: 8px 12px }
 .writer textarea { max-height: 38dvh }
 .writer .picker { max-width: 100%; min-width: 0 }
 .writer form { gap: 14px }
@@ -93,8 +93,8 @@
   .application-kit .job-focus { gap: 8px 16px }
   .prepare { border-left: none; border-top: 1px solid var(--rule) }
   .choose-role { gap: 8px }
-  .application-kit .plain { font-size: 13px }
-  .match-overview blockquote { font-size: 15px }
+  .application-kit .plain { font-size: 14px }
+  .match-overview blockquote { font-size: 16px }
   .writer .doc-export button { flex: 1 1 100px }
 }
 @media(max-width:480px){
@@ -104,7 +104,7 @@
   .saved-documents .doc-line .plain { min-width: 0; overflow-wrap: anywhere }
 }
 @media print {
-  .print-copy { font: 11pt/1.37 "Instrument Sans",sans-serif; color: #141414; white-space: pre-wrap }
+  .print-copy { font: 11pt/1.37 var(--body); color: #141414; white-space: pre-wrap }
   .print-copy > div { margin-bottom: 3pt; orphans: 2; widows: 2 }
   .print-copy .line-name, .print-copy .line-heading { font-size: 13pt; font-weight: bold; break-after: avoid }
   .print-copy .line-name { font-size: 21pt; letter-spacing: -.04em }
