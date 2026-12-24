@@ -262,6 +262,56 @@ test("a résumé added from inside a job keeps that job open, and the rest is ra
   assert.deepEqual([...me.wrong, ...other.wrong], []);
 });
 
+test("a role in several places saves, shows and applies to the same opening", async t => {
+  const me = await visitor(t), { page, cards, paper, button } = me;
+  await cards.nth(5).waitFor();
+  await page.waitForTimeout(1000);
+  await cards.nth(1).click();
+  const apply = paper.getByRole("link", { name:/^Apply/ }), first = await apply.getAttribute("href");
+  await paper.getByRole("combobox", { name:"Choose a location" }).click();
+  await page.getByRole("option").nth(1).click();
+  await page.waitForFunction(old => document.querySelector(".paper .over-do a").href !== old, first);
+  const second = await apply.getAttribute("href");
+  await button("Save", paper).click();
+  await paper.locator('.save-job[aria-pressed="true"]').waitFor();
+  await page.keyboard.press("Escape");
+  await paper.waitFor({ state:"detached" });
+  const tile = page.locator('.job[data-at="1"]'), spot = await tile.boundingBox();
+  await page.mouse.move(spot.x + 90, spot.y - 40);
+  await page.mouse.move(spot.x + 90, spot.y + 40, { steps:8 });
+  await tile.and(page.locator("[data-on]")).waitFor();
+  assert.equal(await tile.locator(".job-more a").getAttribute("href"), second);
+  assert.equal(await button(/^Unsave /, tile).count(), 1);
+  assert.deepEqual(me.wrong, []);
+});
+
+test("a job that closes while someone is applying is still recorded as sent", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  t.after(() => { latest = undefined; });
+  const outside = request => /greenhouse\.io/.test(request.url());
+  const me = await visitor(t, { serviceWorkers:"block", allow:outside, start:context => context.route(/greenhouse\.io/, route => route.fulfill({ contentType:"text/html", body:"<title>Their form</title>" })) }), { page, context, cards, paper, button, count } = me;
+  await cards.nth(5).waitFor();
+  await page.waitForTimeout(1500);
+  const total = await text(count), title = (await names(page))[2];
+  await cards.nth(2).click();
+  const [form] = await Promise.all([context.waitForEvent("page"), paper.getByRole("link", { name:/^Apply/ }).click()]);
+  await form.waitForLoadState();
+  latest = (await fixture(Date.now(), rows => rows.forEach((list, slug) => rows.set(slug, list.filter(row => row.title !== title))), "00000000-1111-4222-8333-666666666666")).body;
+  await page.evaluate(() => dispatchEvent(new Event("online")));
+  await page.waitForFunction(old => document.querySelector(".asking output").innerText !== old, total);
+  await page.waitForTimeout(900);
+  await form.close();
+  await page.bringToFront();
+  await page.evaluate(() => dispatchEvent(new Event("focus")));
+  await button("Yes", page.locator(".did-you")).click();
+  await page.locator(".toast[data-shown]").filter({ hasText:"Good luck" }).waitFor();
+  await page.keyboard.press("Escape");
+  await me.go("saved");
+  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
+  assert.match(await text(page.locator("main")), new RegExp(title));
+  assert.deepEqual(me.wrong, []);
+});
+
 test("a link to a job that has closed says so, and Back still works", async t => {
   const me = await visitor(t, { path:"#job/" + encodeURIComponent("greenhouse:nobody:1") }), { page, cards, paper } = me;
   await page.locator(".toast[data-shown]").filter({ hasText:"That job has closed" }).waitFor();
