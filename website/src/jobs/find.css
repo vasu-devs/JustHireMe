@@ -63,10 +63,11 @@
 
   /* One job, one tile. What it adds when you point at it hangs below, over its neighbours. */
   .jobs { display:grid; gap:10px }
-  .job { position:relative; height:84px; z-index:0; transition:z-index 0s .16s; cursor:pointer; content-visibility:visible }
-  .job-card { position:absolute; inset:0 0 auto; min-height:178px; border-radius:22px; background:var(--rest); overflow:hidden; isolation:isolate; display:flex; flex-direction:column; clip-path:inset(0 0 calc(100% - 84px) round 22px); transition:clip-path .15s cubic-bezier(.3,0,.4,1) }
+  /* A card on its way out stays over its neighbours, and under the one coming in. */
+  .job { position:relative; height:84px; z-index:0; transition:z-index .16s linear(.5,.5 99%,1); cursor:pointer; content-visibility:visible }
+  .job-card { position:absolute; inset:0 0 auto; min-height:178px; border-radius:22px; background:var(--rest); overflow:hidden; isolation:isolate; display:flex; flex-direction:column; clip-path:inset(0 0 calc(100% - 84px) round 22px); transition:clip-path .13s cubic-bezier(.3,0,.4,1) }
   .job[data-up] .job-card { inset:auto 0 0; flex-direction:column-reverse; clip-path:inset(calc(100% - 84px) 0 0 round 22px) }
-  .job-card::before { content:""; position:absolute; left:var(--x,50%); top:var(--y,42px); width:960px; height:960px; margin:-480px; border-radius:50%; background:var(--k); transform:scale(0); transition:transform .16s ease-in; z-index:-1 }
+  .job-card::before { content:""; position:absolute; left:var(--x,50%); top:var(--y,42px); width:960px; height:960px; margin:-480px; border-radius:50%; background:var(--k); transform:scale(0); transition:transform .18s ease-in .06s; z-index:-1 }
   .job-top { position:relative; flex:none; display:flex; align-items:center; justify-content:flex-start; gap:13px; width:100%; height:84px; min-height:0; padding:0 16px 0 15px; border:0; border-radius:22px; background:none; color:#000; text-align:left; font:440 14px/19px var(--body); scroll-margin:96px 0 24px }
   .job-top:focus-visible { outline-offset:-3px }
   .jobs[data-fits] .job-top::before { content:""; position:absolute; inset:0 auto 0 0; width:var(--f); background:var(--k); clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%); transform-origin:0 50%; z-index:-1 }
@@ -90,7 +91,7 @@
 
   .job[data-lit] .job-card::before { transform:none; transition:transform .2s cubic-bezier(.1,.7,.2,1) }
   .job[data-lit] .job-name > span { color:#000 } .job[data-lit] .job-top .pay-scrap { background:#fff } .jobs[data-fits] .job[data-lit] .job-top .pay-scrap { background:none }
-  .job[data-on] { z-index:3; transition:none }
+  .job[data-on] { z-index:4; transition:none }
   .job[data-on] .job-card { clip-path:inset(0 round 22px); transition:clip-path .12s cubic-bezier(.1,.8,.2,1) }
   .job[style*="height"] .job-card { min-height:0 }
   .jobs.blank .job { cursor:default } .jobs.blank .job-card { min-height:84px }

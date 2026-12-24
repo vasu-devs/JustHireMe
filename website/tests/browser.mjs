@@ -94,9 +94,16 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   await page.waitForFunction(before => document.querySelector(".asking output").innerText !== before, all);
   assert.ok((await names(page)).length > 5);
   for (const title of await names(page)) assert.match(title, /engineer/i);
+  // The heading and its number always belong to the jobs under it, even halfway through a word.
+  await page.evaluate(() => {
+    window.seen = new Set();
+    new MutationObserver(() => seen.add(document.querySelector(".find h1").innerText)).observe(document.querySelector(".find"), { subtree:true, childList:true, characterData:true });
+  });
   await search.fill("react");
   await page.waitForTimeout(400);
   assert.ok(!(await names(page)).some(title => /Recruiting/.test(title)), "react is not interact");
+  const [before, after] = [[...await page.evaluate(() => [...seen])], await text(page.locator(".find h1"))];
+  assert.deepEqual(before.filter(line => line.includes("react") && line !== after), [], "no other count was ever shown for these words");
   await search.fill("engineer");
   await page.waitForTimeout(400);
   const found = await text(count);

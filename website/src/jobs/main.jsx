@@ -589,6 +589,8 @@ function Notebook() {
   const [asked, setAsked] = useState("");
   // The job whose own page someone went to, until they say whether they sent it.
   const [applying, setApplying] = useState(null);
+  // A résumé was just added, and its first matches aren't here yet.
+  const [joined, setJoined] = useState(false);
   const [selected, setSelected] = useState(arrival?.selected || null);
   // The open job stays open when a refresh or a new ranking moves it off this page.
   const [opened, setOpened] = useState(null);
@@ -633,9 +635,10 @@ function Notebook() {
   const searching = Boolean(filters.search_text.trim()), personal = Boolean(overview?.personal);
   const merged = useMemo(() => onWall && jobs ? merge(jobs) : null, [onWall, jobs]);
   // While an answer is on its way, the last jobs stay where they were.
-  const lastRoles = useRef(null);
-  if (merged) lastRoles.current = merged;
-  const roles = merged || (onWall ? lastRoles.current : null);
+  // Their heading and their count stay with them.
+  const lastAnswer = useRef(null);
+  if (merged && lastAnswer.current?.roles !== merged) lastAnswer.current = { roles:merged, asked, question:asked ? JSON.parse(asked) : {} };
+  const answer = onWall ? lastAnswer.current : null, roles = answer?.roles;
   const job = visible.find(row => row.id === selected) || (opened?.id === selected ? opened : undefined) || visible[0];
   const choices = live && job ? visible.filter(row => row.id !== job.id && (row.saved || row.company === job.company)).slice(0, 40) : visible.filter(row => row.id !== job.id);
   const isOpen = !!selected && job?.id === selected;
@@ -685,7 +688,8 @@ function Notebook() {
       setSession(current => ({ ...current, catalog: {...current.catalog, cached:false, revision:undefined} }));
     }
     tabs.current = {};
-    lastRoles.current = null;
+    lastAnswer.current = null;
+    setJoined(false);
     setOverview(null);
     setMarket(null);
     setDocumentJob(null);
@@ -1276,6 +1280,7 @@ function Notebook() {
       if (live) {
         tabs.current = {};
         setOverview(null);
+        setJoined(true);
         openFromProfile("find");
         setNotice("Profile saved. Open a job to see why it matches.");
         return;
@@ -1382,8 +1387,9 @@ function Notebook() {
     reset();
   }
 
-  const filtered = Boolean(filters.guide || filters.adjacent || filters.employer || filters.since) || Object.keys(initialFilters).some(key => key !== "oldest_first" && key !== "best_match" &&
+  const narrowed = filters => Boolean(filters.guide || filters.adjacent || filters.employer || filters.since) || Object.keys(initialFilters).some(key => key !== "oldest_first" && key !== "best_match" &&
     (typeof filters[key] === "string" ? filters[key].trim() : filters[key]));
+  const filtered = narrowed(filters);
   function close() {
     requestedDraft.current = null;
     reading.current = null;
@@ -1423,10 +1429,11 @@ function Notebook() {
   const compared = personal && !!jobs?.some(row => row.fit), near = compared && jobs.some(row => row.fit?.score >= 1);
   const settled = compared && !overview.provisional && overview.embedding !== "loading";
   const counted = roles ? roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs") : "";
-  const heading = roles && filtered ? (roles.length ? counted : "No jobs") + (searching ? " for “" + filters.search_text.trim() + "”" : "") : overview === null ? since ? "" : "Job hunting is hard enough." :
+  const narrow = roles && narrowed(answer.question), words = answer?.question.search_text?.trim();
+  const heading = narrow ? (roles.length ? counted : "No jobs") + (words ? " for “" + words + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
-  const subheading = overview === null && since ? "" : personal ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
-    (roles && !filtered ? counted + ", straight" : "Straight") + " from the companies’ own sites. It’s free for you.";
+  const subheading = overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
+    (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. It’s free for you.";
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
   const roleMenu = <ActionList label="More job actions" compact>
     <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>
@@ -1460,7 +1467,7 @@ function Notebook() {
         {error ? <button className="pill black" onClick={() => changeList(0)}>Try again</button> : session.catalog.failed && !checked ? <button className="pill black" onClick={checkAgain}>Try again</button> :
           filtered && <button className="pill black" onClick={() => reset("find")}>Show every job</button>}
       </div> :
-      <Board rows={roles} asked={asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={session.catalog.preview} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
+      <Board rows={roles} asked={answer.asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={session.catalog.preview} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
         {role => <Opened key={role.id} role={role} job={job} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
           addResume={() => action("match")} allFrom={filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={session.catalog.preview} />}
       </Board>}
