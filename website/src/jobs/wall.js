@@ -16,8 +16,10 @@ export const widthOf = text => Array.from(text).reduce((sum, char) => sum + lett
 // Capitals and figures alone need less height than a line with a tail on it.
 const tail = /[gjpqyQ,;()@ç]/;
 export const leading = 0.84, tailRoom = 0.1;
-export const lineBox = (text, only) => only && !tail.test(text) ? 0.74 : leading;
-const heightOf = lines => lines.length === 1 ? lineBox(lines[0], true) + (tail.test(lines[0]) ? tailRoom : 0) : lines.length * leading + (tail.test(lines.at(-1)) ? tailRoom : 0);
+// Hindi, Arabic or Chinese letters fill more of the line than Latin ones do.
+const fuller = /[^\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}]/u;
+export const lineBox = (text, only) => fuller.test(text) ? 1.24 : only && !tail.test(text) ? 0.74 : leading;
+const heightOf = lines => lines.reduce((sum, line) => sum + lineBox(line, lines.length === 1), tail.test(lines.at(-1)) ? tailRoom : 0);
 export const hasTail = text => tail.test(text);
 
 function wrap(words, limit) {
@@ -46,7 +48,7 @@ export function typeset(text, width, height, { most = 200, rows = 6 } = {}) {
   }
   const { size, lines } = best;
   const wanted = lines.map(line => Math.min(most, width / widthOf(line), size * 1.5));
-  const spare = (height - size * heightOf(lines)) / (leading + tailRoom), extra = wanted.reduce((sum, value) => sum + value - size, 0);
+  const spare = (height - size * heightOf(lines)) / (Math.max(...lines.map(line => lineBox(line))) + tailRoom), extra = wanted.reduce((sum, value) => sum + value - size, 0);
   const share = extra > 0 ? Math.min(1, Math.max(0, spare) / extra) : 0;
   return lines.map((line, i) => ({ text:line, size:Math.floor((size + (wanted[i] - size) * share) * 10) / 10 }));
 }

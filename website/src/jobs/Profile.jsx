@@ -227,7 +227,8 @@ function LiveProfile({ board, market, edit, upload, erase, visit, notice, dropRe
     const field = profile.experience?.trim() || !profile.projects?.trim() ? "experience" : "projects";
     const chosen = skill && !proven.has(skill) && { skill, jobs:demand?.groups.find(group => group.skill.toLowerCase() === skill.toLowerCase())?.jobs || [] };
     const next = chosen || demand && openSpace(graph, demand);
-    if (!next) return { field, jobs:[], big:"Room for one more", small:"Your next line goes here." };
+    if (!next) return graph?.nodes.some(node => node.units) ? { field, jobs:[], big:"Room for one more", small:"Your next line goes here." } :
+      { field, jobs:[], big:"Your first line", small:"Add a job, a project or a result you’re proud of." };
     const count = next.jobs.length, listed = graph.nodes.some(node => node.kind === "skill" && node.label.toLowerCase() === next.skill.toLowerCase());
     return { ...next, field, big:next.skill + "?", small:count ? count.toLocaleString() + (count === 1 ? " open job asks" : " open jobs ask") + " for this, and nothing on your wall shows it." : "Nothing on your wall shows this yet.",
       hint:listed ? "It’s on your skills list. Say what you did with it, and it goes up here." : "If you’ve used it, say what you did and it goes up here." };
@@ -260,7 +261,7 @@ function LiveProfile({ board, market, edit, upload, erase, visit, notice, dropRe
         <h1>{profile.full_name}</h1>
         <p>{[profile.goal, profile.region].filter(Boolean).join(/^(?:remote|anywhere|worldwide)\b/i.test(profile.region) ? ", " : " in ")}</p>
         <p role="status">{state === "loading" ? "Reading today’s open jobs…" : demand?.compared ? demand.compared.toLocaleString() + (demand.compared === 1 ? " open job" : " open jobs") + " like yours. Lift a poster to see which want it." :
-          state === "none" ? "Open jobs couldn’t be loaded. Your wall is saved in this browser." : "No open jobs like yours today. Your wall is ready for when there are."}</p>
+          state === "none" ? "Open jobs couldn’t be loaded. Your wall is saved in this browser." : !profile.goal ? "Add a target role under Preferences, and we’ll count the jobs like yours." : "No open jobs like yours today. Your wall is ready for when there are."}</p>
       </div>
       <div className="quiet-actions">
         <button onClick={() => visit("graph")}><Icon name="graph" />Profile graph</button>

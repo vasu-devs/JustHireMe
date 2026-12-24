@@ -53,7 +53,9 @@ function Face({ item, width, height, type, space }) {
   }
   if (item.look === "words") {
     const text = short(item.big, item.tall ? 170 : 105);
-    return <span className="foot fill"><Lines set={typeset(text, w, h, { most:item.tall ? 92 : 62, rows:8 })} /></span>;
+    const set = typeset(text, w, h, { most:item.tall ? 92 : 62, rows:8 });
+    // One very long word, or a script without spaces, is set as plain text.
+    return <span className="foot fill">{Math.min(...set.map(line => line.size)) < 17 ? <small>{text}</small> : <Lines set={set} />}</span>;
   }
   if (item.look === "name") {
     const text = short(item.small, item.tall ? 140 : 90), room = h - rows(text) - (text ? 7 : 0);
@@ -83,7 +85,7 @@ function Face({ item, width, height, type, space }) {
 function Under({ item, jobs, state, space, edit, visit, Mark, room }) {
   const blank = item.look === "blank";
   let title, text;
-  if (blank) [title, text] = space.skill ? [wanted(jobs.length), space.hint] : ["Your next line", "Add a job, a project or a result you’re proud of. It goes up here."];
+  if (blank) [title, text] = [jobs.length ? wanted(jobs.length) : space.skill, space.hint];
   else if (jobs.length) [title, text] = [wanted(jobs.length), (jobs.length === 1 ? "It asks for " : "They ask for ") + names(item.asked) + "."];
   else if (!item.skills.length) [title, text] = item.heading ? [item.big, item.small] : ["No skill named here", "Say what you did it with, and jobs can find this line."];
   else [title, text] = [names(item.skills), state === "loading" ? "Checking the open jobs…" : state === "none" ? "Open jobs couldn’t be loaded. Try again when you’re online." :
@@ -96,21 +98,23 @@ function Under({ item, jobs, state, space, edit, visit, Mark, room }) {
       aria-label={"Open " + job.title + " at " + job.company} onClick={() => visit("find", job.id)}>
       <Mark company={job.company} />{roomy && <span><strong>{job.title}</strong>{job.company}</span>}</button>)}</span>}
     <button type="button" className="mend" onClick={() => blank ? edit(space.field, "") : edit(item.field, item.line)}>
-      {blank ? (space.skill ? "Write the poster" : "Add a line") : item.heading ? "Edit this entry" : "Edit this line"}</button>
+      {blank ? "Write the poster" : item.heading ? "Edit this entry" : "Edit this line"}</button>
   </>;
 }
 
 function Poster({ item, x, y, width, height, type, lifted, lift, dim, space, last, ...rest }) {
   const id = React.useId(), blank = item.look === "blank", roomy = item.tall && width > 300;
+  // With no skill to suggest there is nothing to show underneath, only a line to write.
+  const empty = blank && !space.skill;
   return <div className="bill" data-lifted={lifted || undefined} data-dim={dim || undefined} data-last={last || undefined}
     style={{ left:x, top:y, width, height, perspective:Math.max(900, width * 2), "--tilt":(blank ? 0 : tilts[(item.row * 3 + item.column) % 10]) + "deg" }}>
-    <button type="button" className={"face " + item.paper} data-poster={item.id} aria-expanded={lifted} aria-controls={id}
-      style={{ "--type":type + "px" }} onClick={() => lift(lifted ? null : item.id)}>
+    <button type="button" className={"face " + item.paper} data-poster={item.id} aria-expanded={empty ? undefined : lifted} aria-controls={empty ? undefined : id}
+      style={{ "--type":type + "px" }} onClick={() => empty ? rest.edit(space.field, "") : lift(lifted ? null : item.id)}>
       <Face {...{ item, width, height, type, space }} />
     </button>
-    <div className={"under" + (roomy ? " roomy" : "")} id={id} inert={!lifted} onClick={event => { if (!event.target.closest("button")) lift(null); }}>
+    {!empty && <div className={"under" + (roomy ? " roomy" : "")} id={id} inert={!lifted} onClick={event => { if (!event.target.closest("button")) lift(null); }}>
       <Under {...{ item, space, ...rest }} room={roomy ? 3 : width < 200 ? 4 : 6} />
-    </div>
+    </div>}
   </div>;
 }
 
@@ -152,7 +156,7 @@ export function Wall({ graph, demand, state, space, skill, ...actions }) {
         return <Poster key={item.id} {...{ type, state, lift, space, ...actions }} item={blank ? item : { ...item, asked }}
           x={(item.column - 1) * (column + gap)} y={(item.row - 1) * (row + gap)} last={item.column + item.across > columns}
           width={item.across * column + (item.across - 1) * gap} height={item.down * row + (item.down - 1) * gap}
-          jobs={blank ? space.jobs : jobs} lifted={open === item.id} dim={Boolean(skill) && (blank ? space.skill !== skill : !item.skills.includes(skill))} />;
+          jobs={blank ? space.jobs : jobs} lifted={open === item.id && !(blank && !space.skill)} dim={Boolean(skill) && (blank ? space.skill !== skill : !item.skills.includes(skill))} />;
       })}
     </div>
   </section>;

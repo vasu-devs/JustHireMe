@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { profileGraph } from "../src/jobs/fit.js";
 import { profileFromText } from "../src/jobs/resume.js";
 import { skillDemand } from "../src/jobs/demand.js";
-import { arrange, figureIn, nameOf, openSpace, paint, postersOf, typeset, widthOf } from "../src/jobs/wall.js";
+import { arrange, figureIn, lineBox, nameOf, openSpace, paint, postersOf, typeset, widthOf } from "../src/jobs/wall.js";
 
 const folder = new URL("./resumes/", import.meta.url);
 const people = readdirSync(folder).filter(name => name.endsWith(".txt")).map(name => [name, readFileSync(new URL(name, folder), "utf8")]);
@@ -77,11 +77,11 @@ test("jobs lead with the role, certificates with their initials", () => {
 });
 
 test("type fits its poster", () => {
-  for (const text of ["Python?", "Mentored four engineers", "Wrote the incident playbook and trained every new starter on it"]) for (const [width, height] of [[180, 96], [400, 230], [640, 230]]) {
+  for (const text of ["Python?", "हिंदी में दस्तावेज़ लिखे और टीम को प्रशिक्षण दिया", "Mentored four engineers", "Wrote the incident playbook and trained every new starter on it"]) for (const [width, height] of [[180, 96], [400, 230], [640, 230]]) {
     const lines = typeset(text, width, height);
     assert.equal(lines.map(line => line.text).join(" "), text);
     for (const line of lines) assert.ok(widthOf(line.text) * line.size <= width + 0.5, text + " in " + width);
-    assert.ok(lines.reduce((sum, line) => sum + line.size * 0.74, 0) <= height + 1, text + " in " + height);
+    assert.ok(lines.reduce((sum, line) => sum + line.size * lineBox(line.text, lines.length === 1), 0) <= height + 1, text + " in " + height);
   }
 });
 
