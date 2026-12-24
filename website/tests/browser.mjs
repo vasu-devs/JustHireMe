@@ -44,8 +44,10 @@ after(async () => { await browser?.close(); await server?.close(); });
 // A clean visitor. Everything they ask the network for is checked: only this
 // site, only reading, and never a word from the résumé.
 const secret = /Riya|Sharma|98765|riya\.example/i;
-async function visitor(t, { path = "", width = 1440, height = 900, allow = () => false, start, ...options } = {}) {
-  const context = await browser.newContext({ viewport:{ width, height }, acceptDownloads:true, permissions:["clipboard-read", "clipboard-write"], ...options });
+async function visitor(t, { path = "", width = 1440, height = 900, allow = () => false, start, met = true, ...options } = {}) {
+  const context = await browser.newContext({ viewport:{ width, height }, acceptDownloads:true, permissions:["clipboard-read", "clipboard-write"],
+    // Someone who has been here before goes straight to the board.
+    ...(met && { storageState:{ cookies:[], origins:[{ origin:new URL(url).origin, localStorage:[{ name:"justhireme.welcomed", value:"1" }] }] } }), ...options });
   const page = await context.newPage(), wrong = [];
   page.setDefaultTimeout(20000);
   page.on("pageerror", error => wrong.push("page error: " + error.message));
@@ -68,7 +70,7 @@ async function visitor(t, { path = "", width = 1440, height = 900, allow = () =>
     // The companies have a one-line header. Whatever isn't on it is in its menu.
     async go(key, press = "click") {
       const line = page.locator(".topline"), wall = await line.count();
-      const target = wall ? button({ saved:"My jobs", pipeline:"Pipeline", profile:"My profile" }[key], line) :
+      const target = wall ? button({ saved:/^My jobs/, profile:"My profile" }[key], line) :
         page.locator("nav").getByRole("button", { name:{ find:"Find jobs", saved:"Saved", pipeline:"Pipeline", profile:/profile/i }[key] }).first();
       if (wall && !await target.count()) await button("More", line)[press]();
       await target[press]();
@@ -86,6 +88,53 @@ const ranked = me => me.page.locator("header output").filter({ hasText:/fits? yo
 // The last arrangement stays underneath for a quarter of a second while the next one appears.
 const roles = page => page.locator(".tiles:not(.past) .tile-roles span").allInnerTexts();
 const text = locator => locator.innerText().then(value => value.trim());
+
+test("a first visit: one company at a time, then the board, and never again unasked", async t => {
+  const me = await visitor(t, { met:false }), { page, cards, paper } = me, front = page.locator("dialog.front"), sheet = front.locator(".front-sheet:not([data-past])");
+  await sheet.getByText("just hire me.").waitFor();
+  const first = sheet.locator("button.front-name");
+  await first.waitFor();
+  const name = (await text(first)).replace(",", "");
+  await front.getByText(/^[\d,]+ open jobs at [\d,]+ companies/).first().waitFor();
+  // It moves on by itself, and waits while someone points at a name.
+  await page.waitForFunction(last => document.querySelector(".front-sheet:not([data-past]) .front-name")?.textContent !== last + ",", name);
+  await sheet.locator(".front-name").hover();
+  await page.waitForTimeout(900);
+  const held = await text(sheet.locator(".front-name"));
+  await page.waitForTimeout(3000);
+  assert.equal(await text(sheet.locator(".front-name")), held);
+  // Its name opens its jobs, and Back leads to the companies.
+  await sheet.locator(".front-name").click();
+  await paper.waitFor();
+  await front.waitFor({ state:"detached" });
+  assert.equal(await text(page.locator(".inside aside h2")), held.replace(",", ""));
+  await page.goBack();
+  await cards.first().waitFor();
+  await page.reload();
+  await cards.first().waitFor();
+  assert.equal(await front.count(), 0, "someone who has seen it goes straight to the board");
+  // The logo brings it back, and Enter, Escape and scrolling all lead on.
+  for (const on of [() => page.keyboard.press("Enter"), () => page.keyboard.press("Escape"), () => page.mouse.wheel(0, 400)]) {
+    await page.locator(".topline .brand").click();
+    await sheet.getByText("just hire me.").waitFor();
+    await on();
+    await front.waitFor({ state:"detached" });
+  }
+  assert.deepEqual(me.wrong, []);
+});
+
+test("the front page holds still for people who ask for less motion, and fits every window", async t => {
+  for (const [width, height, isMobile] of [[2024, 1128], [1280, 720], [1024, 1366], [390, 844, true], [360, 640, true], [844, 390, true]]) {
+    const { page } = await visitor(t, { met:false, width, height, isMobile, reducedMotion:"reduce" }), sheet = page.locator(".front-sheet:not([data-past])");
+    await sheet.locator("button.front-name").waitFor();
+    const before = await text(sheet.locator(".front-name"));
+    const boxes = await sheet.evaluate(node => [...node.querySelectorAll("header, .front-name, .front-plea, footer")].map(item => { const { left, right, top, bottom } = item.getBoundingClientRect(); return { left, right, top, bottom, name:item.className || item.tagName }; }));
+    for (const box of boxes) assert.ok(box.left >= 0 && box.right <= width + 1 && box.top >= 0 && box.bottom <= height + 1, `${width}x${height} ${JSON.stringify(box)}`);
+    if (width === 1280) { await page.waitForTimeout(3200); assert.equal(await text(sheet.locator(".front-name")), before); }
+    await page.locator(".front-go").last().click();
+    await page.locator("dialog.front").waitFor({ state:"detached" });
+  }
+});
 
 test("someone browsing: search, filter, open, go back, refresh and save", async t => {
   const me = await visitor(t), { page, cards, paper, search, count, button } = me;
@@ -148,16 +197,14 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   await button("Show every company").click();
   await page.waitForFunction(before => document.querySelector("header output").innerText === before, all);
   await me.go("saved");
-  await page.waitForFunction(() => document.querySelectorAll(".listing").length === 1);
+  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll(".listing").length === 1);
+  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
   await cards.first().click();
   await paper.waitFor();
   await page.goBack();
   await page.goBack();
   await page.waitForFunction(() => document.querySelectorAll(".tile").length > 3);
-  await me.go("pipeline");
-  await page.getByRole("heading", { level:1 }).first().waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
@@ -179,7 +226,7 @@ test("the board is usable before every description has arrived", async t => {
   await page.goBack();
   assert.equal(await me.search.inputValue(), "nurse");
   await me.go("saved");
-  await page.waitForFunction(() => document.querySelectorAll(".listing").length === 1);
+  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
   assert.deepEqual(me.wrong, []);
 });
 
@@ -346,11 +393,13 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await button("More job actions", paper).click();
   const choice = await button("Copy job link").boundingBox();
   assert.ok(choice.y > 0 && choice.y + choice.height <= 900, "a menu at the foot of the window opens upwards");
-  await button("Track job").click();
+  // Notes are written beside the job in My jobs, and kept as they're typed.
+  await button("Notes and follow-up").click();
   await page.getByRole("textbox", { name:"Notes" }).fill("Ask about the team");
-  await page.getByLabel("Follow-up date").fill("2030-12-21");
-  await button("Save to pipeline").click();
-  await page.locator(".toast[data-shown]").waitFor();
+  await page.locator(".progress [role=status]").filter({ hasText:"Saved" }).waitFor();
+  await page.getByLabel("Follow up on").fill("2030-12-21");
+  await button("Applied", page.locator(".stages")).click();
+  await page.locator(".progress [role=status]").filter({ hasText:"Saved" }).waitFor();
   await page.goBack();
   await me.search.fill("engineer");
   await button("Filters").click();
@@ -358,12 +407,21 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await page.waitForTimeout(400);
   await page.reload();
   await cards.first().waitFor();
-  await me.go("pipeline");
-  await page.locator(".record").filter({ hasText:title }).first().click();
+  await me.go("saved");
+  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
+  await cards.filter({ hasText:title }).first().click();
   assert.equal(await page.getByRole("textbox", { name:"Notes" }).inputValue(), "Ask about the team");
-  assert.equal(await page.getByLabel("Follow-up date").inputValue(), "2030-12-21");
-  await button("Close").click();
-  await me.go("find");
+  assert.equal(await page.getByLabel("Follow up on").inputValue(), "2030-12-21");
+  await button("Applied", page.locator(".stages")).and(page.locator("[aria-pressed=true]")).waitFor();
+  // What the site says back has to be readable, not only present.
+  await button("Remove from My jobs").click();
+  await button("Remove").click();
+  const toast = page.locator(".toast[data-shown]");
+  await toast.waitFor();
+  assert.notEqual(await toast.evaluate(node => getComputedStyle(node).color), await toast.evaluate(node => getComputedStyle(node).backgroundColor));
+  await page.goBack().catch(() => {});
+  await page.locator(".topline .brand").click();
+  await cards.nth(2).waitFor();
   await button(/^Filters/).click();
   await button("Saved searches").click();
   await page.locator(".saved-search").filter({ hasText:/engineer/i }).first().waitFor();
@@ -572,7 +630,9 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.page.locator(".writer").waitFor();
     await fits("document");
     await me.button("Close").tap();
-    for (const name of ["saved", "pipeline", "profile", "find"]) { await me.go(name, "tap"); await fits(name); }
+    for (const name of ["saved", "profile"]) { await me.go(name, "tap"); await fits(name); }
+    await me.page.locator(".topline .brand").tap();
+    await fits("find");
     assert.deepEqual(me.wrong, []);
   }
 });

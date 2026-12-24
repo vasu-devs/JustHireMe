@@ -25,13 +25,13 @@ try {
   await page.route("**/api/openings", route => route.fulfill({json:{checked:new Date().toISOString(),jobs:[]}}));
   const click = name => page.getByRole("button", {name,exact:true}).click();
   await page.goto(url + "#graph");
-  await page.getByText("Example profile",{exact:true}).waitFor();
+  await page.getByText(/^An example\./).waitFor();
   await page.locator('[data-node="person"]').filter({hasText:"Mira Shah"}).waitFor();
   if (shots) await page.screenshot({path:resolve(shots,"example.png")});
   await page.locator('[data-node="skill:React"]').click();
   await page.locator(".network-details").getByText("Station finder").waitFor();
   await page.reload();
-  await page.getByText("Example profile",{exact:true}).waitFor();
+  await page.getByText(/^An example\./).waitFor();
   await page.getByRole("button",{name:"Upload résumé",exact:true}).waitFor();
   await page.locator('input[type=file]').setInputFiles({ name:"example.json", mimeType:"application/json",buffer:Buffer.from(JSON.stringify(profile)) });
   await click("Save on this device");
@@ -49,22 +49,19 @@ try {
     console.log(name,await scene.locator("text").count(),"labels");
   };
   await node("SQL").waitFor();
-  assert.equal(await page.getByText("Example profile").count(), 0);
+  assert.equal(await page.getByText(/^An example\./).count(), 0);
   assert.equal(await scene.locator('[data-node]').count(),24);
   await shot("desktop");
   const theme = await page.locator(".network").evaluate(panel => {
     const resolved = (element, property) => getComputedStyle(element)[property];
     return {
       paper: resolved(panel, "backgroundColor"),
-      card: resolved(document.querySelector(".network-search label"), "backgroundColor"),
       label: resolved(panel.querySelector("text"), "fill"),
       ink: resolved(document.body, "color"),
-      street: document.querySelector(".graph-title .street").getBoundingClientRect().width,
     };
   });
-  assert.equal(theme.paper,theme.card);
+  assert.notEqual(theme.paper,theme.ink);
   assert.equal(theme.label,theme.ink);
-  assert.ok(theme.street > 0);
   const coords = () => node("SQL").locator("circle").first().evaluate(el => [el.cx.baseVal.value,el.cy.baseVal.value]);
   const initial = await coords();
   await click("Zoom in");
@@ -89,7 +86,6 @@ try {
   await node("SQL").click();
   await details.waitFor();
   await shot("selected");
-  assert.equal(await details.evaluate(el => getComputedStyle(el).backgroundColor),theme.paper);
   assert.match(await details.innerText(),/Willow Rail/);
   assert.match(await details.innerText(),/staffing planner/);
   await click("Focus on connections");

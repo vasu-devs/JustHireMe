@@ -52,7 +52,7 @@ try {
   assert.match(await reading.innerText(), /Weather archive/);
   assert.doesNotMatch(await reading.innerText(), /Product analyst/);
   await click("Choose a skill");
-  await page.getByRole("searchbox").fill("interaction");
+  await page.getByRole("searchbox",{name:"Find a skill"}).fill("interaction");
   await page.keyboard.press("Enter");
   await reading.getByText("Where did you use Interaction design?").waitFor();
   await shot(320,"unlinked");
@@ -64,7 +64,7 @@ try {
   await shot(320,"all");
   await shot(820,"all");
   await shot(1360,"all");
-  await page.getByRole("searchbox").fill("postgre");
+  await page.getByRole("searchbox",{name:"Find a skill"}).fill("postgre");
   await click("PostgreSQL");
   assert.match(await reading.innerText(), /Weather archive/);
   assert.doesNotMatch(await reading.innerText(), /Hospital staffing planner/);

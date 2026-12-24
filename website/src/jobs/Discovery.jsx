@@ -2,7 +2,7 @@ import { CompanyFilter } from "./Hiring.jsx";
 import { Picker } from "./Picker.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { rpc } from "./api.js";
-import { cities, experienceOf, parseQuestion, questionText } from "./questions.js";
+import { experienceOf, parseQuestion, questionText } from "./questions.js";
 import { commitments, Sheet, workplaces } from "./Forms.jsx";
 import { categories, facetOptions, jobCategory, jobLevel, levels } from "./facets.js";
 import wideStreet from "./street.webp";
@@ -99,15 +99,33 @@ export function ActiveFilters({ filters, change }) {
   const named = {
     region: filters.region.trim(), work_filter: filters.work_filter, category: label(categories, filters.category), level: label(levels, filters.level),
     employer: filters.employer, job_type: filters.job_type, posted_days: recency[filters.posted_days], with_pay: filters.with_pay && "Pay listed",
-    adjacent: filters.adjacent && "Beyond my title",
+    adjacent: filters.adjacent && "Beyond my title", ...guideNames(filters.guide),
   };
   const keys = Object.keys(named).filter(key => named[key]);
-  return <>{keys.map(key => <button key={key} aria-label={"Remove filter: " + named[key]} onClick={() => change({ [key]: initialFilters[key] ?? "" })}>
+  const without = key => key === "from" ? { guide:filters.guide.years === null ? undefined : { place:"", years:filters.guide.years } } :
+    key === "years" ? { guide:filters.guide.place ? { ...filters.guide, years:null } : undefined } : { [key]: initialFilters[key] ?? "" };
+  return <>{keys.map(key => <button key={key} aria-label={"Remove filter: " + named[key]} onClick={() => change(without(key))}>
     {named[key]}<Icon name="clear" /></button>)}
-    {keys.length > 1 && <button className="plain" onClick={() => change({ ...initialFilters, search_text: filters.search_text, adjacent: false, employer: "" })}>Clear all</button>}</>;
+    {keys.length > 1 && <button className="plain" onClick={() => change({ ...initialFilters, search_text: filters.search_text, adjacent: false, employer: "", guide: undefined })}>Clear all</button>}</>;
 }
 
-export function Search({ filters, change, find, filtered, action, busy, loading, questions, compare, excluded, defaultYears, pool = [], count, enter }) {
+// A question about where you can work from, or how long you've worked, is a filter like the others.
+function guideNames(guide) {
+  if (!guide) return {};
+  const { place, years, any } = guide;
+  return { from:place && (any ? place : place === "Anywhere" ? "Remote" : "Remote from " + place),
+    years:years !== null && years + (years === 1 ? " year" : " years") + " of experience" };
+}
+
+function readFilters({ region, work_filter, years }) {
+  const place = region.trim(), worked = years.trim() === "" ? null : Math.max(0, Math.min(80, Number(years)));
+  // Remote and a place means remote work you can do from there.
+  const from = place && work_filter === "Remote" && (parseQuestion("Remote from " + place)?.guide?.place || place);
+  return from ? { region:"", work_filter:"", guide:{ place:from, years:worked } } :
+    { region:place, work_filter, guide:worked === null ? undefined : { place:"", years:worked } };
+}
+
+export function Search({ filters, change, find, filtered, action, busy, loading, questions, bare, tell, compare, defaultYears, pool = [], count, enter }) {
   // The wall has room for one line. Place and workplace move into the filters.
   const line = count !== undefined;
   const [editing, setEditing] = useState(false);
@@ -144,6 +162,7 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
     job_type: filters.job_type,
     posted_days: recency[filters.posted_days],
     with_pay: filters.with_pay && "Pay listed",
+    ...(line ? guideNames(filters.guide) : {}),
   };
   const active = Object.keys(extra).filter(key => extra[key]);
   // Chips for sheet-only filters; the quick filters already show the rest.
@@ -164,17 +183,6 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
     change({...initialFilters, oldest_first:filters.oldest_first, adjacent:false, employer:"", since:"", guide:undefined, ...next});
   }
 
-  function openQuestions() {
-    const parsed = parseQuestion(filters.search_text, defaultYears);
-    if (parsed && !parsed.compare) return ask(parsed);
-    if (parsed?.compare && !compare(parsed.compare)) return;
-    const region = filters.region.trim();
-    const place = region && parseQuestion("Remote from " + region)?.guide?.place;
-    ask({guide:{place:place || "India", years:null}, search_text:filters.search_text.trim()});
-  }
-
-  if (questions && filters.guide) return <Questions {...{filters, ask, compare, excluded, loading, busy, action, bar, defaultYears}} />;
-
   return <>
     <div className={line ? "asking" : "searchbar"} role="search" ref={bar} onInput={() => setSubmitted(false)}
       onBlur={() => setSubmitted(false)} onKeyDown={event => {
@@ -184,7 +192,10 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
               /\?$|^compare\s|\b(?:remote(?:ly)? (?:jobs? )?(?:in|from)|\d+\s*(?:years?|yrs?|yoe))\b/i.test(filters.search_text.trim())) {
             const parsed = parseQuestion(filters.search_text, defaultYears);
             if (parsed && !parsed.compare) return ask(parsed);
-            if (parsed?.compare?.length && !compare(parsed.compare)) return;
+            if (parsed?.compare) {
+              const problem = compare(parsed.compare);
+              return problem && tell(problem);
+            }
           }
           setSubmitted(true);
         }
@@ -204,10 +215,10 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
           options={[["", "All workplaces"], ...workplaces]} />
       </label>
       </>}
-      <button className={line ? "refine" : "primary filter-button"} aria-haspopup="dialog" aria-label={active.length ? "Filters (" + active.length + ")" : "Filters"}
+      {!bare && <button className={line ? "refine" : "primary filter-button"} aria-haspopup="dialog" aria-label={active.length ? "Filters (" + active.length + ")" : "Filters"}
         onClick={() => setEditing(true)}>
         <Icon name="filters" /><span>Filters</span>{active.length > 0 && <b>{active.length}</b>}
-      </button>
+      </button>}
     </div>
     {line ? null : find ? <div className="search-tools">
       <div className="quick-filters" role="group" aria-label="Quick filters">
@@ -224,9 +235,6 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
       </div>
       {filtered && <button className="plain clear" onClick={() => change(filters.adjacent || filters.since || filters.employer ? { ...initialFilters, adjacent: false, employer: "", since: "" } : initialFilters)}>Clear all</button>}
       <div className="search-actions">
-        {questions && <button className="plain ask-entry" onClick={openQuestions}>
-          <Icon name="find" />Ask about jobs
-        </button>}
         {filtered && !filters.since && <button className="plain" disabled={busy} onClick={() => action("pin")}>
           <Icon name="saved" />Save search
         </button>}
@@ -241,18 +249,19 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
     </div>}
     {editing && <Sheet title="Filter jobs" close={() => setEditing(false)} action="Show results"
       submit={data => {
-        change({ ...(line ? { region: data.region, work_filter: data.work_filter } : {}), category: data.category, level: data.level, ...(options.companies.size ? { employer: data.employer } : {}),
+        change({ ...(line ? readFilters(data) : {}), category: data.category, level: data.level, ...(options.companies.size ? { employer: data.employer } : {}),
           job_type: data.job_type, posted_days: Number(data.posted_days), with_pay: !!data.with_pay });
         setEditing(false);
       }}>
       {line && <>
-        <label>Location<input type="text" name="region" maxLength={120} autoComplete="off" placeholder="City, country or region" defaultValue={filters.region} /></label>
-        <label>Workplace<Picker label="Workplace" name="work_filter" defaultValue={filters.work_filter} options={[["", "All workplaces"], ...workplaces]} /></label>
+        <label>Location<input type="text" name="region" maxLength={120} autoComplete="off" placeholder="City, country or region" defaultValue={filters.region || (filters.guide?.place === "Anywhere" ? "" : filters.guide?.place)} /></label>
+        <label>Workplace<Picker label="Workplace" name="work_filter" defaultValue={filters.work_filter || (filters.guide?.place && !filters.guide.any ? "Remote" : "")} options={[["", "All workplaces"], ...workplaces]} /></label>
       </>}
       <label>Category<Picker label="Category" name="category" defaultValue={filters.category}
         options={[["", "All categories"], ...options.categories]} /></label>
       <label>Experience level<Picker label="Experience level" name="level" defaultValue={filters.level}
         options={[["", "Any level"], ...options.levels]} /></label>
+      {line && <label>Your years of experience<input type="number" name="years" min={0} max={80} step="any" inputMode="decimal" placeholder={defaultYears === undefined ? "Any" : "Any. Your profile says " + defaultYears} defaultValue={filters.guide?.years ?? ""} /></label>}
       {options.companies.size > 0 && <CompanyFilter counts={options.companies} initial={filters.employer} />}
       <label>Employment type<Picker label="Employment type" name="job_type" defaultValue={filters.job_type}
         options={[["", "All types"], ...commitments]} /></label>
@@ -261,84 +270,10 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
       <label className="check"><input type="checkbox" name="with_pay" defaultChecked={filters.with_pay} />
         Only show jobs with pay listed</label>
       {line && <div className="more-ways">
-        <button type="button" className="plain" onClick={() => { setEditing(false); openQuestions(); }}><Icon name="find" />Ask about jobs</button>
         {filtered && !filters.since && <button type="button" className="plain" disabled={busy} onClick={() => { setEditing(false); action("pin"); }}><Icon name="saved" />Save search</button>}
         <button type="button" className="plain" onClick={() => { setEditing(false); action("searches"); }}><Icon name="searches" />Saved searches</button>
       </div>}
     </Sheet>}
-  </>;
-}
-
-function Questions({filters, ask, compare, excluded, loading, busy, action, bar, defaultYears = 4}) {
-  const {guide, search_text:keywords} = filters;
-  const {place, years} = guide;
-  const [draft, setDraft] = useState(null);
-  const [message, setMessage] = useState("");
-  const question = draft ?? questionText(guide, keywords);
-  const omitted = excluded.reduce((sum, item) => sum + item.count, 0);
-  const indian = place === "India" || Object.hasOwn(cities, place);
-  const shortcuts = ["India", "Bengaluru", "Kochi"];
-  function run(next) {
-    if (!next) return setMessage("Try “Remote from Kochi?”, “4 years of experience” or “Compare Zapier and Twilio”.");
-    if (next.compare) {
-      const error = compare(next.compare);
-      setMessage(error || "");
-      if (!error) setDraft(null);
-      return;
-    }
-    setMessage("");
-    setDraft(null);
-    ask(next);
-  }
-  function adjust(changes) {
-    run({guide:{...guide,...changes}, search_text:keywords});
-  }
-  return <>
-    <form ref={bar} className="searchbar ask-bar" role="search" onSubmit={event => {
-      event.preventDefault();
-      run(parseQuestion(question, years ?? defaultYears));
-    }}>
-      <label className="search-field">
-        <FieldArt name="search_text" />
-        <input type="search" aria-label="Ask about jobs" autoComplete="off" spellCheck={false} maxLength={120}
-          value={question} onChange={event => {setDraft(event.target.value); setMessage("");}}
-          placeholder="Remote jobs in India?" />
-      </label>
-      <button className="primary">Ask <Icon name="arrow" /></button>
-    </form>
-    <div className="search-tools ask-tools">
-      <div className="quick-filters" role="group" aria-label="Job questions">
-        <button aria-pressed={!!place} onClick={() => adjust({place:place || "India", years:null})}>
-          <Icon name="laptop" />Remote work</button>
-        <button aria-pressed={years !== null} onClick={() => adjust({place:"", years:years ?? defaultYears})}>
-          <Icon name="hiring" />Experience</button>
-        <button disabled={loading} onClick={() => run({compare:[]})}><Icon name="compare" />Compare</button>
-      </div>
-      {place && indian && <div className="guide-cities" role="group" aria-label="Remote location">
-        {shortcuts.map(city => <button key={city} aria-pressed={city === place} onClick={() => adjust({place:city})}>{city}</button>)}
-        <Picker label="More cities" value={shortcuts.includes(place) ? "" : place}
-          options={[["","More"], ...Object.keys(cities).filter(c => !shortcuts.includes(c))]}
-          onChange={city => {if (city) adjust({place:city});}} />
-      </div>}
-      {years !== null && <div className="guide-step" role="group" aria-label="Years of experience">
-        <button disabled={years <= 0} aria-label="One year less" onClick={() => adjust({years:Math.max(0,years-1)})}>−</button>
-        <output>{years} {years === 1 ? "year" : "years"}</output>
-        <button disabled={years >= 80} aria-label="One year more" onClick={() => adjust({years:Math.min(80,years+1)})}>+</button>
-      </div>}
-      <div className="search-actions">
-        <button className="plain" disabled={busy} onClick={() => action("pin")}><Icon name="saved" />Save search</button>
-        <button className="plain" onClick={() => ask({})}><Icon name="filters" />All filters</button>
-      </div>
-    </div>
-    {message && <p role="alert">{message}</p>}
-    {loading ? <span className="guide-note" role="status">Checking postings…</span> :
-      omitted > 0 && <details className="guide-excluded">
-        <summary>Why {omitted.toLocaleString()} {omitted === 1 ? "role was" : "roles were"} left out</summary>
-        {excluded.map(item => <p key={item.reason}>
-          <strong>{item.count.toLocaleString()}</strong> {item.reason}
-          {item.proof && <small>{item.example} · {item.proof}</small>}
-        </p>)}
-      </details>}
   </>;
 }
 

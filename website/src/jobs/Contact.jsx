@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon.jsx";
-import { StreetHeading } from "./Discovery.jsx";
+import { PageTop } from "./PageTop.jsx";
 import { Sheet } from "./Forms.jsx";
 import "./contact.css";
 
@@ -43,14 +43,10 @@ export function Contact({ back, sponsor }) {
     } finally { setBusy(false); }
   }
 
-  return <main className="wrap contact-page">
-    <div className="row">
-      <button className="plain back-board" onClick={back}><Icon name="previous" />Back to jobs</button>
-      <button className="plain jump-contact" onClick={() => document.getElementById("contact-email").focus()}>Contact us<Icon name="down" /></button>
-    </div>
+  return <main className="page contact-page">
+    <PageTop title={receipt ? sponsor ? "Inquiry received" : "Submission received" : title} heading={heading} leave={back} />
     <div className="contact-layout">
       <section>
-        <h1 tabIndex={-1} ref={heading}>{receipt ? sponsor ? "Inquiry received" : "Submission received" : title}</h1>
         {receipt ? <div className="receipt" role="status">
           <p>{sponsor ? "We’ll review your idea and use your work email to follow up." : "We’ll review the opening before it appears on the board."} Keep this reference for any questions.</p>
           <code>{receipt}</code>
@@ -83,7 +79,6 @@ export function Contact({ back, sponsor }) {
         </>}
       </section>
       <aside>
-        <StreetHeading />
         <h2>{sponsor ? "How sponsorship works" : "Contact us"}</h2>
         <p>{sponsor ? "We’ll discuss the format and cost by email. Sponsors can’t see candidate profiles or influence job matches." :
           "Questions, corrections or a role that’s already filled? Send us the job link and we’ll take a look."}</p>

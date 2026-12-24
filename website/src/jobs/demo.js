@@ -172,10 +172,10 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
   }
   // The wall of companies shows roles by name. Roles that only mention the words
   // in their text are counted, and wait for the person to ask.
-  let mentioned = 0;
+  let mentioned = 0, rest = [];
   if (filters.wall && terms[0] && !filters.wide) {
     const named = rows.filter(job => ranks.get(job) > 1);
-    if (named.length) { mentioned = rows.length - named.length; rows = named; }
+    if (named.length) { rest = rows.filter(job => ranks.get(job) <= 1); mentioned = rest.length; rows = named; }
   }
   if (live && view_name === "find" && !filters.wall && !oldest_first && !filters.employer && !rows.some(job => job.fit))
     rows = mixEmployers(rows.slice(0, 600), (a, b) => postedTime(a) - postedTime(b) < 86400000 && (!filters.best_match || ranks.get(a) === ranks.get(b))).concat(rows.slice(600));
@@ -190,8 +190,8 @@ function listings({ jobs, profile, saved, drafts, applications }, filters, live)
     };
   });
   if (live && view_name === "find" && filters.guide) {
-    return guidedRows(rows, filters.guide, filters.signal)
-      .then(({matches, excluded}) => ({rows:page(matches), excluded}));
+    return guidedRows(rows, filters.guide, filters.signal).then(async ({ matches, excluded }) => ({ rows:page(matches), excluded,
+      mentioned:rest.length ? (await guidedRows(rest, filters.guide, filters.signal)).matches.length : 0 }));
   }
   return filters.wall ? { rows:page(rows), mentioned } : page(rows);
 }
@@ -225,6 +225,8 @@ function run(board, session, name, data) {
   }
   const id = data.job_id;
   const job = jobs.find(item => item.id === id);
+  // On the live board every job someone saved, followed or wrote for is one of theirs.
+  const kept = live ? new Set([...saved, ...board.tracker?.keys() || [], ...[...board.documents?.keys() || []].map(key => key.slice(0, key.lastIndexOf(":")))]) : saved;
   if (live && ["post", "open", "edit", "apply", "draft", "stage", "withdraw"].includes(name)) {
     throw new Error("Apply directly on the employer’s site.");
   }
@@ -244,7 +246,7 @@ function run(board, session, name, data) {
       applications.has(id) || (name !== "edit" && !job.is_open))) throw new Error("This job changed. Reopen it and try again.");
   switch (name) {
     case "overview": {
-      const roles = listings({ ...board, jobs }, { ...data, all: true }, live);
+      const roles = listings({ ...board, jobs, saved:kept }, { ...data, all: true }, live);
       const tracker = new Map(board.tracker);
       for (const item of catalog?.manual || []) {
         tracker.set(item.id, { ...tracker.get(item.id), fit: item.fit, matches: item.matches });
@@ -254,16 +256,17 @@ function run(board, session, name, data) {
       }
       for (const role of jobs) {
         const stage = applications.get(role.id)?.stage;
-        if (!stage && !saved.has(role.id) && !drafts.has(role.id) && !tracker.has(role.id)) continue;
+        if (!stage && !kept.has(role.id) && !drafts.has(role.id) && !tracker.has(role.id)) continue;
         const record = tracker.get(role.id);
         const status = stage === "Declined" ? "Closed" : stage === "Reviewing" ? "Applied" : stage;
         tracker.set(role.id, { ...record, id: role.id, company: role.company, title: role.title,
           stage: record?.stage || status || "Interested", linked: true, kept: !!record || saved.has(role.id), url: role.is_open ? role.url : undefined });
       }
+      if (live) for (const { id, title, company } of board.documents?.values() || []) if (!tracker.has(id)) tracker.set(id, { id, title, company, stage:"Interested", kept:true });
       return {
         live, profile, graph: session.graph, embedding: catalog?.state, provisional: catalog?.provisional, personal: Boolean(board.personal), original: board.original,
         revision: board.revision, stored: Boolean(board.personal || board.revision),
-        unavailable: session.unavailable, saved: jobs.filter(item => saved.has(item.id)).length, drafts: drafts.size,
+        unavailable: session.unavailable, saved: live ? tracker.size : jobs.filter(item => saved.has(item.id)).length, drafts: drafts.size,
         applications: applications.size, searches: searches.size, roles,
         matches: roles.filter(row => row.matches?.length).slice(0, 4),
         tracker: [...tracker.values()], events: board.events ?? [], documents: board.documents ?? new Map(),
@@ -287,6 +290,8 @@ function run(board, session, name, data) {
       board.tracker?.delete(data.id);
       board.contacts?.delete(data.id);
       saved.delete(data.id);
+      // Everything about a job is on its own page now, so its drafts go with it.
+      if (live) for (const key of [...board.documents?.keys() || []]) if (key.slice(0, key.lastIndexOf(":")) === data.id) board.documents.delete(key);
       if (![...(board.documents?.keys() || [])].some(key => key.startsWith(data.id + ":"))) board.retained?.delete(data.id);
       return;
     case "hiringContact":
@@ -322,7 +327,7 @@ function run(board, session, name, data) {
     case "discard":
       drafts.delete(id);
       return;
-    case "jobs": return listings({ ...board, jobs }, data, live);
+    case "jobs": return listings({ ...board, jobs, saved:kept }, data, live);
     case "save":
       if (data.keep) saved.add(id);
       else saved.delete(id);
@@ -379,21 +384,26 @@ function run(board, session, name, data) {
 // In particular a stale tab must never write back a deleted device profile.
 const readOnly = new Set(["overview", "profile", "jobs", "searches", "applicants"]);
 function changeBoard(board, session, name, data) {
+  const { live } = session, stage = board.tracker?.get(data.id)?.stage || "Interested";
   const result = run(board, session, name, data);
   if (!readOnly.has(name)) {
     const events = {
-      track: data.id ? "Updated tracking" : "Added to pipeline", untrack: "Removed from pipeline",
+      track: live ? !data.id ? "Added a job" : data.stage !== stage ? "Moved to " + (data.stage === "Interested" ? "To apply" : data.stage) : "Updated your notes" : data.id ? "Updated tracking" : "Added to pipeline", untrack: live ? "Removed from My jobs" : "Removed from pipeline",
       document: "Saved " + data.kind, removeDocument: "Removed " + data.kind,
       hiringContact: data.contact ? "Saved hiring contact" : "Removed hiring contact",
       setprofile: "Saved profile", draft: "Saved a draft", discard: "Discarded a draft",
-      save: data.keep ? "Saved job" : "Removed bookmark", pin: data.keep ? "Saved search" : "Removed search",
+      save: data.keep ? "Saved job" : live ? "Removed from My jobs" : "Removed bookmark", pin: data.keep ? "Saved search" : "Removed search",
       apply: "Submitted demo application", withdraw: "Withdrew demo application", stage: "Changed status to " + data.new_stage,
       post: "Created demo job", open: data.accepting ? "Reopened job" : "Closed job", edit: "Edited job",
     };
     const role = (session.live ? session.catalog.jobs : board.jobs).find(item => item.id === (data.application_id || data.job_id || result));
     board.events ??= [];
-    board.events.unshift({ action: events[name], title: role?.title || data.title, company: role?.company || data.company,
-      time: Date.now(), sample: data.id?.startsWith("sample-") });
+    const event = { action: events[name], title: role?.title || data.title, company: role?.company || data.company,
+      time: Date.now(), sample: data.id?.startsWith("sample-") };
+    // Notes are kept as they are typed. One sitting is one line in the history.
+    const last = live && name === "track" && data.id && board.events[0];
+    if (last && last.action === event.action && last.title === event.title && last.company === event.company && event.time - last.time < 1800000) board.events.shift();
+    board.events.unshift(event);
     if (name === "setprofile") board.events = board.events.filter(event => !event.sample);
     board.events.length = Math.min(board.events.length, 200);
   }

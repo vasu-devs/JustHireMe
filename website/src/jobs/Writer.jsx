@@ -64,7 +64,7 @@ export function Channels({ contact, channel }) {
 }
 
 
-export function Writer({ board, role, kind, close, save }) {
+export function Writer({ board, role, kind, close, save, remove }) {
   const draft = board.documents.get(role.id + ":" + kind);
   const current = withEvidence(board.roles.find(job => job.id === role.id) || board.tracker.find(job => job.id === role.id) || role,board);
   const contact = board.contacts.get(role.id) || hiringContact(current);
@@ -129,6 +129,7 @@ export function Writer({ board, role, kind, close, save }) {
       name="text" value={text} required maxLength={40000} onChange={e => setText(e.target.value)} /></label> :
       <><input type="hidden" name="text" value={text}/><DraftPreview kind={kind} text={text}/></>}
     {dm && <small>{Array.from(text).length} characters</small>}
+    {board.live && draft && <button type="button" className="plain danger" onClick={remove}>Delete this draft</button>}
       {board.graph && current.fit && <ModelStatus state={current.fit.embedded ? "ready" : board.embedding === "ready" ? "graph" : board.embedding} />}
   </Sheet>
     <div className="print-copy"><Lines lines={lines} /></div>

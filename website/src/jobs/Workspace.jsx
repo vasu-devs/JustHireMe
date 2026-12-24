@@ -8,6 +8,7 @@ import React, { useEffect, useState } from "react";
 import { Icon } from "./Discovery.jsx";
 import { Sheet } from "./Forms.jsx";
 import { Picker } from "./Picker.jsx";
+import { PageTop } from "./PageTop.jsx";
 import { MatchGraph, Profile } from "./Profile.jsx";
 
 // Download the force layout and graph controls only when the graph is opened.
@@ -35,8 +36,25 @@ function PipelineBar({ rows, filter, select }) {
   </div>;
 }
 
-export function TrackEditor({ item, close, save, remove }) {
+export function TrackEditor({ item, close, save, remove, live }) {
   const [confirm, setConfirm] = useState(false);
+  // On the live board a job's stage, date and notes are on its page. This is only what the employer said.
+  if (live) return <Sheet title={item.id ? "Edit details" : "Add a job from another site"} editor close={close} submit={save} action={item.id ? "Save" : "Add to My jobs"}>
+    <div className="pair">
+      <label>Company<input name="company" defaultValue={item.company} required maxLength={100} /></label>
+      <label>Job title<input name="title" defaultValue={item.title} required maxLength={120} /></label>
+    </div>
+    <label>Link to the job<input type="url" name="url" pattern="https://.+" defaultValue={item.url} maxLength={1000} placeholder="https://" /></label>
+    <label>Job description<textarea name="description" defaultValue={item.description} maxLength={18000} rows={7}
+      placeholder="Paste it here to compare it with your résumé and write drafts for it" /></label>
+    <div className="pair">
+      <label>Location<input name="location" defaultValue={item.location} maxLength={180} /></label>
+      <label>Workplace<Picker name="workplace" label="Workplace" defaultValue={item.workplace} options={["Not listed","Remote","Hybrid","On-site"]} /></label>
+    </div>
+    <input type="hidden" name="stage" value={item.stage || "Interested"} />
+    <input type="hidden" name="deadline" value={item.deadline || ""} />
+    <input type="hidden" name="note" value={item.note || ""} />
+  </Sheet>;
   if (confirm) return <Sheet title="Remove from pipeline?" close={() => setConfirm(false)} action="Remove job" submit={remove}>
     <p>Remove {item.title} at {item.company} and its notes{item.linked ? ", and take it out of Saved" : ""}? Saved documents and activity will remain.</p>
   </Sheet>;
@@ -121,12 +139,13 @@ function SkillRow({skill, jobs, go}) {
   </details>;
 }
 
-function Skills({ board, go }) {
+function Skills({ board, go, leave }) {
   const [query,setQuery] = useState("");
   const {groups,onProfile,compared} = React.useMemo(()=>skillDemand(board),[board]);
   const rows = groups.filter(row => row.skill.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
-    <div className="work-title"><div><h1>Skill gaps</h1><p>{compared ? "What employers ask for in " + compared.toLocaleString() + (compared === 1 ? " job" : " jobs") + " like yours. Some are optional." : "Add a target role to see what employers ask for."}</p></div></div>
+    {board.live ? <PageTop title="Skill gaps" from="My profile" leave={leave} note={compared ? "What employers ask for in " + compared.toLocaleString() + (compared === 1 ? " job" : " jobs") + " like yours. Some of it is optional." : "Add a target role to see what employers ask for."} /> :
+    <div className="work-title"><div><h1>Skill gaps</h1><p>{compared ? "What employers ask for in " + compared.toLocaleString() + (compared === 1 ? " job" : " jobs") + " like yours. Some are optional." : "Add a target role to see what employers ask for."}</p></div></div>}
     <SearchField label="Search skills" query={query} change={setQuery} />
     <div className="skill-columns">{[false, true].map(mine => {
       const items = rows.filter(row => onProfile.has(row.skill.toLowerCase()) === mine);
@@ -197,13 +216,13 @@ function OfflineStatus({ catalog, personal }) {
     <><strong>Available offline</strong> · Résumé tools, matching and {catalog.jobs.length.toLocaleString()} jobs. The saved list lasts seven days.</>}</p>;
 }
 
-function Activity({board,go}) {
+function Activity({board, go, leave}) {
   const [query,setQuery] = useState("");
   const events = board.events.filter(e => [e.title,e.company,e.action].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
   const date = e => new Date(e.time).toLocaleDateString(undefined,{weekday:"long", month:"short",day:"numeric",year:"numeric"});
   return <>
-    <div className="work-title"><h1>Activity</h1>
-      {board.events.length > 0 && <SearchField label="Search activity" query={query} change={setQuery} />}</div>
+    {board.live ? <PageTop title="What you did, and when" from="My jobs" leave={leave}>{board.events.length > 0 && <SearchField label="Search your history" query={query} change={setQuery} />}</PageTop> : <div className="work-title"><h1>Activity</h1>
+      {board.events.length > 0 && <SearchField label="Search activity" query={query} change={setQuery} />}</div>}
     {events.map((event,i) => <React.Fragment key={i}>
       {(!i || date(events[i-1]) !== date(event)) && <h2 className="event-day">{date(event)}</h2>}
       <div className="event-line"><Icon name="activity" /><span>{event.action}
@@ -217,35 +236,36 @@ function Activity({board,go}) {
 }
 
 export function DeskView({ view, board, catalog, go, track, filter, setFilter, edit, upload, erase, help, searches,
-  notice, Mark, write, remove, initial, choose, hiring, dropResume, prepare, market }) {
-  if (board.live && !board.personal && view === "skills") return <main className="wrap desk-page">
-    <div className="work-title"><div><h1>{deskPages[view]}</h1><p>Upload your résumé to connect your projects, experience and skills.</p></div></div>
-    <button className="primary" onClick={upload}>Upload résumé</button> <button onClick={()=>go("profile")}>Go to profile</button>
+  notice, Mark, write, remove, initial, choose, hiring, dropResume, prepare, market, leave }) {
+  if (board.live && !board.personal && view === "skills") return <main className="page">
+    <PageTop title="Skill gaps" from="My profile" leave={() => leave("profile")} />
+    <div className="nothing"><h2>Start with your résumé</h2><p>It’s compared with what employers ask for, here in your browser.</p>
+      <div><button className="primary" onClick={upload}>Upload résumé</button></div></div>
   </main>;
   if (view === "profile") return <Profile {...{board, market, edit, upload, erase, searches, notice, dropResume, Mark}} visit={go} />;
-  return <main className="wrap desk-page">
+  return <main className={board.live ? "page desk-page" : "wrap desk-page"}>
     {notice && <p role="status">{notice}</p>}
     {view === "pipeline" && <Pipeline {...{board, track, filter, setFilter, Mark, prepare, go}} />}
     {view === "documents" && <Documents {...{board, write, remove, initial, choose, edit, upload, track, hiring}} />}
-    {view === "skills" && <Skills {...{board, go}} />}
+    {view === "skills" && <Skills {...{board, go}} leave={() => leave("profile")} />}
     {view === "graph" && board.live && <React.Suspense fallback={<p role="status">Opening graph…</p>}>
-      <ProfileGraph board={board} edit={edit} />
+      <ProfileGraph board={board} edit={edit} leave={() => leave("profile")} />
     </React.Suspense>}
     {view === "graph" && !board.live && <>
       <div className="work-title"><div><h1>Match graph</h1><p>Connections between your preferences, skills and open roles.</p></div></div>
       <MatchGraph matches={board.roles.filter(job => job.matches.length).slice(0, 12)} projects={board.profile.projects} visit={go} expanded />
     </>}
-    {view === "activity" && <Activity board={board} go={go} />}
+    {view === "activity" && <Activity board={board} go={go} leave={() => leave("saved")} />}
     {view === "tools" && <>
-      <div className="work-title"><h1>Settings</h1></div>
+      {board.live ? <PageTop title="Settings" leave={() => leave("find")} /> : <div className="work-title"><h1>Settings</h1></div>}
       {board.live && <section className="settings-row"><h2>Writing preferences</h2><Generation /></section>}
       <section className="settings-row"><h2>Browser storage</h2><div>
         {import.meta.env.PROD && board.live && <OfflineStatus catalog={catalog} personal={board.personal} />}
         <p>Anyone using this browser profile can see your saved work. Clearing site data removes it. Private windows may discard it when closed.</p>
-        <div className="doc-export"><button onClick={() => go("profile")}>Go to profile</button>
-          <button onClick={() => downloadText("job-tracker.json", JSON.stringify(board.tracker, null, 2))}>Export pipeline</button></div>
+        <div className="doc-export">{!board.live && <button onClick={() => go("profile")}>Go to profile</button>}
+          <button onClick={() => downloadText("job-tracker.json", JSON.stringify(board.tracker, null, 2))}>{board.live ? "Export My jobs" : "Export pipeline"}</button></div>
       </div></section>
-      <section className="settings-row"><h2>Help</h2><div><button onClick={help}>Browser and desktop features</button></div></section>
+      {!board.live && <section className="settings-row"><h2>Help</h2><div><button onClick={help}>Browser and desktop features</button></div></section>}
       {board.stored && <section className="settings-row"><h2>Delete local data</h2><div>
         <p>Removes your profile, saved jobs, searches, documents and notes from this browser.</p>
         <button className="danger" onClick={erase}>Delete local data</button></div></section>}

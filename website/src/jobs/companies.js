@@ -2,7 +2,7 @@
 import { brands } from "./brands.js";
 
 export const ink = "#10131a";
-const black = "#161b2c", pale = "#e4e8f0";
+const black = "#161b2c";
 const paints = ["#2f5bff", "#e2401a", "#12855a", "#d62f74", "#0a7d97", "#7446e8", "#1d2436", "#ff8a1f"];
 
 const light = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255)
@@ -19,8 +19,8 @@ export function paint(company) {
   let hash = 2166136261;
   for (const char of name) hash = Math.imul(hash ^ char.codePointAt(0), 16777619) >>> 0;
   let back = brands[name] || paints[hash % paints.length], text = "#ffffff";
-  // Black brands are as much at home on white. Half of them go on a pale tile, so the wall never turns dark.
-  if (back === black && hash % 2) back = pale;
+  // Many brands are black. Two shades keep neighbours apart.
+  if (back === black && hash % 2) back = ink;
   // Middling colours are deepened a little until white reads on them. Bright ones take ink.
   if (contrast(back, text) < 2.7) text = ink;
   else while (contrast(back, text) < 4.5) back = deeper(back);

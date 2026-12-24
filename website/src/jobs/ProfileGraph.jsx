@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import { Icon, StreetHeading } from "./Discovery.jsx";
+import { Icon } from "./Icon.jsx";
+import { PageTop } from "./PageTop.jsx";
 import { Network } from "./Network.jsx";
 import { kinds } from "./network.js";
 import { profileGraph, sections, usedIn } from "./fit.js";
@@ -54,19 +55,17 @@ const example = profileGraph({
   awards: "Young designers fellowship",
 });
 
-export default function ProfileGraph({ board, edit }) {
+export default function ProfileGraph({ board, edit, leave }) {
   const [list, setList] = useState(false);
   const graph = board.graph || example;
   return <>
-    <div className="work-title graph-title">
-      <h1>Profile graph{!board.graph && <small>Example profile</small>}</h1>
-      <StreetHeading />
+    <PageTop title="Profile graph" note={!board.graph && "An example. Add your résumé to see your own."} from="My profile" leave={leave}>
       <div className="network-mode" role="group" aria-label="Profile view">
         <button aria-pressed={!list} onClick={() => setList(false)}><Icon name="graph" />Graph</button>
         <button aria-pressed={list} onClick={() => setList(true)}><Icon name="documents" />List</button>
       </div>
-      {board.graph && <button className="primary" onClick={edit}><Icon name="edit" />Edit profile</button>}
-    </div>
+      {board.graph && <button onClick={edit}><Icon name="edit" /><span>Edit profile</span></button>}
+    </PageTop>
     {list ? <ProfileList graph={graph} embedding={board.embedding} /> : <>
       <Network graph={graph} key={board.revision || "example"} />
       <div className="network-guide"><span>Drag to move · Zoom to reveal labels · Select a node for details</span>

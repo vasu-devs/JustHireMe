@@ -4,7 +4,7 @@ import { forgetRanking, prepareRanking } from "./ranking.js";
 import { loadCatalog, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog } from "./catalog.js";
 import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
 import { Writer, HiringEditor } from "./Writer.jsx";
-import { JobDrafts } from "./Application.jsx";
+import { JobDrafts, Overview } from "./Application.jsx";
 import { WritingSession } from "./Generation.jsx";
 import { jobPath } from "./publicLinks.js";
 import { Picker } from "./Picker.jsx";
@@ -13,7 +13,10 @@ import { createRoot } from "react-dom/client";
 import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
 import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
 import { ActiveFilters, Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
-import { age, Companies } from "./Companies.jsx";
+import { Companies } from "./Companies.jsx";
+import { MyJobs, myJobs } from "./MyJobs.jsx";
+import { PageTop } from "./PageTop.jsx";
+import { age } from "./Tiles.jsx";
 import { wall as companyWall } from "./companies.js";
 import { readFile, skillLimit } from "./resume.js";
 import { withEvidence } from "./fit.js";
@@ -29,10 +32,13 @@ import "./masthead.css";
 import { FollowUp } from "./Hiring.jsx";
 import "./desk.css";
 import "./companies.css";
+import "./pages.css";
+import { firstVisit, forgetWelcome, Front } from "./Front.jsx";
 
 const device = document.documentElement.hasAttribute("data-demo");
 const demo = device || new URLSearchParams(location.search).get("demo") === "1";
 const live = device && location.protocol !== "file:" && new URLSearchParams(location.search).get("demo") !== "1";
+if (live) document.documentElement.dataset.live = "";
 // Leave the connection to the board before installing the offline package.
 async function prepareOffline() {
   if (!import.meta.env.PROD || !live || !("serviceWorker" in navigator) || navigator.onLine === false) return;
@@ -79,7 +85,7 @@ function sharedJob() {
 function locationView() {
   const key = location.hash.slice(1);
   if (live && isContactView(key)) return key;
-  if (live && key === "applications") return "pipeline";
+  if (live && ["applications", "pipeline", "documents"].includes(key)) return "saved";
   if (live && key === "hiring") return "find";
   return Object.hasOwn(deskPages, key) || Object.hasOwn(views, key) ? key : "find";
 }
@@ -128,13 +134,11 @@ function ActionList({ label, children, compact }) {
   </div>;
 }
 
-function Navigation({ view, session, busy, action, open, board, children }) {
+function Navigation({ view, session, busy, action, open, board, children, home }) {
   function tab(key) {
-    return <button className="plain" key={key} aria-current={view === key ? "page" : live && view === "graph" && key === "profile" ? "location" : undefined}
+    return <button className="plain" key={key} aria-current={view === key ? "page" : undefined}
       disabled={busy} onClick={() => action(key)}>
-      {live && key === "profile" && board?.personal && board.profile.full_name ?
-        <span className="profile-monogram" aria-hidden="true">{board.profile.full_name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join("").toUpperCase()}</span> :
-        <Icon name={key} />}{!live && key === "graph" ? "Match graph" : views[key]?.[0] || deskPages[key]}
+      <Icon name={key} />{!live && key === "graph" ? "Match graph" : views[key]?.[0] || deskPages[key]}
     </button>;
   }
 
@@ -145,33 +149,35 @@ function Navigation({ view, session, busy, action, open, board, children }) {
     <DesktopLink />
     <Coffee />
   </>;
-  // Over the wall of companies the header is one line: the question, your jobs, you.
-  if (children) return <header>
+  // The live board has one header everywhere: the name, the question, your jobs, you.
+  if (live) return <header>
     <div className="topline">
-      <a className="brand" href="/" aria-label="JustHireMe home"><img src="/shortlist.svg" width="250" height="60" alt="JustHireMe" /></a>
+      <a className="brand" href="/" aria-label="JustHireMe home" onClick={event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        home();
+      }}><img src="/shortlist.svg" width="250" height="60" alt="JustHireMe" /></a>
       {children}
-      <button className="plain" disabled={busy} onClick={() => action("saved")}>My jobs</button>
-      {board?.personal ? <button className="plain" disabled={busy} onClick={() => action("profile")}>My profile</button> :
+      <button className="plain" aria-current={view === "saved" ? "page" : undefined} disabled={busy} onClick={() => action("saved")}>My jobs{board?.saved > 0 && <>{" "}<b>{board.saved}</b></>}</button>
+      {board?.personal ? <button className="plain" aria-current={["profile", "graph", "skills"].includes(view) ? "page" : undefined} disabled={busy} onClick={() => action("profile")}>My profile</button> :
         <button className="add-resume" disabled={!board} onClick={() => action("match")}><Icon name="upload" />Upload résumé</button>}
       <ActionList label="More" compact>
-        {["pipeline", ...(board?.personal ? [] : ["profile"]), "documents", "graph", "skills", "activity", "tools"].map(tab)}
+        {board?.personal ? null : tab("profile")}
+        {tab("tools")}
         {services}
       </ActionList>
     </div>
   </header>;
 
-  return <header className={live && isContactView(view) ? "contact-header" : undefined}>
+  return <header>
     <div className="wrap bar">
       <a className="brand" href="/" aria-label="JustHireMe home"><img className="brand-mark" src="/shortlist.svg" width="250" height="60" alt="JustHireMe" /></a>
-      <nav aria-label="Job search">{["find", "saved", live ? "pipeline" : "applications", "profile"].map(tab)}</nav>
+      <nav aria-label="Job search">{["find", "saved", "applications", "profile"].map(tab)}</nav>
       <div className="account-actions">
         {device ? <ActionList label="Tools">
-          {(live ? ["documents", "graph", "skills", "activity", "tools"] :
-            ["pipeline", "documents", "graph", "skills", "activity", "hiring", "tools"]).map(tab)}
-          {services}
+          {["pipeline", "documents", "graph", "skills", "activity", "hiring", "tools"].map(tab)}
         </ActionList> : tab("hiring")}
-        {live ? !isContactView(view) && (view !== "profile" || board?.personal) && <button className="demo" disabled={!board} onClick={() => action("match")}>
-          {board?.personal ? "My matches" : <><Icon name="upload" />Upload résumé</>}</button> : demo ? <button className="demo" aria-haspopup="dialog" onClick={() => open("demo")}>Demo</button> : session ?
+        {demo ? <button className="demo" aria-haspopup="dialog" onClick={() => open("demo")}>Demo</button> : session ?
           <button className="account" aria-label="Account" aria-haspopup="dialog"
             title={session.email} onClick={() => open("account")}>{session.email[0].toUpperCase()}</button> :
           <button className="primary sign-in" aria-haspopup="dialog" onClick={() => open("signin")}>Sign in</button>}
@@ -326,31 +332,15 @@ function Applicants({ session, job }) {
   </section>;
 }
 
-function FitNotes({ fit, edit }) {
-  const { proof, gaps, concerns, listed, shared, excerpt } = fit;
-  const review = fit.band !== "direct";
-  const projects = [...new Set(proof.map(item => item.line))];
-  const skills = proof.map(item => item.skill);
-  const summary = skills.length ? "Your work mentions " + skills.slice(0, 4).join(", ") :
-    listed.length ? "Shared skills · " + listed.slice(0, 4).join(", ") :
-    fit.related ? "Related experience" : shared.length ? "Shared title words · " + shared.join(", ") : "No clear skill overlap yet";
+// One line on how the job compares, with everything behind it.
+function FitNotes({ role, profile, edit }) {
+  const { proof, concerns, listed, shared, related, band } = role.fit;
+  const review = band !== "direct", skills = proof.map(item => item.skill);
   return <details className="fit-notes">
-    <summary data-review={review}><span>{review ? fitLabels[fit.band] : "Why this match?"}</span> {concerns[0] || summary}</summary>
-    {concerns.length > 0 && <p>{summary}</p>}
-    {fit.requirement && <><h4>Experience requested</h4><blockquote>{fit.requirement.line}</blockquote></>}
-    {fit.checks.map((message,i) => <p key={i}><strong>Confirm</strong> · {message}</p>)}
-    {excerpt && excerpt !== fit.requirement?.line && <><h4>From the posting</h4><blockquote>{excerpt}</blockquote></>}
-    {projects.length > 0 && <><h4>From your experience</h4>
-      {projects.slice(0, 3).map(line => <blockquote key={line}>{line}</blockquote>)}</>}
-    {fit.related && !projects.includes(fit.related) && <><h4>Similar work from your profile</h4><blockquote>{fit.related}</blockquote></>}
-    {fit.embedded && <p>Ranked with your profile graph and local MiniLM embeddings.</p>}
-    {listed.length > 0 && <p><strong>Also on your profile</strong> · {listed.join(", ")}</p>}
-    {!!fit.focus?.length && <p><strong>Your priorities</strong> · {fit.focus.join(", ")}</p>}
-    {!!shared.length && <p><strong>Role overlap</strong> · {shared.join(", ")}</p>}
-    {!!gaps.length && <p><strong>Check the posting</strong> · It mentions {gaps.slice(0, 5).join(", ")}.
-      These may be optional. If you’ve used {gaps[0]}, add a specific example and its outcome.</p>}
-    {concerns.slice(1).map(message => <p key={message}><strong>Check</strong> · {message}</p>)}
-    <button className="plain" onClick={edit}>Update my evidence <Icon name="arrow" /></button>
+    <summary data-review={review}><span>{review ? fitLabels[band] : "Why this match?"}</span> {concerns[0] || (skills.length ? "Your work mentions " + skills.slice(0, 4).join(", ") :
+      listed.length ? "Shared skills · " + listed.slice(0, 4).join(", ") :
+      related ? "Related experience" : shared.length ? "Shared title words · " + shared.join(", ") : "No clear skill overlap yet")}</summary>
+    <Overview {...{ role, profile, edit }} live />
   </details>;
 }
 
@@ -365,21 +355,21 @@ function Places({ job, openings, choose }) {
   return <Picker label="Choose a location" value={job.id} options={options} onChange={id => choose(openings.find(item => item.id === id))} />;
 }
 
-function Detail({ job, session, view, back, action, busy, compare, position, move, board, write, openings, choose }) {
+function Detail({ job, session, view, back, from = "All companies", action, busy, compare, position, move, board, write, edit, openings = live ? [job] : undefined, choose }) {
   const [linkStatus,setLinkStatus] = useState("");
-  const fit = useMemo(() => live && job.fit && withEvidence(job, board || {}).fit, [job, board]);
+  const compared = useMemo(() => live && job.fit ? withEvidence(job, board || {}) : null, [job, board]);
   async function copyLink(){
     const link = "https://justhireme.ai" + jobPath(job);
     try { await navigator.clipboard.writeText(link); setLinkStatus("Job link copied"); }
     catch { setLinkStatus(link); }
   }
   const compareButton = compare && <button className="plain compare" onClick={compare} title="Compare"><Icon name="compare" /><span>Compare</span></button>;
-  const copyButton = live && job.is_open && !job.stale && <button className="plain" onClick={copyLink}><Icon name="outward" />Copy job link</button>;
+  const copyButton = live && job.is_open && !job.stale && !job.outside && <button className="plain" onClick={copyLink}><Icon name="outward" />Copy job link</button>;
   return <article className="paper" tabIndex={-1} aria-label={job.title}>
     {openings ? <>
     <div className="paper-top">
       <h2>{job.title}</h2>
-      <button className="leave" aria-label="Back to all companies" title="Back to all companies" onClick={back}><span>All companies</span><Icon name="clear" /></button>
+      <button className="leave" aria-label={"Back to " + from.toLowerCase()} title={"Back to " + from.toLowerCase()} onClick={back}><span>{from}</span><Icon name="clear" /></button>
     </div>
     <dl className="job-facts">
       {(openings.length > 1 || listed(job.location)) && <div><dt>{openings.length > 1 ? openings.length + " places" : "Where"}</dt>
@@ -387,7 +377,7 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
       {listed(job.workplace) && <div><dt>Workplace</dt><dd>{job.workplace}</dd></div>}
       {listed(job.commitment) && <div><dt>Type</dt><dd>{job.commitment}</dd></div>}
       {listed(job.pay) && <div><dt>Pay</dt><dd>{job.pay}</dd></div>}
-      <div><dt>Posted</dt><dd>{job.is_open ? <time dateTime={job.posted} title={date(job.posted)}>{age(job.posted, true)}</time> : "Closed"}</dd></div>
+      {job.posted && <div><dt>Posted</dt><dd>{job.is_open ? <time dateTime={job.posted} title={date(job.posted)}>{age(job.posted, true)}</time> : "Closed"}</dd></div>}
     </dl>
     </> : <>
     <div className="letterhead">
@@ -415,7 +405,7 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
       </div>)}
     </div>}
     {live && job.stale && <p className="source-line">We couldn’t recheck this opening. Confirm it on the employer’s site.</p>}
-    {fit && <FitNotes fit={fit} edit={() => action("evidence")} />}
+    {compared?.fit && <FitNotes role={compared} profile={board.profile} edit={edit} />}
     {!live && job.matches && <p className="match-reasons">{job.matches.length ?
       <><strong>Matches your profile</strong> {job.matches.join(" · ")}</> :
       "No matching terms from your profile."}</p>}
@@ -426,27 +416,31 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
           <button disabled={busy} onClick={() => action("edit")}>Edit job</button>}
         {view !== "hiring" && <button className="primary" onClick={() => action("hiring")}>View hiring</button>}
       </> : <>
-        {live ? (job.is_open ? <a className="employer-link" href={job.url} target="_blank" rel="noopener noreferrer"
+        {live ? (job.is_open && job.url && <a className="employer-link" href={job.url} target="_blank" rel="noopener noreferrer"
           title={"Opens " + job.company + "’s hiring page in a new tab. Nothing is sent automatically."}>
-          {openings ? "Apply at " + job.company : "View opening"} <Icon name="outward" /></a> : <span>Unavailable in the latest feed</span>) :
+          {"Apply at " + job.company} <Icon name="outward" /></a>) :
           job.stage ? <span className="status">{job.stage === "Applied" ? "" : job.stage + " · "}Applied {date(job.submitted)}</span> :
           job.is_open && <button className="primary" disabled={busy} onClick={() => action("apply")}>{job.draft ? "Resume draft" : "Apply for free"}<Icon name="arrow" /></button>}
         {(job.is_open || job.saved) && <button className="save-job" disabled={busy} aria-pressed={job.saved}
-          title={job.saved ? "Remove from saved" : "Save job"}
+          title={live ? job.saved ? "Remove from My jobs" : "Save to My jobs" : job.saved ? "Remove from saved" : "Save job"}
           onClick={() => action("save")}><Icon name="saved" filled={job.saved} /><span>{openings ? (job.saved ? "Saved" : "Save") : job.saved ? "Remove from saved" : "Save job"}</span></button>}
       </>}
       {session?.device && !job.mine ? <div className="job-extras">
         {!openings && compareButton}
         <ActionList label="More job actions" compact>
           {openings && compareButton}
-          <button className="plain" onClick={() => action("track")}><Icon name="pipeline" />Track job</button>
+          {live ? <>
+            {view !== "saved" && <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>}
+            {job.outside && <button className="plain" onClick={() => action("track")}><Icon name="edit" />Edit details</button>}
+            <button className="plain" onClick={() => action("contact-for")}><Icon name="mail" />Hiring contact</button>
+          </> : <button className="plain" onClick={() => action("track")}><Icon name="pipeline" />Track job</button>}
           {copyButton}
           {job.is_open && !live && <button className="plain" onClick={() => action("write")}><Icon name="documents" />Prepare documents</button>}
         </ActionList>
       </div> : compareButton}
     </div>
     {linkStatus && <p role="status">{linkStatus}</p>}
-    {live && job.is_open && <JobDrafts role={job} board={board} write={write} overview={() => action("write")} />}
+    {live && (job.is_open || board && [...board.documents.values()].some(draft => draft.id === job.id)) && <JobDrafts role={job} board={board} write={write} />}
     {job.draft && <details>
       <summary>Private draft</summary>
       <p className="prose">{job.draft.message || "No note yet."}</p>
@@ -459,7 +453,8 @@ function Detail({ job, session, view, back, action, busy, compare, position, mov
     </details>}
     {view === "hiring" && <Applicants job={job} session={session} />}
     <section className="description">
-      {live && !job.is_open && <p className="source-line">Saved copy. This listing wasn’t returned by the latest check.</p>}
+      {live && !job.is_open && <p className="source-line">{job.description ? job.company + " has taken this down. Here is the copy you saved." : "This job is no longer listed."}</p>}
+      {job.outside && !job.description && <p className="source-line">Add the description under Edit details, and your résumé is compared with it.</p>}
       {live && !job.description && session.catalog.preview ? <p role="status">Loading the description…</p> :
         live ? <Posting text={job.description} /> : <><h3>About the role</h3><p className="prose">{job.description}</p></>}
     </section>
@@ -585,6 +580,7 @@ function Notebook() {
   const [arrival] = useState(() => device && history.state?.place?.view === view ? history.state.place : null);
   const [filters, setFilters] = useState(() => arrival?.filters || (sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters));
   const tabs = useRef({});
+  const [front, setFront] = useState(() => live && !arrival && firstVisit());
   const restore = useRef(arrival && { ...arrival, jobId:arrival.selected, top:arrival.selected ? 0 : arrival.listTop || 0 });
   const listPosition = useRef(arrival?.listTop || 0);
   const stepping = useRef(0);
@@ -631,9 +627,10 @@ function Notebook() {
   useEffect(() => {
     if (sheet === "profile" && live) prepareRanking(session.catalog);
   }, [sheet]);
-  // Finding a job starts from the companies. A guided question keeps its list.
-  const onWall = live && view === "find" && !filters.guide;
-  const visible = (onWall ? jobs : jobs?.slice(0, pageSize)) ?? [];
+  // Finding a job starts from the companies.
+  const onWall = live && view === "find", keeping = live && view === "saved";
+  const mine = useMemo(() => keeping && jobs && overview ? myJobs(overview.tracker, jobs) : null, [keeping, jobs, overview]);
+  const visible = (keeping ? mine : onWall ? jobs : jobs?.slice(0, pageSize)) ?? [];
   const searching = Boolean(filters.search_text.trim());
   const counted = useMemo(() => onWall && jobs ? companyWall(jobs, Boolean(overview?.personal) && !filters.everyone && !searching) : null,
     [onWall, jobs, overview?.personal, filters.everyone, searching]);
@@ -642,10 +639,13 @@ function Notebook() {
   if (counted) lastWall.current = counted;
   const board = counted || (onWall && !selected ? lastWall.current : null);
   const job = visible.find(row => row.id === selected) || (opened?.id === selected ? opened : undefined) || visible[0];
-  const choices = onWall && job ? visible.filter(row => row.id !== job.id && (row.saved || row.company === job.company)).slice(0, 40) : visible.filter(row => row.id !== job.id);
+  const choices = live && job ? visible.filter(row => row.id !== job.id && (row.saved || row.company === job.company)).slice(0, 40) : visible.filter(row => row.id !== job.id);
   const isOpen = !!selected && job?.id === selected;
   const arriving = !!selected && !isOpen && live && (!session.catalog.checked || session.catalog.preview) && !session.catalog.failed;
+  // Someone who changes their profile beside a job stays with that job.
+  const staying = live && Boolean(overview?.personal) && (keeping || isOpen);
   const total = visible[0]?.total ?? 0;
+  useEffect(() => { if (mine && selected && !mine.some(row => row.id === selected)) setSelected(null); }, [mine, selected]);
   const reload = () => setRefresh(n => n + 1);
   useEffect(() => {
     if (onProfile || contact) return;
@@ -681,6 +681,7 @@ function Notebook() {
     forgetRanking(true);
     if (live) {
       clearVisit();
+      forgetWelcome();
       setSince(null);
       // Forget the cache marker as well. Don't recreate the erased
       // snapshot until the next successful refresh.
@@ -802,7 +803,7 @@ function Notebook() {
       try {
         const response = await rpc(session, "jobs", {
           view_name: view, ...filters, ...(live && view === "find" ? { best_match: filters.best_match ?? true } : {}), page_start: start,
-          ...(onWall ? { wall:true, all:true, sharedId:undefined, page_start:0 } : {}),
+          ...(onWall ? { wall:true, all:true, sharedId:undefined, page_start:0 } : keeping ? { all:true, page_start:0 } : {}),
         }, controller.signal);
         if (controller.signal.aborted) return;
         const result = response.rows ?? response;
@@ -816,7 +817,7 @@ function Notebook() {
           const step = stepping.current;
           if (step) setSelected(page.at(step > 0 ? 0 : -1)?.id ?? null);
           else if (filters.sharedId && page.length) setSelected(filters.sharedId);
-          else if (selected && !page.some(row => row.id === selected)) {
+          else if (!keeping && selected && !page.some(row => row.id === selected)) {
             const [row] = device ? await rpc(session, "jobs", { ...initialFilters, view_name:"find", sharedId:selected, reading:true, page_start:0 }, controller.signal).then(result => result.rows ?? result) : [];
             if (controller.signal.aborted) return;
             setOpened(old => row ? { ...row, total:1 } : old?.id === selected ? old : null);
@@ -934,6 +935,29 @@ function Notebook() {
     setNotice("");
   }
 
+  // Looking for a job works from any page, and lands on the wall.
+  function searchFrom(changes) {
+    reset("find", { ...initialFilters, ...changes });
+    window.scrollTo(0, 0);
+  }
+
+  // The logo leads to the companies, and from there to the front page.
+  function goHome() {
+    if (onWall && !selected && !filtered && live) return setFront(true);
+    remember();
+    reset("find");
+    window.scrollTo(0, 0);
+  }
+
+  // A job's notes, stage and follow-up date live with it in My jobs.
+  function openMine(id) {
+    remember();
+    reset("saved");
+    listPosition.current = 0;
+    setSelected(id);
+    window.scrollTo(0, 0);
+  }
+
   function selectJob(id, row = visible.find(item => item.id === id)) {
     if (!selected) {
       remember();
@@ -1040,6 +1064,17 @@ function Notebook() {
       if (name === "documents") setDocumentJob(null);
       return visit(name);
     }
+    if (name === "notes") {
+      if (!role.saved) {
+        try { await rpc(session, "save", { job_id: role.id, keep: true }); }
+        catch (e) { return setError(e.message); }
+      }
+      return openMine(role.id);
+    }
+    if (name === "contact-for") {
+      setTarget(role);
+      return setSheet("hiringContact");
+    }
     if (name === "track") {
       return startTracking(overview?.tracker.find(item => item.id === role.id) || { ...role, linked: true });
     }
@@ -1082,7 +1117,7 @@ function Notebook() {
   // Answer the tap at once. The store and the ranking follow.
   async function bookmark(role, sure) {
     if (saving.current.has(role.id)) return;
-    if (role.saved && !role.is_open && !sure) {
+    if (role.saved && !sure && (live ? leaves(role) : !role.is_open)) {
       setTarget(role);
       return setSheet("unsave");
     }
@@ -1093,10 +1128,12 @@ function Notebook() {
     };
     saving.current.add(role.id);
     setError("");
-    mark(!role.saved);
+    if (keeping && selected) backToList();
+    else mark(!role.saved);
     try {
-      await rpc(session, "save", { job_id: role.id, keep: !role.saved });
-      setNotice(role.saved ? "Removed from saved." : "Job saved.");
+      if (live && role.saved) await rpc(session, "untrack", { id: role.id, title: role.title, company: role.company });
+      else await rpc(session, "save", { job_id: role.id, keep: !role.saved });
+      setNotice(live ? role.saved ? "Removed from My jobs." : "Saved to My jobs." : role.saved ? "Removed from saved." : "Job saved.");
       reload();
     } catch (e) {
       mark(role.saved);
@@ -1104,6 +1141,26 @@ function Notebook() {
     } finally {
       saving.current.delete(role.id);
     }
+  }
+
+  // What would go with a job if it were removed. Nothing to lose means nothing to ask.
+  function leaves(role) {
+    const item = overview?.tracker.find(entry => entry.id === role.id);
+    return [
+      (item?.note || item?.deadline || item?.stage && item.stage !== "Interested") && "your notes and dates",
+      [...overview?.documents.values() || []].some(draft => draft.id === role.id) && "the drafts you wrote for it",
+      (!role.is_open || role.outside) && "the only copy of the job",
+    ].filter(Boolean).join(", ").replace(/, ([^,]+)$/, " and $1");
+  }
+
+  // Stage, date and notes are kept as they are typed.
+  async function keepProgress(item, changes) {
+    try {
+      const { company, title, description, location, workplace, url } = item;
+      await rpc(session, "track", { id: item.id, ...(item.linked ? { job_id: item.id } : { company, title, description, location, workplace, url }), ...changes });
+      reload();
+      return true;
+    } catch (e) { setError(e.message); }
   }
 
   function signedIn(account) {
@@ -1188,10 +1245,10 @@ function Notebook() {
         reload();
         return;
       }
-      if (view === "documents") {
+      if (view === "documents" || staying) {
         tabs.current = {};
         reload();
-        setNotice("Profile saved. New drafts will use your updated profile.");
+        setNotice(live ? "Profile saved." : "Profile saved. New drafts will use your updated profile.");
         return;
       }
       if (onProfile) {
@@ -1232,9 +1289,20 @@ function Notebook() {
     const key = await rpc(session, name, { ...data, expectedRevision: editorRevision.current });
     if (name === "track" && view === "documents") setDocumentJob(key);
     close();
+    if (live && name === "track" && !data.id) {
+      openMine(key);
+      return setNotice("Added to My jobs.");
+    }
     reload();
-    setNotice({ track: "Pipeline updated.", untrack: "Job removed.", document: "Document saved.", removeDocument: "Document deleted.",
+    setNotice({ track: live ? "Details saved." : "Pipeline updated.", untrack: "Job removed.", document: "Document saved.", removeDocument: "Document deleted.",
       hiringContact: data.contact ? "Contact saved for this job." : "Contact removed." }[name]);
+  }
+
+  function editProfile(field, text) {
+    editorField.current = typeof field === "string" ? field : null;
+    editorText.current = text;
+    setTarget(null);
+    setSheet("profile");
   }
 
   function openFromProfile(destination, id) {
@@ -1334,6 +1402,15 @@ function Notebook() {
     </footer>;
   const goal = overview?.profile?.goal;
   const refreshNote = checking && session.catalog.cached && !feedRevision && <span role="status">Checking for new openings…</span>;
+  const omitted = excluded.reduce((sum, item) => sum + item.count, 0);
+  const jobPage = openings => <Detail key={job.id} {...{ job, session, view, action, busy, write, openings }} choose={openRole} board={overview} back={backToList}
+    edit={editProfile} from={keeping ? "My jobs" : undefined} compare={choices.length > 0 ? () => setSheet("compare") : null} />;
+  const myScreen = () => <main className="page">
+    {error && <p role="alert">{error}</p>}
+    {!mine ? <><PageTop title="My jobs" leave={() => visit("find")} /><p className="empty" role="status">Opening your jobs…</p></> :
+      <MyJobs rows={mine} job={isOpen ? job : null} choose={row => selectJob(row.id, row)} Mark={Mark} busy={busy} save={keepProgress} remove={bookmark}
+        add={() => startTracking({})} leave={() => visit("find")} history={() => visit("activity")}>{isOpen && jobPage()}</MyJobs>}
+  </main>;
   const wallScreen = () => <main className="job-board wall-board">
     <h1 className="unseen">Who’s hiring?</h1>
     <div className="narrowed">
@@ -1342,6 +1419,10 @@ function Notebook() {
         <button aria-pressed={!!filters.everyone} onClick={() => filterBy({ everyone:true })}>Everyone</button>
       </div>}
       <ActiveFilters filters={filters} change={filterBy} />
+      {filters.guide && jobs && omitted > 0 && <details className="left-out">
+        <summary>Why {omitted.toLocaleString()} {omitted === 1 ? "was" : "were"} left out</summary>
+        <div>{excluded.map(item => <p key={item.reason}><b>{item.count.toLocaleString()}</b> {item.reason}{item.proof && <small>{item.example}: {item.proof}</small>}</p>)}</div>
+      </details>}
       {checked && <CatalogInfo since={since} catalog={session.catalog} filters={filters} change={filterBy} />}
       {board?.none && total > 0 && !overview.provisional && <span role="status">{goal ? "Nothing open for " + goal : "No close matches"} right now. {board.close.length ? "These come closest." : "Here is everyone."}</span>}
       {session.catalog.failed && <span role="alert">Couldn’t reach the employer boards.{checked && " This is a saved copy, so some jobs may have closed."}</span>}
@@ -1352,11 +1433,10 @@ function Notebook() {
         <><p>No jobs match{searching ? " “" + filters.search_text.trim() + "”" : " these filters"}.</p><button onClick={() => reset("find")}>Show every company</button></> :
         <p>{session.catalog.failed ? "Your saved jobs and profile are still available." : views.find[1]}</p>}</div> :
       <Companies board={board} job={isOpen ? job : null} choose={openRole} Mark={Mark} busy={!jobs} mentioned={mentioned} more={() => filterBy({ wide:true })}>
-        {openings => <Detail key={job.id} {...{ job, session, view, action, busy, write, openings }} choose={openRole} board={overview} back={backToList}
-          compare={choices.length > 0 ? () => setSheet("compare") : null} />}
+        {jobPage}
       </Companies>}
     <div className="wall-after">
-      <FollowUp tracker={overview?.tracker} track={startTracking} />
+      <FollowUp tracker={overview?.tracker} track={item => openMine(item.id)} />
       {(filters.adjacent || overview?.roles.some(role => role.fit?.adjacent)) && !filters.adjacent &&
         <button className="plain" onClick={() => filterBy({ adjacent:true })}>Jobs beyond my title <Icon name="arrow" /></button>}
       {overview?.embedding === "loading" && <span role="status">Refining matches on this device…</span>}
@@ -1367,10 +1447,15 @@ function Notebook() {
     {credits}
   </main>;
   return <WritingSession.Provider value={{config:writingKey,change:setWritingKey}}>
-    <Navigation {...{ view, session, busy, action }} open={setSheet} board={overview}>
-      {onWall && <Search filters={filters} change={filterBy} find questions compare={compareResults} excluded={excluded} filtered={filtered} action={action} busy={busy}
-        loading={filtering || !jobs} pool={session.catalog.jobs} defaultYears={years} enter={() => { if (checked && !session.catalog.preview) prepareSearch(session.catalog.jobs); }} count={!jobs && board && overview === null ? "Finding your matches…" : board ? board.total.toLocaleString() + (board.total === 1 ? " job" : " jobs") + (board.fitting ? board.total === 1 ? " fits you" : " fit you" : board.close.length ? " close" : "") : ""} />}
+    <Navigation {...{ view, session, busy, action }} open={setSheet} board={overview} home={goHome}>
+      {live && <Search filters={onWall ? filters : initialFilters} change={onWall ? filterBy : searchFrom} find questions bare={!onWall} tell={setNotice} compare={compareResults} filtered={filtered} action={action} busy={busy}
+        loading={onWall && (filtering || !jobs)} pool={session.catalog.jobs} defaultYears={years} enter={() => { if (checked && !session.catalog.preview) prepareSearch(session.catalog.jobs); }} count={!onWall ? "" : !jobs && board && overview === null ? "Finding your matches…" : board ? board.total.toLocaleString() + (board.total === 1 ? " job" : " jobs") + (board.fitting ? board.total === 1 ? " fits you" : " fit you" : board.close.length ? " close" : "") : ""} />}
     </Navigation>
+    {front && onWall && <Front board={counted} down={!!error} done={role => {
+      setFront(false);
+      if (location.hash === "#welcome") history.replaceState(history.state, "", location.pathname + location.search);
+      if (role) openRole(role);
+    }} />}
     {device && <input hidden type="file" ref={fileInput} accept=".pdf,.docx,.txt,.json" onChange={event => {
       importResume(event.target.files[0]);
       event.target.value = "";
@@ -1392,14 +1477,9 @@ function Notebook() {
       <button type="button" className="primary" onClick={selectResume}>Choose another file</button>
     </Sheet>}
     {overview?.unavailable && <p className="wrap" role="alert">Browser storage is unavailable. You can browse jobs, but changes won’t be saved.</p>}
-    {contact ? <Contact key={view} sponsor={view === "sponsor"} back={() => visit("find")} /> : device && Object.hasOwn(deskPages, view) ? overview ?
+    {contact ? <Contact key={view} sponsor={view === "sponsor"} back={() => visit("find")} /> : keeping ? myScreen() : device && Object.hasOwn(deskPages, view) ? overview ?
         <DeskView view={view} board={overview} catalog={storedRevision && session.catalog.revision === storedRevision ?
-          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={(field, text) => {
-          editorField.current = typeof field === "string" ? field : null;
-          editorText.current = text;
-          setTarget(null);
-          setSheet("profile");
-        }}
+          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={editProfile} leave={visit}
         erase={() => setSheet("erase")} help={() => setSheet("demo")} go={openFromProfile} searches={() => setSheet("searches")}
         Mark={Mark} track={startTracking} dropResume={importResume}
         filter={pipelineFilter} setFilter={setPipelineFilter}
@@ -1408,71 +1488,40 @@ function Notebook() {
         remove={doc => { setTarget(doc); setSheet("removeDocument"); }} /> :
       <main className="empty">{error ? <><p role="alert">{error}</p><button onClick={() => reset(view)}>Try again</button></> :
         <p>Opening notebook…</p>}</main> :
-    onWall ? wallScreen() : <main className={live ? "wrap job-board" : "wrap"}>
+    onWall ? wallScreen() : <main className="wrap">
       <div className="heading">
         {view === "find" ? (
           <StreetHeading>{filters.work_filter ? filters.work_filter + " jobs" : "Who’s hiring?"}</StreetHeading>
         ) : <div className="row chapter">
           <h1>{views[view][0]}</h1>
-          {live && view === "saved" && overview?.saved > 0 && <button onClick={()=>visit("pipeline")}>Open pipeline <Icon name="arrow" /></button>}
           {view === "applications" && <StageFilter candidate value={filters.stage_filter || ""}
             change={stage_filter => filterBy({ stage_filter })} />}
           {view === "hiring" && <button className="primary" onClick={() => action("post")}>＋ Post a job</button>}
         </div>}
-        {!(live && view === "saved" && overview?.saved === 0 && !filtered) && <Search filters={filters} change={filterBy} find={view === "find"}
-          questions={live && view === "find"} compare={compareResults} excluded={excluded}
-          defaultYears={years}
+        <Search filters={filters} change={filterBy} find={view === "find"} compare={compareResults} defaultYears={years}
           filtered={filtered} action={action} busy={busy} loading={filtering || !jobs}
-          pool={view !== "find" ? undefined : live ? session.catalog.jobs : demo ? sampleJobs : undefined} />}
+          pool={view === "find" && demo ? sampleJobs : undefined} />
       </div>
-      {live && view === "find" && <div className="source-info">
-        <FollowUp tracker={overview?.tracker} track={startTracking} />
-        {checked && <CatalogInfo since={since} catalog={session.catalog} filters={filters} change={filterBy} />}
-        {refreshNote}
-        {filters.sharedId && <button className="plain" onClick={()=>reset("find")}>Browse all jobs <Icon name="arrow" /></button>}
-        {(filters.adjacent || overview?.roles.some(role => role.fit?.adjacent)) &&
-          <button className="adjacent" aria-pressed={!!filters.adjacent} onClick={() => filterBy({ adjacent: !filters.adjacent })}>
-            {filters.adjacent ? "Show all titles" : "Beyond my title"} <Icon name={filters.adjacent ? "clear" : "arrow"} />
-          </button>}
-        {overview?.embedding === "loading" && <span role="status">Refining matches on this device…</span>}
-        {overview?.embedding === "unavailable" && <span>Graph and word matches only</span>}
-        {session.catalog.failed && <span role="alert">Couldn’t reach the employer boards.</span>}
-        {session.catalog.failed && checked && <span>Showing a saved copy. Some jobs may have closed.</span>}
-        {session.catalog.partial && <span>Some employer listings are unavailable.</span>}
-        {!job && (session.catalog.checked || session.catalog.failed) && refreshFeed}
-        {overview?.personal && <button className="plain privacy-info" onClick={() => setSheet("demo")}><Icon name="lock" />How matching works</button>}
-      </div>}
-      {live && filters.adjacent && <p className="adjacent-note">Different job titles that mention skills from your work examples.</p>}
       {job && error && <p role="alert">{error}</p>}
-      {live && view === "find" && !session.catalog.checked ? <p className="empty">{session.catalog.failed ? "Your saved jobs and profile are still available." : "Loading jobs…"}</p> :
-        !jobs || arriving ? <p className="empty">{live && overview === null ? "Checking your matches…" : "Loading jobs…"}</p> : !job ?
+      {!jobs ? <p className="empty">Loading jobs…</p> : !job ?
         <div className="empty">
           {error ? <><p role="alert">{error}</p><button onClick={() => changeList(start)}>Try again</button></> :
             view === "applications" && filters.stage_filter && !filtered ?
               <p>{filters.stage_filter === "Draft" ? "No drafts yet. Choose Save draft when applying to a job." : "No applications at this stage."}</p> :
-            filters.sharedId ? <p>This job is no longer on the board. <a href="#find">Browse current openings</a></p> :
             filtered ? <><p>No roles match your search.</p><button onClick={() => reset(view)}>Clear filters</button></> :
-              live && view === "saved" ? <div className="desk-empty">
-                <h2>No bookmarks yet</h2><p>{views[view][1]}</p>
-                <button className="primary" onClick={()=>visit("find")}>Browse jobs <Icon name="arrow" /></button>
-              </div> : <p>{views[view][1]}</p>}
+              <p>{views[view][1]}</p>}
         </div> :
         <div className={"spread" + (isOpen ? " reading" : "")} aria-busy={filtering}>
           <section className="list" aria-label={views[view][0]} onKeyDown={browse}>
             <div className="row list-top">
               <div className="result-count"><h2 aria-live="polite">{total.toLocaleString()} {total === 1 ? "role" : "roles"}{view === "find" && " found"}</h2>
-                {live && view === "find" && refreshFeed}
               </div>
-              <Picker label="Sort jobs" value={(filters.best_match ?? (live && view === "find" && Boolean(overview?.personal || filters.search_text.trim()))) ? "match" : filters.oldest_first ? "old" : "new"}
+              <Picker label="Sort jobs" value={filters.best_match ? "match" : filters.oldest_first ? "old" : "new"}
                 onChange={order => filterBy({ oldest_first: order === "old", best_match: order === "match" })}
                 options={[["new", "Newest first"], ["old", "Oldest first"],
-                  ...(view === "find" && session && (!live || overview?.personal) ? [["match", "Best match"]] :
-                    live && view === "find" && filters.search_text.trim() ? [["match", "Most relevant"]] : [])]} />
+                  ...(view === "find" && session ? [["match", "Best match"]] : [])]} />
             </div>
             {filters.best_match && !job.matches && !filters.search_text.trim() && <p className="match-reasons">Add preferences in My profile to rank these jobs.</p>}
-            {live && view === "find" && overview?.personal && !overview.provisional && overview.profile?.goal && !start &&
-              (filters.best_match ?? true) && ["related","conflict"].includes(visible[0]?.fit?.band) &&
-              <p className="match-reasons" role="status">No close matches for {overview.profile.goal} in these results. Showing alternatives.</p>}
             {visible.map(item => <Listing key={item.id} item={item} current={selected === item.id}
               view={view} select={() => selectJob(item.id)} busy={busy} save={() => action("save", session, item)} />)}
             <Pages start={start} change={changeList} more={jobs.length > pageSize} />
@@ -1481,7 +1530,6 @@ function Notebook() {
             position={visible.includes(job) ? start + visible.indexOf(job) + 1 : 1} move={moveJob}
             compare={view !== "hiring" && choices.length > 0 ? () => setSheet("compare") : null} />}
         </div>}
-      {live && view === "find" && credits}
     </main>}
     {sheet === "compare" && (target || job && choices.length > 0) &&
       <Compare live={live} job={target?.first?.[0] ?? job} alternatives={target?.first} choices={target?.second ?? choices} close={close}
@@ -1493,10 +1541,10 @@ function Notebook() {
       <p>This permanently removes your profile, original résumé, tracker, documents, history, saved jobs, searches, drafts, applications and demo listings from this browser.</p>
     </Sheet>}
     {sheet === "demo" && device && <FeatureGuide live={live} close={close} />}
-    {sheet === "track" && <TrackEditor item={target} close={close}
+    {sheet === "track" && <TrackEditor live={live} item={target} close={close}
       save={fields => saveTool("track", { ...fields, id: target.id, job_id: target.linked ? target.id : undefined })}
       remove={() => saveTool("untrack", { id: target.id, title: target.title, company: target.company })} />}
-    {sheet === "writer" && <Writer {...target} board={overview} close={close}
+    {sheet === "writer" && <Writer {...target} board={overview} close={close} remove={() => { setTarget({ ...target.role, kind:target.kind }); setSheet("removeDocument"); }}
       save={fields => saveTool("document", { ...fields, job_id: target.role.id, kind: target.kind })} />}
     {sheet === "hiringContact" && <HiringEditor role={target} saved={overview.contacts.get(target.id)} close={close}
       save={contact=>saveTool("hiringContact", {job_id:target.id, contact})} />}
@@ -1514,8 +1562,8 @@ function Notebook() {
     {sheet === "deleteProfile" && <Sheet title="Delete profile?" close={close} action="Confirm deletion" submit={deleteProfile}>
       <p>This removes your saved profile and matching preferences. Drafts and applications keep their own copies.</p>
     </Sheet>}
-    {sheet === "unsave" && <Sheet title="Remove this saved job?" close={close} action="Remove" submit={async () => { close(); await bookmark(target, true); }}>
-      <p>{target.title} at {target.company} is no longer on the board, so you can’t find it again here.</p>
+    {sheet === "unsave" && <Sheet title={live ? "Remove from My jobs?" : "Remove this saved job?"} close={close} action="Remove" submit={async () => { close(); await bookmark(target, true); }}>
+      <p>{live ? "This also deletes " + leaves(target) + "." : target.title + " at " + target.company + " is no longer on the board, so you can’t find it again here."}</p>
     </Sheet>}
     {sheet === "discard" && <Sheet title="Discard draft?" close={close} action="Confirm discard" submit={discardDraft}>
       <p>Your unsent note for {target.title} at {target.company} will be deleted.</p>
@@ -1525,7 +1573,7 @@ function Notebook() {
       <p>This deletes your application for {target.title} at {target.company} from both notebooks. The poster may have already read or copied it.</p>
     </Sheet>}
     {sheet === "profile" && device && overview &&
-      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || !!requestedDraft.current} focusField={editorField.current} focusText={editorText.current}
+      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || staying || !!requestedDraft.current} focusField={editorField.current} focusText={editorText.current}
         imported={Boolean(target)} replacing={overview.personal} profile={target || (overview.personal ? overview.profile : null)} close={close} submit={saveProfile} />}
     {((sheet === "profile" && !device) || sheet === "apply") && session &&
       <CandidateSheet session={session} job={sheet === "apply" ? target : null}

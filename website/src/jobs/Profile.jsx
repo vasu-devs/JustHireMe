@@ -8,6 +8,7 @@ import { openSpace } from "./wall.js";
 import { Wall } from "./Wall.jsx";
 import React, { useMemo, useRef, useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
+import { PageTop } from "./PageTop.jsx";
 
 function downloadProfile(profile, skills) {
   const data = {
@@ -142,13 +143,10 @@ export function Profile(props) {
   </main>;
 }
 
-function ResumeStart({ upload, edit, dropResume }) {
+function ResumeStart({ upload, edit, dropResume, visit }) {
   const [dragging, setDragging] = useState(false);
   return <>
-    <div className="wrap wall-top"><div>
-      <h1>My profile</h1>
-      <p>Put your résumé on the wall. Lift any line to see which open jobs want it.</p>
-    </div></div>
+    <div className="wrap"><PageTop title="My profile" note="Put your résumé on the wall. Lift any line to see which open jobs want it." leave={() => visit("find")} /></div>
     <section className="wall bare" aria-label="Your work">
       <button className="resume-drop" data-dragging={dragging} onClick={upload} aria-label="Upload résumé"
         onDragOver={event => { event.preventDefault(); setDragging(true); }}
@@ -235,7 +233,7 @@ function LiveProfile({ board, market, edit, upload, erase, visit, notice, dropRe
   }, [skill, demand, graph, proven, profile]);
   if (!personal) return <main className="live-profile posted new-profile">
     {notice && <p className="wrap" role="alert">{notice}</p>}
-    <ResumeStart {...{upload, edit, dropResume}} />
+    <ResumeStart {...{upload, edit, dropResume, visit}} />
     {board.stored && <div className="wrap profile-note"><p>Clearing site data removes your saved work from this browser.</p>
       <button className="plain" onClick={erase}>Delete local data</button></div>}
   </main>;
@@ -264,8 +262,8 @@ function LiveProfile({ board, market, edit, upload, erase, visit, notice, dropRe
           state === "none" ? "Open jobs couldn’t be loaded. Your wall is saved in this browser." : !profile.goal ? "Add a target role under Preferences, and we’ll count the jobs like yours." : "No open jobs like yours today. Your wall is ready for when there are."}</p>
       </div>
       <div className="quiet-actions">
-        <button onClick={() => visit("graph")}><Icon name="graph" />Profile graph</button>
-        <button className="primary" onClick={() => edit()}><Icon name="edit" />Edit profile</button>
+        <button onClick={() => edit()}><Icon name="edit" /><span>Edit profile</span></button>
+        <button className="leave" aria-label="Back to all companies" title="Back to all companies" onClick={() => visit("find")}><span>All companies</span><Icon name="clear" /></button>
       </div>
     </div>
     <Wall {...{graph, demand, state, space, skill, edit, visit, Mark}} />
@@ -292,6 +290,13 @@ function LiveProfile({ board, market, edit, upload, erase, visit, notice, dropRe
             <button onClick={() => edit("goal")}><Icon name="plus" />Add preferences</button>}
         </section>
         <ResumeFile original={original} upload={upload} />
+        <section>
+          <h2>Look closer</h2>
+          <div className="quiet-actions">
+            <button onClick={() => visit("skills")}><Icon name="skills" />Skill gaps</button>
+            <button onClick={() => visit("graph")}><Icon name="graph" />Profile graph</button>
+          </div>
+        </section>
         {profile.portfolio && <a href={profile.portfolio} rel="noopener noreferrer" target="_blank">Résumé or portfolio <Icon name="outward" /></a>}
       </aside>
     </div>

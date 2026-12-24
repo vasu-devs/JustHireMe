@@ -16,7 +16,8 @@ const url=process.env.BOARD_URL || "http://127.0.0.1:"+server.httpServer.address
 if(shots) mkdirSync(shots,{recursive:true});
 const browser=await chromium.launch();
 try {
-  const context=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844}});
+  const context=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844},
+    storageState:{cookies:[],origins:[{origin:new URL(url).origin,localStorage:[{name:"justhireme.welcomed",value:"1"}]}]}});
   const page=await context.newPage();
   page.setDefaultTimeout(14000);
   const button=name=>page.getByRole("button",{name,exact:true});

@@ -1,12 +1,12 @@
 /* The front page is a wall of companies. No scenery: their names and colours do the work. */
 @font-face { font-family:"Sofia Sans Extra Condensed"; src:url("/fonts/sofia-sans-extra-condensed.woff2") format("woff2"); font-weight:1 1000; font-display:block }
-:root:has(main.wall-board) {
+:root[data-live] {
   --paper:#fff; --ink:#10131a; --copy:#555c6c; --accent:#2446e8; --edge:#dfe3ea; --line:#10131a1f; --wash:#eef1ff; --mist:#f3f5f8; --sky:#f3f5f8;
   --display:"Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
   scrollbar-width:none;
 }
-:root:has(main.wall-board)::-webkit-scrollbar { display:none }
-.wall-board, .topline { width:auto; max-width:none; margin:0; padding-inline:clamp(12px,1.75vw,36px) }
+:root[data-live]::-webkit-scrollbar { display:none }
+.wall-board, .page, .topline { width:auto; max-width:none; margin:0; padding-inline:clamp(12px,1.75vw,36px) }
 
 .unseen { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 
@@ -58,7 +58,7 @@ header:has(> .topline) { background:#fffffff2; border:0; box-shadow:none }
 .companies[aria-busy=true] .tile:not([data-mine]) { transition:opacity .3s .25s; opacity:.45 }
 .tile {
   position:absolute; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:0; overflow:hidden; text-align:left;
-  border:0; border-radius:10px; background:var(--back); color:var(--text); min-height:0;
+  border:0; border-radius:0; background:var(--back); color:var(--text); min-height:0;
   transition:opacity .24s, background-color .15s, scale .16s;
 }
 .tile[data-moves] {
@@ -67,7 +67,7 @@ header:has(> .topline) { background:#fffffff2; border:0; box-shadow:none }
 }
 .tile:hover:not(:disabled) { background:color-mix(in srgb,var(--back) 88%,var(--text)) }
 .tile:active:not(:disabled) { background:var(--back); scale:.985 }
-.tile:focus-visible { outline:3px solid var(--ink); outline-offset:1px; z-index:1 }
+.tile:focus-visible { outline:3px solid currentColor; outline-offset:-6px; z-index:1 }
 .tile-name { font:820 var(--letter)/.94 var(--display); letter-spacing:-.003em; word-spacing:0; display:grid; white-space:nowrap }
 .tile-count { display:flex; align-items:center; gap:.4em; font:760 max(17px,calc(var(--letter)*.6))/1 var(--display); margin-top:.18em; white-space:nowrap }
 .tile-count:last-child { margin-top:auto }
@@ -86,7 +86,7 @@ header:has(> .topline) { background:#fffffff2; border:0; box-shadow:none }
 .inside { position:relative; z-index:3; display:grid; grid-template-columns:minmax(310px,36%) minmax(0,1fr); gap:clamp(24px,3.6vw,76px); animation:arrive .3s .2s both; min-height:80vh }
 @media(min-width:1780px) { .inside { grid-template-columns:640px minmax(0,1fr) } }
 @keyframes arrive { from { opacity:0 } }
-.inside aside { background:var(--back); color:var(--text); border-radius:10px; padding:clamp(14px,1.5vw,28px); position:sticky; top:92px; align-self:start; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; min-height:min(420px,60vh) }
+.inside aside { background:var(--back); color:var(--text); border-radius:0; padding:clamp(14px,1.5vw,28px); position:sticky; top:92px; align-self:start; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; min-height:min(420px,60vh) }
 .inside aside h2 { font:820 clamp(36px,3.4vw,66px)/.92 var(--display); display:flex; align-items:center; gap:.24em; margin-bottom:.32em; letter-spacing:-.004em }
 .inside aside .mark { width:.92em; height:auto; font-size:inherit; flex:none }
 .inside aside .mark:not(.employer-icon) { display:none }
