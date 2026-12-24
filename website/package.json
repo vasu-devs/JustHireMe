@@ -15,11 +15,11 @@
     "test:live": "node --test tests/live.mjs"
   },
   "dependencies": {
-    "@huggingface/tokenizers": "0.2.0",
+    "@huggingface/tokenizers": "0.3.0",
     "@phosphor-icons/react": "^2.1.10",
     "@vercel/functions": "4.0.8",
     "@vitejs/plugin-react": "^6.0.2",
-    "d3-force": "3.0.0",
+    "d3-force": "3.0.1",
     "fflate": "0.8.4",
     "onnxruntime-web": "1.22.0",
     "pdfjs-dist": "6.5.438",
