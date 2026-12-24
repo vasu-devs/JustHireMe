@@ -863,7 +863,7 @@ function IntelligenceMap() {
 
 function App() {
   const { views, configured } = useViewCounter();
-  const { downloads, trackDownload } = useDownloadCounter();
+  const { downloads, configured: downloadsKnown, trackDownload } = useDownloadCounter();
   const github = useGitHubStars();
   const release = useLatestRelease();
   const hasReleaseAssets = platformOptions.some((platform) => release.assets?.[platform.id]?.url);
@@ -928,7 +928,7 @@ function App() {
                   Download
                 </a>
               )}
-              <a className={availableDownload ? "button secondary" : "button primary"} href={jobBoardUrl}>Find jobs <Icon name="arrow" /></a>
+              <a key={availableDownload ? "second" : "first"} className={availableDownload ? "button secondary" : "button primary"} href={jobBoardUrl}>Find jobs <Icon name="arrow" /></a>
               <a className="button secondary" href={repoUrl}>
                 <Icon name="star" />
                 {github.stars == null ? "GitHub stars" : `${formatCount(starsCount)} stars`}
@@ -947,20 +947,16 @@ function App() {
                 ))}
               </div>
             )}
-            <div className="live-counter" title={configured ? "Backed by the deployed view counter" : "Connect Upstash Redis on Vercel to persist this counter"}>
-              <span className="live-dot" />
-              <strong>{formatCount(viewsCount)}</strong>
-              <span>unique launch views tracked live</span>
-            </div>
+            {/* A count we could not read is left out, never shown as zero. */}
             <div className="metric-strip">
               {[
-                [github.stars == null ? "-" : formatCount(starsCount), "GitHub stars"],
-                [github.pullRequests == null ? "-" : formatCount(prCount), "open PRs"],
-                [formatCount(downloadsTotalCount), "total downloads"],
-                [formatCount(viewsCount), "unique views"],
-              ].map(([value, label]) => (
+                [github.stars != null, starsCount, "GitHub stars"],
+                [github.pullRequests != null, prCount, "open PRs"],
+                [downloadsKnown, downloadsTotalCount, "total downloads"],
+                [configured, viewsCount, "unique views"],
+              ].filter(([known]) => known).map(([, value, label]) => (
                 <div key={label}>
-                  <strong>{value}</strong>
+                  <strong>{formatCount(value)}</strong>
                   <span>{label}</span>
                 </div>
               ))}
@@ -1084,7 +1080,7 @@ function App() {
             ))}
           </div>
           {!hasReleaseAssets && <ReleaseNoticeBanner release={release} />}
-          <div className="download-proof">
+          {downloadsKnown && <><div className="download-proof">
             <Icon name="download" />
             <strong>{formatCount(downloadsTotalCount)}</strong>
             <span>tracked downloads</span>
@@ -1096,7 +1092,7 @@ function App() {
                 <strong>{formatCount(downloadsByPlatform[platform.id] || 0)}</strong>
               </span>
             ))}
-          </div>
+          </div></>}
           <div className="hero-actions centered">
             <a className="button primary" href={release.url || `${repoUrl}/releases`}><Icon name="external" /> GitHub release</a>
             <a className="button secondary" href={repoUrl}><Icon name="github" /> View source</a>

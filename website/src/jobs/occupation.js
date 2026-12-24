@@ -20,7 +20,7 @@ const families = [
   ["ml", /\b(?:data scientist|machine learning|ml engineer|ai engineer|research scientist)\b/],
   ["construction", /\b(?:civil|structural|electrical|mechanical|substation|transmission|pipeline|site|qa qc|commissioning|process safety|geotechnical|hvac) (?:design )?(?:engineer|inspector|manager)|\b(?:qa qc|substation|transmission lines?)\b/],
   ["security", /\b(?:security|infosec|cybersecurity|soc analyst|threat)\b/],
-  ["quality", /\b(?:qa (?:engineer|analyst|lead|manager|tester|automation)|qa$|sdet|quality assurance|(?:test|automation) (?:engineer|automation|analyst|lead)|software tester)\b/],
+  ["quality", /\b(?:qa (?:engineer|analyst|lead|manager|tester|automation)|qa$|sdet|quality assurance|(?:test|automation) (?:engineer|automation|analyst|lead)|(?:engineer|developer) in test|software tester)\b/],
   ["audit", /\b(?:audit|auditor|internal controls)\b/],
   ["platform", /\b(?:devops|site reliability|sre|cloud engineer|(?:infrastructure|platform|systems?) (?:software )?(?:engineer|architect|reliability|developer)|infrastructure (?:automation|operations))\b/],
   ["mobile", /\b(?:ios|android|mobile (?:app|developer|engineer))\b/],

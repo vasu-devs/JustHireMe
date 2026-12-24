@@ -28,6 +28,13 @@ const vocabulary = [
   "training", "curriculum development", "supply chain", "inventory management", "logistics", "clinical research",
 ].map(entry => entry.split("|"));
 
+// Nobody uses the first without the second. This only clears a requirement; it
+// never adds a skill to the profile or a document.
+const includes = { TypeScript:["JavaScript"], "Next.js":["React", "JavaScript"], React:["JavaScript"], Vue:["JavaScript"], Angular:["JavaScript"], "Node.js":["JavaScript"],
+  Django:["Python"], FastAPI:["Python", "REST APIs"], PostgreSQL:["SQL"], MySQL:["SQL"], Snowflake:["SQL"], Tailwind:["CSS"],
+  PyTorch:["machine learning"], TensorFlow:["machine learning"], "deep learning":["machine learning"], "retrieval augmented generation":["LLMs"], "usability testing":["user research"] };
+export const implied = skills => new Set([...skills].flatMap(name => includes[name] || []));
+
 // "C" is not in "C++", and "R" is not in "R&D".
 function pattern(terms, flags = "iu") {
   const source = terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
@@ -375,7 +382,7 @@ export function openIndex(jobs, now = Date.now()) {
     const query = vectorOf(graph.nodes.map(node => node.text).join("\n"), rarity);
     const vocabulary = vocabularyFor(skills.map(node => node.label));
     const others = vocabulary.filter(term => !term.stock).map(({ name }) => ({ name, found:lookup(name, true, extra) }));
-    const known = new Set(skills.map(node => node.label));
+    const known = new Set(skills.map(node => node.label)), assumed = implied(known);
     const links = new Map(evidenceNodes.map(node => [node.id, []]));
     for (const edge of graph.edges) {
       if (edge.relation === "uses") for (const unit of edge.units) links.get(unit).push(edge.to.slice("skill:".length));
@@ -433,7 +440,7 @@ export function openIndex(jobs, now = Date.now()) {
           }
         }
         else if (known.has(term.name)) listed.push(term.name);
-        else if (term.weight > 0) gaps.push(term.name);
+        else if (term.weight > 0 && !assumed.has(term.name)) gaps.push(term.name);
       }
       const closest = evidence.reduce((best, entry) => !best || entry.semantic > best.semantic ? entry : best, null);
       const related = closest?.semantic >= 0.42 ? closest.text : "";
@@ -454,7 +461,8 @@ export function openIndex(jobs, now = Date.now()) {
       for (const { name, weight, alternative } of relevant) {
         available += weight;
         if (!known.has(name)) {
-          if (weight > 1) missing.push(alternative || name);
+          if (assumed.has(name)) covered += 0.6 * weight;
+          else if (weight > 1) missing.push(alternative || name);
         } else if (listed.includes(name)) covered += 0.6 * weight;
         else {
           const support = weight * proofDepth.get(name);
@@ -485,8 +493,10 @@ export function openIndex(jobs, now = Date.now()) {
       if (yearsUnknown) checks.push("Compare your experience with the stated minimum of " + requirement.minimum + " years.");
       if (check && !concerns.length && !job.stale) checks.push("Confirm the location and working arrangement.");
       const asked = relevant.filter(term => term.weight >= 1), shown = asked.filter(term => known.has(term.name));
+      // One gap beside several skills already shown is no reason to hold back.
+      const ready = !missing.length ? shown.length > 1 || shown.length && asked.length <= 3 : missing.length === 1 && shown.length >= 3 && shown.length >= asked.length * 0.6;
       const band = conflict ? "conflict" : !aligned ? "related" :
-        check || missing.length || checks.length || !shown.length || shown.length === 1 && asked.length > 3 ? "review" : "direct";
+        check || checks.length || !ready || family === "near" && role < 1 ? "review" : "direct";
       // Semantic similarity can reorder a band but cannot override a known
       // conflict. Reserve the first two bands for role-aligned openings.
       const tier = band === "direct" ? 4 : band === "review" ? 3 :
@@ -494,7 +504,7 @@ export function openIndex(jobs, now = Date.now()) {
         (aligned && nearbyLevel) || (band === "related" && proof.length >= 2 && family !== "other") ? 1 : 0;
       const score = raw ? tier + raw / (1 + raw) : 0;
       return { ...job, matches, fit: { score, band, checks, requirement, topics, proof, evidence: evidence.slice(0, 16).map(item => item.id), related,
-        focus, missing, roleMatch: role === 1, local, workplace: !!workplace, sameLevel,
+        focus, missing, aligned, roleMatch: role === 1, local, workplace: !!workplace, sameLevel,
         embedded: Boolean(vectors?.jobs[index]), listed, gaps, concerns, shared, adjacent, excerpt, ...(unread ? { unread } : {}) } };
     });
   }

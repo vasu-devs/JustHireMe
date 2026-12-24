@@ -13,7 +13,7 @@ import { createRoot } from "react-dom/client";
 import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
 import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
 import { Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
-import { skillLimit } from "./resume.js";
+import { readFile, skillLimit } from "./resume.js";
 import { withEvidence } from "./fit.js";
 import { payLabel } from "./pay.js";
 import { placeLabel, placeSummary } from "./places.js";
@@ -1036,7 +1036,6 @@ function Notebook() {
     setSheet("reading");
     if (live) prepareRanking(session.catalog);
     try {
-      const { readFile } = await import("./resume.js");
       const result = await readFile(file);
       if (reading.current !== file) return;
       // Keep existing job preferences when a replacement file omits them.

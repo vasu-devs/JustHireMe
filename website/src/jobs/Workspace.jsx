@@ -1,7 +1,7 @@
 import { Documents } from "./Application.jsx";
 import { Generation } from "./Generation.jsx";
 import { downloadText } from "./Writer.jsx";
-import { semanticLimit } from "./fit.js";
+import { implied, semanticLimit } from "./fit.js";
 
 import { mentions } from "./terms.js";
 import React, { useEffect, useState } from "react";
@@ -126,27 +126,31 @@ function groupSkills(board) {
   const skills = ["React", "TypeScript", "Figma", "SQL", "Python", "PostgreSQL", "Node.js", "Go", "interviews", "research", "mentoring",
     "customer support", "accessibility", "order tracking", "debugging", "editorial", "communication", "product design", "analytics", "booking", "operations"];
   for (const node of board.graph?.nodes || []) if (node.kind === "skill") known.push(node.label);
-  const onProfile = new Set(known.map(s => s.toLowerCase()));
+  const onProfile = new Set([...known, ...implied(known)].map(s => s.toLowerCase()));
+  // Count only jobs in this person's line of work, and only what they ask for.
+  // Interviewing colleagues or planning is part of a job, not a skill to learn.
+  const chores = new Set(["recruiting", "training", "roadmaps", "partnerships"]);
+  const alike = board.live ? board.roles.filter(job => job.fit?.aligned && !job.fit.unread) : board.roles;
   const groups = new Map();
-  for (const job of board.roles) {
-    const terms = board.live ? job.fit?.topics || [] : [...skills,...known].filter(s=>mentions(job.title+" "+job.description,s));
+  for (const job of alike) {
+    const terms = board.live ? [...job.fit.proof.map(item => item.skill), ...job.fit.listed, ...job.fit.gaps] : [...skills,...known].filter(s=>mentions(job.title+" "+job.description,s));
     for (const skill of terms) {
       const key = skill.toLowerCase();
+      if (board.live && chores.has(key) && !onProfile.has(key)) continue;
       if (!groups.has(key)) groups.set(key,{skill,jobs:[]});
       const jobs = groups.get(key).jobs;
       if (jobs.at(-1) !== job) jobs.push(job);
     }
   }
-  return {onProfile, groups:[...groups.values()].sort((a,b) => b.jobs.length - a.jobs.length)};
+  return {onProfile, compared:alike.length, groups:[...groups.values()].sort((a,b) => b.jobs.length - a.jobs.length)};
 }
 
 function Skills({ board, go }) {
   const [query,setQuery] = useState("");
-  const {groups,onProfile} = React.useMemo(()=>groupSkills(board),[board]);
-  const compared = board.live ? board.roles.filter(job => job.fit && !job.fit.unread).length : board.roles.length;
+  const {groups,onProfile,compared} = React.useMemo(()=>groupSkills(board),[board]);
   const rows = groups.filter(row => row.skill.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
-    <div className="work-title"><div><h1>Skill gaps</h1><p>Explore skills across {compared.toLocaleString()} roles. Some are optional.</p></div></div>
+    <div className="work-title"><div><h1>Skill gaps</h1><p>{compared ? "What employers ask for in " + compared.toLocaleString() + (compared === 1 ? " job" : " jobs") + " like yours. Some are optional." : "Add a target role to see what employers ask for."}</p></div></div>
     <SearchField label="Search skills" query={query} change={setQuery} />
     <div className="skill-columns">{[false, true].map(mine => {
       const items = rows.filter(row => onProfile.has(row.skill.toLowerCase()) === mine);
@@ -163,7 +167,7 @@ function Skills({ board, go }) {
 export function FeatureGuide({ close, live }) {
   if (live) return <Sheet title="How matching works" close={close}>
     <strong>The same openings for everyone</strong>
-    <p>We collect public listings daily from employer boards including Ashby, Greenhouse, Lever and Workday. Some listings may close between checks.</p>
+    <p>We collect public listings daily from employer boards including Greenhouse, Ashby, SmartRecruiters and Lever. Some listings may close between checks.</p>
     <strong>Your device ranks the jobs</strong>
     <p>We compare every opening with your target role, work examples and preferences. A skill you’ve used in a project counts more than a skill on a list. We flag differences in seniority, experience, location and workplace.</p>
     <p>MiniLM runs in this browser. It compares your work with duties and qualifications for your top {semanticLimit} openings and jobs you add yourself. The first ranking still works if the model can’t load.</p>

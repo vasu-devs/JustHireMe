@@ -113,6 +113,7 @@
 
 /* Keep the evidence next to the role it explains. */
 .source-info { display: flex; align-items: center; gap: 8px; color: var(--copy); margin: -14px 0 12px; font-size: 13px; flex-wrap: wrap }
+.source-info [role=status] { margin: 0 }
 .source-info .plain { color: var(--accent); font-size: inherit; min-height: 30px; padding: 2px }
 .source-info .privacy-info { margin-left: auto; color: #336445; font-weight: 400 }
 .privacy-info svg { width: 15px }

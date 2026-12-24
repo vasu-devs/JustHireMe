@@ -113,3 +113,23 @@ test("jobs added by hand keep their place and do not change the others", () => {
   assert.deepEqual(rows[900].fit.proof.map(item => item.skill), ["Python", "Go"]);
   assert.deepEqual(rows.slice(0, 900).map(row => row.fit.score), rank(person, graph).map(row => row.fit.score));
 });
+
+test("one gap beside several shown skills does not push the right job below another trade", () => {
+  const backend = { ...person, skills:"Go, Python, FastAPI, PostgreSQL, Kafka, Kubernetes, Docker", experience:"Backend Engineer, Contoso Logistics, 2020 – Present\n• Built payment services in Go, Python and FastAPI on PostgreSQL\n• Moved nightly jobs to Kafka" };
+  const own = { description:"Requirements\nGo, Python and PostgreSQL are required.\nKafka is required.\nTerraform is required." };
+  const testing = { title:"Software Engineer in Test", description:"Requirements\nKubernetes and Docker are required." };
+  assert.equal(fit(own, backend).band, "direct");
+  assert.deepEqual(fit(own, backend).missing, ["Terraform"]);
+  assert.ok(fit(own, backend).score > fit(testing, backend).score);
+  assert.equal(occupation("Software Engineer in Test"), "quality");
+  // A neighbouring trade is worth a look, never a straight match.
+  assert.equal(fit({ title:"Platform Engineer", description:"Requirements\nGo, Python and Kafka are required." }, backend).band, "review");
+});
+
+test("a skill that includes another clears the requirement without joining the profile", () => {
+  const backend = { ...person, skills:"FastAPI, PostgreSQL, TypeScript", experience:"Backend Engineer, Contoso Logistics, 2020 – Present\n• Built services in FastAPI and TypeScript on PostgreSQL" };
+  const result = fit({ description:"Requirements\nREST APIs, SQL and JavaScript are required.\nRust is required." }, backend);
+  assert.deepEqual(result.missing, ["Rust"]);
+  assert.deepEqual(result.gaps, ["Rust"]);
+  assert.ok(!result.listed.includes("REST APIs") && !result.listed.includes("SQL"));
+});
