@@ -1,9 +1,8 @@
 import { Documents } from "./Application.jsx";
 import { Generation } from "./Generation.jsx";
 import { downloadText } from "./Writer.jsx";
-import { implied, semanticLimit } from "./fit.js";
-
-import { mentions } from "./terms.js";
+import { semanticLimit } from "./fit.js";
+import { skillDemand } from "./demand.js";
 import React, { useEffect, useState } from "react";
 import { Icon } from "./Discovery.jsx";
 import { Sheet } from "./Forms.jsx";
@@ -121,33 +120,9 @@ function SkillRow({skill, jobs, go}) {
   </details>;
 }
 
-function groupSkills(board) {
-  const known = board.profile.skills.split(",").map(term => term.trim()).filter(Boolean);
-  const skills = ["React", "TypeScript", "Figma", "SQL", "Python", "PostgreSQL", "Node.js", "Go", "interviews", "research", "mentoring",
-    "customer support", "accessibility", "order tracking", "debugging", "editorial", "communication", "product design", "analytics", "booking", "operations"];
-  for (const node of board.graph?.nodes || []) if (node.kind === "skill") known.push(node.label);
-  const onProfile = new Set([...known, ...implied(known)].map(s => s.toLowerCase()));
-  // Count only jobs in this person's line of work, and only what they ask for.
-  // Interviewing colleagues or planning is part of a job, not a skill to learn.
-  const chores = new Set(["recruiting", "training", "roadmaps", "partnerships"]);
-  const alike = board.live ? board.roles.filter(job => job.fit?.aligned && !job.fit.unread) : board.roles;
-  const groups = new Map();
-  for (const job of alike) {
-    const terms = board.live ? [...job.fit.proof.map(item => item.skill), ...job.fit.listed, ...job.fit.gaps] : [...skills,...known].filter(s=>mentions(job.title+" "+job.description,s));
-    for (const skill of terms) {
-      const key = skill.toLowerCase();
-      if (board.live && chores.has(key) && !onProfile.has(key)) continue;
-      if (!groups.has(key)) groups.set(key,{skill,jobs:[]});
-      const jobs = groups.get(key).jobs;
-      if (jobs.at(-1) !== job) jobs.push(job);
-    }
-  }
-  return {onProfile, compared:alike.length, groups:[...groups.values()].sort((a,b) => b.jobs.length - a.jobs.length)};
-}
-
 function Skills({ board, go }) {
   const [query,setQuery] = useState("");
-  const {groups,onProfile,compared} = React.useMemo(()=>groupSkills(board),[board]);
+  const {groups,onProfile,compared} = React.useMemo(()=>skillDemand(board),[board]);
   const rows = groups.filter(row => row.skill.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <div className="work-title"><div><h1>Skill gaps</h1><p>{compared ? "What employers ask for in " + compared.toLocaleString() + (compared === 1 ? " job" : " jobs") + " like yours. Some are optional." : "Add a target role to see what employers ask for."}</p></div></div>
@@ -241,12 +216,12 @@ function Activity({board,go}) {
 }
 
 export function DeskView({ view, board, catalog, go, track, filter, setFilter, edit, upload, erase, help, searches,
-  notice, Mark, write, remove, initial, choose, hiring, dropResume, prepare }) {
+  notice, Mark, write, remove, initial, choose, hiring, dropResume, prepare, market }) {
   if (board.live && !board.personal && view === "skills") return <main className="wrap desk-page">
     <div className="work-title"><div><h1>{deskPages[view]}</h1><p>Upload your résumé to connect your projects, experience and skills.</p></div></div>
     <button className="primary" onClick={upload}>Upload résumé</button> <button onClick={()=>go("profile")}>Go to profile</button>
   </main>;
-  if (view === "profile") return <Profile {...{board, edit, upload, erase, searches, notice, dropResume}} visit={go} />;
+  if (view === "profile") return <Profile {...{board, market, edit, upload, erase, searches, notice, dropResume, Mark}} visit={go} />;
   return <main className="wrap desk-page">
     {notice && <p role="status">{notice}</p>}
     {view === "pipeline" && <Pipeline {...{board, track, filter, setFilter, Mark, prepare, go}} />}

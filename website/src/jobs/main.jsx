@@ -514,6 +514,9 @@ function Notebook() {
   const onProfile = live && view === "profile";
   const [snapshot, setOverview] = useState(null);
   const overview = snapshot?.profileOnly && !onProfile ? null : snapshot;
+  // The profile is drawn from its own snapshot. What the open jobs ask for
+  // arrives beside it, from the same ranking the board uses.
+  const [market, setMarket] = useState(null);
   const [arrival] = useState(() => device && history.state?.place?.view === view ? history.state.place : null);
   const [filters, setFilters] = useState(() => arrival?.filters || (sharedJob() ? {...initialFilters, sharedId:sharedJob()} : initialFilters));
   const tabs = useRef({});
@@ -535,7 +538,7 @@ function Notebook() {
   const selectResume = () => fileInput.current.click();
   const editorRevision = useRef();
   const pendingOverview = useRef(null);
-  const editorField = useRef(null);
+  const editorField = useRef(null), editorText = useRef();
   const requestedDraft = useRef(null);
   useLayoutEffect(() => {
     if (sheet) editorRevision.current = overview?.revision;
@@ -610,6 +613,7 @@ function Notebook() {
     }
     tabs.current = {};
     setOverview(null);
+    setMarket(null);
     setDocumentJob(null);
     setPipelineFilter("");
     reset("profile");
@@ -688,6 +692,20 @@ function Notebook() {
       .catch(e => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
   }, [session, refresh, onProfile, contact]);
+
+  const wall = onProfile && snapshot?.personal ? snapshot.revision : null;
+  useEffect(() => {
+    if (!wall) return;
+    setFeedStarted(true);
+    const { checked, preview, failed } = session.catalog;
+    if (!failed && (!checked || preview)) return;
+    let active = true;
+    const read = () => rpc(session, "overview", { ...initialFilters, view_name: "find", best_match: true, page_start: 0 })
+      .then(data => { if (active && !data.provisional) setMarket(data); }).catch(() => {});
+    read();
+    window.addEventListener("jhm-ranking", read);
+    return () => { active = false; window.removeEventListener("jhm-ranking", read); };
+  }, [session, wall]);
 
   useEffect(() => {
     if (!session || demo) return;
@@ -1135,7 +1153,7 @@ function Notebook() {
     });
     if (id) {
       if (live) jumpToRole.current = id;
-      const index = overview.roles.findIndex(role => role.id === id);
+      const index = (overview.roles || market?.roles || []).findIndex(role => role.id === id);
       if (index >= pageSize) setStart(Math.floor(index / pageSize) * pageSize);
       setSelected(id);
     }
@@ -1236,8 +1254,9 @@ function Notebook() {
     {overview?.unavailable && <p className="wrap" role="alert">Browser storage is unavailable. You can browse jobs, but changes won’t be saved.</p>}
     {contact ? <Contact key={view} sponsor={view === "sponsor"} back={() => visit("find")} /> : device && Object.hasOwn(deskPages, view) ? overview ?
         <DeskView view={view} board={overview} catalog={storedRevision && session.catalog.revision === storedRevision ?
-          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} edit={field => {
+          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={(field, text) => {
           editorField.current = typeof field === "string" ? field : null;
+          editorText.current = text;
           setTarget(null);
           setSheet("profile");
         }}
@@ -1375,7 +1394,7 @@ function Notebook() {
       <p>This deletes your application for {target.title} at {target.company} from both notebooks. The poster may have already read or copied it.</p>
     </Sheet>}
     {sheet === "profile" && device && overview &&
-      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || !!requestedDraft.current} focusField={editorField.current}
+      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || !!requestedDraft.current} focusField={editorField.current} focusText={editorText.current} focusText={editorText.current}
         imported={Boolean(target)} replacing={overview.personal} profile={target || (overview.personal ? overview.profile : null)} close={close} submit={saveProfile} />}
     {((sheet === "profile" && !device) || sheet === "apply") && session &&
       <CandidateSheet session={session} job={sheet === "apply" ? target : null}

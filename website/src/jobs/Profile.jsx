@@ -1,11 +1,13 @@
 import "./profile.css";
-import { profileGraph, sections, usedIn } from "./fit.js";
+import { profileGraph, sections } from "./fit.js";
+import { skillDemand } from "./demand.js";
+import { isLanguage } from "./languages.js";
 import { mentions } from "./terms.js";
-import { headingParts, readEntries } from "./entries.js";
 import { exportEntries } from "./resume.js";
-import React, { useState } from "react";
+import { openSpace } from "./wall.js";
+import { Wall } from "./Wall.jsx";
+import React, { useMemo, useRef, useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
-import { Picker } from "./Picker.jsx";
 
 function downloadProfile(profile, skills) {
   const data = {
@@ -84,7 +86,7 @@ export function Profile(props) {
   const graph = React.useMemo(() => board.graph || (board.profileOnly && personal ? profileGraph(profile) : null),
     [board.graph, board.profileOnly, personal, profile]);
   const detected = graph?.nodes.filter(node => node.kind === "skill").map(node => node.label) || [];
-  if (board.live) return <LiveProfile {...props} skills={skills} detected={detected} graph={graph} />;
+  if (board.live) return <LiveProfile {...props} skills={skills} graph={graph} />;
   const initials = profile.full_name.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("");
   const links = [["saved", "Saved jobs"], ["drafts", "Drafts"], ["applications", "Applications"], ["searches", "Saved searches"]];
   return <main className="wrap profile-page">
@@ -142,13 +144,12 @@ export function Profile(props) {
 
 function ResumeStart({ upload, edit, dropResume }) {
   const [dragging, setDragging] = useState(false);
-  return <section className="profile-start">
-    <div className="profile-welcome">
-      <img src="/shortlist-icon.svg" width="82" height="82" alt="" />
+  return <>
+    <div className="wrap wall-top"><div>
       <h1>My profile</h1>
-      <p>See which jobs fit your experience and which skills still need an example on your résumé.</p>
-    </div>
-    <div className="profile-import">
+      <p>Put your résumé on the wall. Lift any line to see which open jobs want it.</p>
+    </div></div>
+    <section className="wall bare" aria-label="Your work">
       <button className="resume-drop" data-dragging={dragging} onClick={upload} aria-label="Upload résumé"
         onDragOver={event => { event.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -157,42 +158,16 @@ function ResumeStart({ upload, edit, dropResume }) {
           setDragging(false);
           dropResume(event.dataTransfer.files[0]);
         }}>
-        <svg viewBox="0 0 72 64" width="72" height="64" fill="none" aria-hidden="true">
-          <g stroke="#473525" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
-            <path d="M6 21Q6 17 10 17H27L32 22H60Q64 22 64 26V54H6Z" fill="#e9813f"/>
-            <g transform="rotate(9 37 31)">
-              <rect x="19" y="5" width="36" height="46" rx="3" fill="#ffffff"/>
-              <circle cx="29" cy="16" r="4" fill="#daeefa"/><path d="M23 24q6-8 12 0M39 14h10m-10 5h7M25 30h24M25 35h20"/>
-            </g>
-            <path d="M6 53 10 32Q11 29 14 29H65Q68 29 67 33L62 55Q61 58 58 58H10Q5 58 6 53Z" fill="#a9c5ee"/>
-            <path d="M36 51V37m-6 6 6-6 6 6" strokeWidth="2.5"/>
-          </g>
-        </svg>
-        <strong>{dragging ? "Drop your résumé here" : "Upload résumé"}</strong>
-        <span>Drop a PDF, DOCX or TXT file here</span>
-        <span>Up to 10 MB</span>
+        <strong>{dragging ? "Let go" : "Your résumé goes here"}</strong>
+        <span className="choose"><Icon name="upload" />Upload résumé</span>
+        <span>PDF, Word or text file, up to 10 MB</span>
       </button>
-      <div className="manual-entry">Prefer to type? <button className="plain" onClick={() => edit()}>Create my profile</button></div>
+    </section>
+    <div className="wrap wall-foot">
+      <p className="storage-note"><Icon name="lock" />Your résumé stays in this browser.</p>
+      <p>Prefer to type? <button className="plain" onClick={() => edit()}>Create my profile</button></p>
     </div>
-  </section>;
-}
-
-function SectionLinks({ profile }) {
-  const items = [["introduction", "About me"], ...Object.entries(sections)]
-    .filter(([key]) => profile[key]?.trim());
-  items.unshift(["skills", "Skills"]);
-  items.push(["goal", "Preferences"]);
-  function jump(field) {
-    const section = document.getElementById("profile-" + field);
-    section.focus({ preventScroll: true });
-    if (field === "top") window.scrollTo(0, 0);
-    else section.scrollIntoView({ block: "start" });
-  }
-  return <div className="section-links" role="group" aria-label="Jump to profile section">
-    <Picker label="Jump to section" value="" options={[["", "Jump to section"], ...items]} onChange={jump} />
-    {items.map(([field, label]) => <button className="plain" key={field} onClick={() => jump(field)}>{label}</button>)}
-    <button className="plain" aria-label="Back to top" onClick={() => jump("top")}><Icon name="arrow" />Top</button>
-  </div>;
+  </>;
 }
 
 function SectionTitle({ label, field, edit }) {
@@ -203,154 +178,126 @@ function SectionTitle({ label, field, edit }) {
   </div>;
 }
 
-// Opening a dialog or editing another section leaves these lists untouched.
-const WorkEntries = React.memo(function WorkEntries({ value, field }) {
-  return <ul>
-    {readEntries(value, field).map(({ heading, points }, i) => {
-      const { title, detail, dates } = headingParts(heading);
-      return <li key={i}>
-        {title && <h3>{title}</h3>}
-        {(detail || dates) && <p className="work-place">{[detail, dates].filter(Boolean).join(" · ")}</p>}
-        {!heading ? <p>{points[0]}</p> : points.length > 0 && <ul className="work-points">{points.map((point, n) => <li key={n}>{point}</li>)}</ul>}
-      </li>;
-    })}
-  </ul>;
-});
-
-function WorkSection({ field, label, value, edit }) {
-  if (!value?.trim()) return null;
-  return <section className="work-section" id={"profile-" + field} tabIndex={-1}>
-    <SectionTitle {...{field, label, edit}} />
-    <WorkEntries {...{value, field}} />
-  </section>;
-}
-
 function ResumeFile({ original, upload }) {
   const format = original?.name?.split(".").pop().toUpperCase();
   const size = original && (original.size < 1024 * 1024
     ? Math.ceil(original.size / 1024) + " KB" : (original.size / (1024 * 1024)).toFixed(1) + " MB");
   return <section className="resume-file">
     <h2>Résumé</h2>
-    {original && <div className="file-info">
-      <Icon name="documents" />
-      <div><strong>Original résumé</strong><small>{[format, size].filter(Boolean).join(" · ")}</small></div>
-      <button className="plain" aria-label="Download original résumé" title="Download original résumé"
-        onClick={() => downloadFile(original, original.name || "original-resume.json")}><Icon name="download" /></button>
-    </div>}
-    <button className={original ? "plain" : "primary"} onClick={upload} aria-label={original ? "Replace résumé" : undefined}>
-      {original ? <>Replace<span className="long-label"> résumé</span></> : "Upload résumé"}
-    </button>
+    {original && <p>{[format, size].filter(Boolean).join(", ")}, kept as you uploaded it.</p>}
+    <div className="quiet-actions">
+      {original && <button aria-label="Download original résumé" onClick={() => downloadFile(original, original.name || "original-resume.json")}>
+        <Icon name="download" />Download</button>}
+      <button className={original ? undefined : "primary"} onClick={upload} aria-label={original ? "Replace résumé" : undefined}>
+        {original ? "Replace" : "Upload résumé"}</button>
+    </div>
   </section>;
 }
 
-// Keep this check local even on a direct visit with no job catalog.
-function SkillEvidence({ graph, skills, inferred, edit }) {
-  const [selection, select] = useState("");
-  const entries = new Map(graph.nodes.filter(node => ["experience", "projects"].includes(node.kind))
-    .map(node => [node.id, node]));
-  const rows = skills.map(skill => ({
-    skill,
-    examples: graph.edges.filter(edge => edge.relation === "uses" && edge.to === "skill:" + skill && entries.has(edge.from))
-      .map(edge => ({ ...entries.get(edge.from), lines: usedIn(entries.get(edge.from), edge) })),
-  }));
-  const gaps = rows.filter(row => !row.examples.length);
-  const active = rows.find(row => row.skill === selection) || gaps[0] || rows[0];
-  return <section className="profile-skills evidence" id="profile-skills" tabIndex={-1} aria-label="Skill evidence">
+// Pressing a skill leaves up the posters that show it. A skill no line shows
+// takes over the empty space on the wall instead.
+function Skills({ listed, proven, demand, skill, pick, edit }) {
+  const all = [...new Set([...listed, ...proven])];
+  const asked = new Map(demand?.groups.map(group => [group.skill.toLowerCase(), group.jobs.length]));
+  const work = all.filter(name => !isLanguage(name)), languages = all.filter(isLanguage);
+  const jobs = name => asked.get(name.toLowerCase()) || 0;
+  const rows = work.slice().sort((a, b) => proven.has(b) - proven.has(a));
+  const shown = work.filter(name => proven.has(name)).length;
+  return <section className="skills">
     <SectionTitle label="Skills" field="skills" edit={edit} />
-    {active ? <>
-      <p>{rows.length - gaps.length} of {rows.length} skills appear in your experience or projects.</p>
-      <ul className="skill-switch">
-        {rows.map(({skill, examples}) => <li key={skill}>
-          <button aria-pressed={active.skill === skill} onClick={() => select(skill)}>
-            <span aria-hidden="true">{examples.length ? "✓" : "+"}</span><span>{skill}</span>
-            <span className="skill-hint">{examples.length ? "Has examples" : "Needs an example"}</span>
-          </button>
-        </li>)}
-      </ul>
-      <div className="skill-detail" aria-live="polite">
-        {active.examples.length ? <>
-          <strong>{active.skill} in your work</strong>
-          {active.examples.map(example => <div key={example.id}>
-            {example.heading && <strong className="work-place">{example.label}</strong>}
-            {example.lines.map(line => <p key={line}>{line}</p>)}
-            <button className="plain" onClick={() => edit(example.kind)}>Edit {sections[example.kind].toLowerCase()} ↗</button>
-          </div>)}
-        </> : <>
-          <strong>Where have you used {active.skill}?</strong>
-          <p>Add a specific example and describe the result.</p>
-          <button className="plain" onClick={() => edit("experience")}>Add to experience ↗</button>
-          <button className="plain" onClick={() => edit("projects")}>Add to projects ↗</button>
-        </>}
-      </div>
+    {work.length > 0 ? <>
+      <p>{shown === work.length ? "Every skill you list is on your wall." : (shown || "None") + " of your " + work.length + " skills " + (shown > 1 ? "are" : "is") + " on your wall. Dashed ones need a line that shows them."}</p>
+      <ul>{rows.map(name => <li key={name}><button aria-pressed={skill === name} data-shown={proven.has(name) || undefined}
+        title={jobs(name) ? jobs(name).toLocaleString() + (jobs(name) === 1 ? " open job asks for " : " open jobs ask for ") + name : undefined}
+        onClick={() => pick(skill === name ? null : name)}>{name}{jobs(name) > 0 && <b>{jobs(name).toLocaleString()}</b>}</button></li>)}</ul>
     </> : <button onClick={() => edit("skills")}><Icon name="plus" />Add skills</button>}
-    {inferred.length > 0 && <details><summary>Other skills mentioned in your profile ({inferred.length})</summary>
-      <ul>{inferred.map(skill => <li key={skill}>{skill}</li>)}</ul>
-    </details>}
+    {languages.length > 0 && <p>You speak {languages.length > 1 ? languages.slice(0, -1).join(", ") + " and " + languages.at(-1) : languages[0]}.</p>}
   </section>;
 }
 
-function LiveProfile({ board, edit, upload, erase, visit, notice, dropResume, skills, detected, graph }) {
-  const { profile, personal, original } = board;
-  const initials = profile.full_name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("");
-  const declared = new Map(skills.map(skill => [skill.toLowerCase(), skill]));
-  const inferred = detected.filter(skill => !declared.has(skill.toLowerCase()));
+function LiveProfile({ board, market, edit, upload, erase, visit, notice, dropResume, skills, graph, Mark }) {
+  const { profile, personal, original } = board, page = useRef(null);
+  const [picked, setSkill] = useState(null);
+  // The posters come from the résumé at once. The jobs follow when ranked.
+  const demand = useMemo(() => market && graph ? skillDemand({ live:true, profile:market.profile, graph:market.graph, roles:market.roles }) : null, [market, graph]);
+  const proven = useMemo(() => new Set(graph?.edges.filter(edge => edge.relation === "uses").map(edge => edge.to.slice("skill:".length))), [graph]);
+  // A skill that was since taken off the profile is no longer picked.
+  const skill = skills.includes(picked) || proven.has(picked) ? picked : null;
+  const space = useMemo(() => {
+    const field = profile.experience?.trim() || !profile.projects?.trim() ? "experience" : "projects";
+    const chosen = skill && !proven.has(skill) && { skill, jobs:demand?.groups.find(group => group.skill.toLowerCase() === skill.toLowerCase())?.jobs || [] };
+    const next = chosen || demand && openSpace(graph, demand);
+    if (!next) return { field, jobs:[], big:"Room for one more", small:"Your next line goes here." };
+    const count = next.jobs.length, listed = graph.nodes.some(node => node.kind === "skill" && node.label.toLowerCase() === next.skill.toLowerCase());
+    return { ...next, field, big:next.skill + "?", small:count ? count.toLocaleString() + (count === 1 ? " open job asks" : " open jobs ask") + " for this, and nothing on your wall shows it." : "Nothing on your wall shows this yet.",
+      hint:listed ? "It’s on your skills list. Say what you did with it, and it goes up here." : "If you’ve used it, say what you did and it goes up here." };
+  }, [skill, demand, graph, proven, profile]);
+  if (!personal) return <main className="live-profile posted new-profile">
+    {notice && <p className="wrap" role="alert">{notice}</p>}
+    <ResumeStart {...{upload, edit, dropResume}} />
+    {board.stored && <div className="wrap profile-note"><p>Clearing site data removes your saved work from this browser.</p>
+      <button className="plain" onClick={erase}>Delete local data</button></div>}
+  </main>;
+  function pick(name) {
+    setSkill(name);
+    if (name) requestAnimationFrame(() => {
+      const bills = [...page.current.querySelectorAll(".bill:not([data-dim])")], boxes = bills.map(bill => bill.getBoundingClientRect());
+      if (!bills.length || boxes.some(box => box.top > 70 && box.bottom < innerHeight)) return;
+      bills[0].scrollIntoView({ block:"center", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  }
+  const state = !market ? "loading" : market.roles.length ? "ready" : "none";
   const preferences = [
     ["Target role", profile.goal], ["Location", profile.region], ["Workplace", profile.workplace],
     ["Prioritise", profile.priorities],
     ["Experience", profile.years && profile.years + (Number(profile.years) === 1 ? " year" : " years")],
   ].filter(([, value]) => value);
   const missing = Object.entries(sections).filter(([field]) => !profile[field]?.trim());
-  return <main className={"wrap live-profile" + (personal ? "" : " new-profile")}>
-    {notice && !personal && <p role="status">{notice}</p>}
-    {!personal ? <>
-      <ResumeStart {...{upload, edit, dropResume}} />
-      <p className="storage-note"><Icon name="lock" />Your résumé stays in this browser.</p>
-    </> : <>
-      <section className="identity" id="profile-top" tabIndex={-1}>
-        <div className="profile-text">
-          <span className="monogram" aria-hidden="true">{initials}</span>
-          <div><h1>{profile.full_name}</h1>
-            {profile.goal && <p>{profile.goal}</p>}
-            <span className="storage-note" role="status"><Icon name="lock" />{notice || "Saved in this browser"}</span>
-          </div>
-        </div>
-        <div className="profile-actions">
-          <button className="primary" onClick={() => edit()}><Icon name="edit" />Edit profile</button>
-          <button onClick={() => visit("graph")}><Icon name="graph" />Profile graph</button>
-        </div>
-      </section>
-      <SectionLinks profile={profile} />
-      <div className="profile-columns">
-        <div className="career">
-          <SkillEvidence graph={graph} skills={[...declared.values()]} inferred={inferred} edit={edit} />
-          {profile.introduction && <section id="profile-introduction" tabIndex={-1}>
-            <SectionTitle label="About me" field="introduction" edit={edit} />
-            <p className="prose">{profile.introduction}</p>
-          </section>}
-          {Object.entries(sections).map(([field, label]) =>
-            <WorkSection key={field} {...{field, label, edit}} value={profile[field]} />)}
-          {(!profile.introduction || missing.length > 0) && <section className="add-sections">
-            <h2>Add to your profile</h2>
+  return <main className="live-profile posted" ref={page}>
+    {notice && <p className="wrap" role="alert">{notice}</p>}
+    <div className="wrap wall-top">
+      <div>
+        <h1>{profile.full_name}</h1>
+        <p>{[profile.goal, profile.region].filter(Boolean).join(/^(?:remote|anywhere|worldwide)\b/i.test(profile.region) ? ", " : " in ")}</p>
+        <p role="status">{state === "loading" ? "Reading today’s open jobs…" : demand?.compared ? demand.compared.toLocaleString() + (demand.compared === 1 ? " open job" : " open jobs") + " like yours. Lift a poster to see which want it." :
+          state === "none" ? "Open jobs couldn’t be loaded. Your wall is saved in this browser." : "No open jobs like yours today. Your wall is ready for when there are."}</p>
+      </div>
+      <div className="quiet-actions">
+        <button onClick={() => visit("graph")}><Icon name="graph" />Profile graph</button>
+        <button className="primary" onClick={() => edit()}><Icon name="edit" />Edit profile</button>
+      </div>
+    </div>
+    <Wall {...{graph, demand, state, space, skill, edit, visit, Mark}} />
+    <div className="wrap wall-notes">
+      <div>
+        <Skills listed={skills} {...{proven, demand, skill, pick, edit}} />
+        {profile.introduction && <section>
+          <SectionTitle label="About me" field="introduction" edit={edit} />
+          <p className="prose">{profile.introduction}</p>
+        </section>}
+        {(!profile.introduction || missing.length > 0) && <section>
+          <h2>Not here yet</h2>
+          <div className="quiet-actions">
             {!profile.introduction && <button onClick={() => edit("introduction")}><Icon name="plus" />About me</button>}
             {missing.map(([field, label]) => <button key={field} onClick={() => edit(field)}><Icon name="plus" />{label}</button>)}
-          </section>}
-        </div>
-        <aside aria-label="Profile details">
-          <ResumeFile original={original} upload={upload} />
-          <section id="profile-goal" tabIndex={-1}>
-            <SectionTitle label="Preferences" field="goal" edit={edit} />
-            {preferences.length ? <dl>{preferences.map(([label, value]) =>
-              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> :
-              <button onClick={() => edit("goal")}><Icon name="plus" />Add preferences</button>}
-          </section>
-          {profile.portfolio && <a href={profile.portfolio} rel="noopener noreferrer" target="_blank">Résumé or portfolio <Icon name="outward" /></a>}
-        </aside>
+          </div>
+        </section>}
       </div>
-    </>}
-    {board.stored && <div className="profile-note">
-      <p>Clearing site data removes your saved work from this browser.</p>
-      {personal && <button className="plain" onClick={() => downloadProfile(profile, skills)}><Icon name="download" />Export profile</button>}
+      <aside aria-label="Profile details">
+        <section>
+          <SectionTitle label="Preferences" field="goal" edit={edit} />
+          {preferences.length ? <dl>{preferences.map(([label, value]) =>
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> :
+            <button onClick={() => edit("goal")}><Icon name="plus" />Add preferences</button>}
+        </section>
+        <ResumeFile original={original} upload={upload} />
+        {profile.portfolio && <a href={profile.portfolio} rel="noopener noreferrer" target="_blank">Résumé or portfolio <Icon name="outward" /></a>}
+      </aside>
+    </div>
+    <div className="wrap profile-note">
+      <p><Icon name="lock" />Saved in this browser only. Clearing site data removes it.</p>
+      <button className="plain" onClick={() => downloadProfile(profile, skills)}><Icon name="download" />Export profile</button>
       <button className="plain" onClick={erase}>Delete local data</button>
-    </div>}
+    </div>
   </main>;
 }

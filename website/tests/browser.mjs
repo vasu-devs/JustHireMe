@@ -214,6 +214,9 @@ test("someone with a résumé: matches, every document, exports, edits and offli
   await button("Close").click();
   await page.goBack();
   await ranked(me);
+  await me.tab(/profile/i).click();
+  await page.locator(".bill").first().waitFor();
+  assert.ok(await page.evaluate(() => document.fonts.load('900 60px "Sofia Sans Extra Condensed"').then(found => found.length > 0)), "the wall keeps its lettering offline");
   assert.deepEqual(me.wrong, []);
 });
 
@@ -324,6 +327,42 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await me.tab(/profile/i).click();
   const [copy] = await Promise.all([page.waitForEvent("download"), button(/^Download original/).first().click()]);
   assert.deepEqual(await readFile(await copy.path()), await readFile(file));
+  assert.deepEqual(me.wrong, []);
+});
+
+test("My profile is a wall: lift a line, see who wants it, open the job, come back and fix the line", async t => {
+  const me = await visitor(t, { path:"#profile" }), { page, paper, button } = me, wall = page.getByRole("region", { name:"Your work" });
+  await button("Upload résumé").waitFor();
+  await addResume(me, join(root, "tests/resumes/developer.txt"));
+  const face = id => page.locator(`[data-poster="${id}"]`), lifted = wall.locator(".bill[data-lifted] .under");
+  await face("experience0.1").waitFor();
+  assert.match(await text(face("experience0.1")), /14%/);
+  await page.getByRole("status").filter({ hasText:/\d+ open jobs? like yours/ }).waitFor({ timeout:90000 });
+  await me.shot("wall");
+  await face("experience0.1").focus();
+  await page.keyboard.press("Enter");
+  assert.match(await text(lifted), /open jobs? wants? this[\s\S]*React/);
+  const job = lifted.getByRole("button", { name:/^Open / }).first(), named = await job.getAttribute("aria-label");
+  await job.click();
+  await paper.waitFor();
+  assert.ok(named.includes((await paper.getAttribute("aria-label")).trim()));
+  await page.goBack();
+  await face("experience0.1").click();
+  await page.keyboard.press("Escape");
+  assert.equal(await face("experience0.1").getAttribute("aria-expanded"), "false");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.poster), "experience0.1", "focus stays on the poster");
+  await page.locator(".skills").getByRole("button", { name:/^AWS/ }).click();
+  assert.equal(await wall.locator(".bill:not([data-dim])").count(), 1, "only the AWS poster stays up");
+  await page.locator(".skills").getByRole("button", { name:/^AWS/ }).click();
+  await face("experience1.1").click();
+  await lifted.getByRole("button", { name:"Edit this line" }).click();
+  assert.match(await page.evaluate(() => { const box = document.activeElement; return box.value.slice(box.selectionStart, box.selectionEnd); }), /^Built a shipment tracking map/);
+  await page.keyboard.type("Built a tracking map in Python for 900 drivers.");
+  await button(/^Save/, me.sheet).click();
+  await page.locator("dialog[open]").waitFor({ state:"detached" });
+  await face("experience1.1").getByText("900", { exact:true }).waitFor();
+  await page.reload();
+  await face("experience1.1").getByText("900", { exact:true }).waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
@@ -439,6 +478,11 @@ test("an unavailable server keeps the last board, and a first visit says what to
   down = true;
   await me.page.reload();
   await me.cards.first().waitFor();
+  const early = await visitor(t, { path:"#profile" });
+  await early.button("Upload résumé").waitFor();
+  await addResume(early, join(root, "tests/resumes/developer.txt"));
+  await early.page.locator('[data-poster="experience0.1"]').waitFor();
+  await early.page.getByRole("status").filter({ hasText:"Open jobs couldn’t be loaded" }).waitFor();
   const stranger = await visitor(t);
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
   down = false;

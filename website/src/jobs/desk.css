@@ -10,38 +10,6 @@ h1, h2 { font-weight:680; letter-spacing:-.035em }
 .skyline i b { display:block; min-width:4px; height:12px; background:#5d7eae }
 .skyline button:is(:hover,:focus-visible,[aria-pressed=true]) { color:var(--accent) }
 .skyline button:is(:hover,:focus-visible,[aria-pressed=true]) b { background:#df501b }
-#profile-top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:20px 0 18px }
-.evidence p { color:var(--copy); font-size:14px; margin-top:6px }
-@media(max-width:760px) {
-  .live-profile #profile-top .profile-actions { width:100% }
-  .live-profile #profile-top .profile-actions button { padding-inline:5px }
-}
-.live-profile #profile-top { background:none; border:none; margin:0; border-radius:0 }
-.live-profile #profile-top .profile-actions { margin:0 }
-.live-profile .profile-text p { color:var(--copy) }
-.live-profile .monogram { background:var(--ink); font:650 26px/1 "DM Sans",sans-serif; outline:none; width:70px }
-.profile-start .profile-welcome { padding:36px; background:var(--mist); align-content:center }
-.profile-start .profile-welcome p { font-size:17px; font-weight:450; color:var(--copy); margin-top:12px }
-.profile-welcome img { display:block; margin-bottom:16px }
-.profile-start,.profile-columns aside { border-radius:var(--panel-radius) }
-.profile-skills .section-title { margin-bottom:0 }
-.profile-skills .skill-switch { margin:12px 0 16px; gap:7px }
-.skill-switch li { padding:0; background:none; color:var(--ink); max-width:100% }
-.skill-switch button { min-height:36px; padding:6px 11px; font-size:14px; font-weight:550; max-width:100% }
-.skill-switch button[aria-pressed=true] { background:var(--ink); color:white }
-.skill-switch button span:first-child { font-weight:750 }
-.skill-hint { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-.skill-detail { background:var(--mist); border-radius:var(--panel-radius); padding:17px 20px 10px }
-.skill-detail p,.profile-skills .section-title + p { margin:4px 0 0; line-height:1.55 }
-.skill-detail .plain { color:var(--accent); padding:6px 16px 6px 0; font-size:14px }
-.evidence details { margin-top:14px; font-size:14px; color:var(--copy) }
-.evidence summary { cursor:pointer; margin-bottom:8px }
-@media(max-width:760px) {
-  .profile-start .profile-welcome { padding:22px }
-  .profile-welcome img { width:56px; height:56px; float:right; margin-left:10px }
-  .profile-columns .resume-file { order:0; margin-top:12px }
-  .skill-switch button { min-height:40px }
-}
 
 /* Keep the working pages aligned with the profile and the board. */
 .desk-page:not(.live-profile) .work-title h1,.job-board .chapter h1 {

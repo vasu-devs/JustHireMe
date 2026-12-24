@@ -1,163 +1,72 @@
-.live-profile {
-  --rule: #20365a24;
-  max-width: 1120px;
-  padding-bottom: calc(32px + var(--dock-height, 0px));
-}
-.live-profile .storage-note { color: #346245; font-size: 14px; font-weight: 400 }
-.live-profile > [role=status] { font-size: 14px; color: #346245; margin: 16px 0 0 }
-.live-profile .profile-note { margin-bottom: 0 }
-.live-profile .profile-note p { margin: 0 auto 0 0; font-size: 14px }
-.live-profile .profile-note button { margin: 0; font-size: 14px; font-weight: 400 }
-.live-profile .profile-note button:first-of-type:not(:last-child) { color: var(--ink); font-weight: 700 }
+/* My profile: the wall, then what is pinned up beside it. */
+main.live-profile { padding-block:18px calc(32px + var(--dock-height, 0px)) }
+.posted { --street:"Sofia Sans Condensed", "Arial Narrow", sans-serif; font-family:"Sofia Sans", sans-serif; text-rendering:geometricPrecision; word-spacing:.03em }
+.posted button, .posted a { font-family:inherit; font-weight:640; font-size:16px; text-rendering:inherit; word-spacing:inherit }
+.posted [role=alert] { margin-bottom:14px }
+.wall-top { display:flex; align-items:flex-end; justify-content:space-between; gap:16px 32px; margin-bottom:18px }
+.posted h1 { font:800 clamp(42px, 4vw, 60px)/.98 var(--street); letter-spacing:-.012em }
+.posted h2 { margin:0; font:800 27px/1.05 var(--street); letter-spacing:-.005em }
+.wall-top p { margin-top:3px; font-size:18px; line-height:1.35; color:var(--copy) }
+.wall-top h1 + p { font-size:20px; color:var(--ink); font-weight:560 }
+.wall-top p + p { margin-top:2px }
+.quiet-actions { display:flex; flex-wrap:wrap; gap:8px }
+.wall-top .quiet-actions { flex:none }
+.quiet-actions button svg { width:17px }
 
-/* The first visit is a single upload, with a manual alternative. */
-.new-profile { max-width: 934px; padding-top: clamp(36px, 13vh, 150px) }
-.profile-start {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--card);
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  overflow: hidden;
-}
-.profile-welcome {
-  position: relative;
-  isolation: isolate;
-  background: linear-gradient(var(--paper), var(--sky));
-  padding: clamp(28px, 3.5vw, 50px);
-  padding-bottom: 33%;
-}
-.profile-welcome h1 { font: 700 clamp(38px, 4vw, 52px)/1.1 "DM Sans", sans-serif; letter-spacing: -.05em }
-.profile-welcome p { color: #515e73; font-size: 18px; margin: 10px 0; max-width: 36ch }
-.profile-welcome .street { position: absolute; bottom: -1px; inset-inline: 0; aspect-ratio: 3; z-index: -1; margin: 0; background: transparent; mix-blend-mode: multiply }
-.profile-welcome .shopfronts { display: none }
-.profile-welcome .whole-street { display: block }
-.profile-welcome .city { width: 165.75%; left: 50%; transform: translateX(-50%) }
-.profile-import { padding: clamp(22px, 3vw, 40px) clamp(22px, 3vw, 40px) 20px; display: flex; flex-direction: column; justify-content: center }
-.resume-drop { display: flex; flex-direction: column; flex: 1; gap: 3px; width: 100%; padding: 24px 8px; border: 1.5px dashed #7990ae; background: #f8fafd; border-radius: 13px }
-.resume-drop > * { pointer-events: none }
-.resume-drop strong { background: var(--ink); color: white; border-radius: 9px; padding: 11px 24px; margin: 10px 0; font-size: 16px }
-.resume-drop span { font-size: 14px; color: var(--copy); font-weight: 400 }
-.resume-drop:hover, .resume-drop[data-dragging=true] { background: var(--wash); border-color: var(--accent) }
-.resume-drop:hover strong, .resume-drop[data-dragging=true] strong { background: var(--accent) }
-.manual-entry { text-align: center; font-size: 14px; color: var(--copy); margin-top: 10px }
-.manual-entry button.plain { text-underline-offset: 4px; text-decoration: underline; font-size: inherit; padding-inline: 1px; color: var(--ink) }
-.new-profile .storage-note { justify-content: center; margin: 20px 0 }
+.wall-notes { display:grid; grid-template-columns:minmax(0, 1fr) minmax(290px, 30%); gap:0 clamp(36px, 6vw, 96px); padding-top:30px }
+.wall-notes section { margin-bottom:30px }
+.wall-notes h2 { margin-bottom:8px }
+.wall-notes p { font-size:16.5px; line-height:1.5; color:var(--copy); max-width:72ch }
+.wall-notes .prose { color:var(--ink) }
+.section-title { display:flex; align-items:center; gap:4px }
+.section-title .plain { width:38px; min-height:38px; padding:0; margin-top:-8px; color:var(--copy) }
+.section-title .plain:hover { background:var(--wash) }
+.section-title svg { width:17px }
+.skills ul { list-style:none; margin:12px 0; padding:0; display:flex; flex-wrap:wrap; gap:7px }
+.skills li button { min-height:38px; padding:6px 12px; gap:8px; border:1.5px dashed var(--accent); border-radius:3px; background:none; font:680 18px/1 var(--street) }
+.skills li button[data-shown] { border:1.5px solid var(--edge); background:var(--card) }
+.skills li button b { font-weight:560; color:var(--copy) }
+.skills li button:is([aria-pressed=true], [aria-pressed=true]:hover) { background:var(--ink); border-color:var(--ink); color:#fff }
+.skills li button[aria-pressed=true] b { color:#cfd9ea }
+.wall-notes dl { margin:0; display:grid; gap:9px; font-size:16.5px }
+.wall-notes dl div { display:grid; grid-template-columns:104px 1fr; gap:12px }
+.wall-notes dt { color:var(--copy) }
+.wall-notes dd { margin:0; font-weight:640 }
+.resume-file p { margin-bottom:10px }
+.wall-notes aside > a { display:inline-flex; align-items:center; gap:6px; color:var(--accent); text-underline-offset:4px }
+.posted .profile-note { margin:4px auto 0; padding-top:12px }
+.posted .profile-note p { display:flex; align-items:center; gap:7px; margin:0 auto 0 0; font-size:15px }
+.posted .profile-note p svg { width:16px }
+.posted .profile-note button { margin:0; font-size:15px; font-weight:560; color:var(--ink) }
+.posted .profile-note button:last-child { color:var(--accent) }
 
-/* Keep the person's work in reading order, independent of the job feed. */
-.live-profile .identity { padding: clamp(24px, 3vw, 38px); margin-bottom: 32px }
-.live-profile .identity .street { bottom: -1px }
-.live-profile .monogram { width: clamp(72px, 7vw, 90px); font-size: clamp(30px, 3.4vw, 44px) }
-.live-profile .profile-text h1 { margin: 0 0 3px; font-size: clamp(33px, 3.1vw, 45px) }
-.live-profile .profile-text .storage-note { margin-top: 6px; font-size: 13px }
-.live-profile .profile-actions { gap: 10px; margin-top: 22px }
-.live-profile .profile-actions button { padding: 10px 17px; min-height: 44px }
-.live-profile .profile-actions button:last-child { color: var(--accent); background: var(--mist) }
-.profile-columns { display: grid; grid-template-columns: minmax(0, 1fr) clamp(310px, 31%, 358px); column-gap: clamp(28px, 5vw, 70px); align-items: start }
-.profile-columns h2 { margin: 0; font: 700 24px/1.25 "DM Sans", sans-serif; letter-spacing: -.034em }
-.section-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px }
-.section-title .plain, .file-info .plain { width: 38px; min-height: 38px; padding: 0; color: var(--copy); flex: none }
-.section-title .plain:hover, .file-info .plain:hover { background: var(--wash) }
-.section-title svg { width: 17px }
-.career > section + section { border-top: 1px solid var(--rule); margin-top: 26px; padding-top: 20px }
-.work-section ul, .profile-skills ul { margin: 0; list-style: none; padding: 0 }
-.work-section > ul > li { position: relative; padding: 0 0 20px 23px }
-.work-section > ul > li::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; background: var(--accent); border-radius: 50% }
-.work-section > ul > li:not(:last-child)::after { content: ""; position: absolute; top: 20px; bottom: -4px; left: 3px; border-left: 1px solid var(--edge) }
-.work-section > ul > li:last-child { padding-bottom: 0 }
-.work-section .work-points { margin-top: 8px; padding-left: 17px; list-style: disc }
-.work-points li { padding: 0 0 5px 2px; line-height: 1.55; color: #384558; text-wrap: pretty }
-.work-points li::marker { color: #9aa8ba }
-.work-section h3 { margin: 0 0 4px; font-size: 17px }
-.work-section p { line-height: 1.6; color: #384558; text-wrap: pretty }
-.add-sections { display: flex; flex-wrap: wrap; gap: 8px }
-.add-sections h2 { width: 100%; margin-bottom: 8px }
-.add-sections button, .profile-columns aside section > button { font-size: 14px; padding: 9px 12px }
-.add-sections button svg { width: 16px; color: var(--accent) }
-.profile-columns aside { border: 1px solid var(--rule); background: var(--card); border-radius: 16px; padding: 0 22px }
-.profile-columns aside section { padding: 16px 0 22px }
-.profile-columns aside > * + * { border-top: 1px solid var(--rule) }
-.profile-columns aside h2 { font-size: 20px }
-.profile-columns .resume-file { padding: 23px 0 12px }
-.resume-file h2 { margin-bottom: 14px }
-.file-info { display: flex; align-items: center; gap: 12px }
-.file-info > svg { width: 41px; height: 46px; padding: 8px; color: var(--accent); background: var(--wash); border-radius: 8px }
-.file-info strong { font-size: 15px }
-.file-info small { display: block; font-size: 13px; color: var(--copy) }
-.file-info .plain { margin-left: auto; color: var(--accent) }
-.profile-columns .resume-file > button.plain { display: inline-block; color: var(--accent); padding-inline: 0; margin-top: 4px }
-.profile-skills ul { display: flex; gap: 7px; flex-wrap: wrap }
-.profile-skills p { color: var(--copy); font-size: 14px; margin: 12px 0 6px }
-.profile-skills li { padding: 4px 10px; background: #edf7f5; border-radius: 6px; color: #29563f; font-size: 14px }
-.profile-columns dl { margin: 0; display: grid; gap: 10px; font-size: 14px }
-.profile-columns dl div { display: flex; justify-content: space-between; gap: 14px }
-.profile-columns dt { color: var(--copy); flex: none }
-.profile-columns dd { margin: 0; text-align: right; font-weight: bold }
-.profile-columns aside a { display: flex; align-items: center; gap: 6px; padding: 16px 0; font-size: 15px; text-underline-offset: 4px; color: var(--accent) }
-@media (max-width: 920px) {
-  .live-profile .identity .street { width: 42% }
-  .live-profile .profile-text { max-width: 64% }
-  .profile-columns { grid-template-columns: minmax(0, 1fr) 282px }
-  .profile-columns aside { padding-inline: 16px }
+/* The first visit is a bare wall with one space on it. */
+.wall.bare { min-height:min(62vh, 720px); padding-block:clamp(26px, 6vh, 64px); display:grid; place-items:center }
+.wall .resume-drop {
+  width:min(620px, 100% - 24px); min-height:clamp(260px, 38vh, 380px); padding:26px 20px; flex-direction:column; gap:12px;
+  border:2.5px dashed var(--clay); border-radius:3px; background:var(--paper); color:var(--copy); font-size:16px; font-weight:480;
+  transition:transform .3s cubic-bezier(.3,.9,.3,1), background-color .2s;
 }
-@media (max-width: 760px) {
-  .new-profile { padding-top: 24px; max-width: 475px }
-  .profile-start { display: block }
-  .profile-welcome { padding: 24px 22px 30% }
-  .profile-welcome h1 { font-size: 34px }
-  .profile-welcome p { font-size: 16px; margin: 4px 0 8px }
-  .profile-import { padding: 18px 16px 6px }
-  .resume-drop { padding-block: 16px }
-  .resume-drop svg { width: 60px; height: 54px }
-  .new-profile .storage-note { margin-top: 14px; font-size: 13px }
-  .live-profile .identity { padding: 21px 15px min(27%, 128px); margin: 16px 0 18px }
-  .live-profile .identity .street { width: min(100%, 460px); right: 0; bottom: -4px; mask-image: none }
-  .live-profile .profile-text { max-width: none; gap: 12px }
-  .live-profile .profile-text h1 { font-size: 29px }
-  .live-profile .monogram { width: 60px; font-size: 29px }
-  .live-profile .profile-actions { gap: 6px; margin: 16px 0 6px }
-  .live-profile .profile-actions button { padding: 9px 5px; font-size: 14px; flex: 1; gap: 6px }
-  .profile-columns { display: flex; flex-direction: column; gap: 16px; align-items: stretch }
-  .profile-columns aside { display: contents }
-  .profile-columns .resume-file { order: -1; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 14px }
-  .resume-file:has(.file-info) h2 { display: none }
-  .resume-file:has(.file-info) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px }
-  .file-info { flex: 1 1 188px; gap: 7px }
-  .file-info strong { font-size: 14px }
-  .file-info > svg { width: 34px; padding-inline: 5px }
-  .profile-columns .resume-file > button.plain { margin: 0; font-size: 13px }
-  .profile-columns .resume-file > button.plain .long-label { display: none }
-  .profile-columns aside section:not(.resume-file) { padding-bottom: 0 }
-  .career > section + section { margin-top: 18px; padding-top: 14px }
-  .profile-columns h2 { font-size: 21px }
-  .section-title { margin-bottom: 6px }
-  .live-profile .profile-note { margin-top: 18px }
-}
+.resume-drop > * { pointer-events:none }
+.resume-drop strong { font:900 clamp(58px, 11vw, 104px)/.84 "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; letter-spacing:-.012em; color:var(--clay); max-width:5.4em; text-wrap:balance }
+.resume-drop .choose { display:inline-flex; align-items:center; gap:8px; margin-top:8px; padding:12px 22px; border-radius:var(--control-radius); background:var(--ink); color:#fff; font-size:17px; font-weight:680 }
+.wall .resume-drop:is(:hover, [data-dragging=true]) { background:#fff; transform:rotate(-.6deg) }
+.wall-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 24px; padding-top:16px; font-size:16px; color:var(--copy) }
+.wall-foot .storage-note { font-size:16px; font-weight:480; color:var(--copy) }
+.wall-foot button.plain { min-height:0; padding:2px; color:var(--ink); text-decoration:underline; text-underline-offset:4px }
 
-.live-profile .identity:has(+ .section-links) { margin-bottom: 4px }
-.section-links {
-  position: sticky;
-  top: calc(var(--bar-height) + 1px);
-  z-index: 1;
-  display: flex;
-  gap: clamp(5px, 1vw, 16px);
-  align-items: center;
-  padding-block: 6px;
-  margin-bottom: 23px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
+@media (max-width:760px) {
+  main.live-profile { padding-top:14px }
+  .wall.bare { min-height:0; padding-block:clamp(20px, 5vh, 48px) }
+  .wall-top { display:block; margin-bottom:16px }
+  .wall-top h1 + p { font-size:18px } .wall-top p { font-size:16px }
+  .wall-top .quiet-actions { margin-top:14px }
+  .wall-top .quiet-actions button { flex:1; white-space:nowrap }
+  .wall-notes { display:block; padding-top:24px }
+  .wall-notes section { margin-bottom:26px }
 }
-.section-links .plain { font-size: 14px; color: var(--copy) }
-.section-links .plain:hover { background: var(--wash) }
-.section-links .plain:last-child { margin-left: auto; gap: 4px }
-.section-links .plain:last-child svg { transform: rotate(-90deg); width: 16px }
-.section-links .picker { display: none }
-.profile-columns :is(section, button, a) { scroll-margin-top: calc(var(--bar-height) + 68px) }
-@media (max-width: 960px) {
-  .section-links { margin-bottom: 15px }
-  .section-links .plain:not(:last-child) { display: none }
-  .section-links .picker { display: inline-flex; font-size: 14px; font-weight: 700; padding-left: 0; background-color: transparent; border-color: transparent }
-}
+@media (prefers-reduced-motion:reduce) { .wall .resume-drop { transition:none } }
+
 .section-editor h2 { font: 700 26px/1.25 "DM Sans", sans-serif; letter-spacing: -.03em }
 .edit-entries, .edit-skills { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
 .edit-entries .row > div { display: flex }

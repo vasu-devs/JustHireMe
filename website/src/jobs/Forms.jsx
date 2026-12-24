@@ -9,7 +9,7 @@ import { rpc, sendCode, verifyCode } from "./api.js";
 export const workplaces = ["Remote", "Hybrid", "On-site"];
 export const commitments = ["Full-time", "Part-time", "Contract", "Internship", "Temporary", "Other"];
 
-export function Sheet({ title, close, submit, action, secondary, children, className = "", editor = false, focusField }) {
+export function Sheet({ title, close, submit, action, secondary, children, className = "", editor = false, focusField, focusText }) {
   const dialog = useRef(null);
   const original = useRef("");
   const startedOutside = useRef(false);
@@ -32,6 +32,9 @@ export function Sheet({ title, close, submit, action, secondary, children, class
       if (details) details.open = true;
       field.focus({ preventScroll: true });
       field.scrollIntoView({ block: "center" });
+      // Someone chose one line to edit. Put the cursor on it, or after the last.
+      const at = focusText === undefined || !field.setSelectionRange ? -1 : focusText ? field.value.indexOf(focusText) : field.value.length;
+      if (at >= 0) field.setSelectionRange(at, at + focusText.length);
     }
     return () => element.close();
   }, [editor]);
@@ -252,7 +255,8 @@ function Preferences({ profile, custom = true }) {
   </>;
 }
 
-function SectionEditor({ field, profile, close, submit }) {
+function SectionEditor({ focusField, focusText, profile, close, submit }) {
+  const [field] = focusField.split("-");
   const title = sections[field] || { introduction: "About me", skills: "Skills", goal: "Preferences" }[field];
   function save(values) {
     if (sections[field]) {
@@ -267,7 +271,7 @@ function SectionEditor({ field, profile, close, submit }) {
     }
     return submit({ ...profile, ...values });
   }
-  return <Sheet editor title={title} className="profile-sheet section-editor" focusField={field}
+  return <Sheet editor title={title} className="profile-sheet section-editor" {...{focusField, focusText}}
     close={close} action="Save on this device" submit={save}>
     {sections[field] && <EntryFields field={field} value={profile[field]} />}
     {field === "introduction" && <label>Introduction
@@ -282,9 +286,9 @@ function SectionEditor({ field, profile, close, submit }) {
   </Sheet>;
 }
 
-export function ProfileEditor({ session, profile, close, submit, remove, imported, replacing, focusField, fromProfile }) {
+export function ProfileEditor({ session, profile, close, submit, remove, imported, replacing, focusField, focusText, fromProfile }) {
   if (session.live && fromProfile && focusField && profile && !imported)
-    return <SectionEditor field={focusField} {...{profile, close, submit}} />;
+    return <SectionEditor {...{focusField, focusText, profile, close, submit}} />;
   const quick = imported && profile.format !== "json";
   const title = quick ? "Check your résumé" : imported ? "Review imported profile" :
     session.device ? (profile ? "Edit profile" : "Create my profile") : "My profile";

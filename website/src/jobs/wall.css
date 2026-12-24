@@ -1,0 +1,79 @@
+@font-face { font-family:"Sofia Sans"; src:url("/fonts/sofia-sans.woff2") format("woff2"); font-weight:1 1000; font-display:swap }
+@font-face { font-family:"Sofia Sans Condensed"; src:url("/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight:1 1000; font-display:swap }
+/* Posters are drawn to this font's own widths. Wait for it, never swap. */
+@font-face { font-family:"Sofia Sans Extra Condensed"; src:url("/fonts/sofia-sans-extra-condensed.woff2") format("woff2"); font-weight:1 1000; font-display:block }
+
+.wall {
+  --pen:#27479b; --clay:#b5390d; --sun:#efc64f; --leaf:#cfe0d2;
+  position:relative; isolation:isolate; padding-block:20px 22px; overflow-x:clip;
+  background:#d8e3f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='40'%3E%3Cpath d='M0 .5h84M0 20.5h84M20.5 0v20M62.5 20v20' stroke='%23b9cbe9' fill='none'/%3E%3C/svg%3E") 50% 0;
+  border-block:1.5px solid var(--pen);
+}
+.bills { position:relative; width:min(1320px, max(91%, 100% - 24px)); margin-inline:auto }
+.bill { position:absolute; transform:rotate(var(--tilt)); transition:opacity .25s }
+.bill[data-dim]:not([data-lifted]) { opacity:.22 }
+.bill:has(.face:focus-visible) { outline:3px solid var(--ink); outline-offset:3px; z-index:2 }
+
+.wall .face {
+  --paper-color:#fff;
+  position:absolute; inset:0; width:100%; min-height:0; padding:14px; border:0; border-radius:2px; overflow:hidden; outline:0;
+  display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:7px; text-align:left;
+  color:var(--ink); box-shadow:0 1px 1px #1e263533; cursor:pointer;
+  font:900 16px/1 "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; letter-spacing:-.012em;
+  transform-origin:50% 0; backface-visibility:hidden; transition:transform .55s cubic-bezier(.3,.9,.3,1), opacity .2s .1s;
+  -webkit-tap-highlight-color:transparent;
+}
+.wall .face, .wall .face:hover:not(:disabled), .wall .face:active:not(:disabled) { background:var(--paper-color); border-color:var(--clay) }
+.wall .face.pen { --paper-color:var(--pen); color:#fff }
+.wall .face.clay { --paper-color:var(--clay); color:#fff }
+.wall .face.ink { --paper-color:var(--ink); color:#fff }
+.wall .face.sun { --paper-color:var(--sun) }
+.wall .face.mint { --paper-color:var(--leaf) }
+.wall .face.blank { --paper-color:var(--paper); border:2px dashed var(--clay); box-shadow:none; padding:12px }
+.wall .face.white .letters { color:var(--pen) }
+.wall .face.white .change .letters + .letters, .wall .face.blank .letters { color:var(--clay) }
+@media (hover:hover) { .bill:hover { z-index:2 } .bill:hover .face { transform:rotateX(7deg) } }
+.bill[data-lifted] { z-index:3 }
+.wall .bill[data-lifted] .face { transform:rotateX(104deg); opacity:0; pointer-events:none }
+
+.letters { display:block; white-space:nowrap; word-spacing:0 }
+.face small { display:block; font:560 var(--type)/1.28 "Sofia Sans", sans-serif; letter-spacing:-.005em; text-wrap:pretty; overflow-wrap:break-word }
+.face small b { font-weight:760 }
+.face .change { display:grid; gap:4px }
+.face .foot, .face .last, .face .art { margin-top:auto }
+.face .foot.fill { margin-block:auto }
+.face .art { line-height:0 }
+.face .art + .foot { margin-top:2px }
+.face svg { display:block; fill:currentColor }
+.face.white svg { color:var(--pen) }
+.face .foot.row { display:flex; justify-content:space-between; align-items:flex-end; gap:10px }
+.face .each { font-size:13px; max-width:118px; padding-bottom:5px; text-align:right }
+.face .beside { flex:1; display:flex; align-items:center; gap:14px }
+.face .beside > span:last-child { flex:1; min-width:0; display:grid; gap:6px }
+
+/* What is on the wall behind a poster. It may be a little larger than the poster. */
+.under {
+  position:absolute; top:0; left:0; min-height:100%; width:max(100%, 236px); padding:12px 13px; border:1.5px solid var(--pen); border-radius:2px;
+  display:flex; flex-direction:column; justify-content:space-between; gap:9px; background:#fff; color:var(--copy);
+  font:400 14.5px/1.34 "Sofia Sans", sans-serif; cursor:pointer; visibility:hidden; opacity:0; transition:opacity .15s .3s, visibility 0s .45s;
+}
+.bill[data-last] .under { left:auto; right:0 }
+.bill[data-lifted] .under { visibility:visible; opacity:1; transition:none; box-shadow:0 8px 22px -10px #20365a55 }
+.under b { display:block; color:var(--ink); font:800 20px/1.1 "Sofia Sans Condensed", sans-serif; margin-bottom:3px }
+.under q { display:block; margin-top:5px; color:var(--ink); quotes:none; text-wrap:pretty }
+.wanted { display:flex; flex-wrap:wrap; gap:5px }
+.wall .wanted button { padding:0; border:0; background:none; min-height:0; border-radius:9px; transition:transform .15s }
+.wall .wanted button:hover:not(:disabled) { transform:translateY(-2px) }
+.wall .wanted .mark { width:36px; font-size:13px; border-radius:9px }
+.under.roomy { padding:15px 17px 12px; font-size:16.5px }
+.under.roomy b { font-size:31px; line-height:1; letter-spacing:-.005em }
+.roomy .wanted { display:grid; gap:2px }
+.wall .roomy .wanted button { justify-content:flex-start; gap:10px; padding:4px; margin-inline:-4px; text-align:left; font:400 14.5px/1.2 "Sofia Sans", sans-serif; color:var(--copy); border-radius:4px }
+.wall .roomy .wanted button:hover:not(:disabled) { transform:none; background:var(--wash) }
+.roomy .wanted button > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.roomy .wanted strong { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--ink); font:720 17.5px/1.1 "Sofia Sans Condensed", sans-serif }
+.wall .mend { align-self:flex-start; min-height:30px; padding:0; border:0; background:none; color:var(--accent); font:640 14.5px/1.2 "Sofia Sans", sans-serif; text-decoration:underline; text-underline-offset:3px }
+@media (prefers-reduced-motion:reduce) {
+  .bill, .wall .face, .under, .wall .wanted button { transition:none }
+  .bill:hover .face { transform:none }
+}
