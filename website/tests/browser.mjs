@@ -44,10 +44,9 @@ after(async () => { await browser?.close(); await server?.close(); });
 // A clean visitor. Everything they ask the network for is checked: only this
 // site, only reading, and never a word from the résumé.
 const secret = /Riya|Sharma|98765|riya\.example/i;
-async function visitor(t, { path = "", width = 1440, height = 900, allow = () => false, start, met = true, ...options } = {}) {
+async function visitor(t, { path = "", width = 1440, height = 900, allow = () => false, start, ...options } = {}) {
   const context = await browser.newContext({ viewport:{ width, height }, acceptDownloads:true, permissions:["clipboard-read", "clipboard-write"],
-    // Someone who has been here before goes straight to the board.
-    ...(met && { storageState:{ cookies:[], origins:[{ origin:new URL(url).origin, localStorage:[{ name:"justhireme.lastBoardCheck", value:new Date().toISOString() }] }] } }), ...options });
+    ...options });
   const page = await context.newPage(), wrong = [];
   page.setDefaultTimeout(20000);
   page.on("pageerror", error => wrong.push("page error: " + error.message));
@@ -65,14 +64,12 @@ async function visitor(t, { path = "", width = 1440, height = 900, allow = () =>
   });
   await page.goto(url + path);
   const button = (name, within = page) => within.getByRole("button", typeof name === "string" ? { name, exact:true } : { name });
-  return { context, page, wrong, button, cards:page.locator(".tiles:not(.past) .tile, .listing"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
-    search:page.getByLabel("Search jobs", { exact:true }), count:page.locator("header output, .result-count h2").first(),
-    // The companies have a one-line header. Whatever isn't on it is in its menu.
+  return { context, page, wrong, button, cards:page.locator(".job .job-top, .tiles:not(.past) .tile"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
+    search:page.getByLabel("Search jobs", { exact:true }), count:page.locator(".asking output"),
+    // Whatever isn't on the header's one line is in its menu.
     async go(key, press = "click") {
-      const line = page.locator(".topline"), wall = await line.count();
-      const target = wall ? button({ saved:/^My jobs/, profile:"My profile" }[key], line) :
-        page.locator("nav").getByRole("button", { name:{ find:"Find jobs", saved:"Saved", pipeline:"Pipeline", profile:/profile/i }[key] }).first();
-      if (wall && !await target.count()) await button("More", line)[press]();
+      const line = page.locator(".head"), target = button({ saved:/^My jobs/, profile:"My profile" }[key], line).filter({ visible:true });
+      if (!await target.count()) await button("More", line)[press]();
       await target[press]();
     },
     shot:name => shots && page.screenshot({ path:join(shots, name + ".png"), animations:"disabled" }) };
@@ -84,62 +81,9 @@ async function addResume(me, file = join(root, "tests/resumes/classic.pdf")) {
   await me.button(/^Save (?:& see matches|on this device|profile)/, me.sheet).click();
   await me.page.locator("dialog[open]").waitFor({ state:"detached" });
 }
-const ranked = me => me.page.locator("header output").filter({ hasText:/fits? you|close$/ }).waitFor({ timeout:60000 });
-// The last arrangement stays underneath for a quarter of a second while the next one appears.
-const roles = page => page.locator(".tiles:not(.past) .tile-roles span").allInnerTexts();
+const ranked = me => me.page.getByRole("heading", { name:"Closest to you first." }).waitFor({ timeout:60000 });
+const names = page => page.locator(".job-name > b").evaluateAll(list => list.map(item => item.textContent.replace(/\s+/g, " ")));
 const text = locator => locator.innerText().then(value => value.trim());
-
-test("a first visit: one company at a time, then the board, and never again unasked", async t => {
-  const me = await visitor(t, { met:false }), { page, cards, paper } = me, front = page.locator("dialog.front"), sheet = front.locator(".front-sheet:not([data-past])");
-  await sheet.getByText("just hire me.").waitFor();
-  const first = sheet.locator("button.front-name");
-  await first.waitFor();
-  const name = (await text(first)).replace(",", "");
-  await front.getByText(/^[\d,]+ open jobs at [\d,]+ companies/).first().waitFor();
-  // It moves on by itself, and waits while someone points at the way in. A mouse left on a name doesn't stop it.
-  const moves = last => page.waitForFunction(last => document.querySelector(".front-sheet:not([data-past]) .front-name")?.textContent !== last, last);
-  await moves(name + ",");
-  await sheet.locator(".front-go").hover();
-  await page.waitForTimeout(900);
-  const waits = await text(sheet.locator(".front-name"));
-  await page.waitForTimeout(3000);
-  assert.equal(await text(sheet.locator(".front-name")), waits);
-  await sheet.locator(".front-name").hover();
-  await moves(waits);
-  await page.waitForTimeout(900);
-  const held = await text(sheet.locator(".front-name"));
-  // Its name opens its jobs, and Back leads to the companies.
-  await sheet.locator(".front-name").click();
-  await paper.waitFor();
-  await front.waitFor({ state:"detached" });
-  assert.equal(await text(page.locator(".inside aside h2")), held.replace(",", ""));
-  await page.goBack();
-  await cards.first().waitFor();
-  await page.reload();
-  await cards.first().waitFor();
-  assert.equal(await front.count(), 0, "someone who has seen it goes straight to the board");
-  // The logo brings it back, and Enter, Escape and scrolling all lead on.
-  for (const on of [() => page.keyboard.press("Enter"), () => page.keyboard.press("Escape"), () => page.mouse.wheel(0, 400)]) {
-    await page.locator(".topline .brand").click();
-    await sheet.getByText("just hire me.").waitFor();
-    await on();
-    await front.waitFor({ state:"detached" });
-  }
-  assert.deepEqual(me.wrong, []);
-});
-
-test("the front page holds still for people who ask for less motion, and fits every window", async t => {
-  for (const [width, height, isMobile] of [[2024, 1128], [1280, 720], [1024, 1366], [390, 844, true], [360, 640, true], [844, 390, true]]) {
-    const { page } = await visitor(t, { met:false, width, height, isMobile, reducedMotion:"reduce" }), sheet = page.locator(".front-sheet:not([data-past])");
-    await sheet.locator("button.front-name").waitFor();
-    const before = await text(sheet.locator(".front-name"));
-    const boxes = await sheet.evaluate(node => [...node.querySelectorAll("header, .front-name, .front-plea, footer")].map(item => { const { left, right, top, bottom } = item.getBoundingClientRect(); return { left, right, top, bottom, name:item.className || item.tagName }; }));
-    for (const box of boxes) assert.ok(box.left >= 0 && box.right <= width + 1 && box.top >= 0 && box.bottom <= height + 1, `${width}x${height} ${JSON.stringify(box)}`);
-    if (width === 1280) { await page.waitForTimeout(3200); assert.equal(await text(sheet.locator(".front-name")), before); }
-    await page.locator(".front-go").last().click();
-    await page.locator("dialog.front").waitFor({ state:"detached" });
-  }
-});
 
 test("someone browsing: search, filter, open, go back, refresh and save", async t => {
   const me = await visitor(t), { page, cards, paper, search, count, button } = me;
@@ -147,32 +91,32 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   await page.waitForTimeout(500);
   const all = await text(count);
   await search.fill("engineer");
-  await page.waitForFunction(before => document.querySelector("header output").innerText !== before, all);
-  assert.ok((await roles(page)).length > 5);
-  for (const title of await roles(page)) assert.match(title, /engineer/i);
+  await page.waitForFunction(before => document.querySelector(".asking output").innerText !== before, all);
+  assert.ok((await names(page)).length > 5);
+  for (const title of await names(page)) assert.match(title, /engineer/i);
   await search.fill("react");
   await page.waitForTimeout(400);
-  assert.ok(!(await roles(page)).some(title => /Recruiting/.test(title)), "react is not interact");
+  assert.ok(!(await names(page)).some(title => /Recruiting/.test(title)), "react is not interact");
   await search.fill("engineer");
   await page.waitForTimeout(400);
   const found = await text(count);
   await page.evaluate(() => scrollTo(0, 300));
-  const place = await page.evaluate(() => scrollY), title = await text(cards.nth(3).locator(".tile-roles span").first());
+  const place = await page.evaluate(() => scrollY), title = (await names(page))[3];
   await cards.nth(3).click();
   await paper.waitFor();
   assert.equal((await paper.getAttribute("aria-label")).replace(/\s+/g, " "), title);
   assert.ok(!new URL(page.url()).href.includes("job"), "the address never names the job someone is reading");
-  // The company's other roles are beside it. Each opens in the same place, and one Back still leads out.
-  const others = page.locator(".role:not([aria-current])");
-  if (await others.count()) {
-    const next = await text(others.first().locator("strong"));
-    await others.first().click();
-    await page.waitForFunction(name => document.querySelector(".paper").getAttribute("aria-label").trim() === name, next);
-    await page.goBack();
-    await paper.waitFor({ state:"detached" });
-    await cards.nth(3).click();
-    await paper.waitFor();
-  }
+  // Every role one employer has is a press away, and Back leads to where they were.
+  const employer = await text(paper.locator(".over-head b").first());
+  await button("More at " + employer, paper).click();
+  await button("Remove filter: " + employer).waitFor();
+  assert.deepEqual([...new Set(await page.locator(".job-name > span > span:first-child").allInnerTexts())], [employer]);
+  await page.goBack();
+  await page.waitForFunction(count => document.querySelector(".asking output").innerText === count, found);
+  await paper.waitFor({ state:"detached" });
+  await page.evaluate(() => scrollTo(0, 300));
+  await cards.nth(3).click();
+  await paper.waitFor();
   await me.shot("job");
   await page.reload();
   await paper.waitFor();
@@ -189,18 +133,18 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   await page.locator(".toast[data-shown]").waitFor();
   await page.keyboard.press("Escape");
   await paper.waitFor({ state:"detached" });
-  await page.waitForFunction(() => document.activeElement.className === "tile");
+  await page.waitForFunction(() => document.activeElement.className === "job-top");
   await button("Clear keywords").click();
   await button("Filters").click();
   await page.getByLabel("Location", { exact:true }).fill("Chicago");
   await button("Show results").click();
   await button("Remove filter: Chicago").waitFor();
-  await page.waitForFunction(before => document.querySelector("header output").innerText !== before, all);
+  await page.waitForFunction(before => document.querySelector(".asking output").innerText !== before, all);
   await button("Remove filter: Chicago").click();
-  await page.waitForFunction(before => document.querySelector("header output").innerText === before, all);
+  await page.waitForFunction(before => document.querySelector(".asking output").innerText === before, all);
   await search.fill("zzqx");
-  await button("Show every company").click();
-  await page.waitForFunction(before => document.querySelector("header output").innerText === before, all);
+  await button("Show every job").click();
+  await page.waitForFunction(before => document.querySelector(".asking output").innerText === before, all);
   await me.go("saved");
   await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
   await page.reload();
@@ -209,7 +153,92 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   await paper.waitFor();
   await page.goBack();
   await page.goBack();
-  await page.waitForFunction(() => document.querySelectorAll(".tile").length > 3);
+  await page.waitForFunction(() => document.querySelectorAll(".job").length > 3);
+  assert.deepEqual(me.wrong, []);
+});
+
+test("pointing at a job shows what matters in place, and moving on puts it back", async t => {
+  const me = await visitor(t), { page, cards, paper, button } = me, tile = page.locator('.job[data-at="1"]'), more = tile.locator(".job-more");
+  await cards.nth(5).waitFor();
+  await me.search.fill("frontend");
+  await page.waitForFunction(() => /frontend/i.test(document.querySelector(".job-name > b").textContent));
+  await page.waitForTimeout(400);
+  const spot = await tile.boundingBox(), named = () => tile.locator(".job-name > b").boundingBox(), before = await named(), next = await page.locator('.job[data-at="2"]').boundingBox();
+  await page.mouse.move(spot.x + 90, spot.y - 60);
+  await page.mouse.move(spot.x + 90, spot.y + 40, { steps:8 });
+  await tile.and(page.locator("[data-on]")).waitFor();
+  await more.getByText("They want").waitFor();
+  assert.match(await text(more), /React/);
+  assert.deepEqual([await named(), await page.locator('.job[data-at="2"]').boundingBox()], [before, next], "nothing already on the page moves");
+  // The way to its buttons stays open, and saving here opens nothing.
+  await button(/^Save /, more).click();
+  await page.locator(".toast[data-shown]").waitFor();
+  await button(/^My jobs 1/).waitFor();
+  assert.equal(await paper.count(), 0);
+  await page.mouse.move(4, spot.y + 40);
+  await page.waitForFunction(() => !document.querySelector("[data-on], [data-lit]"));
+  // Opening it, and a menu inside it, close one at a time.
+  await cards.nth(1).click();
+  await paper.waitFor();
+  await button("More job actions", paper).click();
+  await page.keyboard.press("Escape");
+  await button("Copy job link").waitFor({ state:"detached" });
+  assert.equal(await paper.count(), 1, "Escape closes the menu before the job");
+  await page.keyboard.press("Escape");
+  await paper.waitFor({ state:"detached" });
+  assert.deepEqual(me.wrong, []);
+});
+
+test("the keyboard reaches every job, and shows the same as pointing", async t => {
+  const me = await visitor(t), { page, cards, paper } = me, at = () => page.evaluate(() => +document.activeElement.closest(".job")?.dataset.at);
+  await cards.nth(5).waitFor();
+  await me.search.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.activeElement.className === "job-top");
+  assert.equal(await at(), 0);
+  await page.keyboard.press("ArrowRight");
+  await page.locator('.job[data-at="1"][data-on] .job-more').waitFor();
+  const across = await page.evaluate(() => getComputedStyle(document.querySelector(".jobs")).gridTemplateColumns.split(" ").length);
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await at(), 1 + across);
+  assert.equal(await page.locator("[data-on]").count(), 1);
+  await page.keyboard.press("Enter");
+  await paper.waitFor();
+  assert.ok(await page.evaluate(() => document.querySelector(".over").contains(document.activeElement)), "the opened job has the focus");
+  await page.keyboard.press("Escape");
+  await paper.waitFor({ state:"detached" });
+  assert.equal(await at(), 1 + across, "and gives it back");
+  assert.equal(await page.locator('.job-top[tabindex="0"]').count(), 1, "the jobs are one stop on the way to the rest");
+  assert.deepEqual(me.wrong, []);
+});
+
+test("someone back from an employer's page is asked once whether they sent it", async t => {
+  const outside = request => /greenhouse\.io/.test(request.url());
+  const me = await visitor(t, { allow:outside, start:context => context.route(/greenhouse\.io/, route => route.fulfill({ contentType:"text/html", body:"<title>Their form</title>" })) }), { page, context, cards, paper, button } = me;
+  await cards.first().waitFor();
+  await cards.first().click();
+  const asked = page.locator(".did-you"), send = async () => {
+    const [form] = await Promise.all([context.waitForEvent("page"), paper.getByRole("link", { name:/^Apply/ }).click()]);
+    await form.waitForLoadState();
+    assert.equal(await asked.count(), 0, "nobody is asked before they come back");
+    await page.waitForTimeout(900);
+    await form.close();
+    await page.bringToFront();
+    await page.evaluate(() => dispatchEvent(new Event("focus")));
+    await asked.waitFor();
+  };
+  await send();
+  await button("No", asked).click();
+  await asked.waitFor({ state:"detached" });
+  assert.equal(await button(/^My jobs 1/).count(), 0, "no keeps nothing");
+  await send();
+  await button("Yes", asked).click();
+  await page.locator(".toast[data-shown]").filter({ hasText:"Good luck" }).waitFor();
+  await page.keyboard.press("Escape");
+  await paper.waitFor({ state:"detached" });
+  await page.locator(".job-top small").filter({ hasText:"Sent" }).waitFor();
+  await me.go("saved");
+  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
@@ -223,9 +252,10 @@ test("the board is usable before every description has arrived", async t => {
   await me.button("Save", paper).click();
   await page.keyboard.press("Escape");
   await me.search.fill("nurse");
-  await page.waitForFunction(() => { const roles = [...document.querySelectorAll(".tile-roles span")]; return roles.length && roles.every(title => /nurse/i.test(title.textContent)); });
+  await page.waitForFunction(() => { const roles = [...document.querySelectorAll(".job-name > b")]; return roles.length && roles.every(title => /nurse/i.test(title.textContent)); });
   await cards.first().click();
   await paper.waitFor();
+  await me.button("The whole posting", paper).click();
   slow = false;
   await paper.getByText(/Care for patients/).waitFor();
   await page.goBack();
@@ -241,6 +271,7 @@ test("a posting splits into duties and qualifications", async t => {
   await page.waitForTimeout(500);
   await cards.first().click();
   await paper.waitFor();
+  await me.button("The whole posting", paper).click();
   const tabs = paper.getByRole("group", { name:"Job description" });
   if (!await tabs.count()) return t.skip("the first engineer posting on this board has no headings");
   const whole = (await text(paper.locator(".posting"))).length;
@@ -258,10 +289,13 @@ test("someone with a résumé: matches, every document, exports, edits and offli
   await ranked(me);
   await page.waitForFunction(() => !/refining/i.test(document.body.innerText), null, { timeout:120000 });
   await me.shot("matches");
-  const company = (await cards.first().getAttribute("aria-label")).replace(/, \d+ jobs?$/, "");
+  const reach = await page.locator(".job").evaluateAll(list => list.map(item => parseFloat(item.style.getPropertyValue("--f"))));
+  assert.ok(reach[0] > 60 && reach.every((value, i) => !i || value <= reach[i - 1]), "the closest job comes first, with the most colour: " + reach);
   await cards.first().click();
-  await paper.locator(".fit-notes").waitFor();
-  assert.equal(await paper.locator(".fit-notes summary").getAttribute("data-review"), "false", "the largest tile is a direct match");
+  await paper.getByRole("heading", { name:/^You have/ }).waitFor();
+  await button("React", paper).click();
+  assert.match(await text(paper.locator(".over-proof")), /React/, "their own words, where they said it");
+  const company = await text(paper.locator(".over-head b").first());
   const title = (await paper.getAttribute("aria-label")).trim();
   assert.match(title, /front.?end|full.?stack|software|engineer/i);
   const writer = page.locator(".writer"), draft = page.locator('.writer [name="text"]');
@@ -341,7 +375,7 @@ test("matching still works without the language model or without workers", async
     await me.cards.first().waitFor();
     await addResume(me, join(root, "tests/resumes/developer.txt"));
     await ranked(me);
-    assert.match(await text(me.count), /^\d+ jobs? fits? you$/, missing);
+    assert.ok(await me.page.locator(".jobs[data-fits]").count(), missing);
     assert.deepEqual(me.wrong.filter(item => !/model\.onnx/.test(item)), []);
   }
 });
@@ -405,7 +439,12 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await page.getByLabel("Follow up on").fill("2030-12-21");
   await button("Applied", page.locator(".stages")).click();
   await page.locator(".progress [role=status]").filter({ hasText:"Saved" }).waitFor();
+  // Back leads to the job, still open, and Escape to the board.
   await page.goBack();
+  await paper.waitFor();
+  assert.equal(await page.getByRole("textbox", { name:"Notes" }).count(), 0);
+  await page.keyboard.press("Escape");
+  await paper.waitFor({ state:"detached" });
   await me.search.fill("engineer");
   await button("Filters").click();
   await button("Save search").click();
@@ -425,7 +464,7 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await toast.waitFor();
   assert.notEqual(await toast.evaluate(node => getComputedStyle(node).color), await toast.evaluate(node => getComputedStyle(node).backgroundColor));
   await page.goBack().catch(() => {});
-  await page.locator(".topline .brand").click();
+  await page.locator(".head .brand").click();
   await cards.nth(2).waitFor();
   await button(/^Filters/).click();
   await button("Saved searches").click();
@@ -628,7 +667,12 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await addResume(me);
     await ranked(me);
     await fits("matches");
-    await me.cards.first().tap();
+    // One touch shows what matters, in place. The next one opens it.
+    await me.cards.nth(1).tap();
+    await me.page.locator(".job[data-on] .job-more").getByText("You have").waitFor();
+    assert.equal(await me.paper.count(), 0);
+    await fits("job in place");
+    await me.cards.nth(1).tap();
     await me.paper.waitFor();
     await fits("job");
     await me.button("Résumé", me.paper).tap();
@@ -637,7 +681,9 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.button("Close").tap();
     // With a job kept, the header is still one line, and the icons beside a title have names.
     await me.button("Save", me.paper).tap();
-    const line = await me.page.locator(".topline").evaluate(node => [...node.children].filter(item => item.getAttribute("role") !== "search" && item.getBoundingClientRect().height).map(item => { const { top, height } = item.getBoundingClientRect(); return top + height / 2; }));
+    await me.button("Close this job").tap();
+    await me.paper.waitFor({ state:"detached" });
+    const line = await me.page.locator(".head").evaluate(node => [...node.children].filter(item => item.getBoundingClientRect().height).map(item => { const { top, height } = item.getBoundingClientRect(); return top + height / 2; }));
     assert.ok(Math.max(...line) - Math.min(...line) < 6, "the header wraps at " + width);
     await me.go("saved", "tap");
     await me.button("Add a job from another site").tap();
@@ -652,7 +698,7 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await fits("edit");
     await me.button("Close").tap();
     for (const name of ["saved", "profile"]) { await me.go(name, "tap"); await fits(name); }
-    await me.page.locator(".topline .brand").tap();
+    await me.page.locator(".head .brand").tap();
     await fits("find");
     assert.deepEqual(me.wrong, []);
   }

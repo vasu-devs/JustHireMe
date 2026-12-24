@@ -3,8 +3,8 @@
   --bar-height:0px; --dock-height:0px; --control-radius:11px; --panel-radius:18px; --card:#fff; --mint:#eef1ff; --rule:var(--edge); --field:#f0f2f6;
   background:var(--paper);
 
-  button:not(.plain,.tile,.primary,.role,.face), .doc-export button { border-color:transparent }
-  button:not(.plain,.primary,.tile,.role,.face,.leave,.picker,[aria-pressed]):hover:not(:disabled) { border-color:transparent }
+  button:not(.plain,.tile,.primary,.face), .doc-export button { border-color:transparent }
+  button:not(.plain,.primary,.tile,.face,.leave,.picker,[aria-pressed]):hover:not(:disabled) { border-color:transparent }
   button.primary { background:var(--ink) }
   button.primary:hover:not(:disabled) { background:#2b3040 }
   :is(input:not([type=checkbox],[type=search]), textarea, form .picker) { background-color:var(--field); border:1.5px solid transparent; font-weight:500; transition:background-color .15s, border-color .15s }

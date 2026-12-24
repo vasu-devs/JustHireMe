@@ -55,7 +55,7 @@ const example = profileGraph({
   awards: "Young designers fellowship",
 });
 
-export default function ProfileGraph({ board, edit, leave }) {
+export default function ProfileGraph({ board, edit, upload, leave }) {
   const [list, setList] = useState(false);
   const graph = board.graph || example;
   return <>
@@ -64,7 +64,8 @@ export default function ProfileGraph({ board, edit, leave }) {
         <button aria-pressed={!list} onClick={() => setList(false)}><Icon name="graph" />Graph</button>
         <button aria-pressed={list} onClick={() => setList(true)}><Icon name="documents" />List</button>
       </div>
-      {board.graph && <button onClick={edit}><Icon name="edit" /><span>Edit profile</span></button>}
+      {board.graph ? <button onClick={edit}><Icon name="edit" /><span>Edit profile</span></button> :
+        <button onClick={upload}><Icon name="upload" /><span>Upload résumé</span></button>}
     </PageTop>
     {list ? <ProfileList graph={graph} embedding={board.embedding} /> : <>
       <Network graph={graph} key={board.revision || "example"} />

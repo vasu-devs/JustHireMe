@@ -2,7 +2,6 @@ import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal, flushSync } from "react-dom";
 import { gist, headline, listing, reach, read, shortPay, terms } from "./gist.js";
 import { Icon } from "./Icon.jsx";
-import "./find.css";
 
 const tall = 84, gap = 10, least = 282, spare = 6;
 const colours = ["#43b0ff", "#ff9238", "#ff82c6", "#a48dff", "#46dd86"];
@@ -38,7 +37,7 @@ function measure(text) {
 }
 
 // What a tile adds when someone points at it. Everything already on it stays where it was.
-function More({ role, profile, live, save, applied }) {
+function More({ role, profile, waiting, live, save, applied }) {
   const { job } = role, { have, want, watch } = gist(job, profile), kept = lead(role);
   return <div className="job-more" inert={!live}>
     <div>
@@ -46,6 +45,7 @@ function More({ role, profile, live, save, applied }) {
       {have.length > 0 && <p><b>You have</b> {listing(have, 4)}</p>}
       {want.length > 0 && <p><b>{have.length ? "They also want" : "They want"}</b> {listing(want, 4)}</p>}
       {watch[0] && <p><b>Heads up</b> {watch[0]}</p>}
+      {waiting && !job.description && <p>Reading the posting…</p>}
     </div>
     <div className="job-foot">
       <span>{posted(job.posted)}</span>
@@ -128,10 +128,10 @@ function useOrder(roles, turn, held) {
 // Someone can have kept the Berlin opening of a role that also stands in London. The tile speaks for the one they kept.
 const lead = role => role.openings.find(item => item.saved) || role.job;
 
-const room = () => Math.min(1320, document.documentElement.clientWidth - (innerWidth > 600 ? 40 : 32));
+const room = () => Math.min(innerWidth < 1700 ? 1320 : 1652, document.documentElement.clientWidth - (innerWidth > 760 ? 40 : 32));
 
 // Every open job, one small tile each. Only the tiles near the window are on the page.
-export function Board({ rows, asked, fits, profile, tracker, Mark, open, choose, close, save, applied, children }) {
+export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open, choose, close, save, applied, children }) {
   const turn = asked + !!fits, grid = useRef(null), touch = useRef(false), last = useRef({ t:0, x:0, y:0 }), timer = useRef(0), now = useRef(null), origin = useRef(null);
   const [hot, setHot] = useState(null), [tab, setTab] = useState(0), [row, setRow] = useState(0), [width, setWidth] = useState(room), [lettered, setLettered] = useState(false);
   const held = useRef(null);
@@ -284,7 +284,7 @@ export function Board({ rows, asked, fits, profile, tracker, Mark, open, choose,
   }, [open]);
   const calls = useRef(null);
   calls.current = { save, applied };
-  const shared = useMemo(() => ({ profile, save:job => calls.current.save(job), applied:job => calls.current.applied(job) }), [profile]);
+  const shared = useMemo(() => ({ profile, waiting, save:job => calls.current.save(job), applied:job => calls.current.applied(job) }), [profile, waiting]);
   return <>
     <section className="jobs" aria-label="Open jobs" ref={grid} data-fits={fits || undefined} data-fresh={fresh || undefined}
       style={{ gridTemplateColumns:`repeat(${across},minmax(0,1fr))`, paddingTop:first * step, paddingBottom:Math.max(0, lines - end) * step }}

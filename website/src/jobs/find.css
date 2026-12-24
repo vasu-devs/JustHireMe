@@ -5,8 +5,9 @@
 @keyframes pour { from { transform:scaleX(0) } } @keyframes show { from { opacity:0 } } @keyframes rise { from { opacity:0; transform:translateY(14px) } }
 
 :root[data-live] {
-  --body:"Instrument Sans", system-ui, sans-serif; --inky:"Young Serif", Georgia, serif; --rest:#f3f3f7; --soft:#55555d;
+  --body:"Instrument Sans", system-ui, sans-serif; --inky:"Young Serif", Georgia, serif; --rest:#f3f3f7; --soft:#55555d; --ink:#000; --copy:#55555d; --field:#f3f3f7;
   --go:cubic-bezier(.3,0,.1,1); --spring:cubic-bezier(.2,1.5,.4,1); --side:max(20px,50vw - 660px);
+  font-variant-numeric:lining-nums;
   color:#000; word-spacing:normal;
 
   /* Buttons here are round, and give a little when pressed. */
@@ -19,7 +20,7 @@
   .pill.black:focus-visible { box-shadow:0 0 0 2.5px #fff }
 
   /* His name, your jobs, you. */
-  header.head { position:static; display:flex; align-items:center; gap:clamp(16px,2vw,26px); min-height:80px; padding:0 var(--side); background:none; border:0; z-index:6 }
+  header.head { position:relative; display:flex; align-items:center; gap:clamp(16px,2vw,26px); min-height:80px; padding:0 var(--side); background:none; border:0; z-index:6 }
   .head .brand { display:flex; align-items:center; gap:12px; color:#000; margin-right:auto }
   .bird { width:52px; overflow:visible; flex:none } .application { fill:var(--sheet,#fff); transition:fill .4s } .lettering { width:150px; height:auto }
   .head > button.plain, .head .action-list > button.plain { font:440 15.5px/1.2 var(--body); color:var(--soft); padding:9px 0; min-height:40px; border-radius:8px; white-space:nowrap; gap:5px; background:none }
@@ -103,7 +104,8 @@
   /* The job someone pressed, on the same colour as its tile. */
   .over { position:fixed; inset:0; z-index:8; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none } .over::-webkit-scrollbar { display:none }
   .over-veil { position:fixed; inset:0; background:rgba(255,255,255,.84) }
-  .over-room { position:relative; min-height:100%; display:grid; align-items:center; justify-items:center; padding:24px 16px }
+  /* Held from the top, so what someone opens inside it only ever adds below. */
+  .over-room { position:relative; min-height:100%; display:grid; align-items:start; justify-items:center; padding:clamp(16px,9vh,110px) 16px 24px }
   .over-card { width:min(660px,100%); border-radius:34px; background:var(--k); transform-origin:0 0 }
   .over .paper { position:static; max-height:none; overflow:visible; border:0; border-radius:0; margin:0; background:none; box-shadow:none; max-width:none; padding:26px 30px 24px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; font:440 16px/1.45 var(--body); color:#000; outline:0; container-type:normal }
   .over p { margin:0 } .over b { font-weight:640 }
@@ -140,18 +142,27 @@
   dialog { border-radius:34px; padding:26px 30px } dialog::backdrop { background:rgba(255,255,255,.84) }
   dialog { box-shadow:0 30px 90px -30px #00000059, 0 0 0 1px #0000000f }
   dialog h2 { font:400 27px/1.14 var(--inky); letter-spacing:-.018em }
+  dialog :is(input:not([type=checkbox]), textarea, .picker) { border-radius:16px } .sheet-actions button { border-radius:26px; font-weight:560 } .sheet-actions .primary { background:#000; color:#fff }
+  dialog .close { border-radius:50% } dialog :focus-visible { outline-color:#000 }
+  dialog details > summary { list-style:none; color:#000 } dialog summary::-webkit-details-marker { display:none }
+  dialog details > summary::after { content:""; display:inline-block; width:7px; height:7px; margin:0 0 3px 10px; border:solid; border-width:0 2px 2px 0; rotate:45deg; transition:rotate .2s, margin .2s } dialog details[open] > summary::after { rotate:225deg; margin-bottom:-1px }
+  @media(min-width:620px) {
+    dialog.filter-sheet { width:min(640px,96%) } .filter-sheet form { display:grid; grid-template-columns:1fr 1fr; gap:16px 14px } .filter-sheet form > :is(.row, .check, .more-ways, .sheet-actions) { grid-column:1/-1 }
+  }
 
+  .page { padding-inline:var(--side) }
   @media(max-width:760px) {
-    header.head { min-height:68px; gap:15px; --side:16px } .bird { width:42px } .lettering { width:112px } .head .brand { gap:9px }
-    .find { --side:16px } .find h1 { font-size:25px } .asking { padding-left:16px; gap:4px } .asking .refine { width:40px; padding:0; position:relative } .asking .refine span { display:none }
+    --side:16px; header.head { min-height:68px; gap:15px } .bird { width:42px } .lettering { width:112px } .head .brand { gap:9px }
+    .find h1 { font-size:clamp(19px,6.3vw,25px) } .asking { padding-left:16px; gap:4px } .asking .refine { width:40px; padding:0; position:relative } .asking .refine span { display:none }
     .asking .refine b { position:absolute; top:-4px; right:-3px } .asking .add-resume { padding:0 15px; font-size:14.5px } .asking .add-resume i { display:none }
     .over-room { padding:0; align-items:end } .over-card { border-radius:34px 34px 0 0; width:100% } .over .paper { padding:20px 20px max(20px, env(safe-area-inset-bottom)) } .over .paper h2 { font-size:23px }
-    .over-posting > div { margin-inline:-8px; padding:18px 18px } .over-do .pill { padding:0 19px } .over-do .pill.black { flex:1; text-align:center }
+    .over-posting > div { margin-inline:-8px; padding:18px 18px } .over-do .pill { padding:0 19px } .over-do .pill.black { flex:1; text-align:center } .over-do .at { display:none }
     .over h3 span { display:block; margin:1px 0 0 } .toast { bottom:max(24px, env(safe-area-inset-bottom)) } .did-you { width:max-content }
     dialog { padding:22px 20px }
   }
-  .action-options .profile-item { display:none }
-  @media(max-width:430px) { .head > button.profile-link { display:none } .action-options .profile-item { display:flex } .lettering { width:104px } }
+  .action-options button.profile-item { display:none }
+  @media(min-width:1700px) { --side:calc(50vw - 826px) }
+  @media(max-width:430px) { .head > button.profile-link { display:none } .action-options button.profile-item { display:flex } .lettering { width:104px } }
   @media(max-width:345px) { header.head { gap:11px } .lettering { width:88px } .bird { width:36px } }
   @media(prefers-reduced-motion:reduce) { .job, .job-card, .job-card::before, .job-top::before, .pill, .skill, .application, .job-more, .did-you, .over-proof, .over-posting > div, .action-options { transition-duration:.01s !important; animation:none !important } }
 }

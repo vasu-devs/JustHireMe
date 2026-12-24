@@ -2,46 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readdirSync } from "node:fs";
 import { brands } from "../src/jobs/brands.js";
-import { employers, lettering, paint, seams, squares, wall } from "../src/jobs/companies.js";
-
-const job = (company, title, more = {}) => ({ id:company + title + (more.location || ""), company, title, location:"London, UK", posted:"2026-12-20T00:00:00Z", ...more });
+import { lettering, paint, seams, squares } from "../src/jobs/companies.js";
 
 test("neighbours of one colour get a line between them, and nobody else does", () => {
   const boxes = [{ x:0, y:0, w:100, h:100 }, { x:100, y:0, w:100, h:100 }, { x:200, y:0, w:100, h:100 }, { x:0, y:100, w:100, h:50 }];
   assert.deepEqual(seams(["Stripe", "Stripe", "Figma", "Stripe"], boxes).map(({ left, top }) => [left, top]), [[false, false], [true, false], [false, false], [false, true]]);
   // Corners that only touch don't count.
   assert.deepEqual(seams(["Stripe", "Stripe"], [boxes[1], { x:0, y:100, w:100, h:50 }]).map(({ left, top }) => left || top), [false, false]);
-});
-
-test("one role in several places is one role", () => {
-  const [stripe, figma] = employers([job("Stripe", "Account Executive"), job("Figma", "Designer"),
-    job("Stripe", "Account  executive ", { location:"Paris, France", posted:"2026-12-23T00:00:00Z" }), job("Stripe", "Engineer")]);
-  assert.equal(stripe.name, "Stripe");
-  assert.deepEqual(stripe.roles.map(role => [role.title, role.openings.length]), [["Account Executive", 2], ["Engineer", 1]]);
-  assert.equal(stripe.roles[0].posted, "2026-12-23T00:00:00Z", "the newest place gives the age");
-  assert.equal(figma.roles.length, 1);
-});
-
-test("the wall counts roles, largest first, and the total agrees with the tiles", () => {
-  const board = wall([job("A", "One"), job("B", "One"), job("B", "Two"), job("B", "Two", { location:"Rome" })], false);
-  assert.deepEqual(board.companies.map(({ name, count }) => [name, count]), [["B", 2], ["A", 1]]);
-  assert.equal(board.total, 3);
-  assert.equal(board.fitting, false);
-  assert.deepEqual(board.close, []);
-});
-
-test("a profile shows what fits, then what comes close, and never a job outside its limits", () => {
-  const fit = (band, score) => ({ fit:{ band, score } });
-  const rows = [job("A", "Fits", fit("direct", 4.5)), job("A", "Other", fit("related", .4)), job("B", "Near", fit("related", 2.2)),
-    job("C", "Too far", fit("conflict", 1.4)), job("D", "Unrelated", fit("related", .2))];
-  const board = wall(rows, true);
-  assert.deepEqual([board.fitting, board.none, board.total], [true, false, 1]);
-  assert.deepEqual(board.companies.map(({ name, count, roles }) => [name, count, roles.length]), [["A", 1, 2]]);
-  assert.deepEqual(board.close.map(company => company.name), ["B"]);
-  const near = wall(rows.slice(1), true);
-  assert.deepEqual([near.none, near.companies.length, near.close.length, near.total], [true, 0, 1, 1]);
-  const nobody = wall([job("C", "Too far", fit("conflict", 1.4))], true);
-  assert.deepEqual([nobody.none, nobody.companies.length, nobody.close.length], [true, 1, 0], "everyone is better than an empty page");
 });
 
 test("tiles fill the wall exactly, without overlaps or slivers", () => {

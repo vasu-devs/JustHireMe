@@ -40,44 +40,6 @@ export function seams(names, boxes) {
   });
 }
 
-// One role advertised in nine cities is one role with nine places to apply.
-export function employers(rows) {
-  const found = new Map();
-  for (const job of rows) {
-    let company = found.get(job.company);
-    if (!company) found.set(job.company, company = { name:job.company, titles:new Map() });
-    const title = job.title.toLowerCase().replace(/\s+/g, " ").trim();
-    const role = company.titles.get(title);
-    if (!role) company.titles.set(title, { title:job.title, posted:job.posted, band:job.fit?.band, score:job.fit?.score || 0, openings:[job] });
-    else {
-      role.openings.push(job);
-      if (job.posted > role.posted) role.posted = job.posted;
-    }
-  }
-  return [...found.values()].map(({ name, titles }) => ({ name, roles:[...titles.values()] }));
-}
-
-// Who is on the wall and what their number counts. With a profile that is the
-// roles that fit. When those are few, the closest others make a second group.
-export function wall(rows, fitting) {
-  const everyone = employers(rows);
-  const count = pick => everyone.map(company => {
-    const shown = pick ? company.roles.filter(pick) : company.roles;
-    return { ...company, shown, count:shown.length, best:pick ? Math.max(0, ...shown.map(role => role.score)) : 0 };
-  }).filter(company => company.count).sort((a, b) => b.best - a.best || b.count - a.count || a.name.localeCompare(b.name));
-  const right = role => role.band === "direct" || role.band === "review";
-  const fits = fitting ? count(right) : [];
-  let close = [];
-  if (fitting && fits.length < 24) {
-    const next = everyone.flatMap(company => company.roles).filter(role => !right(role) && role.band !== "conflict" && role.score >= 1);
-    const best = new Set(next.sort((a, b) => b.score - a.score).slice(0, 90));
-    close = count(role => best.has(role));
-  }
-  const companies = fits.length ? fits : close.length ? [] : count();
-  return { everyone, companies, close, fitting:fits.length > 0, none:fitting && !fits.length,
-    total:(companies.length ? companies : close).reduce((sum, company) => sum + company.count, 0) };
-}
-
 // Squarified tree map. The area of a tile follows its weight, and no tile is a sliver.
 export function squares(weights, width, height) {
   const total = weights.reduce((sum, n) => sum + n, 0), out = [];

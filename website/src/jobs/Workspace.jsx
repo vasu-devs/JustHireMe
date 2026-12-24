@@ -249,7 +249,7 @@ export function DeskView({ view, board, catalog, go, track, filter, setFilter, e
     {view === "documents" && <Documents {...{board, write, remove, initial, choose, edit, upload, track, hiring}} />}
     {view === "skills" && <Skills {...{board, go}} leave={() => leave("profile")} />}
     {view === "graph" && board.live && <React.Suspense fallback={<p role="status">Opening graph…</p>}>
-      <ProfileGraph board={board} edit={edit} leave={() => leave("profile")} />
+      <ProfileGraph board={board} edit={edit} upload={upload} leave={() => leave("profile")} />
     </React.Suspense>}
     {view === "graph" && !board.live && <>
       <div className="work-title"><div><h1>Match graph</h1><p>Connections between your preferences, skills and open roles.</p></div></div>

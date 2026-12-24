@@ -122,6 +122,7 @@ function ActionList({ label, children, compact }) {
   }, [expanded]);
   return <div className="action-list" onKeyDown={event => {
     if (event.key === "Escape" && expanded) {
+      event.preventDefault();
       setExpanded(false);
       trigger.current.focus();
     }
@@ -1422,7 +1423,7 @@ function Notebook() {
   const compared = personal && !!jobs?.some(row => row.fit), near = compared && jobs.some(row => row.fit?.score >= 1);
   const settled = compared && !overview.provisional && overview.embedding !== "loading";
   const counted = roles ? roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs") : "";
-  const heading = roles && filtered ? counted + (searching ? " for “" + filters.search_text.trim() + "”" : "") : overview === null ? since ? "" : "Job hunting is hard enough." :
+  const heading = roles && filtered ? (roles.length ? counted : "No jobs") + (searching ? " for “" + filters.search_text.trim() + "”" : "") : overview === null ? since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const subheading = overview === null && since ? "" : personal ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !filtered ? counted + ", straight" : "Straight") + " from the companies’ own sites. It’s free for you.";
@@ -1459,7 +1460,7 @@ function Notebook() {
         {error ? <button className="pill black" onClick={() => changeList(0)}>Try again</button> : session.catalog.failed && !checked ? <button className="pill black" onClick={checkAgain}>Try again</button> :
           filtered && <button className="pill black" onClick={() => reset("find")}>Show every job</button>}
       </div> :
-      <Board rows={roles} asked={asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
+      <Board rows={roles} asked={asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={session.catalog.preview} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
         {role => <Opened key={role.id} role={role} job={job} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
           addResume={() => action("match")} allFrom={filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={session.catalog.preview} />}
       </Board>}

@@ -33,7 +33,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     <div className="over-head">
       <Mark company={job.company} />
       <p><b>{job.company}</b><Where role={{ job, openings:[job] }} /></p>
-      <button className="pill soft round" aria-label="Close" onClick={close}><Icon name="clear" /></button>
+      <button className="pill soft round" aria-label="Close this job" title="Close" onClick={close}><Icon name="clear" /></button>
     </div>
     <h2>{headline(job.title)}</h2>
     <div className="over-facts">
@@ -48,6 +48,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
         <span key={name} className="skill"><Tick />{name}</span>)}</div>
       {proof && <p className="over-proof" role="status">{lines.get(proof)}</p>}
     </section>}
+    {waiting && !job.description && <p role="status">Reading the posting…</p>}
     {want.length > 0 && <section>
       <h3>{have.length ? "They also want" : "They want"}</h3>
       <div className="skills-row">{want.map(name => <span key={name} className="skill want">{name}</span>)}</div>
@@ -55,7 +56,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     {notes.length > 0 && <section><h3>Heads up</h3>{notes.map(note => <p key={note}>{note}.</p>)}</section>}
     {!personal && board && <button className="over-link" onClick={addResume}>{want.length ? "Add your résumé to see which of this you have" : "Add your résumé to see how it fits you"}</button>}
     <div className="over-do">
-      {job.is_open && job.url && <Apply job={job} applied={applied}>{"Apply at " + job.company}</Apply>}
+      {job.is_open && job.url && <Apply job={job} applied={applied}>Apply<span className="at">{" at " + job.company}</span></Apply>}
       <button className="pill soft save-job" disabled={busy} aria-pressed={!!job.saved} onClick={() => save(job)}><Icon name="saved" filled={job.saved} /><span>{job.saved ? "Saved" : "Save"}</span></button>
       {more}
     </div>

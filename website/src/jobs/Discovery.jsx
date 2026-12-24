@@ -249,7 +249,7 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
         {extra[key]} <span aria-hidden="true">×</span>
       </button>)}
     </div>}
-    {editing && <Sheet title="Filter jobs" close={() => setEditing(false)} action="Show results"
+    {editing && <Sheet title="Filter jobs" className={line ? "filter-sheet" : ""} close={() => setEditing(false)} action="Show results"
       submit={data => {
         change({ ...(line ? readFilters(data) : {}), category: data.category, level: data.level, ...(options.companies.size ? { employer: data.employer } : {}),
           job_type: data.job_type, posted_days: Number(data.posted_days), with_pay: !!data.with_pay });
@@ -264,7 +264,9 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
       <label>Experience level<Picker label="Experience level" name="level" defaultValue={filters.level}
         options={[["", "Any level"], ...options.levels]} /></label>
       {line && <label>Your years of experience<input type="number" name="years" min={0} max={80} step="any" inputMode="decimal" placeholder={defaultYears === undefined ? "Any" : "Any. Your profile says " + defaultYears} defaultValue={filters.guide?.years ?? ""} /></label>}
-      {options.companies.size > 0 && <CompanyFilter counts={options.companies} initial={filters.employer} />}
+      {options.companies.size > 0 && (line ? <label>Company<Picker label="Company" name="employer" defaultValue={filters.employer || ""}
+        options={[["", "All companies"], ...[...options.companies.keys()].sort((a, b) => a.localeCompare(b)).map(name => [name, name + " (" + options.companies.get(name) + ")"])]} /></label> :
+        <CompanyFilter counts={options.companies} initial={filters.employer} />)}
       <label>Employment type<Picker label="Employment type" name="job_type" defaultValue={filters.job_type}
         options={[["", "All types"], ...commitments]} /></label>
       <label>Date posted<Picker label="Date posted" name="posted_days" defaultValue={String(filters.posted_days)}
