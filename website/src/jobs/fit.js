@@ -515,6 +515,15 @@ export function openIndex(jobs, now = Date.now()) {
   return { read, has:i => !!entries[i], rank };
 }
 
+// What one posting asks of anybody, for someone who has added no résumé.
+let reader, readings = 0;
+export function asks(job) {
+  if (!reader || ++readings > 600) { reader = openIndex([]).rank.read; readings = 0; }
+  const { skills, text, posting, facts } = reader([job])[0], found = skills.map(([id, spot]) => ({ name:vocabulary[id][0], ...spot }));
+  groupAlternatives(text, found, new Set());
+  return { ...facts, needs:found.filter(term => term.weight > 1 && !term.passing).map(term => term.alternative || term.name), checks:posting.checks };
+}
+
 // The jobs worth reading for this person, likeliest first: everything they
 // could take where they want to work, and the closest titles elsewhere.
 export function promising(jobs, profile) {

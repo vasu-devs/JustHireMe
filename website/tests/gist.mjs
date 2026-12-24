@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { gist, listing, merge, reach, shortPay, terms } from "../src/jobs/gist.js";
+
+let count = 0;
+const job = (more = {}) => ({ id:"j" + ++count, company:"Acme", title:"Engineer", location:"London, UK", workplace:"Hybrid", commitment:"Full-time", pay:"", description:"", posted:"2026-12-20T00:00:00Z", is_open:true, ...more });
+const one = (more = {}) => { const item = job(more); return { id:item.id, job:item, openings:[item] }; };
+
+test("one role in several places is one tile, and the order stays", () => {
+  const rows = [job({ title:"Nurse" }), job(), job({ title:"nurse ", location:"Leeds, UK" }), job({ company:"Other", title:"Nurse" })], roles = merge(rows);
+  assert.deepEqual(roles.map(role => [role.job.company, role.job.title, role.openings.length]), [["Acme", "Nurse", 2], ["Acme", "Engineer", 1], ["Other", "Nurse", 1]]);
+  assert.equal(roles[0].id, rows[0].id);
+  assert.deepEqual(merge([]), []);
+});
+
+test("pay is short, and never says anything the posting didn't", () => {
+  for (const [pay, short] of [["$156,000 - $205,000", "$156–205k"], ["OTE · $94,000 - $104,000", "OTE $94–104k"], ["Base Pay Range · $95,000—$130,000 CAD", "$95–130k CAD"],
+    ["£25 - £35 per hour", "£25–£35 an hour"], ["₹30L – ₹50L • Offers Equity", "₹30–50L"], ["$90K – $1.2M", "$90k–$1.2M"], ["Annual Base Salary Range · $125,000—$125,000 USD", "$125k"], ["", ""], [undefined, ""]])
+    assert.equal(shortPay(pay), short, pay);
+});
+
+test("a job says how, where and for how long in a few words", () => {
+  const said = role => { const { how, place, extra } = terms(role); return [how, place, extra]; };
+  assert.deepEqual(said(one()), ["Hybrid", "in London, UK", ""]);
+  assert.deepEqual(said(one({ workplace:"Not listed", location:"United States" })), ["", "the US", ""]);
+  assert.deepEqual(said(one({ workplace:"Remote", location:"San Francisco, CA or New York, NY" })), ["Remote", "in San Francisco, CA or New York, NY", ""]);
+  assert.deepEqual(said(one({ commitment:"Internship", location:"Not listed", workplace:"Not listed" })), ["", "", "Internship"]);
+  const rows = [job({ workplace:"Remote", location:"United States" }), job({ workplace:"Remote", location:"Canada" }), job({ workplace:"Remote", location:"Mexico" })];
+  assert.equal(terms(merge(rows)[0]).place, "in the US and 2 more places");
+  assert.equal(terms(one({ description:"Requirements\n- 5+ years of experience in software engineering" })).extra, "5+ years");
+});
+
+test("without a résumé a tile gives what the posting asks for, and no opinion", () => {
+  const { have, want, watch } = gist(job({ description:"What you'll bring\n- Experience with Python and Kubernetes\n- Fluent German\nWe do not offer visa sponsorship for this role." }));
+  assert.deepEqual(have, []);
+  assert.ok(want.includes("Python") && want.includes("Kubernetes"), want.join());
+  assert.match(watch.join("; "), /They ask for German/);
+  assert.deepEqual(gist(job()), { have:[], want:[], watch:[] });
+});
+
+test("with a résumé a tile says what overlaps, what doesn't and what to check, in plain words", () => {
+  const fit = { score:3.2, band:"review", proof:[{ skill:"React", line:"Built it in React" }], listed:["Figma", "react"], missing:["Go or Rust"], gaps:["Rust", "SQL"],
+    concerns:["Posting mentions 7+ years", "Location listed as Chennai, India", "Check requirements for degree", "Posting asks for German", "Remote work restricted to US", "Workplace is On-site"] };
+  const read = gist(job({ fit }), { years:"6", region:"Bengaluru", workplace:"Remote" });
+  assert.deepEqual(read.have, ["React", "Figma"]);
+  assert.deepEqual(read.want, ["Go or Rust", "SQL"]);
+  assert.equal(read.proof.get("React"), "Built it in React");
+  assert.deepEqual(read.watch, ["They ask for 7 years. You have 6", "It’s in Chennai, India. You said Bengaluru", "They ask for German", "You have to live in the US", "It’s on-site. You said remote"]);
+});
+
+test("a long list is cut short and says by how much", () => {
+  assert.equal(listing([], 4), "");
+  assert.equal(listing(["React"], 4), "React");
+  assert.equal(listing(["React", "SQL", "Excel"], 4), "React, SQL and Excel");
+  assert.equal(listing(["a", "b", "c", "d", "e"], 4), "a, b, c, d, +1 more");
+});
+
+test("more colour always means a better score, and no match means no colour", () => {
+  assert.equal(reach(), 0);
+  assert.equal(reach({ score:0 }), 0);
+  let last = 0;
+  for (let score = .02; score < 5; score += .02) {
+    const now = reach({ score });
+    assert.ok(now >= last && now <= 100, score.toFixed(2) + " gives " + now + " after " + last);
+    last = now;
+  }
+  assert.equal(last, 100);
+});

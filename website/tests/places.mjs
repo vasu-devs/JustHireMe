@@ -50,6 +50,9 @@ test("arrangements are read from the location and wide regions know their countr
   assert.equal(regionCovers("apac","in"),true);
   assert.equal(regionCovers("apac","de"),false);
   assert.equal(regionCovers("global","ng"),true);
+  // "Remote-Friendly" and "Travel-Required" are conditions, not towns.
+  assert.equal(placeLabel("Remote-Friendly, United States"),"United States");
+  assert.equal(placeLabel("Remote-Friendly (Travel-Required) | San Francisco, CA"),"San Francisco, CA");
   // An unlisted town keeps its name and claims no country.
   assert.deepEqual({...readPlaces("Alibag").places[0]},{city:"Alibag"});
 });

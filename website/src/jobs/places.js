@@ -90,8 +90,8 @@ const onlyState = /\b(?:AK|AZ|CT|FL|GA|HI|IA|KS|MI|MN|MO|MS|NC|ND|NH|NJ|NM|NV|NY
 const upstate = /^(?:new york|brooklyn|manhattan|queens|bronx|staten island|long island city|buffalo|rochester|albany|syracuse|yonkers|white plains|ithaca|utica)$/i;
 
 const modes = [["Remote",/\b(?:fully |100% )?remote\b|\bwork from home\b|\bwfh\b|\bhome[- ]based\b|\bdistributed\b/i],["Hybrid",/\bhybrid\b/i],["On-site",/\b(?:on|in)[- ]?(?:site|office)\b/i]];
-const modeWords = /\b(?:fully |100% )?(?:remote(?: friendly| eligible| first)?|hybrid|(?:on|in)[- ]?(?:site|office)|home[- ]based|distributed|flexible)\b/gi;
-const noise = /^(?:n\/?a|tbd|blank|national|international|sales (?:associate|supervisor)|professional services|corporate|perm|position|suite \w+|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
+const modeWords = /\b(?:fully |100% )?(?:remote(?:[ -](?:friendly|eligible|first))?|hybrid|(?:on|in)[- ]?(?:site|office)|home[- ]based|distributed|flexible)\b/gi;
+const noise = /^(?:n\/?a|travel[- ]required|tbd|blank|national|international|sales (?:associate|supervisor)|professional services|corporate|perm|position|suite \w+|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
 const title = text => /\p{Lu}/u.test(text) && /\p{Ll}/u.test(text) ? text :
   text.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_,gap,letter) => gap + letter.toUpperCase());
 
