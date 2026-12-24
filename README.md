@@ -519,6 +519,12 @@ flowchart LR
 
 Read: [docs/architecture/source-adapters.md](docs/architecture/source-adapters.md)
 
+#### Try a US job feed without an account
+
+In **Settings → Discovery → Free source targets**, add one line such as `thejobsapi-sample:engineer`, `thejobsapi-sample:driver@@TX` or `thejobsapi-sample:nurse@@remote`. Keep any other targets you want to scan. Run a free-source scan to send just the title and optional state or remote filter to The [Jobs API](https://thejobsapi.com/).
+
+The [shared sample](https://api.thejobsapi.com/v1/demo/jobs?limit=3) contains 500 US postings refreshed daily at midnight UTC. It needs no key or credits. A narrow search may have no matches. The usual quality and duplicate checks apply before saving leads locally. Remove the line to stop scanning this feed.
+
 ### Quality Gate
 
 The gate lives in `backend/discovery/quality_gate.py`.

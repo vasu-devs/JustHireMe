@@ -22,6 +22,7 @@ from discovery.normalizer import (
     urgency_from_text,
     classify_job_seniority,
 )
+from discovery.sources.thejobsapi import scrape_sample_target as _scrape_jobs_sample
 from discovery.sources.aggregator import scrape_aggregator_target as _source_scrape_aggregator
 from discovery.sources.ats import scrape_ashby as _source_scrape_ashby
 from discovery.sources.common import retry_after_seconds as _retry_after_seconds
@@ -276,6 +277,8 @@ async def _scrape_direct_ats_url(url: str) -> list[dict]:
 
 async def _scrape_target(target: str) -> list[dict]:
     lower = target.lower()
+    if lower.startswith("thejobsapi-sample:"):
+        return await _scrape_jobs_sample(target)
     if lower.startswith("aggregator:"):
         return await _source_scrape_aggregator(target)
     if lower.startswith("ats:") or lower.startswith(("http://", "https://")):
