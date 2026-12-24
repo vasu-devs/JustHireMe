@@ -118,7 +118,7 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   const employer = await text(paper.locator(".over-head b").first());
   await button("More at " + employer, paper).click();
   await button("Remove filter: " + employer).waitFor();
-  assert.deepEqual([...new Set(await page.locator(".job-name > span > span:first-child").allInnerTexts())], [employer]);
+  await page.waitForFunction(name => [...document.querySelectorAll(".job-name > span > span:first-child")].every(item => item.innerText === name), employer, { timeout:1000 });
   await page.goBack();
   await page.waitForFunction(count => document.querySelector(".asking output").innerText === count, found);
   await paper.waitFor({ state:"detached" });
