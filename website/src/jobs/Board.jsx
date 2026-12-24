@@ -180,7 +180,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
   }, [turn]);
 
   // When a closer job moves up, everyone can see it move.
-  const stood = useRef({});
+  const stood = useRef({}), glides = useRef(0);
   useLayoutEffect(() => {
     const before = stood.current, places = new Map(visible.map((role, i) => [role.id, first * across + i]));
     stood.current = { roles, asked, across, places };
@@ -190,6 +190,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     const few = [...places.keys()].filter(id => !before.places.has(id)).length < places.size / 3;
     for (const [id, at] of places) {
       const from = before.places.get(id);
+      if (from !== undefined && from !== at) glides.current = performance.now() + timing.duration;
       if (from === undefined) { if (few) tileAt(at).animate({ opacity:[0, 1] }, timing); }
       else if (from !== at) tileAt(at).animate({ transform:[`translate(${(from % across - at % across) * side}px,${(Math.floor(from / across) - Math.floor(at / across)) * step}px)`, "none"] }, timing);
     }
@@ -246,6 +247,16 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
   function move(event) {
     if (event.pointerType === "touch" || open) return;
     touch.current = false;
+    // While tiles are on their way to a new place, no card opens. The one the pointer ends on does.
+    const wait = glides.current - performance.now(), { clientX, clientY } = event;
+    if (wait > 0) {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        const node = document.elementFromPoint(clientX, clientY)?.closest(".job");
+        if (grid.current?.contains(node)) show(node, { event });
+      }, wait);
+      return;
+    }
     const node = event.target.closest(".job"), { t, x, y } = last.current, far = Math.hypot(event.clientX - x, event.clientY - y);
     const slow = far < 40 && far / Math.max(1, event.timeStamp - t) < .9;
     last.current = { t:event.timeStamp, x:event.clientX, y:event.clientY };
@@ -297,6 +308,10 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     // Its place may be far off by now, if a résumé has moved it. Then the jobs as a whole take the focus.
     if (opened.current && !open) (from() ? tileAt(placeOf(origin.current.id)).querySelector(".job-top") : grid.current).focus({ preventScroll:true });
     opened.current = !!open;
+    if (open || !late) return;
+    // What changed behind the opened job falls into place once it has gone back.
+    const settle = setTimeout(() => setMoved(n => n + 1), 260);
+    return () => clearTimeout(settle);
   }, [open]);
   const calls = useRef(null);
   calls.current = { save, applied };
@@ -311,7 +326,11 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
         setTab(+node.dataset.at);
         show(node, { byKey:true });
       }}
-      onBlur={event => { if (now.current?.byKey && !event.currentTarget.contains(event.relatedTarget)) change(null); }}>
+      onBlur={event => {
+        if (!now.current?.byKey || event.currentTarget.contains(event.relatedTarget)) return;
+        change(null);
+        if (late) setMoved(n => n + 1);
+      }}>
       {visible.map((role, i) => {
         const at = first * across + i;
         return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : null} tab={tabbed === at} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}

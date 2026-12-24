@@ -257,8 +257,16 @@ test("a résumé added from inside a job keeps that job open, and the rest is ra
   await other.button(/^Save (?:& see matches|on this device|profile)/, other.sheet).click();
   await ranked(other);
   await other.button("Save document", other.sheet).waitFor();
-  const reach = await other.page.locator(".job").evaluateAll(list => list.map(item => parseFloat(item.style.getPropertyValue("--f"))));
-  assert.ok(reach[0] > 40 && reach.every((value, i) => !i || value <= reach[i - 1]), "closest first, as the heading says: " + reach);
+  // Behind an open job the tiles hold their places. Once the person moves on, by keyboard alone, they stand as the heading says.
+  await other.page.keyboard.press("Escape");
+  await other.page.locator("dialog[open]").waitFor({ state:"detached" });
+  await other.page.keyboard.press("Escape");
+  await other.paper.waitFor({ state:"detached" });
+  await other.search.focus();
+  await other.page.waitForFunction(() => {
+    const reach = [...document.querySelectorAll(".job")].map(item => parseFloat(item.style.getPropertyValue("--f")));
+    return reach[0] > 40 && reach.every((value, i) => !i || value <= reach[i - 1]);
+  });
   assert.deepEqual([...me.wrong, ...other.wrong], []);
 });
 
