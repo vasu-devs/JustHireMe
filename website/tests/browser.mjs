@@ -303,7 +303,10 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await ranked(me);
   await cards.first().click();
   const title = (await paper.getAttribute("aria-label")).trim();
+  await button("More job actions", paper).evaluate(menu => menu.scrollIntoView({ block:"end" }));
   await button("More job actions", paper).click();
+  const choice = await button("Copy job link").boundingBox();
+  assert.ok(choice.y > 0 && choice.y + choice.height <= 900, "a menu at the foot of the window opens upwards");
   await button("Track job").click();
   await page.getByRole("textbox", { name:"Notes" }).fill("Ask about the team");
   await page.getByLabel("Follow-up date").fill("2030-12-21");
@@ -363,6 +366,22 @@ test("My profile is a wall: lift a line, see who wants it, open the job, come ba
   await face("experience1.1").getByText("900", { exact:true }).waitFor();
   await page.reload();
   await face("experience1.1").getByText("900", { exact:true }).waitFor();
+  assert.deepEqual(me.wrong, []);
+});
+
+test("a bare profile gets one empty poster, and it opens the first line to write", async t => {
+  const me = await visitor(t, { path:"#profile" }), { page, sheet, button } = me;
+  await button("Upload résumé").waitFor();
+  await addResume(me, { name:"bare.txt", mimeType:"text/plain", buffer:Buffer.from("Asha Rao\nasha@example.com\n") });
+  const poster = page.locator('[data-poster="space"]');
+  assert.match(await text(poster), /first line/i);
+  assert.equal(await page.locator("[data-poster]").count(), 1);
+  await poster.click();
+  await sheet.getByRole("heading", { name:"Experience" }).waitFor();
+  await page.keyboard.type("Barista, Blue Tokai, 2022 – 2024");
+  await button(/^Save/, sheet).click();
+  await page.locator("dialog[open]").waitFor({ state:"detached" });
+  await page.locator('[data-poster^="experience0"]').first().getByText(/Barista/).waitFor();
   assert.deepEqual(me.wrong, []);
 });
 

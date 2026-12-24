@@ -1,5 +1,5 @@
-@font-face{font-family:"Sofia Sans";src:url('/fonts/sofia-sans.woff2') format('woff2');font-weight:1 1000;font-display:swap;ascent-override:98%;descent-override:22%}
-@font-face{font-family:"Sofia Sans Condensed";src:url('/fonts/sofia-sans-condensed.woff2') format('woff2');font-weight:1 1000;font-display:swap;ascent-override:98%;descent-override:22%}
+@font-face{font-family:"Sofia Sans";src:url('/fonts/sofia-sans.woff2') format('woff2');font-weight:1 1000;font-display:swap}
+@font-face{font-family:"Sofia Sans Condensed";src:url('/fonts/sofia-sans-condensed.woff2') format('woff2');font-weight:1 1000;font-display:swap}
 *{box-sizing:border-box}
 html{scrollbar-width:none}
 body{background:#f8fafd;color:#1e2635;font:19px/1.5 "Sofia Sans",system-ui,sans-serif;word-spacing:.03em;text-rendering:geometricPrecision;margin:0;overflow-wrap:anywhere}

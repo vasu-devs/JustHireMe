@@ -658,7 +658,7 @@ form .check { display: flex; align-items: center; gap: 10px; cursor: pointer }
 }
 .profile-body h2 { margin: 0; font: 800 27px/1.05 var(--display); letter-spacing: -.005em }
 .profile-info .prose { margin: 12px 0 }
-.profile-info a { color: var(--accent); text-underline-offset: 4px }
+.profile-info a { color: var(--accent); text-underline-offset: 4px; white-space: nowrap }
 .profile-info h3 { margin: 24px 0 10px }
 .profile-info ul { margin: 0; list-style: none; padding: 0; display: flex; gap: 7px; flex-wrap: wrap }
 .profile-info li { background: #ecf2fb; padding: 5px 11px; border-radius: 7px; font-size: 15px }

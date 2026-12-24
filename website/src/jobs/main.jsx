@@ -85,6 +85,14 @@ const stages = ["Applied", "Reviewing", "Interview", "Offer", "Declined"];
 const pageSize = 20;
 const date = value => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
+/* A menu near the foot of the window opens upwards, so its choices are never out of sight. */
+function openInView(menu) {
+  if (!menu) return;
+  const dock = document.querySelector(".bar nav");
+  const floor = dock && getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
+  if (menu.getBoundingClientRect().bottom > floor && menu.parentElement.getBoundingClientRect().top - menu.offsetHeight > 80) menu.dataset.above = "";
+}
+
 function ActionList({ label, children, compact }) {
   const [expanded, setExpanded] = useState(false);
   const trigger = useRef(null);
@@ -111,7 +119,7 @@ function ActionList({ label, children, compact }) {
       aria-controls={expanded ? id : undefined} onClick={() => setExpanded(!expanded)}>
       {compact ? <Icon name="dots" /> : <>{label}<Icon name="down" /></>}
     </button>
-    {expanded && <div className="action-options" id={id} onClick={() => setExpanded(false)}>
+    {expanded && <div className="action-options" id={id} ref={openInView} onClick={() => setExpanded(false)}>
       {children}
     </div>}
   </div>;

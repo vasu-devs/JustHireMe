@@ -16,6 +16,7 @@
   max-height: calc(100dvh - var(--bar-height) - var(--dock-height, 0px) - 14px);
   overflow: auto;
 }
+.action-options[data-above] { top: auto; bottom: calc(100% + 6px) }
 .bar .action-list svg { display: block; width: 17px }
 .action-options button.plain { width: 100%; justify-content: start; gap: 12px; border-radius: 9px; padding: 11px 13px; font-weight: 400; color: var(--ink) }
 .action-options button.plain:hover, .action-options button.plain:focus-visible { color: var(--accent); background: var(--wash) }
