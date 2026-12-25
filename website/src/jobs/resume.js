@@ -3,7 +3,7 @@ import { spoken } from "./languages.js";
 import { placeName, readPlaces } from "./places.js";
 import { entryLimit, hasDates, hasRange, hasRole, headingParts, isMarked, readEntries, saysAction, tidyHeading, unmark, writeEntries, yearsOf } from "./entries.js";
 
-export const skillLimit = 40, skillsLength = 900;
+export const skillLimit = 60, skillsLength = 1300;
 const clean = value => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 const list = value => Array.isArray(value) ? value : [];
 const unique = names => [...new Map(names.filter(Boolean).map(name => [name.toLowerCase(), name])).values()];
@@ -160,11 +160,30 @@ function joinWrapped(lines) {
 
 const levels = "(?:advanced|intermediate|beginner|expert|fluent|native|proficient|basics?|basic knowledge|professional|conversational|working knowledge|mother tongue|elementary|full professional|limited working|bilingual|[abc][12]|\\d+\\+? ?(?:years?|yrs?)(?: (?:of )?experience)?|\\d{1,3} ?%)(?: (?:level|proficiency|user|speaker))?";
 const levelOnly = new RegExp("^" + levels + "$", "i"), levelEnd = new RegExp("\\s*(?:[-–—:]\\s*)?\\b" + levels + "$", "i");
+const labelWord = /^(?:&|and|\/|ai|ml|llms?|voice|programming|scripting|languages?|frameworks?|librar(?:y|ies)|tools?|tooling|databases?|data|cloud|devops|infra(?:structure)?|testing|back-?end|front-?end|web|mobile|platforms?|technolog(?:y|ies)|technical|soft|other|design|analytics|methodolog(?:y|ies)|operating|systems?|software|hardware|core|office|marketing|skills?)$/i;
+// "Rust Languages: Python" is the end of one group and the start of the next, set on one line.
+function groups(line) {
+  const found = [], parts = line.split(/(?<=:)\s+/);
+  let left = "";
+  for (const part of parts) {
+    const words = part.split(" ");
+    let at = words.length;
+    if (part.endsWith(":")) while (at && labelWord.test(words[at - 1].replace(/:$/, ""))) at--;
+    while (at < words.length && !/^\p{Lu}/u.test(words[at])) at++;
+    if (!at || at === words.length || !/[,;]/.test(left + words.slice(0, at).join(" "))) { left += (left && " ") + part; continue; }
+    found.push((left + (left && " ") + words.slice(0, at).join(" ")).trim());
+    left = words.slice(at).join(" ");
+  }
+  return [...found, left].filter(Boolean);
+}
+const isSkill = label => { const [name, ...more] = detectedSkills(label); return !more.length && name?.toLowerCase() === label.trim().toLowerCase(); };
+
 export function readSkills(lines) {
   const names = [];
-  for (const line of lines) {
-    // "Languages: Python, SQL" is a label and its values.
-    const values = line.replace(/^[\p{L}&/ -]{2,42}:\s*/u, "").replace(/[●○■□★☆▪◆◇]{2,}/g, "");
+  for (const line of lines.flatMap(groups)) {
+    // "Languages: Python, SQL" is a label and its values. So is "Languages", a gap, then a list.
+    const [, label, list] = /^([\p{L}&/ -]{2,42})(?::|\t(?=[^\t]*[,;|•·][^\t]*$))\s*(.+)$/u.exec(line) || [];
+    const values = (list ? (isSkill(label) ? label + ", " : "") + list : line.replace(/^[\p{L}&/ -]{2,42}:\s*/u, "")).replace(/[●○■□★☆▪◆◇]{2,}/g, "");
     for (const part of values.match(/(?:\([^)]*\)|[^,;|•·\t(])+/g) || []) {
       const [, outer, inner] = part.trim().match(/^([^(]*)(?:\(([^)]*)\))?/) || [];
       const nested = inner?.split(/[,;/]/).map(clean).filter(name => name && !levelOnly.test(name)) || [];
@@ -273,7 +292,8 @@ export function profileFromText(text, { links = [], joined = false } = {}) {
     line = line.replace(new RegExp("\\S*" + email.source, "gi"), "").trim();
     if (phoneIn(line)) line = line.replace(phoneIn(line), "").trim();
     if (/^(?:e-?mail|phone|mobile|tel|contact|hr|linkedin|github)?\s*[:|,–-]*$/i.test(line)) continue;
-    sections[section].push((mark ? "• " : "") + line.replace(/\t/g, " · "));
+    // A gap in a list of skills sets a label apart, so it is kept.
+    sections[section].push((mark ? "• " : "") + (section === "skills" ? line : line.replace(/\t/g, " · ")));
   }
 
   const identity = [...sections.header, ...sections.contact], all = identity.join("\n");

@@ -71,6 +71,9 @@ test("a two-column PDF starts from the name, not the sidebar", async () => {
   assert.match(p.skills, /^SEO, Google Ads, Copywriting, Campaign planning, English, Arabic/);
 });
 test("skill lists lose labels, levels and stars, never the skill", () => {
+  // Two groups on one line, and labels set in a column of their own.
+  assert.deepEqual(readSkills(["Voice: SIP, faster-whisper Languages: Python, SQL", "INFRA & TESTING \tAWS, Docker", "Python \tDjango, Flask", "Java \tScala", "Microsoft Office: Word, Excel"]),
+    ["SIP", "faster-whisper", "Python", "SQL", "AWS", "Docker", "Django", "Flask", "Java", "Scala", "Microsoft Office", "Word", "Excel"]);
   assert.deepEqual(readSkills(["Languages: Python (advanced), Go", "German – B2; Excel: Expert", "AWS (EC2, S3) | CI/CD", "Photoshop ●●●●○", "Proficient in Figma and"]),
     ["Python", "Go", "German", "Excel", "AWS", "EC2", "S3", "CI/CD", "Photoshop", "Figma and"].map(s => s.replace(" and", "")));
 });
