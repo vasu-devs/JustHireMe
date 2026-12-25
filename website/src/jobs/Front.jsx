@@ -287,7 +287,7 @@ export function Welcome({ state, graph, profile, rows, busy, upload, take, type,
         <div><input name="goal" aria-label="The work you want" autoComplete="off" maxLength={80} defaultValue={profile?.goal} placeholder="Barista, shop assistant, driver" /><button className="pill black" disabled={busy}>{busy ? "Looking…" : "Look again"}</button></div>
       </form> : <>
         <h1>Start with your résumé.</h1>
-        <p>We’ll show you who’s hiring for what you’ve already done. It’s free, and your résumé never leaves this computer.</p>
+        <p>We’ll show you who’s hiring for what you’ve already done. It’s free, and your résumé never leaves this {matchMedia("(pointer:coarse)").matches ? "device" : "computer"}.</p>
         <div><button className="pill black add-resume" onClick={upload}>Add your résumé</button><span><i>or drop it here, </i>or <button className="plain" onClick={type}>type it in</button></span></div>
       </>}
     </div>

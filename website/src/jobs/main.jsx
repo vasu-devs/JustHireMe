@@ -1521,6 +1521,13 @@ function Notebook() {
   // What stands over the rows: the sheet that asks for a résumé, reads it, or asks what work they want.
   const welcome = !front || !loaded && session.catalog.failed ? "" : fresh ? "read" : overview ? !personal ? "ask" : aiming || noRows || typing ? "goal" : "" : since || joined ? "" : "ask";
   const yours = front && !fresh && welcome !== "goal" && mineRows?.length ? keptRows : null;
+  // Their own rows are on the way. If that takes long, everyone's jobs don't wait for them.
+  const awaiting = !!(front && loaded && personal && !yours && !welcome), [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!awaiting) return setLate(false);
+    const timer = setTimeout(() => setLate(true), 6000);
+    return () => clearTimeout(timer);
+  }, [awaiting]);
   async function aim(work) {
     setAiming(work);
     try {
@@ -1536,7 +1543,7 @@ function Notebook() {
   const seeAll = row => { filterBy(row.kind === "topic" ? row.filters : { line:row.id }); window.scrollTo(0, 0); };
   const back = () => history.state?.fromFront ? history.back() : goHome();
   const heading = front ? welcome === "read" ? "Reading " + counted + " for you." : welcome ? "Everyone’s jobs" : yours ? overview.profile.full_name.split(" ")[0] + ", here’s who wants what you’ve done." : personal || joined ? "Finding your closest matches." : "" :
-    oneLine ? oneLine.text : question.every && !personal ? counted + ", all still open." : narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No " + elsewhere.words + " jobs in " + elsewhere.place + " today." :
+    oneLine ? oneLine.text : question.every && !personal ? "Everyone’s jobs" : narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No " + elsewhere.words + " jobs in " + elsewhere.place + " today." :
     (roles.length ? counted : "No jobs") + (named ? " for “" + named + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
@@ -1576,7 +1583,7 @@ function Notebook() {
       {session.catalog.failed && <span role="alert">Couldn’t reach the employers’ sites.{checked && " This is a saved copy, so some jobs may have closed."}</span>}
     </div>
     {error && <p role="alert">{error}</p>}
-    {!arrived || front && loaded && personal && !yours && !welcome ? front ? <BlankRows /> : <Blank /> : !roles?.length ? <div className="empty">
+    {!arrived || awaiting && !late ? front ? <BlankRows /> : <Blank /> : !roles?.length ? <div className="empty">
         <p>{error || session.catalog.failed && !checked ? "Your saved jobs and your profile are still here." : elsewhere ? "Other places do have them." : filtered ? "Try fewer words, or take off a filter." : views.find[1]}</p>
         {error ? <button className="pill black" onClick={() => changeList(0)}>Try again</button> : session.catalog.failed && !checked ? <button className="pill black" onClick={checkAgain}>Try again</button> :
           elsewhere ? <button className="pill black" onClick={() => filterBy({ search_text:elsewhere.words })}>Show {elsewhere.count.toLocaleString()} in other places</button> :

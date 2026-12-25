@@ -65,10 +65,11 @@
   .lane[data-phone] {
     > .lane-head { white-space:normal; gap:3px 12px; flex-wrap:wrap } > .lane-head h2 { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; flex-basis:100% }
     .cards { height:auto; overflow:auto hidden; margin:0 calc(-1 * var(--side)); padding:0 var(--side); border-radius:0; scroll-snap-type:x mandatory; scroll-padding:0 var(--side); scrollbar-width:none; overscroll-behavior-x:contain }
-    .card { width:min(330px,84vw); height:262px; scroll-snap-align:start } .card[data-gone] { width:0 }
+    .card { width:min(330px,84vw); height:284px; scroll-snap-align:start } .card[data-gone] { width:0 }
     .card-face { inset:0 0 auto; width:min(330px,84vw); height:122px; display:grid; grid-template-columns:42px minmax(0,1fr); grid-template-rows:auto 1fr; gap:3px 12px; padding:16px 16px 0 }
     .card-face .mark { grid-row:1 / 3 } .card-face > b { margin:0; -webkit-line-clamp:3 } .card-face > span:not(.mark) { margin:0 }
-    .card-why { left:0; top:112px; width:min(330px,84vw); padding:6px 16px 14px; translate:0 } .card-foot { gap:5px } .card-foot .pill { padding:0 14px; font-size:14.5px }
+    .card-why p { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden } .card-why > p:nth-child(2) { display:block; white-space:nowrap; text-overflow:ellipsis }
+    .card-why { left:0; top:106px; width:min(330px,84vw); padding:6px 16px 14px; translate:0 } .card-foot { gap:5px } .card-foot .pill { padding:0 14px; font-size:14.5px }
   }
   @media(prefers-reduced-motion:reduce) { .card, .card-why, .sheet, .page-lines p, .page-lines mark::before, .card[data-late] { transition-duration:.01s !important; animation:none !important } }
 }

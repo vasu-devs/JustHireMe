@@ -492,10 +492,12 @@ test("someone in India reads what is open to them, and the rest of the world whe
   // Nurses and salespeople are only wanted abroad.
   t.after(() => { latest = undefined; });
   latest = (await fixture(Date.now(), rows => rows.forEach((list, slug) => rows.set(slug, list.filter(row => !/India/.test(row.location.name) || !/Nurse|Account/.test(row.title)))), "00000000-1111-4222-8333-888888888888")).site;
-  const me = await visitor(t, { width:390, height:420 }), { page, cards, paper } = me;
-  await cards.nth(5).waitFor();
+  const me = await visitor(t, { width:390, height:420, front:true }), { page, cards, paper } = me;
+  await page.locator(".front .card").first().waitFor();
   await settle(page);
   assert.equal(me.parts.length, 1, "only one country is downloaded, not " + me.parts);
+  await everyJob(page);
+  await cards.nth(5).waitFor();
   await cards.first().hover();
   await page.locator(".job[data-on] .job-more").getByText("They want").waitFor();
   assert.match(await text(page.locator(".job[data-on] .job-more")), /India|Bengaluru|Mumbai/);
@@ -512,8 +514,8 @@ test("someone in India reads what is open to them, and the rest of the world whe
   assert.deepEqual(me.wrong, []);
 
   // A search looks through every posting, so it brings them all.
-  const other = await visitor(t, { width:390, height:420 });
-  await other.cards.nth(5).waitFor();
+  const other = await visitor(t, { width:390, height:420, front:true });
+  await other.page.locator(".front .card").first().waitFor();
   await settle(other.page);
   assert.equal(other.parts.length, 1);
   await other.search.click();
@@ -521,8 +523,8 @@ test("someone in India reads what is open to them, and the rest of the world whe
   assert.equal(other.parts.length, 3);
 
   // With data saver on it stays at what is open to them.
-  const careful = await visitor(t, { width:390, height:420, start:context => context.addInitScript(() => Object.defineProperty(navigator, "connection", { value:{ saveData:true } })) });
-  await careful.cards.nth(5).waitFor();
+  const careful = await visitor(t, { front:true, width:390, height:420, start:context => context.addInitScript(() => Object.defineProperty(navigator, "connection", { value:{ saveData:true } })) });
+  await careful.page.locator(".front .card").first().waitFor();
   await careful.search.fill("frontend");
   await settle(careful.page);
   assert.ok((await names(careful.page)).every(title => /frontend/i.test(title)));
@@ -1010,6 +1012,36 @@ test("a résumé no job matches gets one question, and the answer is kept", asyn
   await me.go("profile");
   await page.getByText("Registered Nurse").first().waitFor();
   assert.deepEqual(me.wrong, []);
+});
+
+test("the front page fits a narrow phone, and no button on a card is cut off", async t => {
+  for (const width of [390, 320]) {
+    const me = await visitor(t, { front:true, width, height:780, hasTouch:true, isMobile:true }), { page } = me;
+    const fits = () => page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll(".card .pill")].filter(item => {
+      const card = item.closest(".card").getBoundingClientRect(), box = item.getBoundingClientRect(), last = item.closest(".card-foot").previousElementSibling?.getBoundingClientRect();
+      return box.right > card.right || box.bottom > card.bottom || last && last.bottom > box.top;
+    }).map(item => item.closest(".card").innerText)]);
+    await page.locator(".front .card").nth(3).waitFor();
+    assert.deepEqual(await fits(), [0]);
+    await addResume(me);
+    await page.locator(".rows.mine .card").first().waitFor({ timeout:60000 });
+    assert.deepEqual(await fits(), [0]);
+    await page.locator(".rows.mine .card-face").first().tap();
+    await me.paper.waitFor();
+    assert.deepEqual(me.wrong, []);
+  }
+});
+
+test("their own rows can be slow, and everyone's jobs don't wait for them", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const me = await visitor(t, { front:true }), { page, context } = me;
+  await page.locator(".front .card").first().waitFor();
+  await addResume(me);
+  await page.locator(".rows.mine .card").first().waitFor({ timeout:60000 });
+  // The matching never answers.
+  await context.addInitScript(() => { window.Worker = class { postMessage() {} addEventListener() {} removeEventListener() {} terminate() {} }; });
+  await page.reload();
+  await page.locator(".rows:not(.mine) .card-face").first().waitFor({ timeout:15000 });
 });
 
 test("nothing overflows on a phone, and every tab opens by touch", async t => {
