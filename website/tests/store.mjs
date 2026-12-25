@@ -78,9 +78,12 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Pos
     const read = most => store.call("file", { revision:meta.revision, name:"index", most });
     const size = Math.floor(Buffer.from(await read(null), "base64").length / 750);
     assert.ok(size > 0);
-    let paid = 0;
-    await assert.rejects(async () => { for (; paid < 9; paid++) await read(size * 8); }, error => failure(error) === "STORE_QUOTA");
-    assert.ok(paid >= 4, "only " + paid + " reads were let through");
+    // The tests above have read files too, and a refused read costs nothing: the
+    // lowest limit that lets one more through is what has been spent so far.
+    let spent = size;
+    while (!await read(spent).catch(error => { assert.equal(failure(error), "STORE_QUOTA"); return null; })) spent++;
+    for (let i = 0; i < 4; i++) assert.ok(await read(spent + size * 4));
+    await assert.rejects(read(spent + size * 4), error => failure(error) === "STORE_QUOTA");
     assert.ok(await read(null));
     assert.equal(await store.call("file", { revision:meta.revision, name:"nothing", most:1 }), null);
   });
