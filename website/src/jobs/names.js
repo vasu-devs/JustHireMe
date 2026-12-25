@@ -1,5 +1,5 @@
 // The names one job goes by. Each line is one kind of work: the names employers use, then after "=" the short forms people type.
-// Where a line has ">", only what stands before it leads to the rest: a chartered accountant looks at Accountant, not the other way round.
+// Where a line has ">", only what stands before it leads to the rest, and it comes first: a chartered accountant looks at Accountant, not the other way round.
 // After "@" are the countries where people say it that way. Elsewhere the translated names come second.
 // A short form ending in "!" also means something else (CA is a state, PA a state and a practice). It counts when it is all
 // someone typed, and only the names are looked for.
@@ -12,7 +12,7 @@ backend engineer, backend developer, server side engineer = be!
 fullstack engineer, fullstack developer
 web developer, web engineer, frontend engineer, frontend developer, fullstack developer, fullstack engineer, website developer
 mobile developer, mobile engineer, app developer, android developer, android engineer, ios developer, ios engineer, flutter developer, react native developer
-quality assurance, qa engineer, qa analyst, qa tester, quality engineer, quality analyst, test engineer, test analyst, test automation, software tester, tester, manual tester, sdet = qa, sdet, qe
+quality assurance, qa engineer, qa analyst, qa tester, test engineer, test analyst, test automation, software tester, manual tester, sdet, engineer in test, automation tester > quality analyst, quality engineer, tester = qa, sdet, qe
 devops, devops engineer, site reliability, site reliability engineer, platform engineer, cloud engineer, infrastructure engineer = sre
 machine learning engineer, machine learning, ml engineer, ai engineer, ai/ml engineer, applied scientist = ml, mle
 artificial intelligence > ai engineer, machine learning, generative ai, llm = ai
@@ -52,9 +52,9 @@ social media manager, social media, social media specialist, community manager
 search engine optimization, seo specialist, seo manager, seo analyst, search marketing = seo, sem
 marketing manager, marketing lead, brand manager, product marketing manager
 public relations, communications manager, communications specialist, pr manager = pr
-sales executive, account executive, sales representative, sales specialist, sales consultant, sales officer, field sales, area sales = ae!
-sales development representative, business development representative, sales development, inside sales = sdr, bdr
-business development, business development executive, business development manager, business development associate, business development representative, partnerships manager = bde, bdm, bd
+sales executive, account executive, sales representative, sales officer, field sales > sales specialist, sales consultant, area sales = ae!
+sales development representative, business development representative, sales development > inside sales = sdr, bdr
+business development, business development executive, business development manager, business development associate, business development representative > partnerships manager = bde, bdm, bd
 inside sales, telesales, telemarketing, tele sales, outbound sales, sales development representative
 telecaller, telecalling, tele caller > telesales, call center, call centre, contact center, contact centre, customer service representative, inside sales
 call center, call centre, contact center, contact centre > customer service representative, customer care, telecaller, customer support = bpo
@@ -63,7 +63,7 @@ customer success manager, customer success, client success = csm
 account manager, key account manager, client partner, client manager, relationship manager = kam
 sales manager, regional sales manager, area sales manager, sales lead, head of sales = asm!, rsm!
 sales engineer, solutions engineer, presales, pre-sales, solutions consultant = se!
-accountant, accounting, staff accountant, senior accountant, bookkeeper, bookkeeping, accounts executive, accounts officer, accounts assistant
+accountant, accounting, staff accountant, senior accountant, bookkeeper, bookkeeping, accounts executive, accounts officer, accounts assistant > accounts payable, accounts receivable
 chartered accountant, qualified ca, semi qualified ca, ca articleship > accountant, accounting manager, financial controller, audit associate, auditor = ca!
 certified public accountant > accountant, accounting manager, tax accountant = cpa
 company secretary, corporate secretary, secretarial
@@ -82,6 +82,7 @@ executive assistant, personal assistant, executive business partner, administrat
 virtual assistant, administrative assistant, remote assistant = va!
 receptionist, reception, front desk, front office, guest relations
 data entry, data entry operator, data entry clerk, typist, data operator, data associate, records clerk
+office job, office work > office assistant, administrative assistant, office coordinator, office administrator, data entry, receptionist, back office, clerk, administrative coordinator, administrative associate
 back office, back office executive, operations associate, operations executive
 office boy, office assistant, office helper, facilities assistant, peon
 clerk, office clerk, administrative clerk, clerical
@@ -92,7 +93,7 @@ contract manager, contracts manager, contract administrator, contract specialist
 procurement, purchasing, buyer, sourcing manager, category manager, purchase executive
 nurse, registered nurse, nursing, staff nurse, nurse practitioner, licensed practical nurse, charge nurse = rn, lpn, lvn, gnm
 nurse practitioner, advanced practice provider, physician assistant = np!, aprn
-nursing assistant, certified nursing assistant, patient care technician, patient care assistant, healthcare assistant, medical assistant, care assistant = cna, hca
+nursing assistant, certified nursing assistant, healthcare assistant, care assistant, patient care assistant, patient care technician > medical assistant = cna, hca
 medical assistant, clinical assistant, patient care assistant, healthcare assistant
 doctor, physician, medical officer, medical director, general practitioner, surgeon, hospitalist = gp, mbbs
 dentist, dental, dental assistant, dental hygienist
@@ -116,7 +117,8 @@ professor, assistant professor, lecturer, faculty
 nanny, childcare, child care, babysitter, nursery, preschool teacher, early childhood, daycare
 kids, children > teacher, childcare, child care, nursery, preschool, elementary, early childhood, tutor, paraprofessional, pediatric, kids
 trainer, learning and development, training specialist, instructor, facilitator, corporate trainer
-driver, delivery driver, truck driver, courier, chauffeur, van driver, lorry driver, bus driver, drivers = cdl, hgv
+driver, delivery driver, truck driver, courier, chauffeur, van driver, lorry driver, bus driver
+truck driver, lorry driver, cdl driver, hgv driver, class a driver = cdl, hgv
 delivery boy, delivery driver, delivery associate, delivery partner, delivery executive, courier, rider
 warehouse, warehouse associate, warehouse operative, warehouse worker, warehouse assistant, fulfillment associate, fulfilment, picker, packer, order picker, material handler
 forklift, forklift operator, forklift driver, material handler, reach truck
@@ -201,10 +203,10 @@ export const plain = text => (" " + text.toLowerCase().replace(/[^\p{L}\p{N}&+#'
 export const known = new Map();
 const table = lines.trim().split("\n").map(line => {
   const [said, spoken] = line.split(" @ "), [all, codes = ""] = said.split(" = "), [keys, others = ""] = all.split(" > ").map(part => part.split(", ").filter(Boolean));
-  return { keys:keys.map(plain), names:[...new Set([...keys, ...others].map(plain))], codes:codes.split(", ").filter(Boolean), spoken:spoken?.split(" ") };
+  return { keys:keys.map(plain), near:new Set(keys.map(plain)).size, names:[...new Set([...keys, ...others].map(plain))], codes:codes.split(", ").filter(Boolean), spoken:spoken?.split(" ") };
 });
-for (const { keys:[first], names, spoken } of table) if (!known.has(first)) known.set(first, { names, spoken });
-for (const { keys, names, codes, spoken } of table) {
-  for (const key of keys) if (!known.has(key)) known.set(key, { names, spoken });
-  for (const code of codes) known.set(plain(code), { names, code:true, alone:code.endsWith("!") });
+for (const { keys:[first], names, near, spoken } of table) if (!known.has(first)) known.set(first, { names, near, spoken });
+for (const { keys, names, near, codes, spoken } of table) {
+  for (const key of keys) if (!known.has(key)) known.set(key, { names, near, spoken });
+  for (const code of codes) known.set(plain(code), { names, near, code:true, alone:code.endsWith("!") });
 }

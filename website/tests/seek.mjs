@@ -39,6 +39,12 @@ test("words about the work narrow the list instead of being looked for", async (
   assert.deepEqual(titles(await search(jobs, "internship")), ["Software Engineer Intern"]);
   assert.deepEqual(titles(await search(jobs, "part time nurse work from home")), ["Nurse"]);
   assert.deepEqual(titles(await search(jobs, "i'm looking for a job as a nurse")), ["Nurse"]);
+  const floor = [job("Warehouse Associate"), job("Warehouse Manager", { description:"5+ years of experience required." }), job("Kitchen Assistant", { description:"High school diploma or equivalent." }), job("Growth Manager"), job("Online Tutor", { workplace:"Remote", location:"Remote" })];
+  assert.deepEqual(titles(await search(floor, "no experience warehouse")), ["Warehouse Associate"]);
+  assert.deepEqual(titles(await search(floor, "jobs after 12th")), ["Kitchen Assistant"]);
+  assert.deepEqual(titles(await search(floor, "marketing")), ["Growth Manager"]);
+  assert.deepEqual(titles(await search(floor, "online teaching jobs from home")), ["Online Tutor"]);
+  assert.equal(titles(await search(floor, "acme careers")).length, 5);
 });
 
 test("a figure asks for at least that much", async () => {
@@ -53,8 +59,11 @@ test("a figure asks for at least that much", async () => {
   const jobs = [job("Engineer", { pay:"₹20L–₹25L", location:"Pune, India" }), job("Designer", { pay:"₹8L–₹12L", location:"Pune, India" }), job("Writer", { location:"Pune, India" }), job("Teacher")];
   const found = await search(jobs, "20 lpa");
   assert.deepEqual(titles(found), ["Engineer"]);
-  assert.equal(found.read.silent, true);
+  assert.equal(found.read.silent, "pay");
   assert.equal(found.mentioned, 1);
+  // When nobody gives a figure, the ones that don't are shown for what they are.
+  const writers = await search(jobs, "writer 8 lpa");
+  assert.deepEqual([titles(writers), writers.read.only], [["Writer"], "pay"]);
 });
 
 test("a misspelt search is read as the closest one, and says so", async () => {

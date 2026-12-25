@@ -1442,15 +1442,15 @@ function Notebook() {
   const counted = roles ? roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs") : "";
   const narrow = roles && narrowed(answer.question), words = answer?.question.search_text?.trim();
   const { fixed, elsewhere, only, silent, near:country } = answer?.sense || {}, named = fixed || words;
-  const heading = narrow ? only ? "Nothing called “" + named + "” today." : elsewhere ? "No “" + elsewhere.words + "” in " + elsewhere.place + " today." :
+  const heading = narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No “" + elsewhere.words + "” in " + elsewhere.place + " today." :
     (roles.length ? counted : "No jobs") + (named ? " for “" + named + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
-  const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
-    silent && (roles.length ? "Most employers don’t say what they pay." : "No employer here says it pays that."), country && !only && "The ones you can take from " + country + " come first."].filter(Boolean).slice(0, 2).join(" ");
+  const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
+    silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + country + " come first."].filter(Boolean).slice(0, 2).join(" ");
   const subheading = explained ? explained : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. It’s free for you.";
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
-  const others = mentioned > 0 && <button className="pill soft" onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent ? "that don’t say what they pay" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
+  const others = mentioned > 0 && <button className="pill soft" onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
   const roleMenu = <ActionList label="More job actions" compact>
     <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>
     {choices.length > 0 && <button className="plain" onClick={() => setSheet("compare")}><Icon name="compare" />Compare</button>}

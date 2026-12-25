@@ -166,9 +166,10 @@ function listings(board, filters, live) {
     return inRegion(job.location);
   });
   let ranks = new Map(), asked, elsewhere, fixed;
-  // Someone asking for lakhs means India.
-  const inIndia = locationMatcher("India"), silent = new Set();
+  // Someone asking for lakhs means India, and someone asking for pounds means Britain.
+  const spent = { "₹":locationMatcher("India"), "£":locationMatcher("United Kingdom") }, silent = new Map();
   const seek = (typed, loose) => {
+    silent.clear();
     // "Marketing in London" is a role and a place. Employers write the place in many ways, so it's compared as one.
     const { place, others } = live && !region ? placeAsked(typed) : { others:typed }, there = place && locationMatcher(place);
     const whole = readSearch(typed), inside = place ? readSearch(others) : whole;
@@ -181,10 +182,10 @@ function listings(board, filters, live) {
       // A job somewhere else can have the place in its title.
       if (place && !here) rank = Math.min(rank, 1);
       if (rank && plan.pay && !paysAtLeast(job.pay, plan.pay)) {
-        if (rank < 2 || payLabel(job.pay) || plan.pay.sign === "₹" && !inIndia(job.location)) continue;
-        silent.add(job);
-        rank = 1;
-      }
+        if (rank < 2 || payLabel(job.pay) || spent[plan.pay.sign] && !spent[plan.pay.sign](job.location)) continue;
+        silent.set(job, "pay");
+      } else if (rank > 1 && plan.early && newcomer(plan, job) < 1) silent.set(job, "years");
+      if (silent.has(job)) rank = Math.min(rank, 1);
       if (rank) { found.set(job, rank); if (rank === 1.5) started++; else meant++; }
       else if (place && !inside.empty) away.push(job);
     }
@@ -226,7 +227,9 @@ function listings(board, filters, live) {
   let rest = [];
   if (filters.wall && asked && !filters.wide) {
     const named = rows.filter(job => ranks.get(job) > 1);
-    if (named.length || asked.plan.role || asked.plan.pay) { rest = rows.filter(job => ranks.get(job) <= 1); rows = named; }
+    // Asked for a figure nobody gives, the page shows the jobs that don't give one, and says so.
+    if (!named.length && silent.size) { rest = rows.filter(job => !silent.has(job)); rows = rows.filter(job => silent.has(job)); }
+    else if (named.length || asked.plan.role || asked.plan.pay) { rest = rows.filter(job => ranks.get(job) <= 1); rows = named; }
   }
   // Without a résumé or a place in the search, the jobs someone can take from where they are come first.
   const home = live && filters.near && asked && !asked.place && !region ? remoteLocationMatcher(filters.near) : null;
@@ -241,7 +244,7 @@ function listings(board, filters, live) {
       if (!filters.best_match || !asked) return 0;
       const named = ranks.get(job) || 0, here = close.get(job) || 0;
       near += here;
-      return Math.min(named, 4) * 1000 + here * 100 + named * 10 + (asked.plan.early || asked.plan.intern ? newcomer(asked.plan, job) : 0);
+      return (named >= 3.5 ? 4 : Math.floor(named)) * 1000 + here * 100 + named * 10 + (asked.plan.early || asked.plan.intern ? newcomer(asked.plan, job) : 0);
     };
     const roles = new Map(merge(rows).map(role => [role.job, role.openings]));
     const order = new Map([...roles.keys()].map(job => [job, [rank(job), -Math.floor((newest - postedTime(job)) / 86400000), +!!payLabel(job.pay)]]));
@@ -261,7 +264,7 @@ function listings(board, filters, live) {
   // How many more tiles they would add, not how many openings.
   const more = (rows, rest) => rest.length ? tiles([...rows, ...rest]) - tiles(rows) : 0;
   // What the page has to say about how the words were read.
-  const read = asked && { near:near > 0 && near < tiles(rows) ? filters.near : undefined, fixed, elsewhere, pays:asked.plan.pay?.said, silent:rest.length > 0 && rest.every(job => silent.has(job)), only:rows.length > 0 && rows.every(job => ranks.get(job) <= 1) };
+  const read = asked && { near:near > 0 && near < tiles(rows) ? filters.near : undefined, fixed, elsewhere, pays:asked.plan.pay?.said, silent:rest.length > 0 && silent.get(rest[0]), only:rows.length > 0 && rows.every(job => ranks.get(job) <= 1) && (silent.get(rows[0]) || true) };
   if (live && view_name === "find" && filters.guide) {
     return guidedRows(rows, filters.guide, filters.signal).then(async ({ matches, excluded }) => ({ rows:page(matches), excluded, read,
       mentioned:more(matches, rest.length ? (await guidedRows(rest, filters.guide, filters.signal)).matches : rest) }));

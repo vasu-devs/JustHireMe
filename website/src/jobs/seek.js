@@ -3,21 +3,30 @@
 import { known, plain } from "./names.js";
 import { closeTo, hasWord, searchRank, searchTerms } from "./terms.js";
 import { payAsked } from "./pay.js";
-import { jobLevel } from "./facets.js";
+import { jobCategory, jobLevel } from "./facets.js";
 import { experienceOf } from "./questions.js";
 import { askedFor, skillNames } from "./fit.js";
 import { readPlaces } from "./places.js";
 
-const filler = /\b(?:i(?:'?m| am)? (?:want|need|would like|looking)(?: to| for)?(?: find| get| do)?|(?:something|anything|an? job|jobs?|work(?:ing)?) (?:with|in|as|for)|looking for|show me|find me|now hiring|urgent(?:ly)? hiring)\b/g;
+const filler = /\b(?:careers?|hiring|vacancy|vacancies) *$|\b(?:i(?:'?m| am)? (?:want|need|would like|looking)(?: to| for)?(?: find| get| do)?|(?:something|anything|an? job|jobs?|work(?:ing)?) (?:with|in|as|for)|looking for|show me|find me|now hiring|urgent(?:ly)? hiring)\b/g;
 const starts = /\b(?:freshers?|(?:recent |fresh |new )?grad(?:uate)?s?(?: trainees?| program(?:me)?s?| schemes?| roles?)?|entry[- ]levels?|juniors?|jr\b\.?|trainees?|beginners?|first job|school leavers?|(?:no|zero|without(?: any)?|0) (?:prior |work )?experience|0 (?:years?|yrs?)(?: (?:of )?experience)?)(?![\p{L}\p{N}])/gu;
 const studying = /\b(?:interns?|internships?|apprentice(?:ship)?s?|summer jobs?)\b/g;
 const hours = [["Part-time", /\bpart[- ]?time\b/g], ["Full-time", /\bfull[- ]?time\b/g], ["Contract", /\b(?:contract(?:or|ual)?|freelancer?|freelancing)\b(?! manage| admin| law| special| analyst| negot)/g], ["Temporary", /\btemp(?:orary)?\b/g]];
-const places = [["Remote", /\bremote(?:ly)?\b|\bwork(?:ing)?[- ]from[- ](?:home|anywhere)\b|\bwfh\b/g], ["Hybrid", /\bhybrid\b/g], ["On-site", /\bon[- ]?site\b|\bin[- ]office\b/g]];
+// "12th pass" is how India asks for work without a degree.
+const schooling = /\b(?:(?:after|with only|only) )?(?:10th|12th|tenth|twelfth)(?: (?:pass|fail|class|grade|standard))?\b|\b(?:hsc|high school|school pass|without (?:a )?degree|no degree)\b(?! teacher)/g;
+const noDegree = /\b(?:10|12)(?:th)? (?:pass|std|standard|class)\b|\bhigh school (?:diploma|graduate|or equivalent|degree)|\bhsc\b|higher secondary|\b10 ?\+ ?2\b|\bged\b|\bno (?:degree|(?:prior |previous )?experience) (?:is )?(?:required|needed|necessary)/i;
+const refused = /\b(?:no|without) (?:\p{L}+ )?(?:calls?|calling|selling|sales|weekends?|nights?|travel|coding|targets?|boss)\b/gu;
+const humble = /\bnot (?:too |very |a |that )?senior\b|\bnon[- ]senior\b/g;
+// A line of work rather than a role: every job in it counts, after the ones that say the word.
+const fields = { marketing:"marketing", design:"design", engineering:"engineering", finance:"finance", legal:"legal", law:"legal", healthcare:"health", hospitality:"service", retail:"service", education:"education", teaching:"education" };
+const places = [["Remote", /(?<!\w)from home\b|\bonline\b(?= (?:jobs?|work|teach|tutor))|\bremote(?:ly)?\b|\bwork(?:ing)?[- ]from[- ](?:home|anywhere)\b|\bwfh\b/g], ["Hybrid", /\bhybrid\b/g], ["On-site", /\bon[- ]?site\b|\bin[- ]office\b/g]];
 // These say how high a job sits. A description that mentions a senior colleague doesn't make the job senior.
 const rungs = new Set("senior sr lead staff principal head director vp chief manager associate assistant executive".split(" "));
 const nouns = new Set("engineer developer programmer designer manager analyst architect consultant specialist associate assistant coordinator administrator technician scientist researcher writer editor teacher trainer nurse representative executive officer operator lead tester".split(" "));
 
 const steps = { 1:["1", "i"], 2:["2", "ii"], 3:["3", "iii"], i:["1", "i"], ii:["2", "ii"], iii:["3", "iii"] };
+// What turns a role into another one: a Driver Operations Lead doesn't drive.
+const elsewhere = "operations?|ops|enablement|relations|experience|success|metrics|comms|communications|programs?|recruit(?:er|ing|ment)|tool(?:s|ing)|platform|onboarding|marketing|sales|support|training|insights|refinement|understanding|growth";
 const small = /^(?:an?|and|at|for|from|in|near|of|on|or|the|to|with)$/;
 const skills = new Map(skillNames.flatMap(names => { const all = names.map(name => name.toLowerCase()); return all.map(name => [name, all]); }));
 
@@ -63,13 +72,16 @@ export function readSearch(typed) {
   plan.early = take(starts);
   plan.hours = hours.find(([, pattern]) => take(pattern))?.[0];
   plan.place = places.find(([, pattern]) => take(pattern))?.[0];
-  plan.asks = Boolean(pay || plan.intern || plan.early || plan.hours || plan.place);
+  take(refused);
+  plan.humble = take(humble);
+  plan.school = take(schooling);
   // "UI/UX" is two words, and a comma only stands between them.
   text = text.replace(/(\p{L})\/(?=\p{L})/gu, "$1 ").replace(/[,;?!()"“”]+/g, " ").replace(/\.(?=\s)/g, " ");
   const terms = searchTerms(text), words = plain(text).split(" ").filter(Boolean), role = terms.length ? roleIn(words, terms) : null;
   plan.said = terms.map(([word]) => word).join(" ");
   plan.name = plain(plan.said);
   plan.role = role;
+  plan.field = !role && terms.length === 1 && Object.hasOwn(fields, terms[0][0]) ? fields[terms[0][0]] : undefined;
   plan.words = role ? besides([...words.slice(0, role.at), ...words.slice(role.at + role.size)]) : besides(terms.map(([word]) => word));
   if (!role && !plan.words.length) plan.words = terms;
   plan.all = terms;
@@ -77,7 +89,7 @@ export function readSearch(typed) {
   if (role) {
     // "Driver II" and "Driver, Nights" are drivers. A Driver Operations Lead isn't one.
     const spaced = role.phrase.replace(/[+.*?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[ /-]+").replace(/frontend|backend/g, word => word.slice(0, -3) + "[ -]?end").replace("fullstack", "full[ -]?stack");
-    role.itself = new RegExp("(?:^|[^\\p{L}\\p{N}])" + spaced + "s?(?=\\s*(?:$|[^\\p{L}\\p{N}\\s]|(?:i{1,3}|iv|\\d+|l\\d|for|in|at|of|to|and|with|on|remote|m|f)(?![\\p{L}\\p{N}])))", "iu");
+    role.itself = new RegExp("(?:^|[^\\p{L}\\p{N}])" + spaced + "s?(?=\\s*(?:$|[^\\p{L}\\p{N}\\s]|(?!(?:" + elsewhere + ")(?![\\p{L}\\p{N}]))\\p{L}|\\d))", "iu");
   }
   return plan;
 }
@@ -86,32 +98,42 @@ export function readSearch(typed) {
 export function allows(plan, job) {
   if (plan.place && job.workplace !== plan.place && !(plan.place === "Remote" && /\bremote\b/i.test(job.location + " " + job.title))) return false;
   if (plan.hours && job.commitment !== plan.hours && !hasWord(plain(job.title), plain(plan.hours), true)) return false;
+  if (plan.humble && !["intern", "junior", "mid"].includes(jobLevel(job))) return false;
+  if (plan.school && !noDegree.test(job.description || "")) return false;
   return !plan.intern && !plan.early || newcomer(plan, job) > 0;
 }
-// 3: the title says it is for someone starting out. 1: it asks for a year at most.
+// 3: the title says it is for someone starting out. 2: it's an internship. 1: it asks for a year at most, or for nothing
+// where people learn on the job. .5: it doesn't say.
+const learnt = new Set(["service", "trades", "support", "other"]);
 export function newcomer(plan, job) {
   const level = jobLevel(job);
   if (level === "intern") return plan.intern ? 3 : 2;
-  return !plan.early ? 0 : level === "junior" ? 3 : level === "mid" && experienceOf(job)?.minimum <= 1 ? 1 : 0;
+  if (!plan.early || level && level !== "junior" && level !== "mid") return 0;
+  if (level === "junior") return 3;
+  const asks = experienceOf(job);
+  return asks ? asks.minimum <= 1 ? 1 : 0 : plan.role ? learnt.has(jobCategory(job)) ? 1 : .5 : 0;
 }
 
-// 6: the employer has that name. 5: the title says it as typed. 4: the title says it another way.
+// 6: the employer has that name. 5: the title says it as typed. 4.5: by its other name. 4: by a name close to it.
 // 3: title, employer and place say it together. 2: half typed, or the text asks for that skill.
 // 1.5: only letters it starts with. 1: the text mentions it. 0: something is missing.
 export function rankJob(plan, { title, company, name, text }, job, loose = false) {
   if (plan.empty) return 3;
   if (company && company === plan.name) return 6;
   const { role, words } = plan;
-  if (!role) return hasWord(title, plan.name, true) && !words.some(term => term.skill) ? 5 : rankWords(words, title, name, text, job, loose);
-  let found = !role.alone && hasWord(title, role.phrase, true) ? role.itself.test(job.title) ? 5 : 4.5 : role.names.some(other => hasWord(title, other, true)) ? 4 :
-    !role.code && role.phrase.includes(" ") && searchRank(searchTerms(role.phrase), title, "") === 3 ? 4 : 0;
+  if (!role) return hasWord(title, plan.name, true) && !words.some(term => term.skill) ? plan.field && jobCategory(job) !== plan.field ? 3 : 5 : plan.field && jobCategory(job) === plan.field ? 4 : rankWords(words, title, name, text, job, loose);
+  let found = !role.alone && hasWord(title, role.phrase, true) ? role.itself.test(job.title) ? 5 : 3 : 0;
+  if (!found) {
+    const at = role.names.findIndex(other => hasWord(title, other, true));
+    found = at >= 0 ? at < (role.near ?? 99) ? 4.5 : 4 : !role.code && role.phrase.includes(" ") && searchRank(searchTerms(role.phrase), title, "") === 3 ? 3.5 : 0;
+  }
   // A translated name is what a job is called where that language is spoken.
-  if (found === 4 && role.spoken && !readPlaces(job.location).places.some(place => role.spoken.includes(place.country))) found = 2;
+  if (found >= 4 && found < 5 && role.spoken && !readPlaces(job.location).places.some(place => role.spoken.includes(place.country))) found = 2;
   if (!found) return (role.code ? hasWord(text, role.names[0], true) && (!words.length || searchRank(words, name, text, loose)) : searchRank(plan.all, name, text, loose)) ? 1 : 0;
   if (!words.length) return found;
   const others = rankWords(words, title, name, text, job, loose);
   // Beside a role, a word in the title is as good as it gets: "senior", "backend".
-  return others === 4 ? found : others && Math.min(found, others);
+  return others >= 4 ? found : others && Math.min(found, others);
 }
 
 function rankWords(terms, title, name, text, job, loose) {
@@ -157,7 +179,7 @@ export function vocabulary(names) {
   for (const name of names) add(name, 1);
   for (const name of known.keys()) add(name, 3);
   for (const skill of skills.keys()) add(skill, 3);
-  add("remote hybrid fresher graduate internship junior senior contract freelance temporary experience", 9);
+  add("remote hybrid online fresher graduate internship junior senior contract freelance temporary experience lpa lakh lakhs lac crore ctc wfh salary degree school pass", 9);
   return words;
 }
 // "used" counts the postings that write a word that way. Even "manger" is in a few, next to a thousand managers.
