@@ -33,7 +33,9 @@ test("the map only names kinds and skills the page knows, and reads the same bot
 
 test("a title is what the person is first, and what they work on second", () => {
   for (const [title, ...expected] of [["Quality Engineer (AI Agents Specialist)", "quality", "ai"], ["Senior Software Engineer, Payments", "software", ""], ["AI Engineer", "ai", ""], ["Forward Deployed Engineer - L3", "forward-deployed", ""],
-    ["Manager I, Engineering", "eng-management", ""], ["Physical Therapist", "rehabilitation", ""], ["Registered Nurse-ICU", "nursing", ""], ["Chief Happiness Person", "", ""]]) assert.deepEqual(kindsOf(title), expected, title);
+    ["Manager I, Engineering", "eng-management", ""], ["Physical Therapist", "rehabilitation", ""], ["Registered Nurse-ICU", "nursing", ""], ["Chief Happiness Person", "", ""],
+    ["Site Reliability Engineer", "platform", ""], ["Site Engineer", "construction", ""], ["Principal Engineer, Security", "security", ""], ["Member of Technical Staff, Machine Learning", "ml", ""], ["Product Engineer, Payments", "software", ""],
+    ["Design Manager", "product-design", ""], ["Data Center Design Lead", "", ""], ["AI GTM Specialist, Model Hub", "sales", ""], ["Assistant Manager Finance (Grand Hotel)", "finance", "hospitality"]]) assert.deepEqual(kindsOf(title), expected, title);
 });
 
 test("a licence belongs to one kind of work", () => {
@@ -60,6 +62,7 @@ test("years come from the dates, half for an internship and a fifth for another 
   assert.equal(personOf({ goal:"Data Analyst", years:"6", experience:"Data Analyst · Acme · Jan 2023 – Dec 2024" }, now).years, 6);
   assert.deepEqual([personOf({ goal:"Data Analyst" }, now).years, personOf({ goal:"Data Analyst" }, now).stage], [null, null], "nothing said is not zero");
   assert.equal(personOf({ goal:"Senior Data Analyst" }, now).stage, 3);
+  assert.equal(personOf({ goal:"Warehouse Supervisor", years:"9" }, now).stage, 2.3, "years on the floor are not years above it");
 });
 
 test("what a job asks for sets its rung, and a silent posting is a few years in", () => {
@@ -68,6 +71,9 @@ test("what a job asks for sets its rung, and a silent posting is a few years in"
   assert.ok(rung("Software Engineer", 7) > 3 && rung("Software Engineer", 1) === 1 && rung("Software Engineer II") === 2);
   assert.equal(rung("Software Engineer", null, "We welcome new grads."), 1);
   assert.equal(rung("Senior Software Engineer", null, "We welcome new grads."), 3);
+  // Running managers, a site or a company's books is not a first job, even where the posting asks for two years.
+  assert.ok(rung("Senior Manager, Logistics") > 3.5 && rung("Principal Manager, Procurement") > 4 && rung("Financial Controller", 2) > 2.5);
+  assert.deepEqual([rung("Senior Marketing Manager"), rung("Assistant Front Office Manager")], [3, 2.3]);
 });
 
 test("a student sees first jobs in their field, then nearby software, then their own work a rung up, and nothing senior", () => {

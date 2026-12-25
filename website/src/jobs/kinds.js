@@ -11,16 +11,16 @@ const kinds = [
   ["eng-management", /\b(?:engineering manager|manager (?:i{1,3} )?(?:of )?(?:software |platform |data )?engineering|(?:head|director|vp|vice president) of (?:\w+ )?engineering|engineering (?:director|lead)|director engineering)\b/],
   ["product-marketing", /\bproduct marketing\b/],
   ["product", /\b(?:product (?:manager|management|owner|lead|director|operations)|(?:head|director|vp) of product|\bapm\b)\b/],
-  ["product-design", /\b(?:(?:product|ux|ui|interaction|user experience|user interface|visual|graphic|brand) (?:ui )?(?:design|designer|researcher)s?|design (?:manager|lead|director))\b/],
+  ["product-design", /\b(?:(?:product|ux|ui|interaction|user experience|user interface|visual|graphic|brand) (?:ui )?(?:design|designer|researcher)s?|(?<!(?:cent(?:er|re)|drug|policy|curriculum|instructional|mechanical|electrical|structural|chip|circuit|network|interior|urban|highway) )design (?:manager|lead|director))\b/],
   ["forward-deployed", /\b(?:forward deployed|fde|ai deployment|deployment strategist|applied ai (?:architect|solutions?))\b/],
   ["solutions", /\b(?:(?:sales|solutions?|pre ?sales|customer|field|partner|value) engineer(?:ing)?|solutions? (?:architect|consultant)|technical (?:account|sales|pre ?sales)|pre ?sales)\b/],
   ["devrel", /\b(?:developer (?:relations|advocate|evangelist|experience)|devrel)\b/],
   ["support", /\b(?:support|customer (?:success|service|experience|care)|help ?desk|service desk|technical (?:services engineer|success))\b/],
   ["marketing", /\b(?:marketing|demand generation|paid media|seo|content (?:writer|strategist|lead|creator|editor|manager)|copywriter|copywriting|social media|community manager|brand manager|growth (?:manager|lead|intern))\b/],
-  ["sales", /\b(?:account (?:executive|manager|development)|sales|business development|key account|kam|partnerships?|bdr|sdr)\b/],
-  ["finance", /\b(?:accountant|accounting|accounts?(?= (?:intern|trainee|officer|clerk|team))|chartered|(?<!document )controller|bookkeeper|accounts (?:payable|receivable|assistant)|(?:finance|tax|treasury|payroll|fp ?a|investment|credit|financial) (?:manager|director|lead|business partner|associate|assistant|specialist|officer|executive|analyst|intern|planning)|audit|auditor)\b/],
+  ["sales", /\b(?:account (?:executive|manager|development)|sales|business development|key account|kam|partnerships?|bdr|sdr|seller|gtm (?:specialist|lead|manager|associate|partner))\b/],
+  ["finance", /\b(?:accountant|accounting|accounts?(?= (?:intern|trainee|officer|clerk|team))|chartered|(?<!document )controller|controllership|strategic finance|(?:manager|executive|head|director) (?:of )?(?:finance|accounts)|bookkeeper|accounts (?:payable|receivable|assistant)|(?:finance|tax|treasury|payroll|fp ?a|investment|credit|financial) (?:manager|director|lead|business partner|associate|assistant|specialist|officer|executive|analyst|intern|planning)|audit|auditor)\b/],
   ["legal", /\b(?:counsel|lawyer|attorney|paralegal|legal|compliance|regulatory)\b/],
-  ["people", /\b(?:human resources|hr|people (?:operations|partner|ops)|payroll|learning development)\b/],
+  ["people", /\b(?:human resources|hr|hrbp|people (?:operations|partner|ops)|payroll|learning development)\b/],
   ["security", /\b(?:security|infosec|cybersecurity|soc analyst|threat|penetration|red team)\b/],
   ["research", /\b(?:research (?:scientist|engineer|intern|fellow|lead)|ai researcher|applied scientist|applied (?:ml|machine learning) scientist)\b/],
   ["ml", /\b(?:machine learning|ml engineer(?:ing)?|mlops|ml ?ops|deep learning|computer vision|recommendation (?:systems?|engineer)|ml (?:platform|infrastructure|infra))\b/],
@@ -28,8 +28,8 @@ const kinds = [
   ["ai", new RegExp("\\b" + ai + "\\b(?: \\w+){0,3}? " + maker + "\\b|\\b" + maker + "\\b(?: \\w+){0,3} " + ai + "\\b|\\b" + maker + " (?:ai|ml)\\b")],
   ["data-engineering", /\b(?:data (?:platform |infrastructure |warehouse )?(?:engineer|architect|developer)(?:ing)?|etl|data infrastructure|analytics engineer|database (?:engineer|administrat\w+|developer)|dba|big data)\b/],
   ["analytics", /\b(?:(?:data|product|business|marketing|growth|reporting|operations|research|risk|fraud) (?:analyst|analytics|intelligence)|bi (?:analyst|developer|engineer)|analytics|analyst)\b/],
-  ["construction", /\b(?:civil|structural|structures|electrical|mechanical|substation|transmission|pipeline|site|bridges?|roads|highways?|drainage|geotech\w*|commissioning|process safety|hvac|bim|utilities|quantity surveyor)\b/],
-  ["hardware", /\b(?:hardware|firmware|embedded|asic|fpga|silicon|soc|vlsi|pcb|circuit|analog|rf|thermal|emc|calibration|adas|mechatronics?|robotics|avionics|manufacturing engineer|process engineer(?:ing)?)\b/],
+  ["construction", /\b(?:civil|structural|structures|electrical|mechanical|substation|transmission|pipeline|site(?! reliability| merchandising)|bridges?|roads|highways?|drainage|geotech\w*|commissioning|process safety|hvac|bim|utilities|quantity surveyor)\b/],
+  ["hardware", /\b(?:hardware|firmware|chip|embedded|asic|fpga|silicon|soc|vlsi|pcb|circuit|analog|rf|thermal|emc|calibration|adas|mechatronics?|robotics|avionics|manufacturing engineer|process engineer(?:ing)?)\b/],
   ["quality", /\b(?:qa|sdet|quality assurance|(?:test|automation|validation) (?:engineer|automation|analyst|lead|tester)|(?:engineer|developer) in test|tester|quality engineer(?:ing)?)\b/],
   ["platform", /\b(?:devops|site reliability|sre|cloud (?:\w+ )?(?:engineer|architect)|(?:infrastructure|platform|systems?|network|observability|reliability|production|deployment|implementation) (?:software )?(?:engineer|architect|reliability|developer|infra)(?:ing)?|cloud infra(?:structure)?|infrastructure (?:automation|operations|engineer))\b/],
   ["mobile", /\b(?:ios|android|mobile (?:app |software )?(?:developer|engineer)|flutter|react native)\b/],
@@ -48,7 +48,7 @@ const kinds = [
   ["teaching", /\b(?:teachers?|tutor|lecturer|professor|instructor|teaching|school|trainer)\b/],
   ["hospitality", /\b(?:chef|commis|cook|kitchen|pastry|baker|dishwasher|steward|guest|front (?:desk|office)|waiter|waitress|bartender|barista|housekeep\w*|room attendant|concierge|food (?:and )?beverage|f b|receptionist|restaurant|hotel|duty manager|banquet)\b/],
   ["retail", /\b(?:retail|store|shop|merchandis\w*|cashier|style advisor|key holder)\b/],
-  ["logistics", /\b(?:warehouse|logistics|supply chain|inventory|shipping|fulfil?lment|driver|dispatch\w*|procurement|buyer|sourcing)\b/],
+  ["logistics", /\b(?:warehouse|logistics|supply chain|inventory|shipping|fulfil?lment|driver(?! operations)|dispatch\w*|procurement|buyer|sourcing)\b/],
   ["trades", /\b(?:technicians?|mechanic|machinist|welder|electrician|fitter|assembler|operator|maintenance|production|manufacturing)\b/],
   ["operations", /\b(?:operations|office manager|executive assistant|administrative|admin|coordinator|chief of staff)\b/],
 ];
@@ -65,11 +65,14 @@ export function kindOf(title) {
   return seen.get(text);
 }
 
+const bareTitle = /^(?:(?:senior|sr|staff|principal|lead|distinguished) )*(?:engineer|scientist|member of (?:the )?technical staff)$/;
 // What the person is, then what they work on: "Quality Engineer (Agentic AI)" is a quality engineer first.
 export function kindsOf(title) {
   const parts = title.split(/\s*(?:[([\]|]|,|\s[-–—@:]\s?|:\s|\s\/\s)\s*/).filter(Boolean), first = kindOf(parts[0]);
   if (!first) return [kindOf(title), ""];
   const rest = kindOf(parts.slice(1).join(" "));
+  // "Principal Engineer, Security" and "Member of Technical Staff, Machine Learning" say what they are after the comma.
+  if (rest && rest !== "devrel" && bareTitle.test(plain(parts[0]))) return [rest, ""];
   return [first, rest === first ? "" : rest];
 }
 

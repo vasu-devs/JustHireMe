@@ -16,6 +16,11 @@ function titled(title, kind, commitment) {
   if (rung === 3 && /\blead\b/.test(text) || /\bteam lead(?:er)?\b/.test(text)) rung = 3.3;
   if (rung === null && number) rung = numbered[number];
   if (kind === "eng-management") return Math.max(rung ?? 4, 3.5);
+  // Someone who runs managers, or a whole site or country, whatever the field. Their deputy is a rung below a manager.
+  if (/\b(?:senior|sr|group) manager\b|\b(?:general|country|regional) (?:\w+ )?manager\b|\bgm\b/.test(text)) return Math.max(rung ?? 0, 3.6);
+  if (/\bprincipal manager\b/.test(text)) return 4.4;
+  if (/\b(?:assistant|deputy|asst) (?:\w+ ){0,2}manager\b/.test(text)) return 2.3;
+  if (rung === null && /\b(?:financial|finance|business|entity|corporate|group|fund|plant|regional|assistant|bank) controller\b/.test(text)) return 2.8;
   if (rung !== null) return rung < 3 && /\bmanager (?:i{1,3}|[1-3])\b/.test(text) ? 2.7 : rung;
   if (/\barchitect\b/.test(text)) return 3.2;
   if (/\bmanager\b/.test(text) && ["product", "program"].includes(kind)) return 2.5;

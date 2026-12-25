@@ -4,8 +4,8 @@ import { closeness, kindOf, plain } from "./kinds.js";
 
 const early = /\b(?:intern(?:ship)?s?|trainee|apprentice|volunteer|student|teaching assistant|freelancer?|part[- ]time)\b/i;
 const school = /\b(?:b\.?\s?tech|b\.?\s?e\b|b\.?\s?sc|b\.?\s?a\b|bachelor|m\.?\s?tech|m\.?\s?sc|master|mba|ph\.?\s?d|bca|mca|degree|bsn|university|college|institute)/i;
-// What a title claims: 5 runs a department, 4 leads without managing or manages a team, 3 is senior.
-const claimed = title => /\b(?:director|vp|vice president|head of|chief)\b/i.test(title) ? 5 : /\b(?:principal|staff|engineering manager)\b/i.test(title) ? 4 : /\b(?:senior|sr|lead)\b/i.test(title) ? 3 : -1;
+// What a title claims: 5 runs a department, 4 leads without managing or manages a team, 3 is senior and a bit over 2 runs a shift.
+const claimed = title => /\b(?:director|vp|vice president|head of|chief)\b/i.test(title) ? 5 : /\b(?:principal|staff|engineering manager)\b/i.test(title) ? 4 : /\b(?:senior|sr|lead)\b/i.test(title) ? 3 : /\bsupervisor\b/i.test(title) ? 2.3 : -1;
 const bare = title => title.replace(/\b(?:intern(?:ship)?|trainee|freelance|contract(?:or)?|senior|sr\.?|junior|jr\.?|lead|staff|principal)\b/gi, " ").replace(/\s+/g, " ").replace(/^[\s,–-]+|[\s,–-]+$/g, "");
 
 // `stage` is the rung they stand on: 0 an internship, 1 a first job, 2 a few years in, 3 senior, 4 staff, 5 director. It is null when nothing says.
