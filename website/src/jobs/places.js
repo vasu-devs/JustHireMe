@@ -240,3 +240,11 @@ export function placeSummary(text, limit = 3) {
 export const countryCode = code => code && (code === "uk" ? "GB" : code.toUpperCase());
 export const sameName = (a,b) => key(a || "") === key(b || "");
 export const regionCovers = (region,country) => region === "global" || !!covers[region]?.includes(country);
+
+// The country this clock is set to. It is only used on this computer.
+export function countryHere() {
+  try {
+    const { country } = knownPlace((Intl.DateTimeFormat().resolvedOptions().timeZone || "").split("/").at(-1).replaceAll("_", " ")) || {};
+    return country ? placeName({ country }) : "";
+  } catch { return ""; }
+}

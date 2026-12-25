@@ -135,6 +135,20 @@ vocabulary.forEach((terms, id) => {
   for (const word of new Set(terms.map(firstWord))) lexicon.set(word, [...(lexicon.get(word) || []), entry]);
 });
 
+export const skillNames = vocabulary;
+// Does this text ask for a skill (2), only mention it (1), or use the word for something else (0)?
+const patterns = new Map();
+export function askedFor(text, terms) {
+  const key = terms.join("|");
+  if (!patterns.has(key)) patterns.set(key, pattern(terms, "giu"));
+  let times = 0;
+  for (const { position } of mentions(text, patterns.get(key))) {
+    const weight = importance(text, position);
+    times += weight < 1 ? .5 : 1;
+    if (weight > 1 || times >= 2) return 2;
+  }
+  return times && 1;
+}
 export function detectedSkills(text) {
   return vocabulary.filter(terms => positive(text, pattern(terms, "giu"))).map(terms => terms[0]);
 }

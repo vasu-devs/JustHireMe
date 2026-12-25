@@ -8,7 +8,8 @@ export function mentions(text, term) {
 // What someone types in the search box, read as words. "react" finds React,
 // not "interact", and "java" doesn't find JavaScript.
 const short = { ml:"machine learning", ai:"artificial intelligence", qa:"quality assurance", hr:"human resources",
-  sre:"site reliability", swe:"software engineer", js:"javascript", ts:"typescript", k8s:"kubernetes", vp:"vice president" };
+  sre:"site reliability", swe:"software engineer", js:"javascript", ts:"typescript", k8s:"kubernetes", vp:"vice president", sr:"senior", senior:"sr",
+  reactjs:"react", node:"node.js", nodejs:"node.js", cs:"computer science", vuejs:"vue", nextjs:"next.js", dotnet:".net", postgres:"postgresql", gcp:"google cloud", aws:"amazon web services", llm:"large language model" };
 // Two names for one job. Next to another word they mean the same: a "frontend
 // developer" is hired as a Frontend Engineer.
 const twins = { developer:["engineer", "engineering"], engineer:["developer", "engineering"], programmer:["developer", "engineer"], accountant:["accounting"], recruiter:["recruitment", "talent acquisition"] };
@@ -31,7 +32,7 @@ export function searchTerms(typed) {
 
 // A name may be half typed, so its words count from their first letters. In
 // a description the whole word has to be there.
-function hasWord(text, word, whole) {
+export function hasWord(text, word, whole) {
   for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
     if (at && letter.test(word[0]) && letter.test(text[at - 1])) continue;
     const next = text[at + word.length] || " ";
@@ -40,6 +41,20 @@ function hasWord(text, word, whole) {
     if (!letter.test(next) || next === "s" && !letter.test(text[at + word.length + 1] || " ")) return true;
   }
   return false;
+}
+
+// "Recruit" is in Recruiter and Recruitment. "Excel" isn't in Excellence: that is only how the word starts.
+const endings = new Set("s es d ed r er ers ing ings ment ments ant ants ist ists ship y".split(" "));
+export function closeTo(name, word) {
+  let near = 0;
+  for (let at = name.indexOf(word); at >= 0; at = name.indexOf(word, at + 1)) {
+    if (at && letter.test(name[at - 1]) && letter.test(word[0])) continue;
+    let end = at + word.length;
+    while (end < name.length && letter.test(name[end])) end++;
+    if (endings.has(name.slice(at + word.length, end))) return 2;
+    near = 1.5;
+  }
+  return near;
 }
 
 // 3: the title, the employer or the place says it all. 2: it starts that way.
