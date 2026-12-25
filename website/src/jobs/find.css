@@ -6,7 +6,7 @@
 
 :root[data-live] {
   --body:"Instrument Sans", system-ui, sans-serif; --inky:"Young Serif", Georgia, serif; --rest:#f3f3f7; --soft:#55555d; --ink:#000; --copy:#55555d; --field:#f3f3f7;
-  --go:cubic-bezier(.3,0,.1,1); --spring:cubic-bezier(.2,1.5,.4,1); --side:max(20px,50vw - 660px);
+  --go:cubic-bezier(.3,0,.1,1); --make:cubic-bezier(.16,.84,.24,1); --spring:cubic-bezier(.2,1.5,.4,1); --side:max(20px,50vw - 660px);
   font-variant-numeric:lining-nums;
   color:#000; word-spacing:normal;
 
@@ -61,12 +61,11 @@
   .narrowed .follow-up svg { width:16px; height:16px; stroke-width:2 } .narrowed .follow-up.plain { color:#000; background:var(--rest); padding:0 14px }
   .left-out summary { display:flex; align-items:center; text-decoration:none } .left-out > div { border-radius:22px }
 
-  /* One job, one tile. What it adds when you point at it hangs below, over its neighbours. */
-  .jobs { display:grid; gap:10px }
-  /* A card on its way out stays over its neighbours, and under the one coming in. */
-  .job { position:relative; height:84px; z-index:0; transition:z-index .16s linear(.5,.5 99%,1); cursor:pointer; content-visibility:visible }
-  .job-card { position:absolute; inset:0 0 auto; min-height:178px; border-radius:22px; background:var(--rest); overflow:hidden; isolation:isolate; display:flex; flex-direction:column; clip-path:inset(0 0 calc(100% - 84px) round 22px); transition:clip-path .13s cubic-bezier(.3,0,.4,1) }
-  .job[data-up] .job-card { inset:auto 0 0; flex-direction:column-reverse; clip-path:inset(calc(100% - 84px) 0 0 round 22px) }
+  /* One job, one tile. When it opens, its column moves aside at the same pace, so nothing is ever covered. */
+  .jobs { display:grid; gap:10px; clip-path:inset(0 -20px -400px) }
+  .jobs ~ :is(.after, .board-links) { translate:0 var(--under,0); transition:translate .38s var(--make) }
+  .job { position:relative; height:84px; z-index:0; transition:translate .38s var(--make) var(--w,0ms); cursor:pointer; content-visibility:visible }
+  .job-card { position:absolute; inset:0 0 auto; height:84px; border-radius:22px; background:var(--rest); overflow:hidden; isolation:isolate; contain:strict; transition:height .38s var(--make) }
   .job-card::before { content:""; position:absolute; left:var(--x,50%); top:var(--y,42px); width:960px; height:960px; margin:-480px; border-radius:50%; background:var(--k); transform:scale(0); transition:transform .18s ease-in .06s; z-index:-1 }
   .job-top { position:relative; flex:none; display:flex; align-items:center; justify-content:flex-start; gap:13px; width:100%; height:84px; min-height:0; padding:0 16px 0 15px; border:0; border-radius:22px; background:none; color:#000; text-align:left; font:440 14px/19px var(--body); scroll-margin:96px 0 24px }
   .job-top:focus-visible { outline-offset:-3px }
@@ -83,18 +82,16 @@
   .job-top > small { align-self:flex-start; margin-top:14px; font-size:13px; font-weight:560 } .job-top > small svg { width:15px; height:15px }
   .jobs[data-fits] .job-name > span { color:#1c1c22 } .jobs[data-fits] .job-top .pay-scrap { background:none; padding:0; clip-path:none }
 
-  .job-more { flex:1; display:flex; flex-direction:column; padding:0 18px 14px; font-size:14px; line-height:19.5px; color:#000; animation:show .1s }
-  .job[data-up] .job-more { padding:16px 18px 0 }
+  .job-more { position:absolute; inset:84px 0 auto; min-height:94px; display:flex; flex-direction:column; padding:0 18px 14px; font-size:14px; line-height:19.5px; color:#000; animation:show .1s }
   .job-more p { margin:0 0 5px } .job-more b { font-weight:640 }
   .job-foot { display:flex; align-items:center; gap:7px; height:40px; margin-top:auto; white-space:nowrap } .job-foot > span { margin-right:auto }
   .job-foot .pill { margin-right:-4px } .job-foot .pill + .pill { margin-left:4px }
 
   .job[data-lit] .job-card::before { transform:none; transition:transform .2s cubic-bezier(.1,.7,.2,1) }
   .job[data-lit] .job-name > span { color:#000 } .job[data-lit] .job-top .pay-scrap { background:#fff } .jobs[data-fits] .job[data-lit] .job-top .pay-scrap { background:none }
-  .job[data-on] { z-index:4; transition:none }
-  .job[data-on] .job-card { clip-path:inset(0 round 22px); transition:clip-path .12s cubic-bezier(.1,.8,.2,1) }
-  .job[style*="height"] .job-card { min-height:0 }
-  .jobs.blank .job { cursor:default } .jobs.blank .job-card { min-height:84px }
+  .job[data-on] { z-index:4 }
+  .job[data-on] .job-card { height:var(--tall) }
+  .jobs.blank .job { cursor:default }
 
   .after { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:26px } .after:empty { display:none }
   .find .pill.soft { background:var(--rest) } .find .job .pill.soft { background:rgba(255,255,255,.42) } .find .pill.soft:hover { background:#e6e6ee } .find .job .pill.soft:hover { background:rgba(255,255,255,.62) }
@@ -165,5 +162,5 @@
   @media(min-width:1700px) { --side:calc(50vw - 826px) }
   @media(max-width:430px) { .head > button.profile-link { display:none } .action-options button.profile-item { display:flex } .lettering { width:104px } }
   @media(max-width:345px) { header.head { gap:11px } .lettering { width:88px } .bird { width:36px } }
-  @media(prefers-reduced-motion:reduce) { .job, .job-card, .job-card::before, .job-top::before, .pill, .skill, .application, .job-more, .did-you, .over-proof, .over-posting > div, .action-options { transition-duration:.01s !important; animation:none !important } }
+  @media(prefers-reduced-motion:reduce) { .job, .after, .board-links, .job-card, .job-card::before, .job-top::before, .pill, .skill, .application, .job-more, .did-you, .over-proof, .over-posting > div, .action-options { transition-duration:.01s !important; animation:none !important } }
 }

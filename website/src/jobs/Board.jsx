@@ -3,6 +3,7 @@ import { createPortal, flushSync } from "react-dom";
 import { gist, headline, listing, reach, read, shortPay, terms } from "./gist.js";
 import { Icon } from "./Icon.jsx";
 
+const making = { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" };
 const tall = 84, gap = 10, least = 282, spare = 6;
 const colours = ["#43b0ff", "#ff9238", "#ff82c6", "#a48dff", "#46dd86"];
 // Two steps along and one down: neighbours never share a colour, however many stand side by side.
@@ -55,12 +56,12 @@ function More({ role, profile, waiting, live, save, applied }) {
   </div>;
 }
 
-const Tile = memo(function Tile({ role, at, colour, hot, tab, long, stage, Mark, shared }) {
+const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, stage, Mark, shared }) {
   const { job } = role, kept = lead(role).saved, [seen, setSeen] = useState(false);
   // Once read, the words stay in the tile, so closing it doesn't blank it.
   if (hot && !seen) setSeen(true);
-  return <div className="job" data-at={at} data-lit={hot ? "" : undefined} data-on={hot?.on ? "" : undefined} data-up={hot?.up ? "" : undefined}
-    style={{ "--k":colour, "--f":reach(job.fit) + "%", "--n":at, ...(hot && { "--x":hot.x + "px", "--y":hot.y + "px" }), ...(hot?.tap && { height:hot.tap }) }}>
+  return <div className="job" data-at={at} data-lit={hot ? "" : undefined} data-on={hot?.on ? "" : undefined}
+    style={{ "--k":colour, "--f":reach(job.fit) + "%", "--n":at, ...(by && { translate:`0 ${by}px`, "--w":wait + "ms" }), ...(hot && { "--x":hot.x + "px", "--y":hot.y + "px" }), ...(hot?.on && { "--tall":(hot.tap || tall + hot.room) + "px" }), ...(hot?.tap && { height:hot.tap }) }}>
     <div className="job-card">
       <button className="job-top" tabIndex={tab ? 0 : -1} aria-label={[job.title + " at " + job.company, shortPay(job.pay), stage || kept && "Saved"].filter(Boolean).join(", ")}>
         <Mark company={job.company} />
@@ -206,11 +207,20 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     return () => clearTimeout(done);
   }, [fits]);
 
-  const shown = Math.ceil(innerHeight / step), lines = Math.ceil(roles.length / across), spot = hot?.tap ? roles.findIndex(role => role.id === hot.id) : -1;
+  const shown = Math.ceil(innerHeight / step), lines = Math.ceil(roles.length / across), up = hot?.on ? hot : hot?.held, spot = up ? roles.findIndex(role => role.id === up.id) : -1;
   const first = Math.max(0, row - spare), end = Math.min(lines, row + shown + spare);
   // A tapped card is taller than its row. Far out of view it's only its height that stays.
-  const extra = spot < 0 ? [0, 0] : [Math.floor(spot / across) < first ? hot.tap - tall : 0, Math.floor(spot / across) >= end ? hot.tap - tall : 0];
+  const extra = spot < 0 || !up.tap ? [0, 0] : [Math.floor(spot / across) < first ? up.tap - tall : 0, Math.floor(spot / across) >= end ? up.tap - tall : 0];
+  // What stands under the wall makes room too, when the open card is near its end.
+  const under = spot >= 0 && !up.tap && end === lines ? up.lift + up.room : 0;
+  useLayoutEffect(() => { grid.current.parentElement.style.setProperty("--under", under + "px"); }, [under]);
   const visible = roles.slice(first * across, end * across), tabbed = tab >= first * across && tab < end * across ? tab : Math.min(roles.length - 1, row * across);
+
+  // How far each tile stands from its own place while a card near it is open.
+  const aside = at => {
+    if (spot < 0 || up.tap || at % across !== spot % across) return 0;
+    return up.lift + (at > spot ? up.room : 0);
+  };
 
   // Read what is on screen in spare moments, so pointing at a tile never waits for it.
   useEffect(() => {
@@ -227,20 +237,35 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
   function change(next) { now.current = next; flushSync(() => setHot(next)); }
   const tileAt = at => grid.current.querySelector(`[data-at="${at}"]`);
   function light(node, event) {
-    const { left, top, width } = node.getBoundingClientRect();
-    change({ id:roleOf(node), x:event ? event.clientX - left : width / 2, y:event ? event.clientY - top : tall / 2 });
+    const { left, top, width } = node.getBoundingClientRect(), id = roleOf(node), here = now.current, held = here?.on ? here : here?.held;
+    // The open card stays open until the next one does, so the tiles don't slide about under a passing pointer.
+    change(held?.id === id ? held : { id, held, x:event ? event.clientX - left : width / 2, y:event ? event.clientY - top : tall / 2 });
   }
   function show(node, { event, tap, byKey } = {}) {
     clearTimeout(timer.current);
     const before = node.getBoundingClientRect().top;
     if (now.current?.id !== roleOf(node)) light(node, event);
-    const height = node.querySelector(".job-card").offsetHeight, { top, bottom } = node.getBoundingClientRect(), roof = grid.current.closest(".find").querySelector(".seek").getBoundingClientRect().bottom;
-    const up = !tap && top + height > innerHeight - 8 && bottom - height > roof;
-    change({ ...now.current, on:true, up, byKey, tap:tap && height, y:up ? now.current.y + height - tall : now.current.y });
-    if (!tap) return;
+    const more = node.querySelector(".job-more");
+    // Focus can come back while the page is still being drawn. Its words are there a moment later.
+    if (!more) return void (timer.current = setTimeout(() => { if (node.isConnected && now.current?.id === roleOf(node)) show(node, { event, tap, byKey }); }));
+    const height = Math.max(178, tall + more.offsetHeight), opens = { ...now.current, held:null, on:true, byKey };
+    if (!tap) {
+      // The tiles below move down to make room. Where the window ends too soon its whole column moves up a little, but never away from the pointer.
+      const top = grid.current.getBoundingClientRect().top + Math.floor(node.dataset.at / across) * step, roof = grid.current.closest(".find").querySelector(".seek").getBoundingClientRect().bottom;
+      let lift = Math.max(Math.min(0, innerHeight - 10 - top - height), roof - top);
+      if (!byKey) lift = Math.min(Math.max(lift, last.current.y - top - height + 6), last.current.y - top - 6);
+      return change({ ...opens, lift:Math.round(lift), room:height - tall });
+    }
+    // Under a finger the tile really grows, so the page can be read on past it. The others go to their new places at its pace.
+    const topOf = item => item.getBoundingClientRect().top, tiles = [...grid.current.children], were = tiles.map(topOf);
+    change({ ...opens, tap:height });
     // The tile that was open above has closed. Keep this one under the finger, and all of it in view.
-    scrollBy(0, node.getBoundingClientRect().top - before);
+    scrollBy(0, topOf(node) - before);
     const over = node.getBoundingClientRect().bottom - innerHeight + 12;
+    if (!calm()) tiles.forEach((item, i) => {
+      const by = were[i] - topOf(item);
+      if (by) item.animate({ translate:[`0 ${by}px`, "0 0"] }, making);
+    });
     if (over > 0) scrollBy({ top:over, behavior:calm() ? "auto" : "smooth" });
   }
   // The card opens the moment the pointer slows on a tile. A quick pass over the wall only leaves colour behind.
@@ -250,6 +275,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     // While tiles are on their way to a new place, no card opens. The one the pointer ends on does.
     const wait = glides.current - performance.now(), { clientX, clientY } = event;
     if (wait > 0) {
+      last.current = { t:event.timeStamp, x:clientX, y:clientY };
       clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         const node = document.elementFromPoint(clientX, clientY)?.closest(".job");
@@ -263,7 +289,8 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     const here = now.current;
     if (node && here?.on && here.id === roleOf(node)) return;
     clearTimeout(timer.current);
-    if (!node) return here && change(null);
+    // Between two tiles the open one stays, so the one being reached for doesn't slide away.
+    if (!node) return here && !here.on && !here.held && change(null);
     if (here?.id !== roleOf(node)) light(node, event);
     if (slow) show(node, { event });
     else timer.current = setTimeout(() => { if (node.isConnected && now.current?.id === roleOf(node)) show(node); }, 60);
@@ -332,8 +359,8 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
         if (late) setMoved(n => n + 1);
       }}>
       {visible.map((role, i) => {
-        const at = first * across + i;
-        return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : null} tab={tabbed === at} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
+        const at = first * across + i, by = aside(at);
+        return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : up?.id === role.id ? up : null} by={by} wait={by && Math.min(6, Math.max(0, Math.abs(at - spot) / across - 1)) * 8} tab={tabbed === at} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
           long={lettered && measure(headline(role.job.title)) > wide * 1.84} Mark={Mark} shared={shared} />;
       })}
     </section>

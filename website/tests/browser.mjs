@@ -177,7 +177,7 @@ test("pointing at a job shows what matters in place, and moving on puts it back"
   await tile.and(page.locator("[data-on]")).waitFor();
   await more.getByText("They want").waitFor();
   assert.match(await text(more), /React/);
-  assert.deepEqual([await named(), await page.locator('.job[data-at="2"]').boundingBox()], [before, next], "nothing already on the page moves");
+  assert.deepEqual([await named(), await page.locator('.job[data-at="2"]').boundingBox()], [before, next], "what was already read stays under the eye");
   // The way to its buttons stays open, and saving here opens nothing.
   await button(/^Save /, more).click();
   await page.locator(".toast[data-shown]").waitFor();
@@ -194,6 +194,58 @@ test("pointing at a job shows what matters in place, and moving on puts it back"
   assert.equal(await paper.count(), 1, "Escape closes the menu before the job");
   await page.keyboard.press("Escape");
   await paper.waitFor({ state:"detached" });
+  assert.deepEqual(me.wrong, []);
+});
+
+test("tiles make room for the open one, never cover each other, and never leave the pointer behind", async t => {
+  const me = await visitor(t), { page, cards } = me;
+  await cards.nth(5).waitFor();
+  await page.waitForTimeout(700);
+  const at = n => page.locator(`.job[data-at="${n}"]`), box = n => at(n).locator(".job-card").boundingBox();
+  const across = await page.evaluate(() => getComputedStyle(document.querySelector(".jobs")).gridTemplateColumns.split(" ").length);
+  const rest = await Promise.all([0, 1, across, 2 * across].map(box)), credits = (await page.locator(".board-links").boundingBox()).y;
+  // Watch every frame while the pointer goes down a column and back.
+  await page.evaluate(across => {
+    window.seen = { covered:0, lost:0, frames:0 };
+    let y = 0;
+    addEventListener("pointermove", event => { y = event.clientY; }, true);
+    (function look() {
+      const open = document.querySelector(".job[data-on]"), card = open?.querySelector(".job-card").getBoundingClientRect();
+      if (card) {
+        seen.frames++;
+        const beside = by => document.querySelector(`.job[data-at="${+open.dataset.at + by}"] .job-card`)?.getBoundingClientRect(), below = beside(across), above = beside(-across);
+        seen.covered = Math.max(seen.covered, below ? card.bottom - below.top : 0, above ? above.bottom - card.top : 0);
+        if (window.still && (y < card.top || y > card.bottom)) seen.lost++;
+      }
+      requestAnimationFrame(look);
+    })();
+  }, across);
+  const go = async n => {
+    const { x, y, width } = await box(n);
+    await page.evaluate(() => { window.still = false; });
+    await page.mouse.move(x + width / 2, y + 42, { steps:12 });
+    await at(n).and(page.locator("[data-on]")).waitFor();
+    await page.evaluate(() => { window.still = true; });
+    await page.waitForTimeout(500);
+  };
+  await go(0);
+  const open = await box(0), pushed = await box(across);
+  assert.ok(open.height > rest[0].height + 80);
+  assert.ok(Math.abs(pushed.y - rest[2].y - (open.height - rest[0].height)) < 1, "the one below makes exactly enough room");
+  assert.deepEqual(await box(1), rest[1], "the next column stays put");
+  if (server) assert.ok((await page.locator(".board-links").boundingBox()).y > credits + 80, "what stands under the last row makes room too");
+  await go(across);
+  assert.deepEqual(await box(0), rest[0], "the one left behind closes in its own place");
+  await go(2 * across);
+  await go(across);
+  await go(0);
+  await page.mouse.move(4, 4);
+  await page.waitForTimeout(600);
+  assert.deepEqual(await Promise.all([0, 1, across, 2 * across].map(box)), rest, "everything goes back");
+  const { covered, lost, frames } = await page.evaluate(() => seen);
+  assert.ok(frames > 60);
+  assert.ok(covered <= 0, `one tile covered another by ${covered}px`);
+  assert.equal(lost, 0, "the open card stays under the pointer");
   assert.deepEqual(me.wrong, []);
 });
 
