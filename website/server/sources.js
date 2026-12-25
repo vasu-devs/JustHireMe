@@ -1,6 +1,7 @@
 import { workdayPath, workdaySites } from "../src/jobs/employerLinks.js";
 import { postingKey, publicId } from "../src/jobs/openingLinks.js";
 import { placeMode, readPlaces } from "../src/jobs/places.js";
+import { structuredPay } from "./payFacts.js";
 
 export { sources } from "./boards.js";
 const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", rsquo: "’", bull: "•" };
@@ -74,6 +75,7 @@ export function normalize({ provider, slug, company, countries }, job, now) {
     places = greenhousePlaces(job);
     workplace = placeMode(job.location?.name);
     commitment = title?.match(titleTerms)?.slice(1).find(Boolean);
+    pay = structuredPay(job.pay_input_ranges);
   } else if (provider === "workday") {
     if (!job.posted || !job.canApply) return;
     url = job.externalUrl;

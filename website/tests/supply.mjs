@@ -108,6 +108,7 @@ test("only jobs within reach are read, and the others keep their place and expla
 });
 
 import { listingFacts } from "../server/listingFacts.js";
+import { structuredPay } from "../server/payFacts.js";
 import { supplySummary } from "../server/collector.js";
 import { day, freshJobs } from "../src/jobs/freshness.js";
 const facts = description => listingFacts({description,workplace:"Not listed",commitment:"Other",pay:""});
@@ -117,12 +118,12 @@ test("pay and job filters accept employer statements without rewriting structure
   const result=facts(description);
   assert.equal(result.workplace,"Hybrid");
   assert.equal(result.commitment,"Full-time");
-  assert.equal(result.pay,"Base Pay Range · $95,000—$130,000 CAD");
+  assert.equal(result.pay,"$95,000 – $130,000 CAD");
   assert.equal(facts("This is a hybrid role.").workplace,"Hybrid");
   assert.equal(facts("Job type: Part time\nLocation: Remote (India)").commitment,"Part-time");
   assert.equal(facts("This role is fully remote.").workplace,"Remote");
-  assert.equal(facts("Salary: £25 - £35 per hour.").pay,"Salary · £25 - £35 per hour");
-  assert.match(facts("Base pay: $80,000-$94,000. OTE: $100,000-$122,000").pay,/ranges in description/);
+  assert.equal(facts("Salary: £25 - £35 per hour.").pay,"£25 – £35 per hour");
+  assert.equal(facts("Base pay: $80,000-$94,000. OTE: $100,000-$122,000").pay,"$80,000 – $94,000");
   assert.match(facts("For Spain based hires: Estimated annual salary is between €94,000 - €130,000.").pay,/local pay/);
   const job={description,workplace:"On-site",commitment:"Internship",pay:"$20/hr"};
   assert.equal(listingFacts(job),job);
@@ -137,7 +138,7 @@ test("generic benefits, quotas, contradictions and negated work arrangements sta
     "This role is remote or hybrid.", "This is a hybrid role. #LI-Remote",
     "No remote work. #LI-Remote", "Location: Remote / On-site", "This is a remote support role.",
     "Job type: Full-time\nJob type: Part-time", "Salary: ₹10 - ₹20 lakh",
-    "Base Pay Range\n$1—$1 USD", "Annual Base Salary Range: $37.50—$65.40 USD", "Salary: ₹65—₹75 INR",
+    "Base Pay Range\n$1—$1 USD", "Salary: ₹65—₹75 INR",
   ]) assert.deepEqual(facts(text),{description:text,workplace:"Not listed",commitment:"Other",pay:""},text);
 });
 
@@ -243,6 +244,31 @@ test("one employer's jobs in several countries are read country by country",asyn
   assert.deepEqual(await readBoard(s,now,signal,{},30),[]);
   assert.deepEqual(asked,["in","gb"]);
 });
-test("pay set by region points to the description instead of quoting one zone",()=>{
-  assert.match(facts("Zone A: $150,000 - $180,000 USD\nZone B: $130,000 - $160,000 USD").pay,/^$|description/);
+test("pay set by region is given as the whole span, and says it depends on the place",()=>{
+  assert.equal(facts("Pay range\nZone A: $150,000 - $180,000 USD\nZone B: $130,000 - $160,000 USD").pay,"$130,000 – $180,000 · depends on the place or level");
+});
+
+test("pay is read from the many ways employers write it, and other money never is",()=>{
+  for (const [text,pay] of [
+    ["Pay Range:\n\n$26.92—$40.38 USD","$26.92 – $40.38 per hour"],
+    ["Hourly rate: £13.50 per hour","£13.50 per hour"],
+    ["The base salary for this role starts at $104,000 per year.","From $104,000"],
+    ["Salary range: 86,400 - $108,000","$86,400 – $108,000"],
+    ["For this position the salary range is $120k-150k.","$120,000 – $150,000"],
+    ["The OTE range for this role is:\n$115,000—$185,000 USD","OTE · $115,000 – $185,000"],
+    ["You will manage a budget of $400,000 - $500,000.",undefined],
+    ["We raised $40,000,000 to build this.",undefined],
+    ["Salary depends on experience. Referral bonus of $2,000.",undefined],
+    ["Intern pay: $20 - $30 per hour.\nDirector pay range: $180 - $220 per hour.","See pay ranges in description"],
+  ]) assert.equal(facts(text).pay||undefined,pay,text);
+});
+
+test("the pay an employer fills in is used as it is",()=>{
+  const cents=(title,low,high,currency="USD")=>({title,min_cents:low*100,max_cents:high*100,currency_type:currency});
+  assert.equal(structuredPay([cents("Base Salary",146500,198300)]),"$146,500 – $198,300");
+  assert.equal(structuredPay([cents("San Francisco",180000,220000),cents("Austin",150000,190000)]),"$150,000 – $220,000 · depends on the place or level");
+  assert.equal(structuredPay([cents("Hiring Range",26.92,40.38)]),"$26.92 – $40.38 per hour");
+  assert.equal(structuredPay([cents("On-target earnings",115000,185000)]),"OTE · $115,000 – $185,000");
+  assert.equal(structuredPay([cents("Monthly pay",4200,5200,"EUR")]),"€4,200 – €5,200 per month");
+  for (const nothing of [undefined,[],[cents("Pay",1,1)],[cents("Pay",50000,40000)],[cents("Pay",50000,60000,"XYZ")]]) assert.equal(structuredPay(nothing),"");
 });

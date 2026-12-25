@@ -99,7 +99,7 @@ export function sourceFor(provider, slug, company) {
   }
   const url = {
     ashby: "https://api.ashbyhq.com/posting-api/job-board/" + slug + "?includeCompensation=true",
-    greenhouse: "https://boards-api.greenhouse.io/v1/boards/" + slug + "/jobs?content=true",
+    greenhouse: "https://boards-api.greenhouse.io/v1/boards/" + slug + "/jobs?content=true&pay_transparency=true",
     lever: "https://api.lever.co/v0/postings/" + slug + "?mode=json",
     recruitee: "https://" + slug + ".recruitee.com/api/offers/",
     smartrecruiters: "https://api.smartrecruiters.com/v1/companies/" + slug + "/postings",

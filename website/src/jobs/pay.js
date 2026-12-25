@@ -14,7 +14,7 @@ const number = (text, unit = "") => {
 };
 const tenth = value => String(Math.round(value * 10) / 10);
 const short = (value, sign) => sign === "₹" && value >= 100000 ? tenth(value / 100000) + "L" : value >= 1000000 ? tenth(value / 1000000) + "M" :
-  value >= 10000 ? tenth(value / 1000) + "K" : value.toLocaleString("en");
+  value >= 10000 ? tenth(value / 1000) + "K" : value < 1000 && value % 1 ? value.toFixed(2) : value.toLocaleString("en");
 
 export function payLabel(pay) {
   const found = amounts.exec(pay || "");

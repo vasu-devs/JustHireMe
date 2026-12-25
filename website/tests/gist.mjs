@@ -17,7 +17,7 @@ test("one role in several places is one tile, and the order stays", () => {
 
 test("pay is short, and never says anything the posting didn't", () => {
   for (const [pay, short] of [["$156,000 - $205,000", "$156–205k"], ["OTE · $94,000 - $104,000", "OTE $94–104k"], ["Base Pay Range · $95,000—$130,000 CAD", "$95–130k CAD"],
-    ["£25 - £35 per hour", "£25–£35 an hour"], ["₹30L – ₹50L • Offers Equity", "₹30–50L"], ["$90K – $1.2M", "$90k–$1.2M"], ["Annual Base Salary Range · $125,000—$125,000 USD", "$125k"], ["", ""], [undefined, ""]])
+    ["£25 - £35 per hour", "£25–£35 an hour"], ["£13.50 per hour", "£13.50 an hour"], ["$130,000 – $180,000 · depends on the place or level", "$130–180k"], ["₹30L – ₹50L • Offers Equity", "₹30–50L"], ["$90K – $1.2M", "$90k–$1.2M"], ["Annual Base Salary Range · $125,000—$125,000 USD", "$125k"], ["", ""], [undefined, ""]])
     assert.equal(shortPay(pay), short, pay);
 });
 
