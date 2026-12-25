@@ -114,6 +114,10 @@ test("countries named in the title narrow a job listed for a whole region", () =
   assert.equal(at("Singapore", "AI Engineer (Japan, Singapore)").where, "local");
   for (const title of ["AI Engineer", "AI Engineer (APAC)", "AI Engineer (Python, India)", "AI Engineer (Agents)"]) assert.equal(at("Pune, India", title).where, "remote", title);
   assert.equal(at("Toronto, Canada", "AI Engineer, Public Sector (US)", "United States · Canada").where, "remote");
+  // Where no place is listed at all, the title is the only one to say.
+  assert.equal(at("Pune, India", "AI Engineer (Remote in the US)", "Not listed").blocked, true);
+  assert.equal(at("Austin, TX", "AI Engineer (Remote in the US)", "Not listed").where, "remote");
+  for (const code of ["CA", "DE", "IN", "GA", "AI", "m/f/d"]) assert.equal(at("Pune, India", `AI Engineer (${code})`, "Not listed").where, "unknown", code);
 });
 
 test("another city is a move for a desk job and out of reach for work done in person", () => {
