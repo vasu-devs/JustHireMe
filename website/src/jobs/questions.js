@@ -90,6 +90,8 @@ export function questionText({place, years, any}, keywords = "") {
 }
 
 const experience = new WeakMap();
+// The collector has read which postings don't ask for any.
+export const asksYears = job => job.years !== undefined ? job.years : experienceOf(job)?.minimum ?? null;
 export function experienceOf(job) {
   if (experience.has(job)) return experience.get(job);
   const requirement = experienceRequirement(job.description || "");
@@ -147,7 +149,7 @@ export function guideFor(guide) {
       reasons.push(location);
     }
     if (years !== null) {
-      const exp = experienceOf(job);
+      const exp = asksYears(job) === null ? null : experienceOf(job);
       if (!exp) return {skip:"No clear experience range"};
       if (years < exp.minimum) return {skip:"Below the listed experience", proof:exp.label};
       if (exp.maximum !== null && years > exp.maximum) return {skip:"Above the listed range", proof:exp.label};

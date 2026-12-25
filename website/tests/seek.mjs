@@ -18,7 +18,7 @@ test("a role is found under the names employers use, in the title", async () => 
   assert.deepEqual(titles(await search(jobs, "hr")), ["People Partner"]);
   const drivers = await search(jobs, "driver");
   assert.deepEqual(titles(drivers), ["Driver", "Driver Operations Lead"]);
-  assert.equal(drivers.mentioned, 1);
+  assert.equal(await drivers.mentioned, 1);
 });
 
 test("a skill counts when the posting asks for it", async () => {

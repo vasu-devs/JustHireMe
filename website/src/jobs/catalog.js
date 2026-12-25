@@ -11,12 +11,18 @@ const partUrl = (revision, at) => listUrl + "?part=" + at + "&revision=" + revis
 export const recentCatalog = checked => catalogAge(checked) !== "expired";
 const open = async () => typeof caches === "undefined" || typeof CompressionStream === "undefined" ? null : caches.open(shelf);
 
+// Compressing happens on the thread that answers taps, so it goes in small sips.
+const sips = () => new TransformStream({ async transform(chunk, out) {
+  for (let at = 0; at < chunk.length; at += 65536) { out.enqueue(chunk.subarray(at, at + 65536)); await breathe(); }
+} });
 async function keep(address, body, tag) {
   const cache = await open();
   if (!cache) return false;
-  await cache.put(address, new Response(new Blob([body]).stream().pipeThrough(new CompressionStream("gzip")), { headers:tag ? { ETag:tag } : {} }));
+  await cache.put(address, new Response(new Blob([body]).stream().pipeThrough(sips()).pipeThrough(new CompressionStream("gzip")), { headers:tag ? { ETag:tag } : {} }));
   return true;
 }
+// Descriptions are shown first and kept after, one part at a time.
+let keeping = Promise.resolve();
 async function kept(address) {
   const saved = await (await open())?.match(address);
   return saved && { tag:saved.headers.get("ETag"), body:saved.body.pipeThrough(new DecompressionStream("gzip")) };
@@ -25,6 +31,7 @@ async function kept(address) {
 // The list goes in last, once the descriptions that were asked for are beside
 // it. Until then the one from last time stays whole.
 async function keepList(body, tag, revision) {
+  await keeping;
   if (!await keep(listUrl, body, tag)) return false;
   const cache = await open();
   for (const { url } of await cache.keys()) if (url.includes("?part=") && !url.endsWith("&revision=" + revision)) await cache.delete(url);
@@ -161,7 +168,7 @@ export async function loadText(catalog, parts, signal) {
     if (!text) {
       const chunks = [];
       text = await readPart((await ask(address, signal, "no-store")).body, catalog.revision, chunks);
-      await keep(address, new Blob(chunks)).catch(() => {});
+      keeping = keeping.then(() => keep(address, new Blob(chunks))).catch(() => {});
     }
     for (const [id, words] of text) found.set(id, words);
   }));

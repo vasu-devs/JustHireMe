@@ -1,3 +1,5 @@
+import { remoteOnly } from "../src/jobs/intent.js";
+import { experienceMinimum } from "../src/jobs/requirements.js";
 import { plainTitle } from "../src/jobs/titles.js";
 import { statedPay } from "./payFacts.js";
 
@@ -42,9 +44,11 @@ function workMode(title, text) {
 }
 
 export function listingFacts(listing) {
-  const { called, ...job } = listing;
+  const { called, years, only, ...job } = listing;
   const name = job.title && plainTitle(job.title, job.location), fields = name === job.title ? {} : { called:name };
   if (!job.description || job.provider === "reviewed") return { ...job, ...fields };
+  // The years of experience it asks for. Null says the posting was read and doesn't name any.
+  fields.years = experienceMinimum(job.description);
   if (!job.pay) {
     const pay = statedPay(job.description, name => (job.location || "").toLowerCase().includes(name.toLowerCase()));
     if (pay) fields.pay = pay;
@@ -58,5 +62,8 @@ export function listingFacts(listing) {
     const type = unique(job.description,hours);
     if (type) fields.commitment = type;
   }
-  return called === undefined && !Object.keys(fields).length ? listing : { ...job, ...fields };
+  const result = { ...job, ...fields }, country = remoteOnly(result);
+  if (country !== undefined) result.only = country;
+  const names = Object.keys(result);
+  return names.length === Object.keys(listing).length && names.every(name => result[name] === listing[name]) ? listing : result;
 }

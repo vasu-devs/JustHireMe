@@ -221,7 +221,9 @@ test("the offline copy is compressed, holds what was read, and never mixes two d
   assert.equal(again.failed,false);
   assert.deepEqual(here.asked,["/api/openings"]);
   // Something read once is read from this device the next time, even with no connection.
+  // It is shown first and kept a moment later.
   await loadText(again,[far]);
+  while (![...offline.saved.keys()].some(url=>url.includes("part="+far+"&"))) await new Promise(done=>setTimeout(done,5));
   here.asked.length = 0;
   assert.ok((await loadText(again,[far])).size>0);
   assert.deepEqual(here.asked,[]);

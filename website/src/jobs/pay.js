@@ -16,8 +16,14 @@ const tenth = value => String(Math.round(value * 10) / 10);
 const short = (value, sign) => sign === "₹" && value >= 100000 ? tenth(value / 100000) + "L" : value >= 1000000 ? tenth(value / 1000000) + "M" :
   value >= 10000 ? tenth(value / 1000) + "K" : value < 1000 && value % 1 ? value.toFixed(2) : value.toLocaleString("en");
 
+const labels = new Map();
 export function payLabel(pay) {
-  const found = amounts.exec(pay || "");
+  if (!pay) return "";
+  if (!labels.has(pay)) labels.set(pay, label(pay));
+  return labels.get(pay);
+}
+function label(pay) {
+  const found = amounts.exec(pay);
   if (!found) return "";
   const [, written, first, unit, last, lastUnit] = found, sign = signs[written] || written;
   const low = number(first, unit || (number(first) < 1000 ? lastUnit : "")), high = last ? number(last, lastUnit) : low;

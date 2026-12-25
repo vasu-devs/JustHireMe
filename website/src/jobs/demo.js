@@ -4,7 +4,7 @@ import { arriving, forgetCatalog } from "./catalog.js";
 import { forgetRanking, rankedCatalog } from "./ranking.js";
 import { profileGraph, withEvidence } from "./fit.js";
 import { locationMatcher, remoteLocationMatcher } from "./intent.js";
-import { experienceOf, guidedRows, placeAsked } from "./questions.js";
+import { guidedRows, placeAsked } from "./questions.js";
 import { hasWord, mentions } from "./terms.js";
 import { plain } from "./names.js";
 import { allows, beginsName, newcomer, rankJob, readSearch, spelled, vocabulary } from "./seek.js";
@@ -97,8 +97,9 @@ const postedTimes = new WeakMap();
 function textOf(job, live = true) {
   let parts = searchText.get(job);
   if (!parts) {
-    parts = { title:plain(job.title || ""), company:plain(job.company || ""), text:(job.description || "").toLowerCase(),
-      name:[job.title, job.company, job.location, job.workplace, job.commitment].join(" ").toLowerCase() };
+    let text;
+    parts = { title:plain(job.title || ""), company:plain(job.company || ""), name:[job.title, job.company, job.location, job.workplace, job.commitment].join(" ").toLowerCase(),
+      get text() { return text ??= (job.description || "").toLowerCase(); } };
     // The example board’s own jobs can be edited.
     if (live) searchText.set(job, parts);
   }
@@ -110,14 +111,15 @@ function wordsOf(jobs, key) {
   if (!spellings.has(key)) spellings.set(key, vocabulary(jobs.map(job => job.title + " " + job.company + " " + job.location)));
   return spellings.get(key);
 }
-// Reading eight thousand descriptions takes a moment. Start when someone enters
-// the search box, a few at a time, so the first letter doesn't wait for it.
+// Reading every description takes a moment. Start when someone enters the search
+// box, a few at a time, so a search for a skill doesn't wait for it.
 export async function prepareSearch(jobs) {
   for (let i = 0; i < jobs.length; i += 150) {
-    jobs.slice(i, i + 150).forEach(job => { textOf(job); experienceOf(job); });
-    await new Promise(done => setTimeout(done));
+    jobs.slice(i, i + 150).forEach(job => textOf(job).text);
+    await pause();
   }
 }
+const pause = () => new Promise(done => setTimeout(done));
 function postedTime(job) {
   if (!postedTimes.has(job)) postedTimes.set(job, Date.parse(job.posted));
   return postedTimes.get(job);
@@ -141,8 +143,24 @@ function mixEmployers(rows, alike) {
   }
   return out.concat(held);
 }
+// The jobs whose descriptions have the words, read a few milliseconds at a time so nothing on the page stalls.
+async function mentioning(unread, signal) {
+  const found = [];
+  await pause();
+  for (let i = 0, since = performance.now(); i < unread.length && !signal?.aborted; i++) {
+    const [job, plan] = unread[i];
+    if (rankJob(plan, textOf(job), job)) found.push(job);
+    if (performance.now() - since > 8) { await pause(); since = performance.now(); }
+  }
+  return found;
+}
 // How many tiles these make: a role open in nine cities is one.
 const tiles = rows => merge(rows).length;
+// The highest first. Each value is worked out once, not at every comparison.
+function highest(rows, value) {
+  const values = rows.map(value);
+  return rows.map((_, i) => i).sort((a, b) => values[b] - values[a]).map(i => rows[i]);
+}
 function listings(board, filters, live) {
   const { jobs, profile, saved, drafts, applications } = board;
   const { view_name, search_text, region, work_filter, job_type, with_pay, posted_days, oldest_first, page_start, category, level } = filters;
@@ -166,20 +184,23 @@ function listings(board, filters, live) {
     if (category && jobCategory(job) !== category || level && jobLevel(job) !== level) return false;
     return inRegion(job.location);
   });
-  let ranks = new Map(), asked, elsewhere, fixed;
+  let ranks = new Map(), silent = new Map(), asked, elsewhere;
   // Someone asking for lakhs means India, and someone asking for pounds means Britain.
-  const spent = { "₹":locationMatcher("India"), "£":locationMatcher("United Kingdom") }, silent = new Map();
-  const seek = (typed, loose) => {
-    silent.clear();
+  const spent = { "₹":locationMatcher("India"), "£":locationMatcher("United Kingdom") };
+  // "unread" collects the jobs whose title, employer and place don't answer, without reading their descriptions.
+  const seek = (typed, loose, unread) => {
     // "Marketing in London" is a role and a place. Employers write the place in many ways, so it's compared as one.
     const { place, others } = live && !region ? placeAsked(typed) : { others:typed }, there = place && locationMatcher(place);
     const whole = readSearch(typed), inside = place ? readSearch(others) : whole;
-    const found = new Map(), away = [];
+    // Whether a job asks for a skill is in its description, so those have to be read.
+    if (unread && [whole, inside].some(plan => plan.pay || plan.words.some(term => term.skill))) return;
+    const found = new Map(), silent = new Map(), away = [];
     let started = 0, meant = 0;
     for (const job of pool) {
       const here = there?.(job.location), plan = here ? inside : whole;
       if (!allows(plan, job)) continue;
-      let rank = rankJob(plan, textOf(job, live), job, loose);
+      let { title, company, name } = textOf(job, live), rank = rankJob(plan, unread ? { title, company, name, text:"" } : textOf(job, live), job, loose);
+      if (!rank && unread) unread.push([job, plan]);
       // A job somewhere else can have the place in its title.
       if (place && !here) rank = Math.min(rank, 1);
       if (rank && plan.pay && !paysAtLeast(job.pay, plan.pay)) {
@@ -191,21 +212,39 @@ function listings(board, filters, live) {
       else if (place && !inside.empty) away.push(job);
     }
     // "Excel" is a word of its own, not the start of Excellence. "Engin" is only a start.
-    if (started && meant >= started && !beginsName(inside.said)) for (const [job, rank] of found) if (rank === 1.5) found.delete(job);
-    return { found, place, plan:inside, away };
+    if (started && !beginsName(inside.said)) {
+      if (meant >= started) { for (const [job, rank] of found) if (rank === 1.5) found.delete(job); }
+      else if (unread) return;
+    }
+    return { found, silent, place, plan:inside, away, unread };
+  };
+  const named = answer => [...answer.found.values()].filter(rank => rank > 1).length;
+  // From the names alone, or undefined when the descriptions have to decide.
+  const answer = names => {
+    const list = () => names ? [] : undefined;
+    let asked = seek(search_text, false, list());
+    if (!asked) return;
+    // Nothing yet can mean the last word is only half typed, or that one is misspelt.
+    if (names ? !named(asked) : !asked.found.size) {
+      const half = seek(search_text, true, list());
+      if (names && (!half || named(half))) return;
+      if (half.found.size) asked = half;
+    }
+    if (live && jobs.length && named(asked) < 3) {
+      const used = word => { let times = 0; pool.some(job => hasWord(textOf(job).text, word, true) && ++times > 7); return times; };
+      const fixed = spelled(search_text, wordsOf(jobs, board.catalog || jobs), used), better = fixed && seek(fixed, false, list());
+      if (names && fixed && !better) return;
+      // An employer can misspell a word too.
+      if (better && (named(better) > named(asked) * 9 || !asked.found.size && better.found.size)) asked = { ...better, fixed };
+    }
+    if (!names || named(asked) && !asked.silent.size) return asked;
   };
   let rows = pool;
   if (search_text.trim()) {
-    asked = seek(search_text);
-    // Nothing yet can mean the last word is only half typed, or that one is misspelt.
-    if (!asked.found.size) { const half = seek(search_text, true); if (half.found.size) asked = half; }
-    const named = answer => [...answer.found.values()].filter(rank => rank > 1).length;
-    if (live && jobs.length && named(asked) < 3) {
-      const used = word => { let times = 0; pool.some(job => hasWord(textOf(job).text, word, true) && ++times > 7); return times; };
-      const text = spelled(search_text, wordsOf(jobs, board.catalog || jobs), used), better = text && seek(text);
-      // An employer can misspell a word too.
-      if (better && (named(better) > named(asked) * 9 || !asked.found.size && better.found.size)) { asked = better; fixed = text; }
-    }
+    // Titles, employers and places nearly always decide what is shown. The descriptions then only say how many
+    // more jobs mention the words, and that can wait until the page is up.
+    asked = live && filters.wall && !filters.wide && !filters.guide && answer(true) || answer();
+    silent = asked.silent;
     ranks = asked.found;
     rows = pool.filter(job => ranks.has(job));
     if (asked.place && !asked.plan.empty && ![...ranks.values()].some(rank => rank > 1)) {
@@ -215,7 +254,7 @@ function listings(board, filters, live) {
   }
   const timestamp = view_name === "applications"
     ? job => Date.parse(applications.get(job.id)?.submitted || drafts.get(job.id).updated) : postedTime;
-  rows.sort((a, b) => oldest_first ? timestamp(a) - timestamp(b) : timestamp(b) - timestamp(a));
+  rows = highest(rows, job => oldest_first ? -timestamp(job) : timestamp(job));
   if (filters.best_match) {
     const worth = live ? job => job.fit?.score || 0 : job => matching(profile, job).length;
     // Asking for a role by name puts it first, unless the person can't take it.
@@ -237,9 +276,9 @@ function listings(board, filters, live) {
   // A job that arrived among another country's is in that country, and needs no reading.
   const country = home && readPlaces(filters.near).places[0]?.country, abroad = job => { const place = board.catalog?.places?.[job.part]; return place && place !== country && place !== "any" && place !== "other"; };
   const close = new Map(home && rows.map(job => [job, !abroad(job) && ["local", "remote", "global"].includes(home(job)) ? 1 : 0]));
-  let near = 0;
+  let near = 0, shown;
   // A role open in nine cities is shown by the one that's nearest.
-  if (home) rows.sort((a, b) => close.get(b) - close.get(a));
+  if (home) rows = highest(rows, job => close.get(job));
   if (live && view_name === "find" && !oldest_first && !filters.employer && !rows.some(job => job.fit)) {
     // A role open in nine cities is one of its employer's cards, not nine. Among a
     // day's jobs, the ones that say what they pay come first.
@@ -251,9 +290,12 @@ function listings(board, filters, live) {
       return (named >= 3.5 ? 4 : Math.floor(named)) * 1000 + here * 100 + named * 10 + (asked.plan.early || asked.plan.intern ? newcomer(asked.plan, job) : 0);
     };
     const roles = new Map(merge(rows).map(role => [role.job, role.openings]));
-    const order = new Map([...roles.keys()].map(job => [job, [rank(job), -Math.floor((newest - postedTime(job)) / 86400000), +!!payLabel(job.pay)]]));
-    const jobs = [...roles.keys()].sort((a, b) => { const [r, d, p] = order.get(a), [s, e, q] = order.get(b); return s - r || e - d || q - p; });
-    rows = mixEmployers(jobs, (a, b) => order.get(a).every((value, i) => value === order.get(b)[i])).flatMap(job => roles.get(job));
+    const listed = [...roles.keys()].map(job => [job, rank(job), -Math.floor((newest - postedTime(job)) / 86400000), +!!payLabel(job.pay)])
+      .sort(([, r, d, p], [, s, e, q]) => s - r || e - d || q - p);
+    let same = 0;
+    const alike = new Map(listed.map((row, i) => [row[0], i && row.some((value, at) => at && value !== listed[i - 1][at]) ? ++same : same]));
+    rows = mixEmployers(listed.map(([job]) => job), (a, b) => alike.get(a) === alike.get(b)).flatMap(job => roles.get(job));
+    shown = roles.size;
   }
   const page = results => results.slice(page_start, filters.all ? undefined : page_start + 21).map(job => {
     const application = applications.get(job.id);
@@ -268,13 +310,13 @@ function listings(board, filters, live) {
   // How many more tiles they would add, not how many openings.
   const more = (rows, rest) => rest.length ? tiles([...rows, ...rest]) - tiles(rows) : 0;
   // What the page has to say about how the words were read.
-  const closest = near > 0 && near < tiles(rows) ? filters.near : undefined;
-  const read = !asked ? { near:closest } : { near:closest, fixed, elsewhere, pays:asked.plan.pay?.said, silent:rest.length > 0 && silent.get(rest[0]), only:rows.length > 0 && rows.every(job => ranks.get(job) <= 1) && (silent.get(rows[0]) || true) };
+  const closest = near > 0 && near < shown ? filters.near : undefined;
+  const read = !asked ? { near:closest } : { near:closest, fixed:asked.fixed, elsewhere, pays:asked.plan.pay?.said, silent:silent.get(rest[0]), only:rows.length > 0 && rows.every(job => ranks.get(job) <= 1) && (silent.get(rows[0]) || true) };
   if (live && view_name === "find" && filters.guide) {
     return guidedRows(rows, filters.guide, filters.signal).then(async ({ matches, excluded }) => ({ rows:page(matches), excluded, read,
       mentioned:more(matches, rest.length ? (await guidedRows(rest, filters.guide, filters.signal)).matches : rest) }));
   }
-  return filters.wall ? { rows:page(rows), mentioned:more(rows, rest), read } : page(rows);
+  return filters.wall ? { rows:page(rows), mentioned:asked?.unread ? mentioning(asked.unread, filters.signal).then(others => more(rows, [...rest, ...others])) : more(rows, rest), read } : page(rows);
 }
 
 const emptyProfile = { full_name: "", goal: "", region: "", workplace: "", skills: "", projects: "", introduction: "", portfolio: "" };
@@ -528,7 +570,7 @@ export async function completeSaved(filled) {
 }
 
 export async function demoRequest(session, name, data, signal) {
-  if (name === "jobs" && data.guide) data = {...data, signal};
+  if (name === "jobs") data = {...data, signal};
   if (!session.device) return run(temporary, session, name, data);
   const db = await deviceStore();
   if (!db) {

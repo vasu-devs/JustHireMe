@@ -58,6 +58,9 @@ function restriction(description) {
 }
 
 const isRemote = (job, mode = readPlaces(job.location).mode) => job.workplace === "Remote" || !job.workplace && mode === "Remote";
+// The one country a remote job takes people from, null when it doesn't say, and nothing for other jobs. The collector
+// has read it already, so the page knows before the posting arrives.
+export const remoteOnly = job => !isRemote(job) ? undefined : job.only !== undefined ? job.only : restriction(job.title + "\n" + (job.description || "")) || null;
 
 // local: where they asked. remote: open to their country. global: open to all.
 // check: may be open to them. different: another city. abroad: another country.
@@ -68,7 +71,7 @@ function compareLocation(job, wanted, limit) {
   const placed = wanted.every(want => want.country || want.region);
   const home = place => wanted.some(want => want.region ? covers(want.region, place) : want.country && want.country === place.country);
   if (remote) {
-    const country = limit === undefined ? restriction(job.title + "\n" + (job.description || "")) : limit;
+    const country = limit === undefined ? remoteOnly(job) : limit;
     if (country && placed && !home({ country })) return { kind:"restricted", country };
   }
   if (!places.length) return { kind:"unknown" };
@@ -121,7 +124,7 @@ export function level(title, commitment) {
 export const reachable = (job, places) => !["different","abroad"].includes(compareLocation(job, places, null).kind);
 
 // What a posting says regardless of who reads it. Ranking works it out once.
-export const postingFacts = job => ({ requirement:experienceRequirement(job.title + "\n" + job.description), limit:isRemote(job) && restriction(job.title + "\n" + (job.description || "")) || null, languages:languageRequirement(job) });
+export const postingFacts = job => ({ requirement:experienceRequirement(job.title + "\n" + job.description), limit:remoteOnly(job) || null, languages:languageRequirement(job) });
 
 export function searchIntent(profile) {
   const years = String(profile.years ?? "").trim(), places = preferences(profile.region);

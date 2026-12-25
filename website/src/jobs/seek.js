@@ -4,7 +4,7 @@ import { known, plain } from "./names.js";
 import { closeTo, hasWord, searchRank, searchTerms } from "./terms.js";
 import { payAsked } from "./pay.js";
 import { jobCategory, jobLevel } from "./facets.js";
-import { experienceOf } from "./questions.js";
+import { asksYears } from "./questions.js";
 import { askedFor, skillNames } from "./fit.js";
 import { readPlaces } from "./places.js";
 
@@ -110,8 +110,8 @@ export function newcomer(plan, job) {
   if (level === "intern") return plan.intern ? 3 : 2;
   if (!plan.early || level && level !== "junior" && level !== "mid") return 0;
   if (level === "junior") return 3;
-  const asks = experienceOf(job);
-  return asks ? asks.minimum <= 1 ? 1 : 0 : plan.role ? learnt.has(jobCategory(job)) ? 1 : .5 : 0;
+  const years = asksYears(job);
+  return years !== null ? years <= 1 ? 1 : 0 : plan.role ? learnt.has(jobCategory(job)) ? 1 : .5 : 0;
 }
 
 // 6: the employer has that name. 5: the title says it as typed. 4.5: by its other name. 4: by a name close to it.
@@ -198,7 +198,7 @@ export function spelled(typed, words, used) {
     }
     // Two words typed as one.
     if (!best || near > 1) for (let at = 3; at <= word.length - 3; at++) if ((words.get(word.slice(0, at)) || 0) > 9 && (words.get(word.slice(at)) || 0) > 9) { best = word.slice(0, at) + " " + word.slice(at); break; }
-    if (!best || used(word) > 7 && !(near < 1.3 && often > 300)) return typedWord;
+    if (!best || !(near < 1.3 && often > 300) && used(word) > 7) return typedWord;
     changed = true;
     return best;
   });

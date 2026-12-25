@@ -577,7 +577,7 @@ function Notebook() {
     const catalog = catalogNow.current, { revision } = catalog, fresh = parts.filter(at => !coming.current.has(revision + at));
     if (!fresh.length) return;
     const load = loadText(catalog, fresh).then(async filled => {
-      await prepareSearch([...filled.values()]);
+      if (entered) await prepareSearch([...filled.values()]);
       setSession(current => current?.catalog.revision === revision ? { ...current, catalog:withText(current.catalog, fresh, filled) } : current);
       completeSaved(filled).catch(() => {});
       return filled;
@@ -855,7 +855,9 @@ function Notebook() {
         if (!result.length && start) setStart(start - pageSize);
         else {
           setExcluded(response.excluded || []);
-          setMentioned(response.mentioned || 0);
+          // The count of jobs that only mention the words can follow the jobs themselves.
+          setMentioned(response.mentioned > 0 ? response.mentioned : 0);
+          response.mentioned?.then?.(count => { if (!controller.signal.aborted) setMentioned(count); });
           setSense(response.read || null);
           setAsked(JSON.stringify({ ...filters, signal:undefined, sharedId:undefined }));
           setFiltering(false);

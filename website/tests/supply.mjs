@@ -125,7 +125,7 @@ test("pay and job filters accept employer statements without rewriting structure
   assert.equal(facts("Salary: £25 - £35 per hour.").pay,"£25 – £35 per hour");
   assert.equal(facts("Base pay: $80,000-$94,000. OTE: $100,000-$122,000").pay,"$80,000 – $94,000");
   assert.match(facts("For Spain based hires: Estimated annual salary is between €94,000 - €130,000.").pay,/local pay/);
-  const job={description,workplace:"On-site",commitment:"Internship",pay:"$20/hr"};
+  const job={description,workplace:"On-site",commitment:"Internship",pay:"$20/hr",years:null};
   assert.equal(listingFacts(job),job);
   assert.deepEqual(listingFacts(result),result);
 });
@@ -139,7 +139,20 @@ test("generic benefits, quotas, contradictions and negated work arrangements sta
     "No remote work. #LI-Remote", "Location: Remote / On-site", "This is a remote support role.",
     "Job type: Full-time\nJob type: Part-time", "Salary: ₹10 - ₹20 lakh",
     "Base Pay Range\n$1—$1 USD", "Salary: ₹65—₹75 INR",
-  ]) assert.deepEqual(facts(text),{description:text,workplace:"Not listed",commitment:"Other",pay:""},text);
+  ]) assert.deepEqual(facts(text),{description:text,workplace:"Not listed",commitment:"Other",pay:"",years:null},text);
+});
+
+test("the years a posting asks for are read once, by the collector",()=>{
+  const read=facts("Requirements\n• 3+ years of experience in sales");
+  assert.equal(read.years,3);
+  assert.equal(listingFacts({...read,description:"No experience needed."}).years,null);
+  assert.equal("years" in listingFacts({title:"Analyst",description:""}),false);
+  // So is the country a remote job takes people from. Other jobs are where they are.
+  const home=listingFacts({title:"Analyst",description:"You must reside in the United States.",workplace:"Remote",location:"Remote",commitment:"Full-time",pay:""});
+  assert.equal(home.only,"us");
+  assert.equal(listingFacts({...home,description:"Work from anywhere."}).only,null);
+  assert.equal("only" in listingFacts({...home,workplace:"On-site"}),false);
+  assert.equal(listingFacts(home),home);
 });
 
 test("where the work happens is read from the opening itself, not from the company's habits",()=>{
