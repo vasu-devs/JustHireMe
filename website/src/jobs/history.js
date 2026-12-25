@@ -122,6 +122,7 @@ function partsOf(head, kind, anchor = 0, dashes = /\s+[–—-]\s+/) {
   for (const [i, line] of head.entries()) {
     const label = labelled(line.text);
     if (label?.is === "dates") continue;
+    if (label && line.cells.length < 2) { const text = trim(label.value.replace(takeDates(label.value).found || /$^/, "")); if (text) parts.push({ text, slot:(i - anchor) + ":0", is:label.is, line:i, cell:0, place:label.is === "place", other:false }); continue; }
     let slot = 0;
     for (const [at, cell] of line.cells.entries()) {
       const dates = takeDates(cell.text).found, text = cell.text;

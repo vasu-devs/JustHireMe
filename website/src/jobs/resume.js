@@ -271,9 +271,13 @@ function sectionsOf(lines) {
   const most = [0, 1].map(stream => Math.max(0, ...[...kinds.values()].filter(({ line }) => (line.stream || 0) === stream).map(kind => kind.known)));
   const types = new Set([...kinds].filter(([, kind]) => kind.sure || kind.known === most[kind.line.stream || 0] && kind.known > 1).map(([look]) => look));
   const certain = lines.filter(line => alone(line) && types.has(looks(line)) && headingOf(label(line))), body = usualSize(lines);
+  // Type that only headings use settles it, whatever they say: "Kitchens", "CDL & Endorsements".
+  const styled = line => /^(?:heading|überschrift|titre|título|titulo|titolo|kop|rubrik|overskrift|nagłówek)\s*\d/i.test(line.style || ""), content = Math.max(body, ...lines.filter(line => line.marked || hasDates(line.text) || line.text.length > 60).map(line => line.size));
+  const plainly = new Set([...kinds].filter(([, { known, others, line }]) => !line.plain && known + others > 1 && others <= known * 2 + 2 && (styled(line) ? known || others > 2 : known && line.size > content + .4)).map(([look]) => look));
+  const heading = line => plainly.has(looks(line)) && alone(line) && !hasDates(line.text);
   // An employer can be set like a heading. There are more of them, and less room above each.
   const room = new Map([...kinds.keys()].map(look => [look, certain.filter(line => looks(line) === look && line.starts !== true).map(line => line.gap).sort((a, b) => a - b)]).map(([look, gaps]) => [look, gaps[gaps.length >> 1] || 0]));
-  const telling = line => { const kind = kinds.get(looks(line)); return types.has(looks(line)) && kind.known > 1 && kind.others <= Math.max(1, kind.known / 2) && (!orgWord.test(line.text) || halfKnown(line.text)) && (line.starts || line.gap >= room.get(looks(line)) * .85) && (line.caps || line.bold || line.size > body + .4) && (line.word || line.gap > 1.05 || line.caps && line.bold || line.size > body + 2) && !hasRole(line.text) && !hasDates(line.text) && (!line.plain || line.caps && line.gap > 1.6); };
+  const telling = line => { const kind = kinds.get(looks(line)); return heading(line) || types.has(looks(line)) && kind.known > 1 && kind.others <= Math.max(1, kind.known / 2) && (!orgWord.test(line.text) || halfKnown(line.text)) && (line.starts || line.gap >= room.get(looks(line)) * .85) && (line.caps || line.bold || line.size > body + .4) && (line.word || line.gap > 1.05 || line.caps && line.bold || line.size > body + 2) && !hasRole(line.text) && !hasDates(line.text) && (!line.plain || line.caps && line.gap > 1.6); };
   let section = "header";
   const heads = line => !line.marked && alone(line) && !inside.test(label(line)) && headingOf(label(line));
   // "Key achievements" above a job's points is a label. As a section of its own
@@ -315,7 +319,7 @@ function sectionsOf(lines) {
     if (!line.marked && !value && alone(line) && telling(line) && (section !== "header" || at > 2)) {
       const until = lines.findIndex((other, i) => i > at && (heads(other) || alone(other) && telling(other))), under = lines.slice(at + 1, until < 0 ? undefined : until);
       const held = nearly(name) || guess(under, sections);
-      if (held || !work || !under.slice(0, 2).some(other => hasRole(other.text) || hasRange(other.text))) { section = held || "other"; continue; }
+      if (held || heading(line) || !work || !under.slice(0, 2).some(other => hasRole(other.text) || hasRange(other.text))) { section = held || "other"; continue; }
     }
     if (found && value) {
       const strong = found === "skills" && line.plain && line.gap > 1.6 && value.split(",").length > 2 || /\b(?:skills?|competencies|expertise|education|summary|objective|profile|certifications?|certificates|interests|hobbies|references|awards)\b/i.test(name) || !line.plain && types.has(looks(line));
@@ -350,10 +354,14 @@ function guess(lines, sections) {
   if (texts.join(", ").split(/[,;|\t]/).filter(part => spokenOf(part).length).length >= texts.join(", ").split(/[,;|\t]/).length / 2) return "languages";
   if (dated) return texts.some(text => degreeWord.test(text) && schoolWord.test(text)) || texts.some(text => degreeWord.test(text)) && !texts.some(hasRole) ? "education" : sections.experience.length ? "volunteer" : "experience";
   if (texts.filter(text => /licen[cs]e|certif|\bcard\b|ticket|course|registered|chartered|accredit|\blevel \d/i.test(text)).length >= texts.length / 3) return "certificates";
+  if (texts.filter(text => /award|prize|shortlist|winner|finalist|medal|scholar|honou?r|\b(?:1st|2nd|3rd|first|second|third) (?:place|prize)|employee of the/i.test(text)).length >= texts.length / 2) return "awards";
   if (texts.filter(text => hasDates(text) && text.length < 120).length > texts.length / 2) return "certificates";
   // A name, then points about it, again and again.
   const named = lines.filter((line, i) => !line.marked && lines[i + 1]?.marked && line.text.length < 90).length;
   if (named && sections.experience.length && lines.length > named * 2 - 1 && lines.filter(line => line.marked).length >= lines.length / 2) return "projects";
+  // "Technique: Curing, Pastry" and "Figma, Glyphs, Procreate" are lists of what someone knows.
+  const lists = texts.filter(text => { const items = text.replace(/^[^:]{2,30}:\s+/, "").split(/,\s+/); return items.length > 2 && !/[.!?]$/.test(text) && items.every(item => item.split(" ").length < 6); }).length;
+  if (lists && lists >= texts.length * .6) return "skills";
   const parts = texts.flatMap(text => text.split(/[,;|•\t]/)).filter(part => part.trim());
   if (parts.length > 2 && parts.filter(part => detectedSkills(part).length).length >= parts.length * .4) return "skills";
 }

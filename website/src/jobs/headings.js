@@ -32,10 +32,10 @@ const keyWords = new Set(vocabulary.flatMap(([, words]) => [...words]));
 // Some of these words also belong in job titles, so they only count as the whole line.
 const whole = new Map(Object.entries({
   experience:"teaching;research positions;academic positions;military service;career highlights;industrial training;internships & training;internships and training;work placement;work placements;contract work;part-time work;freelance work",
-  education:"academic record;academic details;academic credentials;academic profile;academic history;akademischer werdegang;schulischer werdegang;schule;education & certifications;education and certifications;education & training;education and training",
+  education:"academic record;academic details;academic credentials;academic profile;academic history;akademischer werdegang;schulischer werdegang;schule;school;education & certifications;education and certifications;education & training;education and training",
   projects:"open source;open-source;open source contributions;open source work;builds;final year project",
   skills:"programming languages;methods;research methods;languages & frameworks;languages and frameworks;skills & interests;skills and interests;areas of strength;technical proficiencies",
-  certificates:"registration;registrations;professional registration;professional registrations;continuing education;workshops attended;accreditation",
+  certificates:"registration;registrations;professional registration;professional registrations;continuing education;workshops attended;seminars attended;accreditation",
   volunteer:"service;professional service;academic service;service and outreach;community engagement;social engagement;charity work;board service;leadership & volunteering;leadership and volunteering",
   introduction:"research interests;research interest",
   other:"personal data;work authorization;work authorisation;outros;leadership and activities",
