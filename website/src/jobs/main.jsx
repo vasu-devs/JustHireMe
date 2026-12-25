@@ -1442,15 +1442,15 @@ function Notebook() {
   const counted = roles ? roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs") : "";
   const narrow = roles && narrowed(answer.question), words = answer?.question.search_text?.trim();
   const { fixed, elsewhere, only, silent, near:country } = answer?.sense || {}, named = fixed || words;
-  const heading = narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No “" + elsewhere.words + "” in " + elsewhere.place + " today." :
+  const heading = narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No " + elsewhere.words + " jobs in " + elsewhere.place + " today." :
     (roles.length ? counted : "No jobs") + (named ? " for “" + named + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
     silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + country + " come first."].filter(Boolean).slice(0, 2).join(" ");
-  const subheading = explained ? explained : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
+  const subheading = explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. It’s free for you.";
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
-  const others = mentioned > 0 && <button className="pill soft" onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
+  const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
   const roleMenu = <ActionList label="More job actions" compact>
     <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>
     {choices.length > 0 && <button className="plain" onClick={() => setSheet("compare")}><Icon name="compare" />Compare</button>}
@@ -1482,8 +1482,7 @@ function Notebook() {
         <p>{error || session.catalog.failed && !checked ? "Your saved jobs and your profile are still here." : elsewhere ? "Other places do have them." : filtered ? "Try fewer words, or take off a filter." : views.find[1]}</p>
         {error ? <button className="pill black" onClick={() => changeList(0)}>Try again</button> : session.catalog.failed && !checked ? <button className="pill black" onClick={checkAgain}>Try again</button> :
           elsewhere ? <button className="pill black" onClick={() => filterBy({ search_text:elsewhere.words })}>Show {elsewhere.count.toLocaleString()} in other places</button> :
-          filtered && <button className="pill black" onClick={() => reset("find")}>Show every job</button>}
-        {others}
+          others || filtered && <button className="pill black" onClick={() => reset("find")}>Show every job</button>}
       </div> :
       <Board rows={roles} asked={answer.asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={session.catalog.preview} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
         {role => <Opened key={role.id} role={role} job={job} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
