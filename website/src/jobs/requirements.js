@@ -61,6 +61,38 @@ export function analyzePosting(job) {
   return {text, role, qualifications, checks};
 }
 
+// The few conditions that decide it before any skill does, only where the posting states them outright.
+const hint = /sponsor|clearance|citizen|authori[sz]|right to work/i;
+const denied = /\b(?:no|not|never|neither|unable|cannot|unavailable|ineligible|(?:ca|do|wo|does|is|are)n['’]t)\b/i;
+const visa = /\b(?:visas?|immigration|work (?:permits?|authori[sz]ation)|h-?1b|right to work|authori[sz](?:ed|ation) to work|(?:offer|provide|provides|support|require[sd]?|requiring|need(?:ing|ed)?|employer|future) sponsorship|sponsorship (?:is|at this|for this|now|or relocation|needed|required))\b/i;
+const refusals = [
+  /\b(?:no|not|never|neither|unable|cannot|ineligible|(?:ca|do|wo|does|is|are)n['’]t)\b[^.;]{0,90}\bsponsor/i,
+  /\bsponsorship\b[^.;]{0,30}\b(?:not|unavailable|isn['’]t|cannot)\b/i,
+  /\bwithout\b[^.;]{0,60}\bsponsor/i,
+];
+// "We can't sponsor every role", a licence to export and a sponsor of the project aren't about this person's visa.
+const beside = /\bexport licen|\b(?:every|all|each) (?:roles?|positions?|candidates?|applicants?)\b|\b(?:retirement|executive|event|project) sponsor|\bcase[- ]by[- ]case\b|\bif you\b|\bwill you\b|\?/i;
+const conditionsIn = [
+  ["They don’t sponsor visas", said => /sponsor/i.test(said) && visa.test(said) && !beside.test(said) && refusals.some(pattern => pattern.test(said))],
+  ["You must be a US citizen or hold a green card", said => /\bmust be\b[^.;]{0,20}\b(?:U\.?S\.?|United States) citizens?\b[^.;]{0,60}\b(?:permanent residents?|green card)/i.test(said)],
+  ["You must be a US citizen", said => !/\b(?:permanent residents?|green card)/i.test(said) && /\b(?:U\.?S\.?|United States|American)\s+citizen(?:s|ship)?\b(?:\s+(?:is|are|status))?\s*(?:required|only|due to)\b|\bmust be (?:an? )?(?:U\.?S\.?|United States) citizens?\b(?!,? (?:or|and|\/))/i.test(said)],
+  ["You need a security clearance", said => /\bclearance\b/i.test(said) && !/\b(?:no|not|preferred|advantage\w*|plus|bonus|desirable|ideally|valuable|line clearance|able to|ability to|eligib\w+|obtain|willing\w*|customs|or)\b/i.test(said) &&
+    /\b(?:security clearance (?:is )?required|(?:active|current|valid|existing)\b[^.;]{0,50}\bclearance|must (?:hold|have)\b.{0,40}\bclearance)\b/i.test(said)],
+  ["You must already be allowed to work there", said => /\bmust (?:be|have|already have)\b[^.;]{0,40}\b(?:authori[sz](?:ed|ation) to work|right to work|work authori[sz]ation)\b|\bcurrently authori[sz]ed to work\b|\b(?:existing|active|current) (?:right to work|work authori[sz]ation)\b/i.test(said) && !denied.test(said) && !beside.test(said)],
+];
+export function hurdles(text) {
+  const found = new Set();
+  if (hint.test(text)) for (const line of text.split("\n")) {
+    if (!hint.test(line)) continue;
+    for (const said of line.replace(/\bU\.S\.(?:A\.)?(\s(?:We|This|You|Please|If|The|Applicants|Candidates)\b)?/g, (_, next) => next ? "US." + next : "US").split(/(?<!\b(?:e\.g|i\.e|etc))[.!](?=\s|$)|(?<=\?)\s/))
+      if (hint.test(said)) for (const [words, holds] of conditionsIn) if (!found.has(words) && holds(said)) found.add(words);
+  }
+  // Someone they won't sponsor has to be allowed to work there already.
+  if (found.has("You must be a US citizen")) found.delete("You must be a US citizen or hold a green card");
+  if ([...found].some(words => /sponsor|US citizen/.test(words))) found.delete("You must already be allowed to work there");
+  return conditionsIn.map(([words]) => words).filter(words => found.has(words)).slice(0, 2);
+}
+
 // Languages the work can't be done without, leaving out "nice to have" lists.
 export function languageRequirement(job) {
   const lines = [];

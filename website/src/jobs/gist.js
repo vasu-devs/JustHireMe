@@ -1,6 +1,7 @@
 // What a tile says about a job, in a few plain words. All of it is read from the
 // posting, or from the match with a résumé. What can't be read is left out.
 import { asks } from "./fit.js";
+import { hurdles } from "./requirements.js";
 import { placeName, placeSummary, readPlaces } from "./places.js";
 import { payLabel } from "./pay.js";
 
@@ -32,7 +33,7 @@ export function read(job) {
   if (!job.description) return;
   if (!kept.has(job.id)) {
     if (kept.size > 600) kept.clear();
-    kept.set(job.id, asks(job));
+    kept.set(job.id, { ...asks(job), hurdles:hurdles(job.description) });
   }
   return kept.get(job.id);
 }
@@ -66,13 +67,6 @@ const said = (concern, { years, region, workplace } = {}) => {
     .replace(/^Check the seniority.*$/, "It’s a step up from what you do now")
     .replace(/^Posted over 180.*$/, "It was posted over six months ago");
 };
-// The few conditions worth a warning, only where the posting states them outright.
-const conditions = [
-  [/\b(?:no (?:visa )?sponsorship|(?:unable|not able|(?:do|will|can) ?not|don['’]t|can['’]t|won['’]t)\b.{0,24}\bsponsor)/i, "They don’t sponsor visas"],
-  [/(?<!\b(?:no|not|without)\b[^.;,]{0,40})\bsecurity clearance (?:is )?required\b|\bmust (?:hold|have)\b.{0,30}\bsecurity clearance\b/i, "You need a security clearance"],
-  [/\bmust be (?:legally )?authori[sz]ed to work\b/i, "You must already be allowed to work there"],
-];
-
 // Two employers in a row write "Python" and "python". Say it once.
 const once = names => names.filter((name, i) => names.findIndex(other => other.toLowerCase() === name.toLowerCase()) === i);
 
@@ -81,13 +75,13 @@ export function gist(job, profile) {
   if (job.fit && !job.fit.unread) {
     const { proof, listed, missing, gaps, concerns } = job.fit, either = new Set(missing.flatMap(name => name.split(" or ")));
     return { have:once([...proof.map(item => item.skill), ...listed]), want:once([...missing, ...gaps.filter(name => !either.has(name))]),
-      proof:new Map(proof.map(item => [item.skill, item.line])), watch:concerns.map(concern => said(concern, profile)).filter(Boolean) };
+      proof:new Map(proof.map(item => [item.skill, item.line])), watch:[...concerns.map(concern => said(concern, profile)).filter(Boolean), ...read(job)?.hurdles || []] };
   }
   const posting = read(job);
   if (!posting) return { have:[], want:[], watch:[] };
   return { have:[], want:once(posting.needs), watch:[
     ...posting.languages.filter(any => !any.includes("English")).slice(0, 1).map(any => "They ask for " + any.slice(0, 3).join(" or ")),
-    ...conditions.filter(([pattern]) => posting.checks.some(line => pattern.test(line))).map(([, words]) => words)] };
+    ...posting.hurdles] };
 }
 
 // "React, SQL and Excel", "React, SQL, +4 more"

@@ -6,6 +6,7 @@ import { experienceMinimum, level, locationMatches, remoteLocationMatcher } from
 import { occupation } from "../src/jobs/occupation.js";
 import { jobCategory } from "../src/jobs/facets.js";
 import { parseQuestion } from "../src/jobs/questions.js";
+import { hurdles } from "../src/jobs/requirements.js";
 
 const person = { full_name:"Test Person", goal:"Backend Engineer", region:"India", years:"4", skills:"Go, R, C, Excel, React, Python",
   experience:"Backend Engineer, Contoso Logistics, 2020 – Present\n• Built payment services in Go and Python\n• Wrote reports in R and Excel", projects:"" };
@@ -156,6 +157,24 @@ test("a company's history and a deadline after joining are not experience asked 
     "With over 40 years of experience in financial services, our stores serve everyone.", "- Sabbatical: 3 paid months after 5 years of employment.",
     "• Must be at least 18 years of age.", "Before joining, I spent 15 years in recruiting.", "• 10 years to exercise your options", "• Comfort working with patients (ages 13 years+)"])
     assert.equal(experienceMinimum(line), null, line);
+});
+
+test("a visa, a citizenship or a clearance is only a warning when the posting insists on it", () => {
+  const visa = "They don’t sponsor visas", there = "You must already be allowed to work there";
+  for (const [text, ...expected] of [
+    ["Please note that visa sponsorship is not available for this position.", visa], ["This role is not eligible for visa sponsorship, including H-1B transfers.", visa],
+    ["Acme does not provide sponsorship for employment visa status (e.g., H-1B, OPT, or TN status) for this position.", visa], ["We are unable to offer sponsorship.", visa],
+    ["Applicants must be authorized to work in the U.S. We are unable to sponsor an employment visa at this time.", visa], ["Visa sponsorship: Not available for this role.", visa],
+    ["Applicants must be authorized to work in the U.S. without requiring visa sponsorship now or in the future.", visa],
+    ["Visa sponsorship: We do sponsor visas! However, we aren't able to successfully sponsor visas for every role and every candidate."],
+    ["Candidates must be able to receive items under U.S. export laws without sponsorship for an export license."], ["Will you now or in the future require visa sponsorship?"],
+    ["Docker considers visa sponsorship on a case-by-case basis."], ["Without executive sponsorship, large projects stall."], ["Employer-sponsored retirement plan."],
+    ["You must have the right to work in the UK.", there], ["We comply with right to work checks and do not discriminate on citizenship."],
+    ["U.S. citizenship is required, due to program requirements.", "You must be a US citizen"],
+    ["To conform to export regulations you must be a U.S. citizen, lawful U.S. permanent resident or refugee.", "You must be a US citizen or hold a green card"],
+    ["• Active TS/SCI clearance", "You need a security clearance"], ["• Active Secret clearance or ability to obtain and maintain one"], ["Perform line clearance before each batch."],
+    ["Top Secret clearance strongly preferred."],
+  ]) assert.deepEqual(hurdles(text), expected, text);
 });
 
 test("years asked for are read however they are written", () => {
