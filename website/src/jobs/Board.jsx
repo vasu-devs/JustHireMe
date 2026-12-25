@@ -130,6 +130,7 @@ function useOrder(roles, turn, held, moved) {
 const lead = role => role.openings.find(item => item.saved) || role.job;
 
 const room = () => Math.min(innerWidth < 1700 ? 1320 : 1652, document.documentElement.clientWidth - (innerWidth > 760 ? 40 : 32));
+const fitting = width => Math.max(1, Math.floor((width + gap) / (least + gap)));
 
 // Every open job, one small tile each. Only the tiles near the window are on the page.
 export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open, choose, close, save, applied, children }) {
@@ -146,7 +147,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
   const [moved, setMoved] = useState(0), { roles, late } = useOrder(rows, turn, held, moved), all = useRef(roles);
   all.current = roles;
   const roleOf = node => all.current[+node.dataset.at]?.id;
-  const across = Math.max(1, Math.floor((width + gap) / (least + gap))), step = tall + gap, wide = (width - gap * (across - 1)) / across - 88;
+  const across = fitting(width), step = tall + gap, wide = (width - gap * (across - 1)) / across - 88;
   const stages = useMemo(() => new Map((tracker || []).filter(item => item.stage && item.stage !== "Interested").map(item => [item.id, item.stage === "Applied" ? "Sent" : item.stage])), [tracker]);
 
   useLayoutEffect(() => {
@@ -372,6 +373,6 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
   </>;
 }
 
-// Somewhere for the eye to rest while the jobs arrive. The real ones take the same places.
+// Somewhere for the eye to rest while the jobs arrive. The real ones take the same places, in the same colours.
 export const Blank = () => <div className="jobs blank" aria-hidden="true" style={{ gridTemplateColumns:"repeat(auto-fill,minmax(min(282px,100%),1fr))" }}>
-  {Array.from({ length:24 }, (_, i) => <div className="job" key={i}><div className="job-card" /></div>)}</div>;
+  {Array.from({ length:24 }, (_, i) => <div className="job" key={i} style={{ "--k":colourOf(i, fitting(room())) }}><div className="job-card" /></div>)}</div>;
