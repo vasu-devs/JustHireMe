@@ -55,10 +55,13 @@ test("Recruitee only accepts live offers on the registered career domain",()=>{
   assert.equal(normalize(source("bunq"),{...job,close_at:"2026-12-10"},now),undefined);
   assert.equal(normalize(source("bunq"),{...job,status:"draft"},now),undefined);
 });
-test("an employer who hires in one country only has to name the town",()=>{
+test("an employer from one country only has to name the town",()=>{
   const s=sources.find(({slug,provider})=>slug==="tcs" && provider==="greenhouse");
   const job={id:1,title:"Nurse",absolute_url:"https://job-boards.greenhouse.io/tcs/jobs/1",first_published:"2026-12-01T00:00:00Z",content:"Care at home.",location:{name:"Cambridge"}};
-  assert.equal(normalize(s,job,now).location,"Cambridge, United Kingdom");
+  const at=name=>normalize(s,{...job,location:{name}},now).location;
+  assert.equal(at("Cambridge"),"Cambridge, United Kingdom");
+  assert.equal(at("Postcodes - CM, SS, CO"),"Postcodes - CM, SS, CO, United Kingdom");
+  for (const said of ["Remote - US","Chicago, IL","Hybrid - Mumbai, India","Leeds, United Kingdom","Europe"]) assert.equal(at(said),said);
   assert.equal(normalize({...s,home:undefined},job,now).location,"Cambridge");
 });
 test("Workday skips pinned old jobs, follows pagination and uses absolute publication dates",async t=>{

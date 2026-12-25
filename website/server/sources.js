@@ -134,8 +134,13 @@ export function normalize({ provider, slug, company, countries, home }, job, now
     if (pay && (pay.length > 120 || !/[$€£₹]\s?\d|\b(?:USD|EUR|GBP|INR|CAD|AUD|SGD)\s?\d|\d\s?(?:USD|EUR|GBP|INR|CAD|AUD|SGD)\b/i.test(pay))) pay = "";
   }
   else return;
-  // "Cambridge" is in Massachusetts too, unless the employer only hires in Britain.
-  if (home) places = places.map(place => place && !place.includes(home) ? place + ", " + home : place);
+  // "Cambridge" is in Massachusetts too, unless the employer is a British one.
+  // "Remote - US" says where it is, and the CO in "Postcodes CM, SS, CO" is Colchester.
+  if (home) places = places.map(place => {
+    if (!place) return place;
+    const { places:known, stated } = readPlaces(place);
+    return known.some(({ region }) => region) || known.length && stated && !/^postcodes\b/i.test(place) ? place : place + ", " + home;
+  });
   if (expires && (!Number.isFinite(Date.parse(expires)) || Date.parse(expires) <= now)) return;
   const key = postingKey(url);
   const date = published && new Date(published);
