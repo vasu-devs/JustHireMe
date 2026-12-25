@@ -128,8 +128,9 @@ function textLines(text) {
   const lines = [];
   let gap = 2;
   // A bullet on a line of its own belongs to the line after it.
-  for (const raw of text.normalize("NFC").replace(/([•●▪■◦‣∙➢►\uf000-\uf0ff])[ \t]*\r?\n[ \t]*(?=\S)/gu, "$1 ").split(/\r?\n|\r/)) {
+  for (let raw of text.normalize("NFC").replace(/([•●▪■◦‣∙➢►\uf000-\uf0ff])[ \t]*\r?\n[ \t]*(?=\S)/gu, "$1 ").split(/\r?\n|\r/)) {
     if (!raw.trim()) { gap = 2; continue; }
+    raw = closeUp(raw);
     const line = raw.trim().replace(/\s*\t\s*|(?<=\S)(?<!^\W) {3,}/g, "\t");
     lines.push({ text:line, cells:line.split("\t").map(text => ({ text, runs:[{ text }] })), x:0, size:10, gap, marked:isMarked(line), plain:true, caps:/\p{Lu}{3}/u.test(line) && line === line.toUpperCase() });
     gap = 1;
@@ -190,16 +191,16 @@ function readLanguages(lines) {
   for (const line of lines) for (const part of unmark(line.text).replace(/\(([^)]*)\)/g, " : ").split(/[,;|•·\t]|\s[–—-]\s|:|\b(?:and|und|et|y|e|en)\b(?=\s)/)) {
     const words = clean(part.replace(/[●○■□★☆▪◆◇]+/g, "")).split(" "), known = words.map(word => tongues.get(fold(word))).filter(Boolean);
     if (known.length) names.push(...known);
-    else { const name = words.join(" ").replace(levelEnd, "").replace(/[\s.]+$/, "").trim(); if (/^\p{Lu}\p{L}{2,}(?: \p{Lu}?\p{L}+)?$/u.test(name) && !levelOnly.test(name) && !/^(?:read|write|speak|understand)(?:ing)?$/i.test(name) && !levelOnly.test(words.join(" "))) names.push(name); }
+    else if (!headingOf(words.join(" "))) { const name = words.join(" ").replace(levelEnd, "").replace(/[\s.]+$/, "").trim(); if (/^\p{Lu}\p{L}{2,}(?: \p{Lu}?\p{L}+)?$/u.test(name) && !levelOnly.test(name) && !/^(?:read|write|speak|understand)(?:ing)?$/i.test(name) && !levelOnly.test(words.join(" "))) names.push(name); }
   }
   return unique(names);
 }
 
 const suffix = /,?\s*\b(?:RN|BSN|MSN|LPN|CPA|CFA|ACCA|MBA|Ph\.?D\.?|MD|MBBS|PMP|Esq\.?|CA|PE|B\.?Tech|M\.?Tech|CISSP)\b\.?/g;
 function readName(text) {
-  const name = text.replace(/^(?:name|full name)\s*:\s*/i, "").replace(suffix, "").replace(/^(?:mr|mrs|ms|miss|dr)\.?\s+/i, "").replace(/[\s,]+$/, "").trim();
-  if (!/^[\p{L}\p{M} .’'-]{2,70}$/u.test(name) || name.split(" ").length > 6 || hasRole(name) || headingOf(name) || /^(?:curriculum vitae|curriculum|r[eé]sum[eé]|lebenslauf|bewerbung|currículo|cv)$/i.test(name)) return "";
-  return sentenceCase(name);
+  const name = text.replace(/^(?:name|full name)\s*:\s*/i, "").replace(/\s*,?\s*(?:ph\.?d\.?|doctoral|mba|ma|msc) (?:candidate|student)$/i, "").replace(suffix, "").replace(/^(?:mr|mrs|ms|miss|dr)\.?\s+/i, "").replace(/[\s,]+$/, "").trim();
+  if (!/^[\p{L}\p{M} .’'()"“”-]{2,70}$/u.test(name) || name.split(" ").length > 6 || hasRole(name) || headingOf(name) || /^(?:curriculum vitae|curriculum|r[eé]sum[eé]|lebenslauf|bewerbung|currículo|cv)$/i.test(name)) return "";
+  return name === name.toUpperCase() && / /.test(name) ? name.replace(/\p{L}[\p{L}\p{M}]{2,}/gu, word => word[0] + word.slice(1).toLowerCase()) : sentenceCase(name);
 }
 // Text set entirely in capitals gets its case back. Short words stay: "HR", "VP".
 function sentenceCase(text) {
@@ -251,6 +252,12 @@ function statedYears(text) {
   const match = text.match(/\b(\d{1,2}(?:\.\d)?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty)\s*\+?\s*(?:years?|yrs?|jahren?|ans|années|años|anos|anni|jaar)(?!\p{L})(?!\s*old)/iu);
   const count = match && (words[match[1].toLowerCase()] || Number(match[1]));
   return count > 0 && count <= 50 ? Math.round(count * 2) / 2 : 0;
+}
+
+// "I build websites. Since 2022."
+function yearsSince(text) {
+  const from = Number(/\bsince (?:\p{L}+ )?((?:19|20)\d{2})\b/iu.exec(text)?.[1]), count = new Date().getFullYear() - from;
+  return count > 0 && count < 50 ? count : 0;
 }
 
 // Which section each line belongs to.
@@ -311,7 +318,7 @@ function sectionsOf(lines) {
       if (held || !work || !under.slice(0, 2).some(other => hasRole(other.text) || hasRange(other.text))) { section = held || "other"; continue; }
     }
     if (found && value) {
-      const strong = /\b(?:skills?|competencies|expertise|education|summary|objective|profile|certifications?|certificates|interests|hobbies|references|awards)\b/i.test(name) || !line.plain && types.has(looks(line));
+      const strong = found === "skills" && line.plain && line.gap > 1.6 && value.split(",").length > 2 || /\b(?:skills?|competencies|expertise|education|summary|objective|profile|certifications?|certificates|interests|hobbies|references|awards)\b/i.test(name) || !line.plain && types.has(looks(line));
       if (line.text.includes("\t") && found === "contact") line = cut(line, value);
       else if (["skills", "languages"].includes(found) && !(!line.plain && types.has(looks(line))) && (!work || strong || spoken.test(value))) { sections[found === "languages" && section === "skills" && !readLanguages([{ text:value }]).some(name => spoken.test(name)) ? "skills" : spoken.test(value) || found === "languages" && readLanguages([{ text:value }]).some(name => spoken.test(name)) ? "languages" : "skills"].push(line); continue; }
       else if (strong && !(work && inside.test(name))) { section = found; line = cut(line, value); }
@@ -322,7 +329,7 @@ function sectionsOf(lines) {
     // Contact details never travel inside a job, but its project links do.
     const own = line.text.match(email)?.[0], call = phoneIn(line.text);
     if (own || call) {
-      sections.contact.push({ ...line, text:[own, call].filter(Boolean).join(" | ") });
+      sections.contact.push({ ...line, loose:true, text:[own, call].filter(Boolean).join(" | ") });
       const without = text => { for (const part of [own, call]) if (part) text = text.replace(part, ""); return text; };
       line = { ...line, text:without(line.text).trim(), cells:line.cells.map(cell => ({ ...cell, text:without(cell.text), runs:cell.runs.map(run => ({ ...run, text:without(run.text) })) })).filter(cell => cell.text.trim()) };
       if (!line.cells.length || line.text.replace(link, "").replace(/\b(?:e-?mail|phone|mobile|tel|contact|hr|linkedin|github)\b/gi, "").replace(/[\s:|,•·–-]/g, "").length < 3) continue;
@@ -365,11 +372,13 @@ export function profileFromLines(given, links = []) {
     return text === line.text ? line : { ...line, text, spaced:true, caps:text === text.toUpperCase(), cells:line.cells.map(cell => ({ ...cell, text:closeUp(cell.text), runs:[{ ...cell.runs[0], text:closeUp(cell.text) }] })) };
   }).map(line => ({ ...line, marked:isMarked(line.text) || line.marked }));
   const sections = sectionsOf(lines);
-  const identity = [...sections.header, ...sections.contact].map(line => line.text), all = identity.join("\n");
-  const address = (all.match(email) || lines.map(line => line.text).join("\n").match(email))?.[0] || "";
+  const identity = [...sections.header, ...sections.contact.filter(line => !line.loose)].map(line => line.text), all = identity.join("\n");
   const top = sections.header.flatMap((line, at) => line.text.split(/[|·•\t]| [–—-] /).map(clean).filter(part => part && !isPrivate(part)).map((text, i, row) => ({ text, at, size:line.size, row:row.join(" ") })));
   const parts = top.map(part => part.text);
-  const name = nameIn(sections.header, lines, [address, ...linksIn(all), ...links].join(" "));
+  const name = nameIn(sections.header, lines, [all.match(email)?.[0], ...linksIn(all), ...links].join(" "));
+  // An address inside a job is a colleague's, unless it carries this person's name.
+  const theirs = fold(name).split(/[^\p{L}]+/u).filter(part => part.length > 2);
+  const address = (all.match(email) || lines.map(line => line.text.match(email)).find(found => found && theirs.some(part => fold(found[0].split("@")[0]).includes(part))))?.[0] || "";
   const own = part => !!name && fold(readName(part)).replace(/[^\p{L}]/gu, "") === fold(name).replace(/[^\p{L}]/gu, "") || name.length > 5 && part.length > 2 && name.toLowerCase().split(" ").join(" ").includes(part.toLowerCase());
   const reach = part => email.test(part) || phoneIn(part) || part.replace(link, "").trim().length < 3 || /^(?:e-?mail|phone|mobile|tel|cell|linkedin|github|portfolio|address|location|adresse|telefon|mobil|téléphone|telefone|teléfono|celular|endereço|dirección|website|web|xing)\b\s*(?:[:.]|$)/i.test(part);
   const plain = top.filter(part => !own(part.text) && !reach(part.text)).map(part => ({ ...part, text:part.text.replace(/^(?:designation|position|title|job title|role|profession|occupation|current role)\s*:\s*/i, "") }));
@@ -382,13 +391,19 @@ export function profileFromLines(given, links = []) {
     plain.find(part => part.at > named && part.at <= named + 2 && short(part.text) && part.text === part.row && !placed(part.text) && !town(part.text) && !/\d{3}|,.*,/.test(part.text) && part.text.split(" ").length < 9 && !lines.some(line => line.plain && line === sections.header[part.at] && !hasRole(line.text))))?.text || "";
   const headless = !["introduction","projects","experience","education","skills"].some(key => sections[key].length);
   const leftover = sections.header.filter(line => !own(line.text) && !reach(line.text) && clean(line.text) !== title && !(title && line.text.includes(title) && line.text.length < 100));
-  if (headless) sections.experience = leftover;
+  if (headless) {
+    const at = leftover.findIndex(line => hasDates(line.text) || line.marked), told = line => line.text.length > 60 && /[.]$/.test(line.text);
+    sections.introduction = leftover.slice(0, Math.max(0, at)).filter(told);
+    sections.experience = leftover.filter((line, i) => clean(line.text) !== region && !placed(line.text) && !(i < at && told(line)));
+  }
   else if (!sections.introduction.length) sections.introduction = leftover.filter(line => (line.text.length > 60 || /[.]$/.test(line.text)) && !reach(line.text) && !(line.text.match(link) && line.text.split(" ").length < 12));
 
   const repeated = line => own(unmark(line.text)) && !hasRole(line.text);
   const entries = Object.fromEntries(["experience","volunteer","projects","education","certificates","awards"].map(kind =>
     [kind, entriesOf(sections[kind].filter(line => !repeated(line)), kind === "volunteer" ? "experience" : kind)
       .map(entry => ({ ...entry, heading:kind === "volunteer" ? volunteered(tidyHeading(entry.heading)) : tidyHeading(entry.heading) }))]));
+  // With no headings on the page, a degree lands among the jobs.
+  if (!entries.education.length) { const taught = entry => entry.heading && degreeWord.test(entry.heading) && !hasRole(entry.heading) && !hasRange(entry.heading); entries.education = entries.experience.filter(taught); entries.experience = entries.experience.filter(entry => !taught(entry)); }
   const headings = entries.experience.map(entry => entry.heading).filter(Boolean);
   const texts = Object.fromEntries(["experience","projects","education","certificates","awards"].map(kind =>
     [kind, writeEntries(kind === "experience" ? [...entries.experience, ...entries.volunteer] : entries[kind])]));
@@ -402,18 +417,19 @@ export function profileFromLines(given, links = []) {
   // What they do now, or did last, when the page has no title of its own.
   const jobs = entries.experience.filter(entry => entry.heading), latest = [...jobs.filter(({ heading }) => readRange(heading)?.current), ...jobs]
     .map(({ heading }) => headingParts(heading).title).find(part => part && !hasDates(part) && part.length <= 80);
+  const said = parts.map(part => part.split(/[.;] /)[0]).find(part => part.length <= 80 && hasRole(part) && !own(part) && !saysAction(part)) || "";
   const urls = [...linksIn(all), ...links.map(url => url.replace(/^http:/, "https:"))];
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
   const mailHost = address.split("@")[1]?.toLowerCase();
   const personalSite = urls.find(url => !/(?:^|\.)(?:linkedin|github|twitter|x|medium|facebook|instagram|gmail|google|youtube|leetcode|hackerrank)\.com$/.test(host(url)) && host(url) !== mailHost);
   return {
-    full_name:name, goal:sentenceCase(clean(title || latest).replace(/(?<=\S)\s+(?:at|@)\s.*$/i, "")).slice(0, 120), skills:skillText([...listed, ...mentioned]),
+    full_name:name, goal:sentenceCase(clean(title || latest || said).replace(/(?<=\S)\s+(?:at|@)\s.*$/i, "").replace(/,\s[^,]*\b(?:department|team|division|unit|ward)$/i, "")).slice(0, 120), skills:skillText([...listed, ...mentioned]),
     email:address, phone:phoneIn(all),
     introduction:introduction.length > 1800 ? introduction.slice(0, 1800).replace(/[^.!?]*$/, "").trim() || introduction.slice(0, 1800) : introduction,
     ...Object.fromEntries(Object.entries(texts).map(([kind, result]) => [kind, result.text])),
     region:region.slice(0, 120), workplace:"",
     portfolio:(personalSite || urls.find(url => /github\.com\/./.test(url)) || urls.find(url => /linkedin\.com\/./.test(url)) || "").slice(0, 500),
-    years:String(statedYears(introduction) || yearsOf(headings) || ""),
+    years:String(statedYears(introduction) || yearsOf(headings) || yearsSince(introduction) || ""),
     dropped:Object.values(texts).reduce((sum, result) => sum + result.dropped, 0),
   };
 }
@@ -450,6 +466,8 @@ function nameIn(header, lines, address) {
     if (big.length > 1 && together && together.split(" ").length < 5 && big.every((line, i) => !i || line.gap < 2)) return splitName(together, address, spaced);
     if (one) return splitName(one, address, spaced);
   }
+  const [, last, given] = /candidate|student/i.test(header[0]?.text) ? [] : /^(\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){0,3}), (\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’.-]*)?)$/u.exec(header[0]?.text || "") || [];
+  if (given && !hasRole(header[0].text) && !readPlaces(header[0].text).places.some(place => place.country)) return / /.test(last) ? last.replace(/^\p{Lu}{3,}(?= )/u, word => word[0] + word.slice(1).toLowerCase()) + ", " + given : readName(given + " " + last);
   const found = header.slice(0, 8).flatMap(cells).slice(0, 7).map(readName).filter(Boolean), low = fold(address);
   return splitName(found.find(name => fold(name).split(/[\s.-]+/).some(word => word.length > 2 && low.includes(word))) || found[0] || "", address);
 }

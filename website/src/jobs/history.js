@@ -1,4 +1,4 @@
-import { hasDates, hasRange, hasRole, isMarked, onlyDates, readEntries, saysAction, takeDates, unmark } from "./entries.js";
+import { hasDates, hasRange, hasRole, isMarked, namesJob, onlyDates, readEntries, saysAction, takeDates, unmark } from "./entries.js";
 import { fold } from "./headings.js";
 import { readPlaces } from "./places.js";
 
@@ -72,6 +72,8 @@ function blocksOf(lines, kind) {
       from = at - up;
     }
     // Dates alone need the line above them, whatever it looks like.
+    // The first job had its dates beside its title. This one has them on a line of their own.
+    if (!shape.length && onlyDates(lines[at].text) && !onlyDates(lines[firstAt].text)) while (from > floor && at - from < 2 && !isPoint(lines[from - 1])) from--;
     if (shape.length && from === at && at > floor && onlyDates(lines[at].text) && !isPoint(lines[at - 1])) from = at - 1;
     starts.push(from);
   }
@@ -146,7 +148,7 @@ function partsOf(head, kind, anchor = 0, dashes = /\s+[–—-]\s+/) {
 }
 const joined = (runs, text) => runs.length > 1 && runs.length < 6 && clean(runs.map(run => run.text).join("")).replaceAll(" ", "") === clean(text).replaceAll(" ", "") && runs.every(run => clean(run.text).length > 1);
 
-const score = (text, kind) => kind === "education" ? (degreeWord.test(text) ? 1 : 0) - (schoolWord.test(text) ? 1 : 0) : (hasRole(text) ? 1 : 0) - (orgWord.test(text) ? .8 : 0);
+const score = (text, kind) => kind === "education" ? (degreeWord.test(text) ? 1 : 0) - (schoolWord.test(text) ? 1 : 0) : (namesJob(text) ? 1 : 0) - (orgWord.test(text) ? .8 : 0);
 export function entriesOf(lines, kind = "experience") {
   lines = lines.filter(line => !lastingOnly.test(line.text) || kind === "projects").map(line => line.cells ? line : { ...line, cells:line.text.split("\t").map(text => ({ text, runs:[] })) });
   if (!lines.length) return [];
@@ -260,7 +262,7 @@ const pointsOf = lines => lines.map(line => clean(unmark(line.text).replace(/\s*
 function listed(lines) {
   const entries = [], many = lines.filter(line => line.marked).length;
   for (const line of lines) {
-    const text = unmark(line.text), last = entries.at(-1);
+    const text = unmark(line.text).replace(/(\d{4})\.$/, "$1"), last = entries.at(-1);
     if (last && (onlyDates(text) || /^(?:issued|issuer|expires|credential|valid|awarded|ausgestellt|id\b)/i.test(text) || many && !line.marked && !line.plain && line.gap < 1.3 && line.x > lines.find(item => item.marked).x + 3 || !many && !line.plain && looks(line) !== looks(lines[0]) && looks(line) !== last.looks && line.gap < 1.4)) {
       if (last.done && !onlyDates(text)) last.points.push(clean(text.replace(/\t/g, " · "))); else last.parts.push(text);
       continue;

@@ -56,6 +56,8 @@ const roles = ("(?:audit|tax)\\s+(?:senior|junior) (?:team|crew|staff|cast)\\s+m
 const german = "\\p{L}*(?:ingenieur|entwickler|konstrukteur|leiter|berater|kaufmann|kauffrau|referent|assistent|techniker|mechaniker|pfleger|lehrer|verkäufer|fahrer|praktikant|werkstudent|auszubildender?|sachbearbeiter|mitarbeiter|geschäftsführer|spezialist|betreuer|helfer|elektroniker|planer|manager|vertreter|disponent|recruiter)(?:in|innen|en|e|s)?";
 const role = new RegExp("(?<![\\p{L}\\p{N}])(?:" + roles + "|" + german + ")(?![\\p{L}\\p{N}])", "iu");
 export const hasRole = text => role.test(text);
+// "Northwind Traders" and "The Drovers Arms" are places to work, not jobs.
+export const namesJob = text => role.test(text.replace(/\p{L}{3,}ers(?!\p{L})/gu, " "));
 export const saysAction = text => action.test(text) || /^(?:I|We)\b/.test(text) ||
   present.test(text) && !(text.length < 60 && !/[.]$/.test(text) && !/^\S+ (?:an?|the|all|our|their|its|\d+)\b/.test(text) && role.test(text.replace(/^\S+\s/, "")));
 // Lines that describe the entry above them, never a new one.
@@ -110,7 +112,7 @@ export function takeDates(text) {
 // Overlapping jobs count once. Internships count only when there is nothing else.
 export function yearsOf(headings, now) {
   const jobs = headings.map(text => ({ text, span:readRange(text, now) })).filter(job => job.span);
-  const real = jobs.filter(job => !/\b(?:intern(?:ship)?s?|trainee|apprentice|volunteer|articled)\b|praktik|werkstudent|auszubild|ausbildung zu|estagi|estági|\bstage\b|stagiaire|stagiair|alternan|apprenti|becari|aprendi|tirocin/i.test(job.text));
+  const real = jobs.filter(job => !/\b(?:career break|parental leave|maternity leave|sabbatical|elternzeit|cong[ée] parental|intern(?:ship)?s?|trainee|apprentice|volunteer|articled)\b|praktik|werkstudent|auszubild|ausbildung zu|estagi|estági|\bstage\b|stagiaire|stagiair|alternan|apprenti|becari|aprendi|tirocin/i.test(job.text));
   let total = 0, reached = -Infinity;
   for (const { span:{ from, to } } of (real.length ? real : jobs).sort((a,b) => a.span.from - b.span.from)) {
     total += Math.max(0, to - Math.max(from, reached));
