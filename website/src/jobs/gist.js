@@ -88,7 +88,7 @@ export const listing = (names, most) => names.length > most ? names.slice(0, mos
   names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0] || "";
 
 // How far the colour reaches. The matcher sorts jobs into five steps, so a direct match always shows more than a related one.
-const steps = [[0, 14, 0, .25], [16, 10, .05, .25], [28, 22, .08, .22], [56, 26, .15, .25], [84, 16, .2, .25]];
+const steps = [[0, 14, 0, .3], [16, 10, .1, .25], [28, 22, .1, .28], [56, 26, .15, .35], [84, 16, .35, .27]];
 export function reach(fit) {
   if (!fit?.score) return 0;
   const step = Math.min(4, Math.floor(fit.score)), [from, span, low, width] = steps[step];

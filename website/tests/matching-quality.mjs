@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { experienceMinimum } from "../src/jobs/intent.js";
 import { buildIndex, profileGraph } from "../src/jobs/fit.js";
 import { analyzePosting } from "../src/jobs/requirements.js";
+import { reach } from "../src/jobs/gist.js";
 
 const p={goal:"Frontend Developer",region:"India",workplace:"Remote",years:"2",projects:"Built dashboards using React and CSS."};
 const baseJob={title:"Frontend Engineer",workplace:"Remote",location:"Worldwide",description:"Build dashboards using React and CSS."}
@@ -97,4 +98,14 @@ test("React as a tool before an infinitive still supplies graph evidence for out
   assert.deepEqual(fit.missing,["TypeScript"]);
   assert.deepEqual(score("Built with React to improve performance.",profile).proof,fit.proof);
   assert.deepEqual(score("We react quickly to support requests.",profile).proof,[]);
+});
+test("inside a band, the job that asks for more of what someone has shown comes first", () => {
+  const person = { goal:"Backend Engineer", region:"India", workplace:"", years:"4", skills:"Kafka, Redis", experience:"Backend Engineer · Acme · 2021 – Present\n• Built payment services in Go and PostgreSQL on Kubernetes." };
+  const post = asked => ({ title:"Backend Engineer", company:"X", location:"Pune, India", workplace:"", description:"Requirements\n- Experience with " + asked });
+  const [all, some, one] = buildIndex([post("Go, PostgreSQL, Kubernetes, Kafka and Redis"), post("Go, Java, Scala, Azure and MongoDB"), post("Java, Scala, Azure, MongoDB and Oracle")])(person).map(job => job.fit.score);
+  assert.ok(all > some && some > one, [all, some, one].join());
+});
+test("how far the colour reaches still tells one close job from the next", () => {
+  // The spread real résumés gave on 25 December 2026.
+  for (const [low, high] of [[2.12, 2.34], [3.18, 3.47], [4.39, 4.61]]) assert.ok(reach({ score:high }) - reach({ score:low }) >= 10 && reach({ score:high }) < 100, String(low));
 });

@@ -551,7 +551,10 @@ export function openIndex(jobs, now = Date.now()) {
       const tier = band === "direct" ? 4 : band === "review" ? 3 :
         band === "related" && (role >= 0.35 || core) && family !== "other" ? 2 :
         (aligned && nearbyLevel) || (band === "related" && proof.length >= 2 && family !== "other") ? 1 : 0;
-      const score = raw ? tier + raw / (1 + raw) : 0;
+      // Inside a band, the job whose list they already cover stands above one with a similar title. Many
+      // skills shown say more than one of one.
+      const overlap = (proof.length + listed.length) / (proof.length + listed.length + missing.length + 1);
+      const score = raw ? tier + Math.min(0.99, raw / (1 + raw) + 0.15 * overlap) : 0;
       return { ...job, matches, fit: { score, band, checks, requirement, topics, proof, evidence: evidence.slice(0, 16).map(item => item.id), related,
         focus, missing, aligned, roleMatch: role === 1, local, workplace: !!workplace, sameLevel,
         embedded: Boolean(vectors?.jobs[index]), listed, gaps, concerns, shared, adjacent, excerpt, ...(unread ? { unread } : {}) } };
