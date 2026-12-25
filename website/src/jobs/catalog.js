@@ -1,3 +1,4 @@
+import { adopt } from "./facts.js";
 import { postingKey, publicId } from "./openingLinks.js";
 import { reviewed } from "./reviewed.js";
 import { catalogAge, catalogDays, countBoards, day, expiresAt, freshJobs, retentionDays } from "./freshness.js";
@@ -38,6 +39,7 @@ async function keepList(body, tag, revision) {
   // Boards saved before 2027 kept 22 MB of listings beside the notebook.
   const db = await deviceStore();
   db?.transaction("notebook", "readwrite").objectStore("notebook").delete("public-catalog:v1");
+  db?.transaction("notebook", "readwrite").objectStore("notebook").delete("ranking");
   return true;
 }
 
@@ -81,22 +83,22 @@ function accept(list) {
   if (rows.length !== total || parts.reduce((sum, part) => sum + part.jobs, 0) !== total || new Set(rows.map(row => row.id)).size !== total) throw new Error("Incomplete catalog");
   // Jobs are listed part by part, so its place in the list says where a job's description is.
   let at = 0, end = parts[0]?.jobs;
-  const jobs = rows.map((job, i) => {
+  const facts = adopt(list), jobs = rows.map((job, i) => {
     while (i >= end) end += parts[++at].jobs;
-    return { ...job, part:at, description:"", matches:[], is_open:true };
+    return { ...job, n:i, facts:facts ? job.facts : undefined, part:at, description:"", matches:[], is_open:true };
   }).filter(validLink), whole = jobs.length === total;
   // One employer in a hundred being unreachable is an ordinary day. Say so
   // only when enough are missing to change what someone would find.
   const failed = boards.filter(board => board.failed).length;
-  return pruneCatalog({ checked, boards, jobs, retentionDays:retentionDays(days), revision, whole,
+  return pruneCatalog({ checked, boards, jobs, retentionDays:retentionDays(days), revision, whole, facts,
     places:parts.map(part => part.place), missing:parts.map((_, i) => i),
     partial: failed * 10 > boards.length || !whole });
 }
 
 // Someone who asked their browser to save data gets what they open and nothing else.
 export const frugal = () => !!globalThis.navigator?.connection?.saveData;
-// Every posting is on its way. Comparing jobs with a résumé waits for the last one.
-export const arriving = catalog => !!catalog.preview || !!catalog.missing?.length && !catalog.stuck && !frugal();
+// The list says what each job asks for, so a résumé is compared with all of them at once. A list from before it did waits for every posting.
+export const arriving = catalog => !catalog.facts && (!!catalog.preview || !!catalog.missing?.length && !catalog.stuck && !frugal());
 
 // The parts someone needs first: their own country, and jobs open to more than one.
 export function nearby({ places, missing }, home = homeCountry()) {
@@ -151,8 +153,8 @@ async function readPart(stream, revision, chunks, heard) {
   return text;
 }
 
-// Public GETs, without credentials. The only thing an address ever says is
-// which country's descriptions are wanted, never which job or which search.
+// Public GETs, without credentials. The only thing an address ever says is which country's descriptions
+// are wanted, or the file about skills that is the same for everyone. Never which job, search or skill.
 async function ask(address, signal, cache) {
   const response = await fetch(address, { credentials: "omit", referrerPolicy: "no-referrer", signal, cache, redirect: "error" });
   if (!response.ok) throw Object.assign(new Error("Could not refresh employer listings."), { status:response.status });
@@ -197,6 +199,16 @@ export async function loadText(catalog, parts, signal) {
   return fill(catalog, found);
 }
 
+// Which jobs ask for the skills our own list doesn't know (see server/phrases.js), read by the ranking worker.
+export async function loadPhrases(revision, signal) {
+  const address = partUrl(revision, "skills"), saved = await kept(address).catch(() => null);
+  if (saved) return (await new Response(saved.body).json()).phrases;
+  const body = await (await ask(address, signal, "no-store")).text(), found = JSON.parse(body);
+  if (found.revision !== revision) throw new Error("Another day’s skills");
+  keep(address, body).catch(() => {});
+  return found.phrases;
+}
+
 export async function loadCatalog(signal, { show, stored, kept:done } = {}) {
   for (let again = false;; again = true) {
     const response = await ask(listUrl, signal, again ? "reload" : "no-cache");
@@ -211,9 +223,10 @@ export async function loadCatalog(signal, { show, stored, kept:done } = {}) {
     } else {
       body = await response.text();
       catalog = accept(JSON.parse(body));
-      show?.({ ...catalog, preview:true });
+      if (!catalog.facts) show?.({ ...catalog, preview:true });
     }
-    const near = nearby(catalog);
+    // A list that says what the jobs ask for is enough to draw and rank them all. The postings nearby come after it.
+    const near = catalog.facts ? [] : nearby(catalog);
     try { catalog = withText(catalog, near, near.length ? await loadText(catalog, near, signal) : new Map()); }
     catch (error) {
       if (signal?.aborted) throw error;

@@ -75,6 +75,7 @@ export function splitFeed({ jobs, ...meta }, quality = 6, enough = own) {
     list:squeeze(Buffer.from(JSON.stringify({ ...meta, parts:parts.map(({ place, rows }) => ({ place, jobs:rows.length })), jobs:listed(parts.flatMap(part => part.rows)) })), quality),
     parts:parts.map(({ rows }) => squeeze(Buffer.from(JSON.stringify({ revision }).slice(0,-1) + ',"text":[\n' +
       rows.map(row => JSON.stringify([row.id, written(row)])).join(",\n") + "\n]}"), quality)),
+    rows:parts.flatMap(part => part.rows),
   };
 }
 

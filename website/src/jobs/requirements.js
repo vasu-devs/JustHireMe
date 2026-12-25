@@ -57,7 +57,7 @@ function traits(line) {
 const wishing = lines => !lines.some(line => traits(line.trim()).kind === "required");
 
 export function analyzePosting(job) {
-  const duties = [], requirements = [], other = [], checks = [], lines = job.description.split("\n"), wishes = wishing(lines);
+  const duties = [], requirements = [], other = [], checks = [], lines = (job.description || "").split("\n"), wishes = wishing(lines);
   let section = "other";
   for (const raw of lines) {
     const line = raw.trim();

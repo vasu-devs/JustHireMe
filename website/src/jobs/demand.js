@@ -1,4 +1,4 @@
-import { implied } from "./fit.js";
+import { implied } from "./skills.js";
 import { mentions } from "./terms.js";
 
 // Interviewing colleagues or planning is part of a job, not a skill to learn.
@@ -12,7 +12,7 @@ export function skillDemand(board) {
   const known = board.profile.skills.split(",").map(term => term.trim()).filter(Boolean);
   for (const node of board.graph?.nodes || []) if (node.kind === "skill") known.push(node.label);
   const onProfile = new Set([...known, ...implied(known)].map(s => s.toLowerCase()));
-  const alike = board.live ? board.roles.filter(job => job.fit?.aligned && !job.fit.unread) : board.roles;
+  const alike = board.live ? board.roles.filter(job => job.fit?.aligned) : board.roles;
   const groups = new Map();
   for (const job of alike) {
     const terms = board.live ? [...job.fit.proof.map(item => item.skill), ...job.fit.listed, ...job.fit.gaps] :

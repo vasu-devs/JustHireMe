@@ -1,34 +1,26 @@
 // Learns from a collection of postings how close two kinds of work are, and which skills stand beside each other.
 //   node scripts/learn-closeness.mjs [feed.br]     data/openings.br by default
-// It reads thousands of postings with the page's own model, so it takes minutes. Run it when the kinds in kinds.js or the
-// vocabulary in fit.js change, or when the board starts to cover new fields. The page only reads the small table it writes.
+// It reads thousands of postings with a small language model, so it takes minutes. Run it when the kinds in kinds.js or the
+// vocabulary in skills.js change, or when the board starts to cover new fields. The page only reads the small table it writes.
 import { readFileSync, writeFileSync } from "node:fs";
-import { registerHooks } from "node:module";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { decodeFeed } from "../server/feed.js";
-
-// The model's files, from this folder instead of the site.
-const site = join(import.meta.dirname, "../public"), online = globalThis.fetch;
-globalThis.self ||= globalThis;
-self.location ||= { origin:"http://site" };
-globalThis.fetch = async (url, options) => String(url).startsWith("/models/") ? new Response(readFileSync(join(site, url))) : online(url, options);
-registerHooks({ resolve:(name, context, next) => name.startsWith("http://site/") ? { url:pathToFileURL(join(site, name.slice(11))).href, shortCircuit:true } : next(name, context) });
-const { load, passage } = await import("../src/jobs/embeddings.js");
-const { openIndex, skillNames } = await import("../src/jobs/fit.js");
-const { kindNames, kindOf } = await import("../src/jobs/kinds.js");
+import { reader } from "../src/jobs/fit.js";
+import { kindNames, kindOf } from "../src/jobs/kinds.js";
+import { vocabulary as skillNames } from "../src/jobs/skills.js";
+import { load, passage } from "./embeddings.mjs";
 
 const { jobs } = decodeFeed(readFileSync(process.argv[2] || join(import.meta.dirname, "../data/openings.br")));
 const unit = values => { const length = Math.hypot(...values) || 1; return values.map(value => value / length); };
 const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 
 // Employers repeat themselves. One of them counts a set of skills once, and a kind of work at most fifteen times.
-const count = skillNames.length, sets = new Map(), times = new Map(), postings = [];
-for (let at = 0; at < jobs.length; at += 200) for (const { job, posting, skills, titled } of openIndex([]).rank.read(jobs.slice(at, at + 200))) {
-  const asked = skills.filter(([id, { weight }]) => weight >= 1 || titled.has(id)).map(([id]) => id), kind = kindOf(job.title), key = job.company + "\n" + kind;
+const count = skillNames.length, sets = new Map(), times = new Map(), postings = [], read = reader();
+for (const job of jobs) {
+  const { role, qualifications, skills } = read(job), asked = skills.filter(({ weight }) => weight >= 1).map(({ id }) => id), kind = kindOf(job.title), key = job.company + "\n" + kind;
   if (asked.length > 1) sets.set(job.company + asked, asked);
   times.set(key, (times.get(key) || 0) + 1);
-  if (times.get(key) <= 15) postings.push({ kind, asked, text:passage(job.title, posting.role || posting.qualifications) });
+  if (times.get(key) <= 15) postings.push({ kind, asked, text:passage(job.title, role || qualifications) });
 }
 
 const seen = new Float64Array(count), together = Array.from({ length:count }, () => new Float64Array(count));

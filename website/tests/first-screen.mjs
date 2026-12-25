@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { Writable } from "node:stream";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { decodeFeed, encodeFeed, joinFeed, ordered, sendFeed, splitFeed } from "../server/feed.js";
+import { withFacts } from "../src/jobs/facts.js";
+import { reader } from "../src/jobs/fit.js";
 import { arriving, loadCatalog, loadText, nearby, offlineCatalog, withText } from "../src/jobs/catalog.js";
 
 process.env.TZ = "Asia/Kolkata";
@@ -101,6 +103,16 @@ test("every job is on screen before the first description, then the ones nearby,
   // What was worked out about the other jobs still holds, because they are the same objects.
   assert.ok(all.jobs.every((job,i)=>mine.jobs[i].description ? job===mine.jobs[i] : job!==mine.jobs[i]));
   assert.equal(new Set(here.asked).size,here.asked.length,"nothing is asked for twice");
+});
+
+test("a list that says what the jobs ask for is enough by itself",async t=>{
+  const here = site(withFacts(feed,reader(now)));
+  t.mock.method(globalThis,"fetch",here.fetch);
+  const catalog = await loadCatalog(undefined,{show:()=>assert.fail("there is nothing to wait for")});
+  assert.deepEqual(here.asked,["/api/openings"]);
+  assert.equal(arriving(catalog),false);
+  assert.equal(catalog.missing.length,here.list.parts.length);
+  assert.ok(catalog.jobs.every(job=>job.facts && job.description===""));
 });
 
 test("whose descriptions come first",()=>{

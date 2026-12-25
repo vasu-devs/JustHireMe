@@ -2,7 +2,7 @@ import { isPublicId } from "./openingLinks.js";
 import { deviceStore, notifyNotebook } from "./storage.js";
 import { arriving, forgetCatalog } from "./catalog.js";
 import { forgetRanking, rankedCatalog } from "./ranking.js";
-import { profileGraph, withEvidence } from "./fit.js";
+import { profileGraph } from "./fit.js";
 import { locationMatcher, remoteLocationMatcher } from "./intent.js";
 import { guidedRows, placeAsked } from "./questions.js";
 import { hasWord, mentions } from "./terms.js";
@@ -363,7 +363,7 @@ function run(board, session, name, data) {
     board.retained ??= new Map();
     if (name === "save" && !data.keep && !board.tracker?.has(id)) board.retained.delete(id);
     else {
-      const { fit, matches, part, ...snapshot } = job;
+      const { fit, matches, part, n, facts, ...snapshot } = job;
       board.retained.set(id, snapshot);
     }
   }
@@ -389,7 +389,7 @@ function run(board, session, name, data) {
       }
       if (live) for (const { id, title, company } of board.documents?.values() || []) if (!tracker.has(id)) tracker.set(id, { id, title, company, stage:"Interested", kept:true });
       return {
-        live, profile, graph: session.graph, embedding: catalog?.state, provisional: catalog?.provisional, personal: Boolean(board.personal), original: asFile(board.original),
+        live, profile, graph: session.graph, personal: Boolean(board.personal), original: asFile(board.original),
         revision: board.revision, stored: Boolean(board.personal || board.revision),
         unavailable: session.unavailable, saved: live ? tracker.size : jobs.filter(item => saved.has(item.id)).length, drafts: drafts.size,
         applications: applications.size, searches: searches.size, roles,
@@ -545,27 +545,25 @@ function changeBoard(board, session, name, data) {
 
 // Never wait for a worker inside an IndexedDB transaction. Read one snapshot,
 // close the transaction, then rank it off the main thread.
+const patience = 2500;
 async function readBoard(board, session, name, data) {
   if (session.live && name === "overview" && data.profileOnly) return profileSnapshot(board, session.unavailable);
   if (session.live && board.personal && ["jobs", "overview"].includes(name)) {
     const graph = profileGraph(board.profile);
-    // Every job is listed before its description arrives. Rank once it has.
     if (arriving(session.catalog)) return run(board, { ...session, graph }, name, data);
     if (!session.catalog.checked && !session.catalog.failed && !session.catalog.jobs.length) {
-      return run(board, { ...session, graph, catalog: { jobs: [], state: "loading" } }, name, data);
+      return run(board, { ...session, graph, catalog: { jobs: [] } }, name, data);
     }
     const manual = [...(board.tracker?.values() || [])]
       .filter(item => !item.sample && !isPublicId(item.id) && !/^\d+$/.test(item.id))
       .map(({ id, title, description, location, workplace }) => ({ id, title, description: description || "",
         location: location || "Not listed", workplace: workplace || "Not listed" }));
-    const catalog = await rankedCatalog(session.catalog, board.profile, manual);
-    const result = await run(board, { ...session, graph, catalog }, name, data);
-    const rows = result.rows ?? result;
-    // Only the likeliest have been read so far.
-    if (catalog.provisional && name === "jobs") result.early = true;
-    if (catalog.provisional && name === "jobs" && rows.length && !rows[0].fit)
-      rows[0] = withEvidence(rows[0],{provisional:true,profile:board.profile,graph});
-    return result;
+    // A slow phone can take a while. Everyone's jobs are there meanwhile, and the page asks again when the matches are in.
+    const ranking = rankedCatalog(session.catalog, board.profile, manual), catalog = await Promise.race([ranking, new Promise(done => setTimeout(done, patience))]);
+    if (catalog) return run(board, { ...session, graph, catalog }, name, data);
+    ranking.then(() => window.dispatchEvent(new Event("jhm-ranking")));
+    const result = await run(board, { ...session, graph }, name, data);
+    return name === "overview" ? { ...result, waiting:true } : result;
   }
   return run(board, session, name, data);
 }

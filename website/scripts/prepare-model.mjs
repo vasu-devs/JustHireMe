@@ -1,9 +1,11 @@
-// Build-time only. No model hub access in the browser.
+// Downloads the model that learn-closeness.mjs reads with, checks it, and keeps it out of the repository.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const dir = resolve(import.meta.dirname, "../public/models/minilm");
+const dir = resolve(import.meta.dirname, "../node_modules/.cache/minilm");
+export const modelFiles = pathToFileURL(dir + "/");
 await mkdir(dir, { recursive: true });
 const revision = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41";
 const base = "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/" + revision + "/";

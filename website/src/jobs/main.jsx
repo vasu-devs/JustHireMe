@@ -1,7 +1,7 @@
 import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from "./Contact.jsx";
 import { watchNotebook } from "./storage.js";
 import { forgetRanking, prepareRanking } from "./ranking.js";
-import { arriving, loadCatalog, loadText, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, frugal, withText } from "./catalog.js";
+import { arriving, loadCatalog, loadText, nearby, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, frugal, withText } from "./catalog.js";
 import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
 import { Writer, HiringEditor } from "./Writer.jsx";
 import { JobDrafts, Overview } from "./Application.jsx";
@@ -52,7 +52,7 @@ async function prepareOffline() {
     const registration = await workers.register("/webtest-sw.js", {scope:"/",updateViaCache:"none"});
     registration.active?.postMessage("webtest-repair");
     // Retire only our previous scope, after the new offline copy works.
-    // Keep the same IndexedDB store, saved drafts and cached models.
+    // Keep the same IndexedDB store and saved drafts.
     if ((await workers.ready).scope !== registration.scope) return;
     const legacy = await workers.getRegistration("/webtest");
     if (legacy?.scope === new URL("/webtest", location.origin).href &&
@@ -60,8 +60,8 @@ async function prepareOffline() {
   } catch { /* Storage restrictions must not prevent online use. */ }
 }
 if (import.meta.env.PROD && live) window.addEventListener("online", prepareOffline);
-// The résumé tools and the matching model are 40 MB. Keep them on the device
-// only for someone who has a résumé here and isn't saving data.
+// The résumé tools are several megabytes. Keep them on the device only for someone
+// who has a résumé here and isn't saving data.
 async function keepTools() {
   if (!import.meta.env.PROD || !live || !("serviceWorker" in navigator) || navigator.connection?.saveData) return;
   (await navigator.serviceWorker.ready).active?.postMessage("webtest-keep");
@@ -345,12 +345,12 @@ function Applicants({ session, job }) {
 
 // One line on how the job compares, with everything behind it.
 function FitNotes({ role, profile, edit }) {
-  const { proof, concerns, listed, shared, related, band } = role.fit;
+  const { proof, concerns, listed, shared, band } = role.fit;
   const review = band !== "direct", skills = proof.map(item => item.skill);
   return <details className="fit-notes">
     <summary data-review={review}><span>{review ? fitLabels[band] : "Why this match?"}</span> {concerns[0] || (skills.length ? "Your work mentions " + skills.slice(0, 4).join(", ") :
       listed.length ? "Shared skills · " + listed.slice(0, 4).join(", ") :
-      related ? "Related experience" : shared.length ? "Shared title words · " + shared.join(", ") : "No clear skill overlap yet")}</summary>
+      shared.length ? "Shared title words · " + shared.join(", ") : "No clear skill overlap yet")}</summary>
     <Overview {...{ role, profile, edit }} live />
   </details>;
 }
@@ -643,8 +643,6 @@ function Notebook() {
   const [fresh, setFresh] = useState(null), unfolding = useRef(null);
   // The work someone just named, while the board looks again.
   const [aiming, setAiming] = useState("");
-  // Only the likeliest jobs have been read so far.
-  const [early, setEarly] = useState(false);
   const [selected, setSelected] = useState(arrival?.selected || null);
   // The open job stays open when a refresh or a new ranking moves it off this page.
   const [opened, setOpened] = useState(null);
@@ -672,8 +670,7 @@ function Notebook() {
     const timer = setTimeout(() => setNotice(""), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
-  // Wait for the first matches, which leave the model in the browser's cache.
-  const tooled = Boolean(overview?.personal && (overview.profileOnly || overview.embedding && overview.embedding !== "loading"));
+  const tooled = Boolean(overview?.personal);
   useEffect(() => { if (tooled) keepTools().catch(() => {}); }, [tooled]);
   // Saving a first profile starts a new ranking pass. Keep the original role
   // and wait for the updated local profile before opening the editor.
@@ -694,24 +691,31 @@ function Notebook() {
   const question = answer?.question || filters, front = onWall && !leavesFront(question);
   const browsing = onWall && depth(question) === 1;
   const compared = personal && !!jobs?.some(row => row.fit), goal = overview?.profile?.goal;
-  const found = useMemo(() => front && compared && !early && overview.graph ? bestFor(roles, overview.profile.region ? "" : countryHere()) : null, [roles, front, compared, early, overview?.graph, overview?.profile.region]), best = found?.best;
+  const found = useMemo(() => front && compared && overview.graph ? bestFor(roles, overview.profile.region ? "" : countryHere()) : null, [roles, front, compared, overview?.graph, overview?.profile.region]), best = found?.best;
   // The words on their résumé that these jobs ask for.
   const shown = useMemo(() => best?.length ? [...new Set([goal, ...best.flatMap(shownIn)].filter(Boolean))] : null, [best, goal]);
-  const everyRow = useMemo(() => (front || browsing) && roles ? topicRows(roles, countryHere()) : [], [front, browsing, roles]);
   const job = visible.find(row => row.id === selected) || (opened?.id === selected ? opened : undefined) || visible[0];
   const choices = live && job ? visible.filter(row => row.id !== job.id && (row.saved || row.company === job.company)).slice(0, 40) : visible.filter(row => row.id !== job.id);
   const isOpen = !!selected && job?.id === selected;
   // Someone who adds a résumé or changes their profile beside a job stays with that job.
   const staying = live && (isOpen || keeping && Boolean(overview?.personal));
   const total = visible[0]?.total ?? 0;
-  // A search, a question and a résumé are compared with every posting. An open job needs only its own.
-  const [entered, setEntered] = useState(false), whole = !frugal() && (personal || entered || searching || !!filters.guide || sheet === "profile" || sheet === "reading");
+  // A search and a question are compared with every posting, and so is a résumé when the list doesn't say what the jobs ask for.
+  // An open job needs only its own.
+  const [entered, setEntered] = useState(false), whole = !frugal() && (entered || searching || !!filters.guide || !session?.catalog?.facts && (personal || sheet === "profile" || sheet === "reading"));
   useEffect(() => {
     const catalog = session?.catalog, { missing, revision } = catalog || {};
     if (!live || !missing?.length || catalog.preview || catalog.stuck) return;
     if (wanted.of === revision) bring(missing.filter(at => wanted.parts.includes(at)));
     if (whole) bring(missing);
   }, [session?.catalog, wanted, whole]);
+  // Once there is something to look at, the postings nearby come too, so one opens at once and can be read offline.
+  const settled = live && session?.catalog?.facts && !frugal() && (compared || roles && !personal && overview !== null) && session.catalog.revision;
+  useEffect(() => {
+    if (!settled) return;
+    const timer = setTimeout(() => bring(nearby(catalogNow.current)), 400);
+    return () => clearTimeout(timer);
+  }, [settled]);
   useEffect(() => { if (isOpen && !session.catalog.preview) want(job, true); }, [isOpen, job?.id, session?.catalog.preview]);
   useEffect(() => { if (sheet === "profile" && live && !arriving(session.catalog)) prepareRanking(session.catalog); }, [sheet, session?.catalog]);
   useEffect(() => { if (mine && selected && !mine.some(row => row.id === selected)) setSelected(null); }, [mine, selected]);
@@ -843,11 +847,11 @@ function Notebook() {
   useEffect(() => {
     if (!wall) return;
     setFeedStarted(true);
-    const { checked, preview, failed } = session.catalog;
-    if (!failed && (!checked || preview)) return;
+    const { checked, failed } = session.catalog;
+    if (!failed && (!checked || arriving(session.catalog))) return;
     let active = true;
     const read = () => rpc(session, "overview", { ...initialFilters, view_name: "find", best_match: true, page_start: 0 })
-      .then(data => { if (active && !data.provisional) setMarket(data); }).catch(() => {});
+      .then(data => { if (active && !data.waiting) setMarket(data); }).catch(() => {});
     read();
     window.addEventListener("jhm-ranking", read);
     return () => { active = false; window.removeEventListener("jhm-ranking", read); };
@@ -883,7 +887,6 @@ function Notebook() {
           setMentioned(response.mentioned > 0 ? response.mentioned : 0);
           response.mentioned?.then?.(count => { if (!controller.signal.aborted) setMentioned(count); });
           setSense(response.read || null);
-          setEarly(!!response.early);
           setAsked(JSON.stringify({ ...filters, signal:undefined, sharedId:undefined }));
           setFiltering(false);
           setJobs(result);
@@ -1518,11 +1521,10 @@ function Notebook() {
   </main>;
   // Until the jobs on the page have been compared with the profile, there is nothing to say about what fits.
   const near = compared && jobs.some(row => row.fit?.score >= 1);
-  const settled = compared && !early && !overview.provisional && overview.embedding !== "loading";
   const counted = roles ? roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs") : "";
   const narrow = roles && narrowed(answer.question), words = answer?.question.search_text?.trim();
   const { fixed, elsewhere, only, silent, near:country } = answer?.sense || {}, named = fixed || words;
-  const loaded = roles && (roles.length > 0 || checked), noRows = best && !enoughFor(best, goal) && (settled || !goal);
+  const loaded = roles && (roles.length > 0 || checked), noRows = best && !enoughFor(best, goal);
   useEffect(() => { if (fresh && (leavesFront(filters) || noRows)) setFresh(null); }, [fresh, filters, noRows]);
   useEffect(() => { if (aiming && (leavesFront(filters) || best && enoughFor(best, goal) || noRows && goal === aiming)) setAiming(""); }, [aiming, filters, best, noRows, goal]);
   // Jobs can still turn up while someone is answering. They wait for the answer.
@@ -1530,6 +1532,10 @@ function Notebook() {
   // What stands over the jobs: the sheet that asks for a résumé, reads it, or asks what work they want.
   const welcome = !front || !loaded && session.catalog.failed ? "" : fresh ? "read" : overview ? !personal ? "ask" : aiming || noRows || typing ? "goal" : "" : since || joined ? "" : "ask";
   const yours = !fresh && welcome !== "goal" && best && enoughFor(best, goal) ? best : null;
+  // The jobs under a résumé that is being read stay where they are.
+  const steady = useRef(roles);
+  if (!fresh || !steady.current) steady.current = roles;
+  const everyone = steady.current, everyRow = useMemo(() => !yours && (front || browsing) && everyone ? topicRows(everyone, countryHere()) : [], [front, browsing, everyone, !yours]);
   // Their own jobs are on the way. If that takes long, everyone's jobs don't wait for them.
   const awaiting = !!(front && loaded && personal && !yours && !welcome), [late, setLate] = useState(false);
   useEffect(() => {
@@ -1556,10 +1562,10 @@ function Notebook() {
   const heading = browsing ? "All jobs" : front ? welcome === "read" ? "Reading " + counted + " for you." : welcome ? "Everyone’s jobs" : yours ? overview.profile.full_name.split(" ")[0] + ", here’s who wants what you’ve done." : personal || joined ? "Finding your closest matches." : "" :
     question.every && !personal ? "Everyone’s jobs" : narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No " + elsewhere.words + " jobs in " + elsewhere.place + " today." :
     (roles.length ? counted : "No jobs") + (named ? " for “" + named + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
-    !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
+    !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !compared ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
     silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
-  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
+  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this computer." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
   const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
@@ -1600,7 +1606,7 @@ function Notebook() {
           elsewhere ? <button className="pill black" onClick={() => filterBy({ search_text:elsewhere.words })}>Show {elsewhere.count.toLocaleString()} in other places</button> :
           others || filtered && <button className="pill black" onClick={() => filterBy({ ...initialFilters, adjacent:undefined, employer:undefined, since:undefined, guide:undefined, every:true })}>Show every job</button>}
       </div> :
-      front || browsing ? <Front key={browsing ? "all" : "own"} best={yours} home={found} everyone={yours ? [] : everyRow} total={roles.length} passed={overview?.passed} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark}
+      front || browsing ? <Front key={browsing ? "all" : "own"} best={yours} home={found} everyone={everyRow} total={roles.length} passed={overview?.passed} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark}
         open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied} pass={pass} all={seeAll} every={() => { filterBy({ every:true }); window.scrollTo(0, 0); }} arrival={unfolding}>{openedJob}</Front> :
       <Board rows={roles} asked={answer.asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
         {openedJob}

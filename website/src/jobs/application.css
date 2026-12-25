@@ -81,7 +81,6 @@
 .prepare > small { margin-top: 10px }
 .subject-line { align-items: flex-end }
 .writer .channels { background: var(--wash); padding: 4px 14px; border-radius: 9px }
-.writer .model-state { margin: 6px 0 0 }
 .writer .rebuild { justify-self: start }
 .writer .doc-export { gap: 8px }
 .writer .doc-export button { font-size: 15px; padding: 8px 12px }

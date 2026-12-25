@@ -64,12 +64,12 @@ test("a tile knows what every kind of work asks for, not only software", () => {
 
 test("with a résumé a tile says what overlaps, what doesn't and what to check, in plain words", () => {
   const fit = { score:3.2, band:"review", proof:[{ skill:"React", line:"Built it in React" }], listed:["Figma", "react"], missing:["Go or Rust"], gaps:["Rust", "SQL"],
-    concerns:["Posting mentions 7+ years", "Location listed as Chennai, India", "Location listed as United States", "Check requirements for degree", "Posting asks for German", "Remote work restricted to US", "Workplace is On-site"] };
+    concerns:["Posting mentions 7+ years", "Location listed as Chennai, India", "Location listed as United States", "Check requirements for degree", "Posting asks for German", "Remote work restricted to US", "Workplace is On-site"], hurdles:["They don’t sponsor visas"] };
   const read = gist(job({ fit }), { years:"6", region:"Bengaluru", workplace:"Remote" });
   assert.deepEqual(read.have, ["React", "Figma"]);
   assert.deepEqual(read.want, ["Go or Rust", "SQL"]);
   assert.equal(read.proof.get("React"), "Built it in React");
-  assert.deepEqual(read.watch, ["They ask for 7 years. You have 6", "It’s in Chennai, India. You said Bengaluru", "It’s in the US. You said Bengaluru", "They ask for German", "You have to live in the US", "It’s on-site. You said remote"]);
+  assert.deepEqual(read.watch, ["They ask for 7 years. You have 6", "It’s in Chennai, India. You said Bengaluru", "It’s in the US. You said Bengaluru", "They ask for German", "You have to live in the US", "It’s on-site. You said remote", "They don’t sponsor visas"]);
 });
 
 test("a long list is cut short and says by how much", () => {

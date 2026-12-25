@@ -1,5 +1,4 @@
 /* Additional tools use the same paper, ink and type as the job board. */
-.model-state { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; color: var(--copy); font-size: 15px }
 .action-list { position: relative }
 .action-list > button.plain[aria-expanded="true"] { background: var(--wash); color: var(--accent) }
 .action-options {

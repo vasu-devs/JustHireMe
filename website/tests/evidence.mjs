@@ -85,19 +85,3 @@ test("desktop exports produce a profile graph independently of listings", async 
   assert.match(draft, /Planner · Town\n• Used GeoTools to create maps/);
   assert.doesNotMatch(draft, /manage maps/);
 });
-
-test("embeddings can reverse a tie and reorder evidence without inventing a skill", () => {
-  const profile = { ...person, skills: "", projects: "First\nSecond", goal: "", workplace: "", region: "" };
-  const graph = profileGraph(profile);
-  const rank = buildIndex(["AWS", "Docker"].map(description => ({ ...opening, description })));
-  const plain = rank(profile, graph);
-  assert.equal(plain[0].fit.score, plain[1].fit.score);
-  const [first, second] = rank(profile, graph, {
-    nodes: new Map([["projects0", [1,0,0]], ["projects1", [0,1,0]]]), jobs: [[0,0,1],[0,1,0]],
-  });
-  assert.ok(second.fit.score > first.fit.score);
-  const text = compose(profile, second, "Résumé", graph);
-  assert.match(text, /Second\n\nFirst/);
-  assert.doesNotMatch(text, /Docker|AWS/);
-  assert.deepEqual(second.fit.proof, []);
-});

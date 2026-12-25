@@ -51,7 +51,7 @@ async function sendList(req, res) {
 // A part's address names its revision, so what is there never changes. It
 // outlives the next collection for anyone still holding the last list.
 async function sendPart({ part, revision }, req, res) {
-  const at = /^\d{1,2}$/.test(part) ? Number(part) : -1;
+  const at = part === "skills" ? part : /^\d{1,2}$/.test(part) ? Number(part) : -1;
   // The list may have come from a release's own copy while the store was away.
   const body = await readArchive(catalog => catalog.part(at, revision)) || await (await bundled())?.part(at, revision);
   hold(res, body ? 48 * hour : 60);

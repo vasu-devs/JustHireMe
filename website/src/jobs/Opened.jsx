@@ -48,7 +48,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
         <span key={name} className="skill"><Tick />{name}</span>)}</div>
       {proof && <p className="over-proof" role="status">{lines.get(proof)}</p>}
     </section>}
-    {!job.description && job.is_open && <p role="status">{waiting ? "Reading the posting…" : "The posting didn’t load. It’s on " + job.company + "’s own page."}</p>}
+    {!job.description && !job.facts && job.is_open && <p role="status">{waiting ? "Reading the posting…" : "The posting didn’t load. It’s on " + job.company + "’s own page."}</p>}
     {want.length > 0 && <section>
       <h3>{have.length ? "They also want" : "They want"}</h3>
       <div className="skills-row">{want.map(name => <span key={name} className="skill want">{name}</span>)}</div>

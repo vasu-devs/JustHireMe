@@ -65,7 +65,7 @@ A page must never load the whole feed to show one job. The earlier version did, 
 
 Every release carries `data/openings.br`. If the database is unavailable, that copy is served. Run `npm run collect` before a release so it is recent.
 
-`/api/openings` is every job without its description, about 5% of the bytes. That is enough to draw the board. Descriptions are in parts, `?part=3&revision=…`, one country at a time. The browser takes its own country’s and the ones open to several countries straight away. It takes the rest when someone searches, asks a question, adds a résumé, or reaches a job from elsewhere. With data saver on, only the last of those. Every description carries its job’s ID and every address its revision, so a list and a part from different days cannot be mixed. What was read is kept in Cache Storage until the next collection. Vercel’s edge holds the list until a collection clears it, and parts for two days. Its cache takes at most 10 MB per answer, which is why no part comes near that.
+`/api/openings` is every job without its description, about 7% of the bytes. Each job carries what its posting asks for (`facts.js`), read once by the collector. That is enough to draw the board and to rank every job. Descriptions are in parts, `?part=3&revision=…`, one country at a time. Once the board is drawn, the browser takes its own country’s and the ones open to several countries. It takes the rest when someone searches, asks a question, or opens a job from elsewhere. With data saver on, only the last of those. `?part=skills&revision=…` is one file for everyone. It says which jobs name each of the 14,000 or so skills our own list doesn’t know (`server/phrases.js`). The browser looks someone’s own skills up in it, so no address says which skill was meant. A collection from before the list carried facts still works: the page then reads every description, as it used to. Every description carries its job’s ID and every address its revision, so a list and a part from different days cannot be mixed. What was read is kept in Cache Storage until the next collection. Vercel’s edge holds the list until a collection clears it, and parts for two days. Its cache takes at most 10 MB per answer, which is why no part comes near that.
 
 **Testing the database.** `npm test` runs one scenario against an in-memory stand-in and against a real Postgres, which it starts in `/var/tmp` and throws away. That needs the `postgresql` package. Without it, the real half is skipped.
 
@@ -83,13 +83,11 @@ Every release carries `data/openings.br`. If the database is unavailable, that c
 
 ## Matching
 
-One worker ranks the jobs on the device. It reads only those the person could take, going by place, so most of the feed is skipped. Everything else is placed by its title, place and level.
+The collector reads each posting once and puts what it asks for in the list: skills and how firmly, years, level, kinds of work, languages and conditions. One worker on the device compares every job with the person, in one pass. For 15,656 jobs that takes about half a second on a laptop. The page never needs a description to rank. When someone opens a job, its posting is read again to show the lines behind the match.
 
-1. The 96 likeliest titles are ranked first and shown.
-2. The rest are read and ranked.
-3. MiniLM reads the top 40 to pick the résumé lines that support each match, and settles ties. It adds almost nothing to the order: judged with and without it, the lists scored the same. Without the model, or with Data Saver on, the second ranking stands.
+A skill on a résumé that our own list doesn’t know (“triage”, “month-end close”) is looked up in the file about skills. A word that employers use everywhere, such as “leadership” or “communication”, can’t tell jobs apart and isn’t in it. Nor is one that fewer than four employers name.
 
-The ranking is kept on the device and reused until the jobs, profile or build change.
+There is no language model in the page. Until December 2026 a 34 MB one settled ties. Judged with and without it, the lists scored the same.
 
 Each job is placed on a step, and the best chance comes first within a step (`chance.js`):
 

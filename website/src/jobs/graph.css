@@ -37,7 +37,6 @@ button.graph-toggle { display: none }
 .entry-skills span { display: inline-flex; align-items: center; gap: 6px; color: #264c82; background: #edf3ff; font-weight: 700 }
 .entry-skills span svg { width: 16px; height: 16px; flex: none }
 .graph-empty { padding: 28px 0 }
-.graph-reading .model-state { display: grid; grid-template-columns: 19px auto; justify-content: start; margin: 20px 0 0 64px }
 @media (max-width: 760px) {
   .graph-title button { padding: 8px 10px; font-size: 15px }
   .relationship { border-top: 1px solid var(--line); padding-top: 22px; display: block }
@@ -58,7 +57,6 @@ button.graph-toggle { display: none }
   .desk-page .graph-entry h3 { font-size: 23px }
   .graph-entry p { font-size: 18px }
   .entry-skills span, .entry-skills button { min-height: 42px }
-  .graph-reading .model-state { margin-left: 0 }
 }
 
 @media (max-width: 374px) {

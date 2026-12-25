@@ -41,18 +41,12 @@ for(const [input,expected] of [
  ["Lead recruiting for our engineering team.",true]
 ])probe("Recruiting duties vs employer boilerplate",input,expected,score(input,{goal:"Recruiting Intern",projects:"Managed campus recruiting."},{title:"Associate, Content Operations"}).proof.some(x=>x.skill==="recruiting"));
 
-test("qualification similarity improves ordering but cannot lift a conflict over a compatible job", () => {
-  const jobs = [baseJob, baseJob, {...baseJob,description:"10 years of experience with React and CSS."}];
-  const graph = profileGraph(p);
-  const rank = buildIndex(jobs);
-  const before = rank(p,graph);
-  const vectors = {nodes:new Map(graph.nodes.map(node=>[node.id,[1,0]])),
-    jobs:[[0,1],[0,1],[1,0]], requirements:[[0,1],[1,0],[1,0]]};
-  const [a,b,c] = rank(p,graph,vectors,before).map(job=>job.fit);
+test("a job that asks for far more years than someone has is a conflict, and says where it asks", () => {
+  const far = {...baseJob,description:"10 years of experience with React and CSS."}, [a,b] = buildIndex([baseJob,far])(p).map(job=>job.fit);
   assert.equal(a.band,"direct");
-  assert.equal(c.band,"conflict");
-  assert.ok(b.score>a.score && a.score>c.score);
-  assert.equal(c.requirement.line,jobs[2].description);
+  assert.equal(b.band,"conflict");
+  assert.ok(a.score>b.score);
+  assert.equal(b.requirement.line,far.description);
 });
 
 test("work examples outrank coursework and unknown years call for review", () => {

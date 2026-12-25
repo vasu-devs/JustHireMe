@@ -87,35 +87,6 @@ test("partial upstream pages and rate limits never masquerade as a successful em
   assert.equal(result.partial,true);
   assert.deepEqual(result.boards.map(b=>[b.reason,b.attempts]),[["incomplete-list",1],["rate-limited",1]]);
 });
-import { buildIndex, openIndex, profileGraph, promising, withEvidence } from "../src/jobs/fit.js";
-test("only jobs within reach are read, and the others keep their place and explain themselves when opened",()=>{
-  const profile={goal:"Frontend Developer",region:"India",years:"2",projects:"Built dashboards with React."};
-  const graph=profileGraph(profile);
-  const jobs=Array.from({length:1000},(_,id)=>({id,title:"Data Analyst",location:"Berlin",is_open:true,description:"React dashboards."}));
-  jobs[999]={...jobs[999],title:"Frontend Engineer",location:"Bengaluru, India"};
-  jobs[500]={...jobs[500],title:"Frontend Engineer",location:"Remote",workplace:"Remote"};
-  const manual={...jobs[1],id:"manual",is_open:false};
-  const scope=promising(jobs,profile), index=openIndex(jobs,now);
-  assert.equal(scope.length,202);
-  assert.deepEqual(scope.slice(0,2),[999,500]);
-  scope.forEach(index.read);
-  const result=index.rank(profile,graph,undefined,undefined,index.rank.read([manual]),scope);
-  assert.equal(result.length,1001);
-  assert.equal(result.filter(j=>j.fit.unread).length,798);
-  assert.equal(result[999].fit.band,"direct");
-  assert.equal(result[1000].fit.unread,undefined);
-  const other=result.find(j=>j.fit.unread);
-  assert.equal(other.fit.band,"conflict");
-  assert.deepEqual(other.fit.concerns,["Location listed as Berlin, Germany"]);
-  assert.deepEqual(withEvidence(other,{provisional:false,profile,graph}).fit.proof.map(x=>x.skill),["React"]);
-  assert.equal(withEvidence(result[999],{provisional:false,profile,graph}),result[999]);
-  assert.deepEqual(withEvidence(jobs[3],{provisional:true,profile,graph}).fit.proof.map(x=>x.skill),["React"]);
-  assert.ok(jobs.every(job=>!job.fit));
-  // What was read earlier must not change the answer.
-  jobs.forEach((_,i)=>index.read(i));
-  assert.deepEqual(index.rank(profile,graph,undefined,undefined,index.rank.read([manual]),scope).map(j=>j.fit.score),result.map(j=>j.fit.score));
-});
-
 import { listingFacts } from "../server/listingFacts.js";
 import { structuredPay } from "../server/payFacts.js";
 import { supplySummary } from "../server/collector.js";

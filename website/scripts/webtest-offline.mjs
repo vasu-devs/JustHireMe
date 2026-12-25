@@ -9,8 +9,6 @@ const pinned = ["pageviews.js", "favicon.svg", "favicon.ico", "apple-touch-icon.
 // The page itself. Everything else is kept when it is first used, or all at
 // once for someone who has added a résumé.
 const first = /^\/(?:fonts\/|shortlist|justhireme\.svg|favicon\.svg)/;
-const model = ["model.onnx", "tokenizer_config.json", "tokenizer.json", "ort-wasm-simd-threaded.wasm",
-  "ort-wasm-simd-threaded.mjs"].map(file => "models/minilm/" + file);
 
 // Build a manifest from the actual output, including lazy imports, CSS and
 // both workers. The service worker never learns about a user's activity.
@@ -60,13 +58,10 @@ export function webtestOffline() {
       const app = [...files.values(), ...await manifest(pinned)];
       const linked = await readFile(resolve(dir, files.get([...files.keys()].find(name => /^main-.*\.css$/.test(name) && html.includes(name)))[0].slice(1)), "utf8");
       const start = app.map(([path]) => path).filter(path => first.test(path) || html.includes(path) || /\.(?:woff2|css)$/.test(path) && linked.includes(path));
-      const models = await manifest(model);
-      const metadata = JSON.stringify({html, start, app, models});
+      const metadata = JSON.stringify({html, start, app});
       const version = digest(metadata + worker);
-      const modelVersion = digest(JSON.stringify(models));
       await writeFile(resolve(dir, "webtest-sw.js"),
-        "const build = " + metadata + ";\nconst version = " + JSON.stringify(version) +
-        ";\nconst modelVersion = " + JSON.stringify(modelVersion) + ";\n" + worker);
+        "const build = " + metadata + ";\nconst version = " + JSON.stringify(version) + ";\n" + worker);
     },
   };
 }

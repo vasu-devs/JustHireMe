@@ -5,7 +5,8 @@ import { closeTo, hasWord, searchRank, searchTerms } from "./terms.js";
 import { payAsked } from "./pay.js";
 import { jobCategory, jobLevel } from "./facets.js";
 import { asksYears } from "./questions.js";
-import { askedFor, skillNames } from "./fit.js";
+import { askedFor } from "./fit.js";
+import { vocabulary as skillNames } from "./skills.js";
 import { readPlaces } from "./places.js";
 
 const filler = /\b(?:careers?|hiring|vacancy|vacancies) *$|\b(?:i(?:'?m| am)? (?:want|need|would like|looking)(?: to| for)?(?: find| get| do)?|(?:something|anything|an? job|jobs?|work(?:ing)?) (?:with|in|as|for)|looking for|show me|find me|now hiring|urgent(?:ly)? hiring)\b/g;

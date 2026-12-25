@@ -4,24 +4,20 @@
   "version": "1.7.0",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/prepare-model.mjs",
     "dev": "vite --host 127.0.0.1",
-    "prebuild": "node scripts/prepare-model.mjs",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "collect": "node scripts/collect.mjs",
-    "test": "node --test \"tests/!(*browser|graph-*|live|*-eval|*-fixture|*-profiles|model-assets).mjs\"",
+    "test": "node --test \"tests/!(*browser|graph-*|live|*-eval|*-fixture|*-profiles|offline-assets).mjs\"",
     "test:browser": "node --test --test-concurrency=1 tests/browser.mjs tests/graph-network.mjs tests/graph-reading.mjs tests/openrouter-browser.mjs",
     "test:live": "node --test tests/live.mjs"
   },
   "dependencies": {
-    "@huggingface/tokenizers": "0.3.0",
     "@phosphor-icons/react": "^2.1.10",
     "@vercel/functions": "4.0.8",
     "@vitejs/plugin-react": "^6.0.2",
     "d3-force": "3.0.1",
     "fflate": "0.8.4",
-    "onnxruntime-web": "1.22.0",
     "pdfjs-dist": "6.5.438",
     "pdfmake": "^0.2.20",
     "pg": "8.23.1",
@@ -31,6 +27,8 @@
     "vite": "^8.0.13"
   },
   "devDependencies": {
+    "@huggingface/tokenizers": "0.3.0",
+    "onnxruntime-web": "1.22.0",
     "playwright": "1.64.1"
   }
 }

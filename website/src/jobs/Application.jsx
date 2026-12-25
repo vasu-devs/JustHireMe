@@ -43,7 +43,7 @@ export function Overview({role, profile, edit, upload, live}) {
       "Choose a document to start with your saved profile."}</p>
     {live && <button className="primary" onClick={upload}>Upload résumé</button>}
   </section>;
-  const {proof, gaps, listed, concerns, missing, related, focus} = fit;
+  const {proof, gaps, listed, concerns, missing, focus} = fit;
   const examples = [...new Set(proof.map(p=>p.line))];
   const other = gaps.filter(skill=>!missing.some(group=>group.split(" or ").includes(skill)));
   const checks = [...concerns,...fit.checks].filter(message=>!message.startsWith("Check requirements for "));
@@ -51,7 +51,7 @@ export function Overview({role, profile, edit, upload, live}) {
     fit.sameLevel && "Seniority"].filter(Boolean);
   return <section className="match-overview">
     <div className="kit-heading"><h2>Match overview</h2><button className="plain" onClick={()=>edit("goal")}>Adjust match</button></div>
-    {!role.description && <p>Add the job description to compare skills and requirements.</p>}
+    {!role.description && !role.facts && <p>Add the job description to compare skills and requirements.</p>}
     <div className="reading">
       <h3>{fit.band === "direct" ? "Why it fits" : "What lines up"}</h3>
       {reasons.length > 0 && <p>{reasons.join(" · ")}</p>}
@@ -65,13 +65,12 @@ export function Overview({role, profile, edit, upload, live}) {
       </div>}
       {examples.length > 1 && <details><summary>More examples from your profile ({examples.length-1})</summary>
         {examples.slice(1).map(line=><blockquote key={line}>{line}</blockquote>)}</details>}
-      {!examples.length && related && <><small>Similar work in your profile</small><blockquote>{related}</blockquote></>}
     </div>
     <div className="reading checks">
       <h3>What’s missing</h3>
       {profile.goal && !fit.roleMatch && <p>Your target is {profile.goal}. Compare the day-to-day duties with this role.</p>}
       {missing.length > 0 && <p><strong>Check requirements</strong> · {missing.join(", ")} {missing.length === 1 ? "appears" : "appear"} in the requirements but not in your profile.</p>}
-      {fit.requirement && <><small>Experience requested</small><blockquote>{fit.requirement.line}</blockquote></>}
+      {fit.requirement?.line && <><small>Experience requested</small><blockquote>{fit.requirement.line}</blockquote></>}
       {other.length > 0 && <p><strong>Other mentions</strong> · {other.join(", ")}. These may be optional.</p>}
       {listed.length > 0 && <p>Consider adding a work example for {listed[0]} if you’ve used it.</p>}
       {checks.map(message=><p key={message}>{message}

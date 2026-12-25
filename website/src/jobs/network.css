@@ -70,7 +70,6 @@
 .network-link strong { display: block; margin-bottom: 3px }
 .network-link svg { color: var(--accent); margin-left: auto; flex: none; margin-top: 2px }
 .network-guide { margin-top: 12px; gap: 8px; flex-wrap: wrap; justify-content: space-between; font-size: 15px; color: var(--copy) }
-.network-guide .model-state { margin: 0 }
 @media(max-width: 1000px) {
   .graph-title .street, .network-count { display: none }
   .work-title.graph-title { min-height: 0 }

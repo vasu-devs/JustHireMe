@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Sheet } from "./Forms.jsx";
 import { Icon } from "./Icon.jsx";
 import { Picker } from "./Picker.jsx";
-import { ModelStatus } from "./ModelStatus.jsx";
 import { Generation } from "./Generation.jsx";
 import { DraftPreview, Lines, documentLines } from "./DraftPreview.jsx";
 import { withEvidence } from "./fit.js";
@@ -132,7 +131,6 @@ export function Writer({ board, role, kind, close, save, remove }) {
       <><input type="hidden" name="text" value={text}/><DraftPreview kind={kind} text={text}/></>}
     {dm && <small>{Array.from(text).length} characters</small>}
     {board.live && draft && <button type="button" className="plain danger" onClick={remove}>Delete this draft</button>}
-      {board.graph && current.fit && <ModelStatus state={current.fit.embedded ? "ready" : board.embedding === "ready" ? "graph" : board.embedding} />}
   </Sheet>
     <div className="print-copy"><Lines lines={lines} /></div>
   </>;

@@ -66,8 +66,8 @@ function Why({ role, profile, mine, wanted, waiting, save, applied, pass }) {
 
 function Card({ role, on, gone, late, side, colour, tab, stage, Mark, shared, pass }) {
   const { job } = role, title = headline(job), [seen, setSeen] = useState(on), box = useRef(null);
-  // A posting from another country is fetched once its card is open and in view.
-  const missing = on && !job.description;
+  // A list without facts has a posting from another country fetched once its card is open and in view.
+  const missing = on && !job.description && !job.facts;
   useEffect(() => {
     if (!missing) return;
     const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) shared.need(job); });
@@ -231,17 +231,6 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
   release.current = () => { if (scrollY < 40 && held.current === "touch") { held.current = false; letGo(); } };
   useEffect(() => { const look = () => release.current(); addEventListener("scroll", look, { passive:true }); return () => removeEventListener("scroll", look); }, []);
   const stages = useMemo(() => new Map((tracker || []).filter(item => item.stage && item.stage !== "Interested").map(item => [item.id, item.stage === "Applied" ? "Sent" : item.stage])), [tracker]);
-  // Read what stands in the rows in spare moments, so opening a card never waits for it.
-  useEffect(() => {
-    if (!window.requestIdleCallback) return;
-    const waiting = [...roles.slice(0, 25), ...everyone.flatMap(row => row.roles.slice(0, 6))].filter(role => role.job.description && (!role.job.fit || role.job.fit.unread));
-    let id = requestIdleCallback(function next(time) {
-      while (waiting.length && time.timeRemaining() > 6) { const { job } = waiting.shift(); read(job); }
-      if (waiting.length) id = requestIdleCallback(next);
-    });
-    return () => cancelIdleCallback(id);
-  }, [best, everyone]);
-
   // The marked words on the résumé open into the jobs that ask for them.
   useLayoutEffect(() => {
     const from = arrival.current;

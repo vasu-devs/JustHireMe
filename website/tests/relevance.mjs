@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildIndex, locationMatches, profileGraph, shortlist } from "../src/jobs/fit.js";
+import { buildIndex, locationMatches } from "../src/jobs/fit.js";
 import { compareIntent, experienceMinimum, searchIntent } from "../src/jobs/intent.js";
 import { readFile } from "../src/jobs/resume.js";
 
@@ -84,20 +84,6 @@ test("name and workplace alone never supply a skill match", () => {
   assert.deepEqual(empty.matches,[]);
   assert.equal(empty.fit.score,0);
   assert.deepEqual(rank({...candidate,full_name:"Alice"}),rank({...candidate,full_name:"Bob"}));
-});
-
-test("a misleading vector cannot erase a major conflict and unselected jobs retain their evidence", () => {
-  const graph = profileGraph(candidate);
-  const jobs = [base, {...base,location:"Canada",description:"8 years of experience with React, CSS."}, {...base, title:"Backend"}];
-  const rank = buildIndex(jobs);
-  const initial = rank(candidate,graph);
-  const refined = rank(candidate,graph,{nodes:new Map([["projects0",[1,0]]]),jobs:[[0,1],[1,0]]},initial);
-  assert.ok(refined[0].fit.score > refined[1].fit.score);
-  assert.equal(refined[2],initial[2]);
-  assert.equal(refined[2].fit.embedded,false);
-  const rows = Array.from({length:105},(_,i)=>({fit:{score:i}}));
-  const batch = shortlist(rows,103);
-  assert.deepEqual(batch,Array.from({length:42},(_,i)=>i+63));
 });
 
 test("newly scraped old listings don't displace equally relevant new jobs", () => {

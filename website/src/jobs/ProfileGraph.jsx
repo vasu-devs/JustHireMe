@@ -7,7 +7,6 @@ import { profileGraph, sections, usedIn } from "./fit.js";
 import { headingParts } from "./entries.js";
 import "./graph.css";
 
-import { ModelStatus } from "./ModelStatus.jsx";
 
 const icons = { projects: "searches", experience: "hiring", certificates: "documents", education: "skills", awards: "saved" };
 const examplesLabel = n => n + (n === 1 ? " example" : " examples");
@@ -67,15 +66,14 @@ export default function ProfileGraph({ board, edit, upload, leave }) {
       {board.graph ? <button onClick={edit}><Icon name="edit" /><span>Edit profile</span></button> :
         <button onClick={upload}><Icon name="upload" /><span>Upload résumé</span></button>}
     </PageTop>
-    {list ? <ProfileList graph={graph} embedding={board.embedding} /> : <>
+    {list ? <ProfileList graph={graph} /> : <>
       <Network graph={graph} key={board.revision || "example"} />
-      <div className="network-guide"><span>Drag to move · Zoom to reveal labels · Select a node for details</span>
-        {board.graph && <ModelStatus state={board.embedding} />}</div>
+      <div className="network-guide"><span>Drag to move · Zoom to reveal labels · Select a node for details</span></div>
     </>}
   </>;
 }
 
-function ProfileList({ graph, embedding }) {
+function ProfileList({ graph }) {
   const { nodes, edges } = graph;
   const entries = nodes.filter(node => sections[node.kind]);
   const skills = nodes.filter(node => node.kind === "skill");
@@ -171,7 +169,6 @@ function ProfileList({ graph, embedding }) {
         <p>{selected ? "Choose Edit profile and mention this skill in the project or role where you used it." :
           "Include the skills you used in each project or role to see how they connect."}</p>
       </div>}
-      {embedding && <ModelStatus state={embedding} />}
     </div>
   </section>;
 }

@@ -1,13 +1,15 @@
-// Ranking runs in one worker that lives as long as it is being used. It reads
+import { arriving } from "./catalog.js";
+import { openIndex, profileGraph } from "./fit.js";
+
+// Ranking runs in one worker that lives as long as it is being used. It takes
 // the feed once, so a new or edited profile only pays for its own comparison.
-// The finished ranking is kept beside the notebook and is reused on return.
 const idle = 5 * 60000;
 let engine, last, timer, count = 0;
 const unnamed = new WeakMap();
 
 // Jobs age out of the list all day. The same collection keeps its ranking.
 function feedOf(catalog) {
-  if (catalog.revision) return [catalog.revision, ...catalog.missing || []].join(":");
+  if (catalog.revision) return catalog.facts ? catalog.revision : [catalog.revision, ...catalog.missing || []].join(":");
   if (!unnamed.has(catalog.jobs)) unnamed.set(catalog.jobs, "feed-" + ++count);
   return unnamed.get(catalog.jobs);
 }
@@ -32,22 +34,24 @@ function start() {
     event.preventDefault();
     if (current !== engine) return;
     stop();
-    if (last && last.state !== "ready") rankHere(last);
+    if (last && !last.rows) rankHere(last);
   };
   return engine;
 }
 
+// What the matcher needs. With the facts from the list it needs no descriptions.
+const slim = catalog => catalog.jobs.map(({ id, n, title, company, location, workplace, commitment, description, posted, stale, only, facts }) =>
+  ({ id, n, title, company, location, workplace, commitment, posted, stale, only, ...(facts ? { facts } : { description }) }));
 function sendFeed(catalog) {
   const feed = feedOf(catalog);
   if (engine.feed === feed) return;
   engine.feed = feed;
-  engine.worker.postMessage({ feed, jobs:catalog.jobs.map(({ id, title, company, location, workplace, commitment, description, posted, stale }) =>
-    ({ id, title, company, location, workplace, commitment, description, posted, stale })) });
+  engine.worker.postMessage({ feed, revision:catalog.facts && catalog.revision, jobs:slim(catalog) });
 }
 
-// Someone opened the résumé form. Have the jobs read by the time they save.
+// Someone opened the résumé form. Have the jobs there by the time they save.
 export function prepareRanking(catalog) {
-  if (!catalog?.checked || catalog.preview || !catalog.jobs.length) return;
+  if (!catalog?.checked || arriving(catalog) || !catalog.jobs.length) return;
   try {
     start();
     sendFeed(catalog);
@@ -55,38 +59,21 @@ export function prepareRanking(catalog) {
   } catch { /* Ranking falls back to this page when workers are unavailable. */ }
 }
 
-function receive({ task, need, rows, state, provisional = false }) {
+function receive({ task, need, rows }) {
   if (task !== last?.task) return;
   if (need) return sendFeed(last.catalog);
-  publish(last, { rows, state, provisional });
+  publish(last, rows);
 }
 
-function publish(task, { rows, state, provisional }) {
+function publish(task, rows) {
   if (task !== last) return;
-  const first = !task.rows;
-  task.rows = new Map([...(provisional || first ? [] : task.rows), ...(rows || []).map(row => [row.id, row])]);
-  task.state = state;
-  task.provisional = provisional;
-  task.view = null;
-  if (state !== "loading") rest();
-  if (first) task.resolve();
-  else window.dispatchEvent(new Event("jhm-ranking"));
+  task.rows = new Map(rows.map(row => [row.id, row]));
+  rest();
+  task.resolve();
 }
 
-async function rankHere(task) {
-  if (task.rows && !task.provisional) return publish(task, { state:"unavailable", provisional:false });
-  const { openIndex, profileGraph, promising } = await import("./fit.js");
-  const { jobs } = task.catalog, index = openIndex(jobs), scope = promising(jobs, task.profile);
-  let until = performance.now() + 30;
-  for (const i of scope) {
-    index.read(i);
-    if (performance.now() < until) continue;
-    await new Promise(done => setTimeout(done));
-    if (task !== last) return;
-    until = performance.now() + 30;
-  }
-  const rows = index.rank(task.profile, profileGraph(task.profile), undefined, undefined, index.rank.read(task.manual), scope);
-  publish(task, { rows, state:"unavailable", provisional:false });
+function rankHere(task) {
+  publish(task, openIndex(slim(task.catalog)).rank(task.profile, profileGraph(task.profile), { extra:task.manual }));
 }
 
 export async function rankedCatalog(catalog, profile, manual) {
@@ -98,7 +85,7 @@ export async function rankedCatalog(catalog, profile, manual) {
     task = last = { key, task:++count, catalog, profile, manual };
     task.pending = new Promise(done => { task.resolve = done; });
     try {
-      start().worker.postMessage({ task:task.task, feed:feedOf(catalog), saved:!!catalog.revision && !catalog.missing?.length && !catalog.erased, profile, manual });
+      start().worker.postMessage({ task:task.task, feed:feedOf(catalog), profile, manual });
     } catch {
       rankHere(task);
     }
@@ -110,7 +97,7 @@ export async function rankedCatalog(catalog, profile, manual) {
       const row = task.rows?.get(job.id);
       return row ? { ...job, fit:row.fit, matches:row.matches } : job;
     };
-    task.view = { of:catalog, jobs:catalog.jobs.map(join), manual:manual.map(join), state:task.state, provisional:task.provisional };
+    task.view = { of:catalog, jobs:catalog.jobs.map(join), manual:manual.map(join) };
   }
   return task.view;
 }

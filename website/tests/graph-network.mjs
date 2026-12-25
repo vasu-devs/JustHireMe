@@ -11,7 +11,7 @@ let server, browser;
 try {
   if (!remote) {
     server = await createServer({ root: resolve(import.meta.dirname, ".."), envFile: false,
-      optimizeDeps: { entries: ["webtest/index.html"], include: ["d3-force", "onnxruntime-web/wasm", "@huggingface/tokenizers", "fflate", "pdfjs-dist/legacy/build/pdf.mjs"] },
+      optimizeDeps: { entries: ["webtest/index.html"], include: ["d3-force", "fflate", "pdfjs-dist/legacy/build/pdf.mjs"] },
       server: { host: "127.0.0.1", port: 5283, strictPort: true, hmr: false } });
     await server.listen();
     console.log(server.resolvedUrls.local[0], process.pid, new Date().toISOString());

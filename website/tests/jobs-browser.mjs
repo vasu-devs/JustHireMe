@@ -1,4 +1,3 @@
-import { modelAsset } from "./model-assets.mjs";
 // Run against an isolated local cluster only. Auth and PostgREST are replaced
 // inside Playwright. The browser uses the real React page and PostgreSQL functions.
 import assert from "node:assert/strict";
@@ -85,7 +84,7 @@ test("one employer and two candidates share a job, with separate private views",
       "import.meta.env.VITE_JOBS_SUPABASE_URL": JSON.stringify("/local-test"),
       "import.meta.env.VITE_JOBS_PUBLISHABLE_KEY": JSON.stringify("sb_publishable_test"),
     },
-    optimizeDeps: { entries: ["jobs/index.html"], include: ["onnxruntime-web/wasm", "@huggingface/tokenizers"] },
+    optimizeDeps: { entries: ["jobs/index.html"] },
     server: { host: "127.0.0.1", port: 5274, strictPort: true, hmr: false },
   });
   t.after(() => server.close());
@@ -306,7 +305,7 @@ test("one employer and two candidates share a job, with separate private views",
     page.on("pageerror", error => errors.push(error.message));
     const requests = [];
     page.on("request", request => {
-      if (["fetch", "xhr"].includes(request.resourceType()) && !modelAsset(request, url) || request.method() !== "GET" ||
+      if (["fetch", "xhr"].includes(request.resourceType()) || request.method() !== "GET" ||
           request.url().includes("private-marker")) requests.push([request.method(), request.url()]);
     });
     const openings = ["Reporting Specialist", "Backend Engineer"].map((title, i) => ({

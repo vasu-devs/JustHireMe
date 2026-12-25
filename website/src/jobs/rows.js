@@ -20,7 +20,7 @@ const openTo = place => { const open = remoteLocationMatcher(place); return role
 
 // The jobs that fit, best first. Someone whose résumé names no country gets the ones they can take from here, then the rest.
 export function bestFor(roles, place) {
-  const fits = roles.filter(({ job }) => job.is_open !== false && job.fit && !job.fit.unread && job.fit.score >= close).sort((a, b) => b.job.fit.score - a.job.fit.score);
+  const fits = roles.filter(({ job }) => job.is_open !== false && job.fit?.score >= close).sort((a, b) => b.job.fit.score - a.job.fit.score);
   // Making room for other employers never lifts a job over one the matcher puts a whole step closer.
   const inTurn = roles => [4, 3, 2].flatMap(step => takeTurns(roles.filter(role => stepOf(role) === step)));
   if (!place) return { best:inTurn(fits), place:"", here:null };

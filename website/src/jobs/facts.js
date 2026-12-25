@@ -1,0 +1,75 @@
+import { kindNames } from "./kinds.js";
+import { vocabulary } from "./skills.js";
+
+// What a posting asks for, read once by the collector and sent with the list, so a page can rank every job without its description:
+//
+//   [[skill, skill, …], years, rung, [kind, kind], bits, languages, only, conditions]
+//
+// Skills stand in the order the employer names them. Each number holds which skill it is, how firmly it is asked for,
+// whether the title names it, and whether it is an alternative to the next one. Empty fields at the end are left out.
+const version = 1, weights = [.35, 1, 1.5, .35], passing = 3, inTitle = 4, joined = 8;
+const open = 1, first = 2, conditional = 4, either = 8;
+const names = vocabulary.map(terms => terms[0]);
+
+// `read` is the reader in fit.js.
+export const withFacts = (feed, read) => ({ ...feed, facts:{ version, skills:names, kinds:kindNames }, jobs:feed.jobs.map(job => ({ ...job, facts:pack(read(job)) })) });
+
+function pack({ skills, groups, checks, facts:{ requirement, limit, languages, standing }, limits }) {
+  const linked = new Set(groups.flatMap(group => group.slice(0, -1)));
+  const row = [skills.toSorted((a, b) => a.position - b.position).map(({ id, weight, passing:beside, titled }) =>
+    id * 16 + (beside && !titled ? passing : weights.indexOf(weight)) + (titled ? inTitle : 0) + (linked.has(id) ? joined : 0)),
+    requirement?.minimum ?? null, standing.rung, standing.kinds.map(kind => kindNames.indexOf(kind)),
+    (standing.open && open) | (standing.first && first) | (checks.length && conditional) | (requirement?.either && either), languages, limit, limits];
+  while (!row.at(-1)?.length && typeof row.at(-1) !== "number" || row.at(-1) === 0 && row.length === 5) row.pop();
+  return row;
+}
+
+// The numbers follow the lists they came with, so a page and a collection from different days can't mix up two skills.
+// Facts this page can't read rank nothing. The descriptions are read instead.
+export function adopt({ facts, jobs }) {
+  if (facts?.version !== version || !jobs.every(job => job.facts)) return false;
+  const move = (from, to) => from.map(name => to.indexOf(name)), skills = move(facts.skills, names), kinds = move(facts.kinds, kindNames);
+  const same = (at, to) => at.length === to.length && at.every((place, i) => place === i);
+  if (!same(skills, names) || !same(kinds, kindNames)) for (const { facts:row } of jobs) {
+    row[0] = row[0].filter(skill => skills[skill >> 4] >= 0).map(skill => skills[skill >> 4] * 16 + skill % 16);
+    row[3] = row[3].map(kind => kinds[kind]);
+  }
+  return true;
+}
+
+export function recall([asked, minimum, rung, kinds, bits = 0, languages = [], limit = null, limits = []], job) {
+  const skills = [], groups = [];
+  let group;
+  asked.forEach((number, position) => {
+    const id = number >> 4, code = number % 4, skill = { id, position, weight:weights[code] };
+    if (code === passing) skill.passing = true;
+    if (number & inTitle) skill.titled = true;
+    skills.push(skill);
+    group?.push(id);
+    if (!(number & joined)) group = undefined;
+    else if (!group) groups.push(group = [id]);
+  });
+  return { job, skills:skills.sort((a, b) => a.id - b.id), groups, checks:[], conditional:(bits & conditional) > 0, limits,
+    facts:{ requirement:minimum === null ? null : { minimum, either:(bits & either) > 0 }, limit, languages,
+      standing:{ kinds:kinds.map(kind => kindNames[kind] || ""), rung, open:(bits & open) > 0, minimum, first:(bits & first) > 0 } } };
+}
+
+// Someone's own skills, the ones our list doesn't know, are looked up in a second file (see server/phrases.js).
+// It is the same for everyone and read here, so no address ever says which skill is meant.
+export const firm = [.35, 1, 1.5];
+// Words of a line with where each starts. A comma or a bracket ends a phrase, a space doesn't.
+export function tokens(line) {
+  const found = [];
+  for (const { 0:raw, index } of line.matchAll(/[\p{L}\p{N}+#.&'’-]+/gu)) {
+    const word = raw.replace(/^[.'’&-]+|[.'’&-]+$/g, "").toLowerCase().replaceAll("’", "'"), start = index + raw.search(/[^.'’&-]/);
+    if (word) found.push({ word, proper:/\p{Lu}|\d/u.test(raw), start, end:start + word.length, next:found.length > 0 && line.slice(found.at(-1).end, start) === " " });
+  }
+  return found;
+}
+export const spelled = name => tokens(name).map(token => token.word).join(" ");
+export function jobsNaming(phrases, name) {
+  const key = spelled(name), found = new Map();
+  let at = -1;
+  if (phrases && Object.hasOwn(phrases, key)) for (const step of phrases[key].split(" ")) found.set(at += Math.floor(step / 3), firm[step % 3]);
+  return found;
+}

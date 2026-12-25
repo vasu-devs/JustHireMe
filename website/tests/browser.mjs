@@ -12,7 +12,7 @@ import { preview } from "vite";
 import { localApi } from "../scripts/local-api.mjs";
 import { providers } from "../src/jobs/generation.js";
 import { fixture } from "./board-fixture.mjs";
-import { offlineAsset } from "./model-assets.mjs";
+import { offlineAsset } from "./offline-assets.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const shots = process.env.SHOTS;
@@ -53,8 +53,8 @@ async function visitor(t, { path = "", width = 1440, height = 900, allow = () =>
   context.on("request", request => {
     const target = request.url();
     if (/^(?:blob|data):/.test(target) || allow(request) || request.serviceWorker() && offlineAsset(request, url)) return;
-    // Asking for descriptions says which country's, and never anything else.
-    if (/\/api\/openings\?/.test(target)) /\?part=\d+&revision=[\da-f-]{36}$/.test(target) ? parts.push(+/part=(\d+)/.exec(target)[1]) : wrong.push(target);
+    // Asking for descriptions says which country's, and never anything else. The file about skills is the same for everyone.
+    if (/\/api\/openings\?/.test(target)) /\?part=(?:\d+|skills)&revision=[\da-f-]{36}$/.test(target) ? /part=\d/.test(target) && parts.push(+/part=(\d+)/.exec(target)[1]) : wrong.push(target);
     if (new URL(target).origin !== new URL(url).origin || request.method() !== "GET" || secret.test(decodeURIComponent(target) + JSON.stringify(request.headers()) + request.postData()))
       wrong.push(request.method() + " " + target);
   });
@@ -508,15 +508,17 @@ test("someone in India reads what is open to them, and the rest of the world whe
   await page.locator(".job[data-on] .job-more").getByText("They want").waitFor();
   assert.match(await text(page.locator(".job[data-on] .job-more")), /India|Bengaluru|Mumbai/);
   assert.match(await text(page.locator(".find .sub")), /The ones you can take from India come first/);
-  // Further down are jobs somewhere else. Their words come when they are about to be seen.
+  // Further down are jobs somewhere else. The list says what they ask for, and the posting comes when one is opened.
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await settle(page);
-  assert.ok(me.parts.length > 1, "nothing came for the jobs abroad");
-  assert.equal(new Set(me.parts).size, me.parts.length, "nothing is downloaded twice");
+  await cards.last().hover();
+  await page.locator(".job[data-on] .job-more").getByText("They want").waitFor();
+  assert.equal(me.parts.length, 1, "looking at a job abroad downloads nothing");
   await cards.last().click();
-  await paper.waitFor();
   await me.button("The whole posting", paper).click();
   await paper.getByText("We build things people use every day.").waitFor();
+  assert.equal(me.parts.length, 2);
+  assert.equal(new Set(me.parts).size, me.parts.length, "nothing is downloaded twice");
   assert.deepEqual(me.wrong, []);
 
   // A search looks through every posting, so it brings them all.
@@ -528,13 +530,17 @@ test("someone in India reads what is open to them, and the rest of the world whe
   await settle(other.page);
   assert.equal(other.parts.length, 3);
 
-  // With data saver on it stays at what is open to them.
+  // With data saver on, a posting comes only when someone opens it.
   const careful = await visitor(t, { front:true, width:390, height:420, start:context => context.addInitScript(() => Object.defineProperty(navigator, "connection", { value:{ saveData:true } })) });
   await careful.page.locator(".front .card").first().waitFor();
   await careful.search.fill("frontend");
   await settle(careful.page);
   assert.ok((await names(careful.page)).every(title => /frontend/i.test(title)));
-  assert.equal(careful.parts.length, 1, "nothing more than they can see: " + careful.parts);
+  assert.equal(careful.parts.length, 0, "nothing they didn’t open: " + careful.parts);
+  await careful.cards.first().click();
+  await careful.button("The whole posting", careful.paper).click();
+  await careful.paper.locator(".posting").waitFor();
+  assert.equal(careful.parts.length, 1);
 });
 
 test("when descriptions don’t arrive every job is still listed, and opening one tries again", async t => {
@@ -543,14 +549,18 @@ test("when descriptions don’t arrive every job is still listed, and opening on
   const me = await visitor(t, { start:context => context.route(/openings\?part=/, route => broken ? route.fulfill({ status:503, body:"" }) : route.fallback()) }), { page, cards, paper } = me;
   await cards.nth(5).waitFor();
   await page.waitForTimeout(500);
+  // The list already says what it asks for. Only the posting itself is missing.
   await cards.first().click();
-  await paper.getByText(/The posting didn’t load\. It’s on .+’s own page\./).waitFor();
+  await paper.getByRole("heading", { name:"They want" }).waitFor();
+  await me.button("The whole posting", paper).click();
+  await paper.getByText("It didn’t load. Close this job and open it again to retry.").waitFor();
   assert.ok(await me.button(/^Apply/, paper).or(paper.getByRole("link", { name:/^Apply/ })).count());
   await page.keyboard.press("Escape");
   await paper.waitFor({ state:"detached" });
   broken = false;
   await cards.first().click();
-  await paper.getByRole("heading", { name:"They want" }).waitFor();
+  await me.button("The whole posting", paper).click();
+  await paper.locator(".posting").waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
@@ -626,7 +636,7 @@ test("someone with a résumé: matches, every document, exports, edits and offli
   }
   await page.waitForFunction(() => new Promise(done => {
     const line = new MessageChannel();
-    line.port1.onmessage = ({ data }) => done(data.pageReady && data.appReady && data.modelReady);
+    line.port1.onmessage = ({ data }) => done(data.pageReady && data.appReady);
     navigator.serviceWorker.controller?.postMessage("webtest-offline-status", [line.port2]);
     setTimeout(() => done(false), 1500);
   }), null, { timeout:120000, polling:1000 });
@@ -668,15 +678,17 @@ test("Word, text and JSON résumés import, and an unreadable file says so", asy
   await me.page.getByRole("alert").first().waitFor();
 });
 
-test("matching still works without the language model or without workers", async t => {
-  for (const missing of ["model", "worker"]) {
-    const me = await visitor(t, { serviceWorkers:"block", start:async (context, page) => missing === "model" ? context.route("**/model.onnx", route => route.abort()) :
-      page.addInitScript(() => { window.Worker = class { constructor() { throw Error("Unavailable"); } }; }) });
+test("matching still works without the file about skills, without workers and with a list that doesn’t say what jobs ask for", async t => {
+  if (server) t.after(() => { latest = undefined; });
+  for (const missing of ["skills", "worker", ...server ? ["facts"] : []]) {
+    if (missing === "facts") latest = (await fixture(Date.now(), undefined, "00000000-1111-4222-8333-666666666666", false)).site;
+    const me = await visitor(t, { serviceWorkers:"block", start:async (context, page) => missing === "skills" ? context.route(/part=skills/, route => route.abort()) :
+      missing === "worker" && page.addInitScript(() => { window.Worker = class { constructor() { throw Error("Unavailable"); } }; }) });
     await me.cards.first().waitFor();
     await addResume(me, join(root, "tests/resumes/developer.txt"));
     await ranked(me);
     assert.ok(await me.page.locator(".jobs[data-fits]").count(), missing);
-    assert.deepEqual(me.wrong.filter(item => !/model\.onnx/.test(item)), []);
+    assert.deepEqual(me.wrong, []);
   }
 });
 

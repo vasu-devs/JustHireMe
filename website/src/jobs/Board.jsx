@@ -46,7 +46,7 @@ function More({ role, profile, waiting, live, save, applied }) {
       {have.length > 0 && <p><b>You have</b> {listing(have, 4)}</p>}
       {want.length > 0 && <p><b>{have.length ? "They also want" : "They want"}</b> {listing(want, 4)}</p>}
       {watch[0] && <p><b>Heads up</b> {watch[0]}</p>}
-      {waiting && !job.description && <p>Reading the posting…</p>}
+      {waiting && !job.description && !job.facts && <p>Reading the posting…</p>}
     </div>
     <div className="job-foot">
       <span>{posted(job.posted)}</span>
@@ -265,10 +265,10 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
     return up.lift + (at > spot ? up.room : 0);
   };
 
-  // Read what is on screen in spare moments, so pointing at a tile never waits for it.
+  // Without facts in the list, read what is on screen in spare moments, so pointing at a tile never waits for it.
   useEffect(() => {
     if (!window.requestIdleCallback) return;
-    const waiting = visible.filter(role => !role.job.fit || role.job.fit.unread);
+    const waiting = visible.filter(role => !role.job.fit && !role.job.facts);
     let id = requestIdleCallback(function next(time) {
       while (waiting.length && time.timeRemaining() > 6) { const { job } = waiting.shift(); if (!read(job)) need?.(job); }
       if (waiting.length) id = requestIdleCallback(next);

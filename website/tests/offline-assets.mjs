@@ -1,12 +1,3 @@
-// The same public, version-pinned files for every candidate. No query, body,
-// referrer, credentials, tracking or profile-dependent path is allowed.
-export function modelAsset(request, url) {
-  const asset = new URL(request.url());
-  return asset.origin === new URL(url).origin && request.method() === "GET" && !request.postData() &&
-    !asset.search && !asset.hash && !request.headers().cookie && !request.headers().referer &&
-    /^\/models\/minilm\/(?:model\.onnx|tokenizer(?:_config)?\.json|ort-wasm-simd-threaded\.wasm)$/.test(asset.pathname);
-}
-
 export function feedAsset(request, url) {
   const asset = new URL(request.url());
   return asset.origin === new URL(url).origin && asset.pathname === "/api/openings" &&
@@ -34,6 +25,5 @@ export function offlineAsset(request, url) {
     /^\/assets\/main-[\w-]{8}\.(?:js|css)$/, // The board's entry is now the root index.
     /^\/assets\/(?:client|webtest|rolldown-runtime|exportPdf|EmployerLogo|ProfileGraph|browser|resume|docx|pdf|street|word)-[\w-]{8}\.(?:js|css|webp)$/,
     /^\/webtest\/assets\/(?:fit-worker-[\w-]{8}\.js|pdf\.worker\.min-[\w-]{8}\.mjs)$/,
-    /^\/models\/minilm\/(?:model\.onnx|tokenizer(?:_config)?\.json|ort-wasm-simd-threaded\.(?:wasm|mjs))$/,
   ].some(allowed => allowed.test(asset.pathname));
 }

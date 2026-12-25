@@ -5,7 +5,10 @@ import { brotliDecompressSync } from "node:zlib";
 import { collect } from "../server/catalog.js";
 import { splitFeed } from "../server/feed.js";
 import { listingFacts } from "../server/listingFacts.js";
+import { minePhrases } from "../server/phrases.js";
 import { normalize, sources } from "../server/sources.js";
+import { withFacts } from "../src/jobs/facts.js";
+import { reader } from "../src/jobs/fit.js";
 
 const list = lines => "<ul>" + lines.map(line => "<li>" + line + "</li>").join("") + "</ul>";
 const post = (duties, needs, pay = "") => "<p>We build things people use every day.</p><h3>What you'll do</h3>" + list(duties) +
@@ -23,7 +26,8 @@ const kinds = [
 ];
 const cities = ["Bengaluru, India", "Chicago, IL", "London, United Kingdom", "Remote - India", "Remote - US", "Hybrid - Mumbai, India"];
 
-export async function fixture(now = Date.now(), change, revision = "00000000-1111-4222-8333-444444444444") {
+// `facts:false` is a list from before it said what the jobs ask for.
+export async function fixture(now = Date.now(), change, revision = "00000000-1111-4222-8333-444444444444", facts = true) {
   const boards = sources.filter(source => source.provider === "greenhouse").slice(0, 16);
   const rows = new Map(boards.map(board => [board.slug, []]));
   let id = 5000000;
@@ -37,6 +41,6 @@ export async function fixture(now = Date.now(), change, revision = "00000000-111
   const jobs = snapshot.jobs.map(listingFacts);
   const feed = { ...snapshot, revision, total:jobs.length, jobs };
   // 24 jobs in India, 16 in the United States and 8 in Britain: the first two have a part of their own.
-  const { list, parts } = splitFeed(feed, 6, 10), text = body => brotliDecompressSync(body).toString();
-  return { jobs, site:new Map([["/api/openings", text(list)], ...parts.map((part, i) => ["/api/openings?part=" + i + "&revision=" + revision, text(part)])]) };
+  const { list, parts, rows:inOrder } = splitFeed(facts ? withFacts(feed, reader()) : feed, 6, 10), text = body => brotliDecompressSync(body).toString(), at = part => "/api/openings?part=" + part + "&revision=" + revision;
+  return { jobs, site:new Map([["/api/openings", text(list)], ...parts.map((part, i) => [at(i), text(part)]), ...facts ? [[at("skills"), JSON.stringify({ revision, phrases:minePhrases(inOrder) })]] : []]) };
 }

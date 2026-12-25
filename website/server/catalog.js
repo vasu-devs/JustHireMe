@@ -5,7 +5,7 @@ import { countBoards, day as DAY, expiresAt, freshJobs, retentionDays } from "..
 // Two months. A job leaves sooner, the day its employer takes it down.
 const windowDays = () => retentionDays(process.env.JOB_RETENTION_DAYS || 60);
 
-export async function collect(previous, now = Date.now(), read = readBoard, targets = sources, retryFailed = false, days = windowDays(), budget = 200000) {
+export async function collect(previous, now = Date.now(), read = readBoard, targets = sources, retryFailed = false, days = windowDays(), budget = 120000) {
   days = retentionDays(days);
   const checked = new Date(now).toISOString();
   const old = new Map(previous?.jobs.map(job => [job.id, job]));

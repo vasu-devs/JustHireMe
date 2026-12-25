@@ -1,7 +1,6 @@
 import { Documents } from "./Application.jsx";
 import { Generation } from "./Generation.jsx";
 import { downloadText } from "./Writer.jsx";
-import { semanticLimit } from "./fit.js";
 import { skillDemand } from "./demand.js";
 import { placeLabel } from "./places.js";
 import React, { useEffect, useState } from "react";
@@ -165,7 +164,7 @@ export function FeatureGuide({ close, live }) {
     <p>We collect public listings daily from employer boards including Greenhouse, Ashby, SmartRecruiters and Lever. Some listings may close between checks.</p>
     <strong>Your device ranks the jobs</strong>
     <p>We ask whether each opening is your kind of work, your level, covered by your skills and somewhere you can work. The ones you could take now come first, then work close to yours, then a few that ask for more experience than you have, marked as a stretch. A skill you’ve used counts more than a skill on a list.</p>
-    <p>MiniLM runs in this browser. It finds the lines of your résumé that support each match, for your top {semanticLimit} openings and jobs you add yourself, and settles ties. The ranking works without it.</p>
+    <p>Open a job to see which lines of your résumé support the match.</p>
     <p>These are clues. Check the posting for eligibility, location and required qualifications.</p>
     <strong>You decide what to share</strong>
     <p>Local drafts and matching run in this browser. Optional AI rewrites send the text you approve directly to your provider. Opening a job takes you to the employer’s site. You submit the application yourself.</p>
@@ -210,7 +209,7 @@ function OfflineStatus({ catalog, personal }) {
   return <p role="status">{!status ? "Preparing offline access. Stay connected while the files download." :
     !status.pageReady ? "Offline files unavailable. Reopen this page online with site storage enabled." :
     !personal ? "The job board opens offline. Add your résumé to keep the matching tools here too." :
-    !status.appReady || !status.modelReady ? (navigator.connection?.saveData ? "The job board opens offline. Data Saver is on, so each résumé tool is kept once you've used it." :
+    !status.appReady ? (navigator.connection?.saveData ? "The job board opens offline. Data Saver is on, so each résumé tool is kept once you've used it." :
       "The job board opens offline. Stay connected while the résumé tools finish downloading.") :
     !catalog.cached ? "Résumé tools and matching are available offline. Refresh jobs online to save a copy of the board." :
     <><strong>Available offline</strong> · Résumé tools, matching and {catalog.jobs.length.toLocaleString()} jobs. The saved list lasts seven days.</>}</p>;

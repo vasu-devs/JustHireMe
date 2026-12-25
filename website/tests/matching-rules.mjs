@@ -12,7 +12,7 @@ const person = { full_name:"Test Person", goal:"Backend Engineer", region:"India
   experience:"Backend Engineer, Contoso Logistics, 2020 – Present\n• Built payment services in Go and Python\n• Wrote reports in R and Excel", projects:"" };
 const opening = { id:"a", title:"Backend Engineer", company:"Acme", location:"Bengaluru, India", workplace:"Hybrid", posted:new Date().toISOString(), description:"" };
 const fit = (changes, profile = person) => buildIndex([{ ...opening, ...changes }])(profile)[0].fit;
-const topics = description => fit({ description }).topics;
+const topics = description => { const { proof, listed, gaps } = fit({ description }); return [...proof.map(item => item.skill), ...listed, ...gaps]; };
 
 test("everyday words are not skills, and written tools still are", () => {
   for (const text of ["A culture where everyone can excel.", "You react quickly and excel in a team.", "The game MONOPOLY GO! and Pokémon GO, among others", "Making decisive Go/No-Go adjustments.", "Prevent abuse: Go beyond individual cases.", "• Go deep on the systems", "Own our go to market plan. Go-to-market experience.",
@@ -110,7 +110,7 @@ test("jobs added by hand keep their place and do not change the others", () => {
   const jobs = Array.from({ length:900 }, (_, i) => ({ ...opening, id:"job" + i, title:i % 2 ? "Backend Engineer" : "Accountant", description:i % 3 ? "Python and Go services." : "Ledgers." }));
   const mine = { id:"mine", title:"Go Engineer", location:"Not listed", workplace:"Not listed", description:"Services in Go, Python and Zigbee." };
   const rank = buildIndex(jobs), graph = profileGraph(person);
-  const rows = rank(person, graph, undefined, undefined, rank.read([mine]));
+  const rows = rank(person, graph, { extra:[mine] });
   assert.equal(rows.length, 901);
   assert.equal(rows[900].id, "mine");
   assert.deepEqual(rows[900].fit.proof.map(item => item.skill), ["Python", "Go"]);

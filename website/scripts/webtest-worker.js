@@ -1,12 +1,11 @@
-// Build injects build, version and modelVersion. Only allowlisted static GETs
+// Build injects build and version. Only allowlisted static GETs
 // are stored here. The app commits validated public job pages separately.
 const prefix = "justhireme-webtest-";
 const shell = prefix + "app-" + version;
-const model = prefix + "model-" + modelVersion;
-const assets = new Map([...build.app.map(([url]) => [url,shell]), ...build.models.map(([url]) => [url,model])]);
+const assets = new Set(build.app.map(([url]) => url));
 
-async function installFiles(key, files) {
-  const cache = await caches.open(key);
+async function installFiles(files) {
+  const cache = await caches.open(shell);
   const missing = [];
   for (const [url, integrity] of files) {
     if (!await cache.match(url)) missing.push(new Request(url, {
@@ -18,15 +17,15 @@ async function installFiles(key, files) {
 }
 
 // A visitor who is only looking at jobs downloads the page and nothing more.
-const install = () => installFiles(shell, build.app.filter(([url]) => build.start.includes(url)));
-const everything = () => Promise.allSettled([installFiles(shell, build.app), installFiles(model, build.models)]);
+const install = () => installFiles(build.app.filter(([url]) => build.start.includes(url)));
+const everything = () => installFiles(build.app).catch(() => {});
 
 self.addEventListener("install", event => event.waitUntil(install()));
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== shell && key !== model)
+    await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== shell)
       .map(key => caches.delete(key)));
     await self.clients.claim();
   })());
@@ -51,10 +50,9 @@ self.addEventListener("fetch", event => {
     event.respondWith(navigate(request));
     return;
   }
-  const cacheName = assets.get(url.pathname);
-  if (url.search || !cacheName || request.headers.has("Range")) return;
+  if (url.search || !assets.has(url.pathname) || request.headers.has("Range")) return;
   event.respondWith((async () => {
-    const cache = await caches.open(cacheName).catch(() => null);
+    const cache = await caches.open(shell).catch(() => null);
     const hit = await cache?.match(url.pathname);
     if (hit) return hit;
     const response = await fetch(request);
@@ -69,14 +67,8 @@ self.addEventListener("message", event => {
   if (event.data === "webtest-keep") return event.waitUntil(everything());
   if (event.data !== "webtest-offline-status" || !event.ports[0]) return;
   event.waitUntil((async () => {
-    const complete = async (key, files) => {
-      const cache = await caches.open(key);
-      const urls = new Set((await cache.keys()).map(req => new URL(req.url).pathname));
-      return files.every(([url]) => urls.has(url));
-    };
-    const pageReady = await complete(shell,build.app.filter(([url]) => build.start.includes(url)));
-    const appReady = await complete(shell,build.app);
-    const modelReady = await complete(model,build.models);
-    event.ports[0].postMessage({pageReady,appReady,modelReady});
+    const cache = await caches.open(shell), kept = new Set((await cache.keys()).map(req => new URL(req.url).pathname));
+    const has = files => files.every(([url]) => kept.has(url));
+    event.ports[0].postMessage({ pageReady:has(build.app.filter(([url]) => build.start.includes(url))), appReady:has(build.app) });
   })());
 });

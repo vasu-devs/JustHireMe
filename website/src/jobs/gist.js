@@ -1,7 +1,6 @@
 // What a tile says about a job, in a few plain words. All of it is read from the
 // posting, or from the match with a résumé. What can't be read is left out.
 import { asks } from "./fit.js";
-import { hurdles } from "./requirements.js";
 import { homeCountry, placeName, placeSummary, readPlaces } from "./places.js";
 import { payLabel } from "./pay.js";
 import { called } from "./titles.js";
@@ -29,10 +28,10 @@ const known = value => value && value !== "Not listed" && value !== "Other" ? va
 
 const kept = new Map();
 export function read(job) {
-  if (!job.description) return;
+  if (!job.description && !job.facts) return;
   if (!kept.has(job.id)) {
     if (kept.size > 600) kept.clear();
-    kept.set(job.id, { ...asks(job), hurdles:hurdles(job.description) });
+    kept.set(job.id, asks(job));
   }
   return kept.get(job.id);
 }
@@ -51,7 +50,7 @@ export function terms({ job, openings }) {
   const first = more ? placeSummary(job.location, 1, home).replace(/ \+\d+$/, "") : two.replace(" · ", " or ").replace(/^([^,]+?), ((?!.* or )[^,]+, [^,]+)$/, "$1 or $2");
   const others = Math.max(0, distinct(openings) - (more ? 1 : distinct([job])));
   const place = first && first.split(" or ").map(name => the[name] || name).join(" or ") + (others ? " and " + others + (others > 1 ? " more places" : " more place") : "");
-  const years = (job.fit && !job.fit.unread ? job.fit.requirement : read(job)?.requirement)?.minimum;
+  const years = (job.fit || read(job))?.requirement?.minimum;
   return { how, place:how && place ? "in " + place : place, extra:[known(job.commitment) !== "Full-time" && known(job.commitment), years > 0 && years + "+ years"].filter(Boolean).join(", ") };
 }
 
@@ -71,10 +70,10 @@ const once = names => names.filter((name, i) => names.findIndex(other => other.t
 
 // `have` and `want` with a résumé, `want` alone without one.
 export function gist(job, profile) {
-  if (job.fit && !job.fit.unread) {
-    const { proof, listed, missing, gaps, concerns } = job.fit, either = new Set(missing.flatMap(name => name.split(" or ")));
+  if (job.fit) {
+    const { proof, listed, missing, gaps, concerns, hurdles } = job.fit, either = new Set(missing.flatMap(name => name.split(" or ")));
     return { have:once([...proof.map(item => item.skill), ...listed]), want:once([...missing, ...gaps.filter(name => !either.has(name))]),
-      proof:new Map(proof.map(item => [item.skill, item.line])), watch:[...concerns.map(concern => said(concern, profile)).filter(Boolean), ...read(job)?.hurdles || []] };
+      proof:new Map(proof.map(item => [item.skill, item.line])), watch:[...concerns.map(concern => said(concern, profile)).filter(Boolean), ...hurdles] };
   }
   const posting = read(job);
   if (!posting) return { have:[], want:[], watch:[] };

@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import learned from "../src/jobs/closeness.js";
 import { placed, reachable } from "../src/jobs/chance.js";
-import { buildIndex, openIndex, profileGraph, promising, skillNames } from "../src/jobs/fit.js";
+import { buildIndex } from "../src/jobs/fit.js";
 import { closeness, kin, kindNames, kindsOf } from "../src/jobs/kinds.js";
 import { compareIntent, searchIntent } from "../src/jobs/intent.js";
 import { personOf } from "../src/jobs/person.js";
 import { profileFromText } from "../src/jobs/resume.js";
 import { isStretch, shortList } from "../src/jobs/rows.js";
+import { vocabulary } from "../src/jobs/skills.js";
 
 const now = new Date("2026-12-25T10:00:00Z");
 const student = { goal:"AI Engineer", region:"Bengaluru, India", years:"", skills:"Python, FastAPI, LLMs, RAG, AI agents, PostgreSQL, Docker", introduction:"", projects:"",
@@ -20,7 +21,7 @@ const steps = (jobs, profile) => ranked(jobs, profile).map(row => Math.floor(row
 
 test("the map only names kinds and skills the page knows, and reads the same both ways", () => {
   assert.deepEqual(learned.kinds.map(([name]) => name), kindNames, "run scripts/learn-closeness.mjs again");
-  const names = new Set(skillNames.map(([name]) => name));
+  const names = new Set(vocabulary.map(([name]) => name));
   for (const [name, rare, beside] of learned.skills) {
     assert.ok(names.has(name) && rare > 0, name);
     for (let i = 0; i < beside.length; i += 2) assert.ok(learned.skills[beside[i]] && beside[i + 1] >= 45 && beside[i + 1] <= 100, name);
@@ -150,17 +151,6 @@ test("a job's place depends on the person and the job, never on the jobs around 
   const [a, b] = ["Postgres", "PostgreSQL"].map(name => ranked([job("AI Engineer", "PostgreSQL and SQL are required.")], { ...student, skills:name, experience:"" })[0].fit);
   assert.equal(a.score, b.score);
   assert.deepEqual(a.missing, []);
-});
-
-test("jobs of their own kind are read wherever they are in the country", () => {
-  const jobs = [...Array(400)].map((_, i) => job("Sales Manager " + i, "Selling.", { location:"Berlin, Germany" }));
-  jobs[7] = job("AI Engineer", undefined, { location:"Hyderabad, India" });
-  jobs[9] = job("Office Manager", undefined, { location:"Hyderabad, India" });
-  const scope = promising(jobs, student), index = openIndex(jobs, now.getTime());
-  assert.equal(scope[0], 7);
-  assert.equal(scope.length, 201);
-  scope.forEach(index.read);
-  assert.equal(index.rank(student, profileGraph(student), undefined, undefined, [], scope)[7].fit.unread, undefined);
 });
 
 test("the front page is fifty jobs at most, and ten of them at most are a stretch", () => {

@@ -121,7 +121,8 @@ function roleTerms(title) {
 
 // What a posting says regardless of who reads it. Ranking works it out once. Without its text, the title still says a lot.
 export function postingFacts(job, read = true) {
-  const requirement = read ? experienceRequirement(job.title + "\n" + job.description) : null;
+  const requirement = read ? experienceRequirement(job.title + "\n" + (job.description || "")) : null;
+  if (requirement) requirement.either = /\bor\b.+\d+\+?\s*(?:years?|yrs?)\b/i.test(requirement.line);
   return { requirement, limit:read ? remoteOnly(job) || null : null, languages:read ? languageRequirement(job) : languagesNeeded(job.title),
     standing:placed(read ? job : { ...job, description:"" }, requirement?.minimum ?? null) };
 }

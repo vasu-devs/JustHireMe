@@ -1,13 +1,11 @@
 // Read every registered employer board once and write data/openings.br: the
 // feed used by local development, the tests and, as a fallback, each release.
 //   npm run collect
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { snapshotFile } from "../server/archive.js";
+import { described, snapshotFile } from "../server/archive.js";
 import { collect } from "../server/catalog.js";
 import { supplySummary } from "../server/collector.js";
 import { decodeFeed, encodeFeed } from "../server/feed.js";
-import { listingFacts } from "../server/listingFacts.js";
 
 const started = Date.now();
 let previous;
@@ -16,8 +14,8 @@ try { previous = decodeFeed(await readFile(snapshotFile)); } catch { /* First ru
 const snapshot = await collect(previous, started, undefined, undefined, false, undefined, 15 * 60000);
 const failed = snapshot.boards.filter(board => board.failed);
 if (failed.length === snapshot.boards.length) throw new Error("Every board failed. The previous file is unchanged.");
-const jobs = snapshot.jobs.map(listingFacts);
-const body = encodeFeed({ ...snapshot, supply:supplySummary(snapshot, started), revision:randomUUID(), total:jobs.length, jobs });
+// With what the postings ask for, so a page that falls back to this copy ranks as fast as ever.
+const { feed, phrases } = described({ ...snapshot, supply:supplySummary(snapshot, started) }), { jobs } = feed, body = encodeFeed({ ...feed, phrases });
 decodeFeed(body);
 await mkdir(new URL("./", snapshotFile), { recursive:true });
 const next = new URL("openings.br.next", snapshotFile);

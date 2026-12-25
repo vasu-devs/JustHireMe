@@ -25,7 +25,7 @@ function words(text) {
 }
 
 // Score every point of the profile against one job: skills the posting asks
-// for, words shared with its title and duties, similar meaning, and a result.
+// for, words shared with its title and duties, and a result.
 function rankUnits(profile, role, graph, lead) {
   const order = new Map(role.fit?.evidence?.map((id, i) => [id, i]));
   const units = graph.nodes.filter(node => sections[node.kind])
@@ -40,12 +40,12 @@ function rankUnits(profile, role, graph, lead) {
     const matches = role.fit ? role.fit.proof.filter(item => item.unit === unit.id).map(item => item.skill) : skills.filter(s => mentions(unit.text, s));
     // Proof names the best example of a skill. Others showing it still count.
     const shown = role.fit ? skills.filter(s => !matches.includes(s) && mentions(unit.text, s)) : [];
-    const related = !!unit.text && role.fit?.related === unit.text, chosen = !!lead && unit.text === lead;
-    const relevant = chosen || related || matches.length > 0 || shown.length > 0 || titleHits > 0 || overlap >= 2;
+    const chosen = !!lead && unit.text === lead;
+    const relevant = chosen || matches.length > 0 || shown.length > 0 || titleHits > 0 || overlap >= 2;
     const outcome = /[$€£₹]\s?\d|\b\d+(?:[.,]\d+)*(?:\s?%|x\b|\+|[km]\b|\s+(?:\p{L}+\s)?(?:users|people|teams|hours|days|minutes|weeks|customers|clients|developers|engineers|requests|patients|accounts|sites|deals|tickets|drivers|students|stores|orders)\b)/iu.test(unit.text);
     // An internship is worth telling, but not ahead of a job.
     const early = /\b(?:intern(?:ship)?|trainee|volunteer)\b/i.test(unit.node.heading) && !/\bintern/i.test(role.title);
-    const score = 10 * matches.length + 5 * shown.length + 4 * titleHits + Math.min(overlap, 5) + (related ? 6 : 0) + (outcome ? 3 : 0) - (early ? 8 : 0);
+    const score = 10 * matches.length + 5 * shown.length + 4 * titleHits + Math.min(overlap, 5) + (outcome ? 3 : 0) - (early ? 8 : 0);
     return { ...unit, index, relevant, outcome, matches:[...matches, ...shown], score:chosen ? Infinity : score, place:order.get(unit.id) ?? units.length };
   }).sort((a, b) => b.score - a.score || a.place - b.place || a.index - b.index);
 }

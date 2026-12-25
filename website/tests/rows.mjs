@@ -16,8 +16,6 @@ const names = roles => roles.map(role => role.job.company).join(""), ids = roles
 test("the jobs that fit are one list, and each fits no better than the one before", () => {
   const roles = [role("A", { score:2.4 }), role("B", { score:4.1 }), role("C", { score:1.9 }), role("D", { score:3.3 }), role("E", { score:4.6, is_open:false }), role("F", { score:3.2 })];
   assert.equal(names(bestFor(roles, "").best), "BDFA", "a loose match and a closed job are left out");
-  roles[1].job.fit.unread = true;
-  assert.equal(names(bestFor(roles, "").best), "DFA", "a job nobody has read makes no claim");
 });
 
 test("an employer's fourth job waits a page, and none is lost", () => {
