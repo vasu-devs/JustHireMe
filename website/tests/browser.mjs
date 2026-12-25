@@ -239,6 +239,15 @@ test("tiles make room for the open one, never cover each other, and never leave 
   await go(2 * across);
   await go(across);
   await go(0);
+  // From the foot of the window, where the column moves up instead, one step up ends on the tile that was aimed at.
+  const last = await page.evaluate(() => Math.max(...[...document.querySelectorAll(".job")].filter(node => { const { top, bottom } = node.getBoundingClientRect(); return top < innerHeight - 60 && bottom > innerHeight - 100; }).map(node => +node.dataset.at)));
+  if (last > across) {
+    await go(last);
+    const { y, height } = await box(last);
+    assert.ok(y + height < 900 && (await box(last - across)).y < y);
+    await go(last - across);
+    assert.equal(await page.locator(".job[data-on]").getAttribute("data-at"), String(last - across));
+  }
   await page.mouse.move(4, 4);
   await page.waitForTimeout(600);
   assert.deepEqual(await Promise.all([0, 1, across, 2 * across].map(box)), rest, "everything goes back");

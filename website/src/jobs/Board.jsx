@@ -252,7 +252,9 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     if (!tap) {
       // The tiles below move down to make room. Where the window ends too soon its whole column moves up a little, but never away from the pointer.
       const top = grid.current.getBoundingClientRect().top + Math.floor(node.dataset.at / across) * step, roof = grid.current.closest(".find").querySelector(".seek").getBoundingClientRect().bottom;
-      let lift = Math.max(Math.min(0, innerHeight - 10 - top - height), roof - top);
+      // A column that has already moved up comes back a little at each tile, so the one being reached for doesn't slide out from under the pointer.
+      const stands = parseFloat(node.style.translate.split(" ")[1]) || 0;
+      let lift = Math.max(Math.min(0, stands < 0 ? stands + 30 : 0, innerHeight - 10 - top - height), roof - top);
       if (!byKey) lift = Math.min(Math.max(lift, last.current.y - top - height + 6), last.current.y - top - 6);
       return change({ ...opens, lift:Math.round(lift), room:height - tall });
     }
