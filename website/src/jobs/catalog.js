@@ -119,7 +119,7 @@ const breathe = () => new Promise(done => setTimeout(done));
 
 // One description a line, each with its job's ID (see server/feed.js). Nothing
 // counts until the last line arrives.
-async function readPart(stream, revision, chunks) {
+async function readPart(stream, revision, chunks, heard) {
   const reader = stream.getReader(), decoder = new TextDecoder(), text = new Map();
   let rest = "", head, ended = false, parsed = 0;
   function line(words) {
@@ -132,6 +132,7 @@ async function readPart(stream, revision, chunks) {
   try {
     for (let more = true; more;) {
       const { done, value } = await reader.read();
+      heard?.();
       more = !done;
       if (value) chunks?.push(value);
       rest += done ? decoder.decode() : decoder.decode(value, { stream:true });
@@ -158,6 +159,27 @@ async function ask(address, signal, cache) {
   return response;
 }
 
+// A connection can die without a word, and the list would wait for it for good.
+// One that stays silent this long is dropped and asked once more.
+const silence = 12000;
+async function fetchPart(address, revision, signal, again) {
+  const call = new AbortController(), stop = () => call.abort(), chunks = [];
+  let timer;
+  const heard = () => { clearTimeout(timer); timer = setTimeout(stop, silence); };
+  signal?.throwIfAborted();
+  signal?.addEventListener("abort", stop);
+  heard();
+  try {
+    return { text:await readPart((await ask(address, call.signal, "no-store")).body, revision, chunks, heard), chunks };
+  } catch (error) {
+    if (again || signal?.aborted || !call.signal.aborted) throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
+  }
+  return fetchPart(address, revision, signal, true);
+}
+
 // Read some parts, from this device if they are here. What comes back goes to
 // `withText`, along with the list as it is by then.
 export async function loadText(catalog, parts, signal) {
@@ -166,9 +188,9 @@ export async function loadText(catalog, parts, signal) {
     const address = partUrl(catalog.revision, at), saved = await kept(address).catch(() => null);
     let text = saved && await readPart(saved.body, catalog.revision).catch(() => null);
     if (!text) {
-      const chunks = [];
-      text = await readPart((await ask(address, signal, "no-store")).body, catalog.revision, chunks);
-      keeping = keeping.then(() => keep(address, new Blob(chunks))).catch(() => {});
+      const part = await fetchPart(address, catalog.revision, signal);
+      text = part.text;
+      keeping = keeping.then(() => keep(address, new Blob(part.chunks))).catch(() => {});
     }
     for (const [id, words] of text) found.set(id, words);
   }));

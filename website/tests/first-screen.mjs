@@ -191,6 +191,25 @@ test("a part that is cut short or fails leaves every job listed, and can be aske
   }
 });
 
+test("a part that goes silent is dropped and asked for once more, and never waited for without end",async t=>{
+  const here = site(), near = part(here,here.list.parts.findIndex(part=>part.place==="in")), whole = here.answers.get(near), wait = setTimeout;
+  t.mock.method(globalThis,"setTimeout",(done,ms,...rest)=>wait(done,ms > 1000 ? 20 : ms,...rest));
+  let silent = 1, asked = 0;
+  t.mock.method(globalThis,"fetch",async(url,{signal})=>{
+    if (url !== near || asked++ >= silent) return here.fetch(url);
+    // A few descriptions come, and then nothing.
+    return new Response(new ReadableStream({start(stream){ stream.enqueue(whole.subarray(0,200)); signal.addEventListener("abort",()=>stream.error(signal.reason)); }}));
+  });
+  const catalog = await loadCatalog();
+  assert.equal(asked,2);
+  assert.ok(!catalog.stuck && catalog.jobs.filter(job=>job.location==="Pune, India").every(job=>job.description));
+  silent = 9; asked = 0;
+  const stuck = await loadCatalog();
+  assert.equal(asked,2);
+  assert.equal(stuck.stuck,true);
+  assert.equal(stuck.jobs.length,rows.length);
+});
+
 test("one unreachable employer is ordinary, a tenth of them is worth saying",async t=>{
   let boards = Array.from({length:20},(_,i)=>({key:"greenhouse:"+i,failed:i<2}));
   t.mock.method(globalThis,"fetch",async url=>site({...feed,partial:true,boards}).fetch(url));
