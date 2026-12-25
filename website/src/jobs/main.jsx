@@ -1327,7 +1327,7 @@ function Notebook() {
       if (reading.current !== file) return;
       // Keep existing job preferences when a replacement file omits them.
       if (overview.personal) {
-        for (const key of ["full_name", "goal", "region", "workplace", "years", "portfolio", "priorities"]) {
+        for (const key of ["full_name", "goal", "region", "move", "workplace", "years", "portfolio", "priorities"]) {
           result[key] ||= overview.profile[key];
         }
       }

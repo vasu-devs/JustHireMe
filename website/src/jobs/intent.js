@@ -1,6 +1,7 @@
 import { languagesNeeded, languagesOf } from "./languages.js";
 import { experienceRequirement, languageRequirement } from "./requirements.js";
 import { placed, reachable } from "./chance.js";
+import { commutable } from "./commutes.js";
 import { personOf } from "./person.js";
 import { placeLabel, placeName, readPlaces, regionCovers, sameName } from "./places.js";
 export { experienceMinimum } from "./requirements.js";
@@ -84,6 +85,7 @@ function compareLocation(job, wanted, limit) {
   }
   if (!places.length) return { kind:"unknown" };
   if (places.some(place => wanted.some(want => samePlace(place, want, listed)))) return { kind:"local" };
+  if (places.some(place => wanted.some(want => commutable(place, want)))) return { kind:"local" };
   const open = place => place.region && wanted.some(want => want.region ? want.region === place.region : want.country && regionCovers(place.region, want.country));
   if (places.some(place => place.region === "global")) return { kind:remote ? "global" : "check" };
   // Another town in the same state may be a short drive away.
@@ -129,7 +131,7 @@ export function postingFacts(job, read = true) {
 
 export function searchIntent(profile, now) {
   const places = preferences(profile.region);
-  return { person:personOf(profile, now), terms:roleTerms(profile.goal || ""), places, languages:languagesOf(profile, places), workplace:profile.workplace };
+  return { person:{ ...personOf(profile, now), moves:profile.move === "yes" }, terms:roleTerms(profile.goal || ""), places, languages:languagesOf(profile, places), workplace:profile.workplace, move:profile.move };
 }
 
 // A remote job can still be one city's: "Account Executive - Dallas, TX".
@@ -158,6 +160,8 @@ export function compareIntent(intent, job, facts = postingFacts(job)) {
     else if (!short) concerns.push("Check the seniority of this position");
   }
   const title = roleTerms(job.title), blocked = ["restricted","abroad"].includes(where) || Boolean(foreign) || elsewhere;
+  // Another city is a move. Only someone who says they'd make one is shown it as a job like any other.
+  if (where === "different" && intent.move) where = intent.move === "yes" ? "moving" : "settled";
   return { where:intent.places.length ? where : "anywhere", local:where === "local" || where === "remote", workplace:!!workplace, blocked, concerns, requirement,
     shared:[...intent.terms].filter(term => title.has(term)), check:concerns.length > 0 || Boolean(job.stale) || Boolean(intent.places.length && where === "unknown") || Boolean(intent.workplace && !workplace),
     yearsUnknown:!!requirement && person.years === null };
