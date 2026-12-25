@@ -1,4 +1,5 @@
 import { listingFacts } from "../server/listingFacts.js";
+import * as titles from "../src/jobs/titles.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { headline, gist, howMany, listing, merge, reach, shortPay, terms } from "../src/jobs/gist.js";
@@ -108,4 +109,12 @@ test("a title is shown the way a person would write it", () => {
   assert.ok(!("called" in listingFacts({ title:"Account Executive", location:"Pune, India", description:"Sell.", called:"Old name" })));
   assert.equal(merge([job({ title:"Rep - Yakima, WA", location:"Yakima, WA" }), job({ title:"Rep - Lima, OH", location:"Lima, OH" }), job({ title:"Rep, Retail - Lima, OH", location:"Lima, OH" })]).length, 3);
   assert.equal(merge([job({ title:"Sales Rep - Yakima, WA", location:"Yakima, WA" }), job({ title:"Sales Rep - Lima, OH", location:"Lima, OH" }), job({ title:"Sales Rep, Retail - Lima, OH", location:"Lima, OH" })]).length, 2);
+});
+
+test("a dash in a title has a space on both sides or neither", () => {
+  const { plainTitle:said } = titles;
+  assert.equal(said("Associate- Customer Success"), "Associate - Customer Success");
+  assert.equal(said("Senior Associate -Payroll"), "Senior Associate - Payroll");
+  assert.equal(said("Senior Engineer– Data"), "Senior Engineer – Data");
+  for (const title of ["Full- and Part-Time Host", "Pre- Sales Engineer", "Mid-Market Account Executive", "Engineer - Data"]) assert.equal(said(title), title);
 });

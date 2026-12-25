@@ -105,3 +105,21 @@ test("words beside a role stay words", () => {
   assert.equal(readSearch("contract manager").hours, undefined);
   assert.equal(readSearch("freelance designer").hours, "Contract");
 });
+
+test("on arrival no employer takes more than three of the first 24 tiles", async () => {
+  const start = Date.parse("2026-12-24T12:00:00Z");
+  const at = (company, n, hours) => job(company + " role " + n, { company, location:"Pune, India", posted:new Date(start - hours * 3600000).toISOString() });
+  const few = Array.from({ length:12 }, (_, i) => at("Few" + i, 0, 30 + i)), many = Array.from({ length:20 }, (_, i) => at("Hotels", i, i / 10)), many2 = Array.from({ length:6 }, (_, i) => at("Bank", i, 26)), rest = Array.from({ length:15 }, (_, i) => at("Late" + i, 0, 44));
+  const share = (rows, name, most) => rows.slice(0, most).filter(row => row.company === name).length;
+  const { rows } = await search([...many, ...many2, ...few, ...rest], "", { wall:true, all:true });
+  assert.equal(rows.length, 53);
+  assert.equal(new Set(rows.map(row => row.id)).size, 53);
+  assert.equal(rows[0].company, "Hotels");
+  assert.equal(share(rows, "Hotels", 24), 3);
+  assert.equal(share(rows, "Bank", 24), 3);
+  // The others follow, still two in any nine while there is anyone else to show.
+  assert.equal(share(rows.slice(24), "Hotels", 9), 2, rows.slice(24, 33).map(row => row.company).join());
+  // Someone who asked for that employer gets its jobs, and a board with nobody else on it still fills up.
+  assert.equal(share((await search([...many, ...few], "hotels", { wall:true, all:true })).rows, "Hotels", 20), 20);
+  assert.equal((await search(many, "", { wall:true, all:true })).rows.length, 20);
+});

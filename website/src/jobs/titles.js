@@ -19,6 +19,8 @@ export function plainTitle(title, location = "") {
   if (named.has(key)) return named.get(key);
   let text = title.replace(/_+/g, " ").replace(/\s*[([](?:[mfwdxh]\s?[/|*]\s?){1,3}[mfwdxh][)\]]|\s*\b(?:[mfwdx]\/){2,3}[mfwdx]\b/gi, "")
     .replace(/[\s|(–—,-]*\bexp(?:erience)?\b[\s:-]*\d+\s*(?:-|–|to|\+)\s*\d*\s*(?:yrs?|years?)\s*\)?\s*$/i, "");
+  // "Manager- Payroll" and "Manager -Payroll". "Full- and Part-Time" is right as it is.
+  text = text.replace(/(?<=[\p{L}\d)])(?<!\b(?:pre|post|mid|co|full|part|front|back|non|multi|entry|long|short))([-–]) (?!(?:and|or|to|und|bis|et|ou)\b)(?=[\p{L}\d])/giu, " $1 ").replace(/(?<=\S) ([-–])(?=\p{L})/gu, " $1 ");
   // From the right: "Cambridge, MA" is one place, and "San Francisco, United States" is cut twice.
   for (let cut = true, times = 0; cut && times < 3; times++) {
     cut = false;

@@ -125,21 +125,26 @@ function postedTime(job) {
   return postedTimes.get(job);
 }
 // One employer can post thirty openings in a minute. Keep at most two of them
-// in any nine cards while others from about the same time are waiting.
-function mixEmployers(rows, alike) {
-  const out = [], held = [], recent = new Map();
+// in any nine cards while others from about the same time are waiting. Someone
+// who hasn't asked for anything gets three at most in the first 24, however old
+// the next ones are, but never a job further from home instead.
+function mixEmployers(rows, alike, near) {
+  const out = [], held = [], recent = new Map(), first = new Map(), count = (counts, job, by) => counts.set(job.company, (counts.get(job.company) || 0) + by);
   const add = job => {
     out.push(job);
-    recent.set(job.company, (recent.get(job.company) || 0) + 1);
-    const gone = out[out.length - 9];
-    if (gone) recent.set(gone.company, recent.get(gone.company) - 1);
+    count(recent, job, 1);
+    count(first, job, 1);
+    if (out.length > 8) count(recent, out[out.length - 9], -1);
+  };
+  const often = job => recent.get(job.company) > 1, crowds = job => near && out.length < 24 && first.get(job.company) > 2;
+  const release = when => {
+    for (let at; (at = held.findIndex(when)) >= 0;) add(held.splice(at, 1)[0]);
   };
   for (const job of rows) {
-    while (held[0] && (held.length > 80 || !alike(held[0], job))) add(held.shift());
-    if ((recent.get(job.company) || 0) > 1) held.push(job);
+    release(item => near && !near(item, job) || !crowds(item) && (held.length > 80 || !alike(item, job)));
+    if (often(job) || crowds(job)) held.push(job);
     else add(job);
-    for (let at = held.findIndex(item => (recent.get(item.company) || 0) < 2); at >= 0;
-      at = held.findIndex(item => (recent.get(item.company) || 0) < 2)) add(held.splice(at, 1)[0]);
+    release(item => !often(item) && !crowds(item));
   }
   return out.concat(held);
 }
@@ -292,9 +297,10 @@ function listings(board, filters, live) {
     const roles = new Map(merge(rows).map(role => [role.job, role.openings]));
     const listed = [...roles.keys()].map(job => [job, rank(job), -Math.floor((newest - postedTime(job)) / 86400000), +!!payLabel(job.pay)])
       .sort(([, r, d, p], [, s, e, q]) => s - r || e - d || q - p);
-    let same = 0;
-    const alike = new Map(listed.map((row, i) => [row[0], i && row.some((value, at) => at && value !== listed[i - 1][at]) ? ++same : same]));
-    rows = mixEmployers(listed.map(([job]) => job), (a, b) => alike.get(a) === alike.get(b)).flatMap(job => roles.get(job));
+    // With words typed, jobs wait only for others that answer them as well, from the same day. Without, for a day.
+    const at = new Map(listed.map(([job, rank, day, pays]) => [job, { rank, day, pays }]));
+    const alike = (a, b) => (a = at.get(a), b = at.get(b), a.rank === b.rank && (asked ? a.day === b.day && a.pays === b.pays : a.day - b.day < 2));
+    rows = mixEmployers(listed.map(([job]) => job), alike, asked ? undefined : (a, b) => at.get(a).rank === at.get(b).rank).flatMap(job => roles.get(job));
     shown = roles.size;
   }
   const page = results => results.slice(page_start, filters.all ? undefined : page_start + 21).map(job => {

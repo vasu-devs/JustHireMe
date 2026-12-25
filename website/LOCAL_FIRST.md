@@ -29,7 +29,7 @@ Three checks need extra setup. `tests/analytics-browser.mjs` takes a saved copy 
 
 Ten workers share 200 seconds of the function’s 300. `npm run collect` allows 15 minutes and does the same work without the database.
 
-`server/boards.js` lists the employers: 334 on Ashby, Greenhouse, Lever, SmartRecruiters, Recruitee and Workday. A few rules keep the list useful.
+`server/boards.js` lists the employers: 357 on Ashby, Greenhouse, Lever, SmartRecruiters, Recruitee and Workday. A few rules keep the list useful.
 
 - **Window.** 60 days by default. Employers that post hundreds of jobs a month keep 30, so none fills the board.
 - **Country.** SmartRecruiters is read one country at a time. India unless `countries` in `boards.js` says otherwise.
