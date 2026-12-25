@@ -53,6 +53,8 @@ test("arrangements are read from the location and wide regions know their countr
   // "Remote-Friendly" and "Travel-Required" are conditions, not towns.
   assert.equal(placeLabel("Remote-Friendly, United States"),"United States");
   assert.equal(placeLabel("Remote-Friendly (Travel-Required) | San Francisco, CA"),"San Francisco, CA");
+  for (const [text, label] of [["Ohio - Columbus","Columbus, OH"],["Massachusetts - Boston","Boston, MA"],["New York - New York City","New York, NY"],["Washington - Remote","Washington, US"],["Apodaca, TS 66637, Mexico","Apodaca, Mexico"],["Hyderabad, TS, India","Hyderabad, India"]])
+    assert.equal(placeLabel(text), label, text);
   // An unlisted town keeps its name and claims no country.
   assert.deepEqual({...readPlaces("Alibag").places[0]},{city:"Alibag"});
 });

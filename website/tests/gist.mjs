@@ -93,4 +93,13 @@ test("a title is shown the way a person would write it", () => {
   assert.equal(headline("SW_TypeScript_NodeJS_Developer_ECT"), "SW TypeScript NodeJS Developer ECT");
   assert.equal(headline("Senior Software Engineer - Systems"), "Senior Software Engineer\u00a0- Systems");
   assert.equal(headline("Front-end Engineer"), "Front-end Engineer");
+  for (const [title, location, written] of [
+    ["HEAD OF HR OPERATIONS", "", "Head of HR Operations"], ["SDET II", "", "SDET II"], ["associate legal counsel", "", "Associate legal counsel"], ["iOS Engineer", "", "iOS Engineer"],
+    ["Sales Manager (x/f/m)", "Hamburg, Germany", "Sales Manager"], ["Product Management - UPI | Experience : 3- 6 Years", "Noida", "Product Management\u00a0- UPI"], ["Team Lead (Hi-Cart / CAM )", "", "Team Lead (Hi-Cart / CAM)"],
+    ["Account Executive, Retail- Modesto, CA", "Modesto, CA", "Account Executive, Retail"], ["Head of CMC, Cambridge, MA", "Cambridge, MA", "Head of CMC"], ["Architect (Seoul, South Korea)", "Seoul, South Korea", "Architect"], ["Manager (Bangkok-based)", "Bangkok, Thailand", "Manager"],
+    // A place it isn't in, or one that comes with something else, stays.
+    ["Account Executive - Paris", "London, UK", "Account Executive\u00a0- Paris"], ["Regional Manager, Brazil (Strategic)", "São Paulo, Brazil", "Regional Manager, Brazil (Strategic)"], ["Team Manager - Paris ou Nantes", "Nantes, France", "Team Manager\u00a0- Paris ou Nantes"], ["Engineer, Platform", "Berlin", "Engineer, Platform"],
+  ]) assert.equal(headline(title, location), written);
+  assert.equal(merge([job({ title:"Rep - Yakima, WA", location:"Yakima, WA" }), job({ title:"Rep - Lima, OH", location:"Lima, OH" }), job({ title:"Rep, Retail - Lima, OH", location:"Lima, OH" })]).length, 3);
+  assert.equal(merge([job({ title:"Sales Rep - Yakima, WA", location:"Yakima, WA" }), job({ title:"Sales Rep - Lima, OH", location:"Lima, OH" }), job({ title:"Sales Rep, Retail - Lima, OH", location:"Lima, OH" })]).length, 2);
 });

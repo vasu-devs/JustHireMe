@@ -65,7 +65,7 @@ const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, st
     <div className="job-card">
       <button className="job-top" tabIndex={tab ? 0 : -1} aria-label={[job.title + " at " + job.company, shortPay(job.pay), stage || kept && "Saved"].filter(Boolean).join(", ")}>
         <Mark company={job.company} />
-        <span className="job-name"><b data-long={long || undefined}>{headline(job.title)}</b><span><span>{job.company}</span><Pay job={job} /></span></span>
+        <span className="job-name"><b data-long={long || undefined}>{headline(job.title, job.location)}</b><span><span>{job.company}</span><Pay job={job} /></span></span>
         {(stage || kept) && <small>{stage || <Icon name="saved" filled />}</small>}
       </button>
       {(hot || seen) && <More role={role} live={!!hot?.on} {...shared} />}
@@ -364,7 +364,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
       {visible.map((role, i) => {
         const at = first * across + i, by = aside(at);
         return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : up?.id === role.id ? up : null} by={by} wait={by && Math.min(6, Math.max(0, Math.abs(at - spot) / across - 1)) * 8} tab={tabbed === at} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
-          long={lettered && measure(headline(role.job.title)) > wide * 1.84} Mark={Mark} shared={shared} />;
+          long={lettered && measure(headline(role.job.title, role.job.location)) > wide * 1.84} Mark={Mark} shared={shared} />;
       })}
     </section>
     <Over open={!!open} from={from} colour={origin.current?.colour || colours[0]} close={close}>

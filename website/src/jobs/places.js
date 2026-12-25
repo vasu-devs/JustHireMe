@@ -101,7 +101,9 @@ function readSegment(segment, american) {
   let place;
   const start = next => { found.push(place = next); };
   const text = segment.replace(/\bwashington,?\s+(?:d\.?\s?c\b\.?|district of columbia)/gi, "Washington DC")
-    .replace(modeWords, ",").replace(/\bs\.?f\.?\b/g, "SF");
+    .replace(modeWords, ",").replace(/\bs\.?f\.?\b/g, "SF")
+    // "Ohio - Columbus"
+    .replace(/^\s*([\p{L} ]+?)\s[-–]\s([\p{L}. ]{2,})$/u, (all, area, town) => stateOf.get(key(area)) === "us" && !stateOf.has(key(town)) && !countryOf.has(key(town)) ? town + ", " + area : all);
   for (const raw of text.split(/[,()[\]|:]|\s[-–—]\s|[-–—]\s|\s[-–—]|\b(?:in|within|based in)\s+(?:the\s+)?|\bthe\s/)) {
     const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/(?<=\S) (?:offices?|hq|metro|warehouse|locations|only|\d{5})$/i, "").replace(/^(?:continental|western|eastern|northeast|midwest|southern) (?=us\b)/i, "").replace(/^U\.?S\.?A?\.?(?: anywhere| ?\+.*)$/i, "US");
     // "CT" is Central Time on its own, and Connecticut after a town.
@@ -118,8 +120,10 @@ function readSegment(segment, american) {
       if (!options.includes(place.country) && token !== countryCode(place.country)) place.country = options[0];
       if (place.country === "us") place.state = stateCode(token);
       place.sure = true;
+      // "Apodaca, TS, Mexico": two letters can be a state of somewhere else.
+      place.lettered = !state && !options.includes("us");
     } else if (country) {
-      if (place && !place.region && (!place.country || !place.sure || place.country === country)) {
+      if (place && !place.region && (!place.country || !place.sure || place.lettered || place.country === country)) {
         if (place.country !== country && place.city && place.country) place.country = country;
         place.country = country;
         place.sure = true;
