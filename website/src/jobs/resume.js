@@ -96,17 +96,17 @@ const link = /(?:https?:\/\/|www\.)[^\s|,;<>()]+|(?<![@\w.-])(?:[a-z0-9-]+\.)+(?
 function phoneIn(text) {
   for (const [found] of text.replace(link, " ").matchAll(phone)) {
     const digits = found.replace(/\D/g, "");
-    if (digits.length >= 8 && digits.length <= 15 && !hasRange(found) && !/^(?:19|20)\d{2}\D+(?:19|20)\d{2}$/.test(found.trim())) return found.trim();
+    if (digits.length >= 8 && digits.length <= 15 && !hasRange(found) && !/^\d{1,2}([./-])\d{1,2}\1(?:19|20)\d{2}$/.test(found.trim()) && !/^(?:19|20)\d{2}\D+(?:19|20)\d{2}$/.test(found.trim())) return found.trim();
   }
   return "";
 }
 // Facts about the person that don't belong on an application.
-const personal = new RegExp("^(?:geburts(?:datum|ort|tag|name)|geb\\.|geboren(?: am)?|familienstand|staatsangehörigkeit|staatsbürgerschaft|nationalität|konfession|kinder|date (?:et lieu )?de naissance|né(?:e)? le|lieu de naissance|situation (?:familiale|de famille|matrimoniale)|nationalité|âge|fecha (?:y lugar )?de nacimiento|lugar de nacimiento|estado civil|nacionalidad|edad|dni|nie|nif|" +
+const personal = new RegExp("^(?:geburts(?:datum|ort|tag|name)|geb\\.(?: am| in)?|geboren(?: am| in)?|familienstand|staatsangehörigkeit|staatsbürgerschaft|nationalität|konfession|kinder|date (?:et lieu )?de naissance|né(?:e)? le|lieu de naissance|situation (?:familiale|de famille|matrimoniale)|nationalité|âge|fecha (?:y lugar )?de nacimiento|lugar de nacimiento|estado civil|nacionalidad|edad|dni|nie|nif|" +
   "data de nascimento|nascimento|nascid[oa] em|naturalidade|nacionalidade|idade|cpf|rg|filhos|data (?:e luogo )?di nascita|nat[oa] (?:il|a)|luogo di nascita|stato civile|nazionalità|cittadinanza|codice fiscale|geboorte(?:datum|plaats)|nationaliteit|burgerlijke staat|citizenship|national insurance(?: no| number)?|ni number|ssn|social security(?: no| number)?|driver'?s? licen[cs]e no|languages known|place of birth|birth ?(?:day|date|place)|born(?: on)?|height|weight|sexual orientation|disability|visa no|emirates id|nric|kids|children)(?!\\p{L})\\s*(?:[:–-]|\\t|(?=\\d)|$)", "iu"),
-  common = /^(?:father|mother|spouse|husband|guardian)(?:['’]?s)?(?: name)?\b.*[:–-]|^(?:date of birth|d\.?o\.?b\.?|gender|sex|marital status|nationality|religion|caste|passport(?: (?:no|number))?|age|blood group|pan(?: no| number)?|aadhaa?r(?: no| number)?)\s*[:–-]|^(?:place|date|signature)\s*:|\b(?:I|we) (?:do )?hereby (?:declare|solemnly)|\bthe (?:above|information)[\w -]{0,40}\b(?:true|correct)\b|^references? (?:are |is )?(?:available|provided|furnished)/i;
+  common = /^(?:father|mother|spouse|husband|wife|guardian)(?:['’]?s)?(?: name)?\b(?:.*[:–-]|\s*(?:\t|$))|^(?:date of birth|d\.?o\.?b\.?|gender|sex|marital(?: status)?|nationality|religion|caste|passport(?: (?:no|number))?|age|blood group|pan(?: no| number)?|aadhaa?r(?: no| number)?)\s*(?:[:–-]|\t|$)|^(?:place|date|signature)\s*:|\b(?:I|we) (?:do )?hereby (?:declare|solemnly)|\bthe (?:above|information)[\w -]{0,40}\b(?:true|correct)\b|^references? (?:are |is )?(?:available|provided|furnished)/i;
 const isPrivate = text => personal.test(text) && !/^languages known/i.test(text) || common.test(text);
 
-const unfinished = /(?:[,&/–-]|\b(?:and|or|of|the|a|an|with|for|to|in|on|at|by|from|using|into|across|including|via|as|per|between|through|over|under|that|which|while|our|their|its))$/i;
+const unfinished = /(?:[,&/–-]|\b(?:and|or|of|the|a|an|with|for|to|in|on|at|by|from|using|into|across|including|via|as|per|between|through|over|under|that|which|while|our|their|its))$/;
 // Text files keep hard line breaks, and so does text pasted into Word. A PDF is already joined by its layout.
 function joinWrapped(lines) {
   const result = [];
@@ -236,7 +236,8 @@ function regionOf(lines) {
       .replace(email, " ").replace(link, " ").replace(/\b\d{5,6}(?:-\d{4})?\b|\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b/g, " ");
     if (hasRole(text) || saysAction(text) || text.length > 140) continue;
     const place = readPlaces(text).places.find(item => item.country && (item.city || item.area)) || readPlaces(text).places.find(item => item.country);
-    if (place) return placeName(place);
+    // "Stockport, Greater Manchester" in their words says more than the city we know in it.
+    if (place) { const named = placeName(place), said = clean(text).replace(/^[\s|·•,-]+|[\s|·•,-]+$/g, ""), lost = !readPlaces(said.split(",")[0]).places.some(item => item.city) && said.split(/,\s*/).some(part => !fold(named).includes(fold(part))); return /^\p{Lu}[\p{L} .'’-]+(?:, ?\p{L}[\p{L} .'’-]+){1,3}$/u.test(said) && said.length < 60 && lost ? said : named; }
   }
   return "";
 }
@@ -278,6 +279,9 @@ function sectionsOf(lines) {
   const depth = line => +/\d/.exec(line.style)[0], ranks = [...kinds.values()].filter(({ known, others, line }) => styled(line) && known + others > 1).map(({ line }) => depth(line)), top = Math.min(...ranks);
   const working = look => lines.filter(line => looks(line) === look && (hasRole(line.text) || hasDates(line.text))).length;
   const plainly = new Set([...kinds].filter(([look, { known, others, line }]) => !line.plain && known + others > 1 && (styled(line) && depth(line) === top && working(look) < (known + others) / 3 || others <= known * 2 + 2 && known && (styled(line) || line.size > content + .4))).map(([look]) => look));
+  // Bold capitals that nothing but headings use, at any size: "JOB", "GOOD AT", "HELPING OUT".
+  const loud = ({ known, others, line }) => !line.plain && line.caps && line.bold && known > 1 && others <= known && lines.every(other => looks(other) !== looks(line) || alone(other) && !hasRole(other.text) && !hasDates(other.text) && !orgWord.test(other.text));
+  for (const [look, kind] of kinds) if (loud(kind)) plainly.add(look);
   const heading = line => plainly.has(looks(line)) && alone(line) && !hasDates(line.text);
   // An employer can be set like a heading. There are more of them, and less room above each.
   const room = new Map([...kinds.keys()].map(look => [look, certain.filter(line => looks(line) === look && line.starts !== true).map(line => line.gap).sort((a, b) => a - b)]).map(([look, gaps]) => [look, gaps[gaps.length >> 1] || 0]));
@@ -314,6 +318,8 @@ function sectionsOf(lines) {
       const until = lines.findIndex((other, i) => i > at && heads(other)), held = ["other", "certificates", "introduction"].includes(found) && guess(lines.slice(at + 1, until < 0 ? undefined : until), sections);
       // "Professional background" and "Career summary" can be the jobs themselves.
       if (found === "introduction" && held === "experience" && /background|career|professional/i.test(name) && !/objective/i.test(name) && lines[at + 1].text.length < 100 && !/[.]$/.test(lines[at + 1].text)) found = held;
+      // "Key client engagements" after the jobs are projects: nobody holds a post in them.
+      if (found === "experience" && sections.experience.some(line => hasRole(line.text)) && at + 1 < lines.length) { const under = lines.slice(at + 1, until < 0 ? undefined : until); if (under.some(line => line.marked) && !under.some(line => !line.marked && (hasRole(line.text) || hasRange(line.text)))) found = "projects"; }
       if (found === "other" && held === "volunteer" || found === "certificates" && held === "education" && !sections.education.length) found = held;
       // "Personal details" is how to reach them. Referees have phones too, but not this person's.
       if (found === "other" && /details|\b(?:info|data|bio)|angaben|daten|dat[oa]s|dados|informa|gegevens|coordonn/i.test(fold(name)) && !/refer/i.test(name)) found = "contact";
@@ -358,11 +364,16 @@ function usualSize(lines) {
 function guess(lines, sections) {
   const texts = lines.map(line => unmark(line.text)), dated = lines.filter(line => !line.marked && hasRange(line.text)).length;
   if (!texts.length) return;
+  // A column that is mostly ways to reach someone.
+  if (texts.filter(text => email.test(text) || phoneIn(text) || text.match(link)?.[0] === text.trim()).length >= Math.max(2, texts.length / 2) && texts.length < 9) return "contact";
   if (texts.join(", ").split(/[,;|\t]/).filter(part => spokenOf(part).length).length >= texts.join(", ").split(/[,;|\t]/).length / 2) return "languages";
-  if (dated) return texts.some(text => degreeWord.test(text) && schoolWord.test(text)) || sections.experience.length && !sections.education.length && texts.some(text => degreeWord.test(text)) && texts.some(text => schoolWord.test(text)) || texts.some(text => degreeWord.test(text)) && !texts.some(hasRole) ? "education" : sections.experience.length ? "volunteer" : "experience";
+  const praised = texts.filter(text => /award|prize|shortlist|winner|finalist|medal|scholar|honou?r|\b(?:1st|2nd|3rd|first|second|third) (?:place|prize)|employee of the/i.test(text)).length >= texts.length / 2;
+  // Dates and points, but nobody's job: "Kirkstall Wharf, Plot C · 2023 – 2025".
+  if (dated && !praised && sections.experience.length && lines.some(line => line.marked) && !lines.some(line => !line.marked && (hasRole(line.text) || degreeWord.test(line.text)))) return "projects";
+  if (dated && !praised) return texts.some(text => degreeWord.test(text) && schoolWord.test(text)) || sections.experience.length && !sections.education.length && texts.some(text => degreeWord.test(text)) && texts.some(text => schoolWord.test(text)) || texts.some(text => degreeWord.test(text)) && !texts.some(hasRole) ? "education" : sections.experience.length ? "volunteer" : "experience";
   if (sections.experience.length && lines.some(line => line.marked || line.text.length > 60) && texts.some(text => text.match(link) && text.replace(link, "").trim().length < 12)) return "projects";
   if (texts.filter(text => /licen[cs]e|certif|\bcard\b|ticket|course|registered|chartered|accredit|\blevel \d/i.test(text)).length >= texts.length / 3) return "certificates";
-  if (texts.filter(text => /award|prize|shortlist|winner|finalist|medal|scholar|honou?r|\b(?:1st|2nd|3rd|first|second|third) (?:place|prize)|employee of the/i.test(text)).length >= texts.length / 2) return "awards";
+  if (praised) return "awards";
   if (texts.filter(text => hasDates(text) && text.length < 120).length > texts.length / 2) return "certificates";
   // A name, then points about it, again and again.
   const named = lines.filter((line, i) => !line.marked && lines[i + 1]?.marked && line.text.length < 90).length;
@@ -399,7 +410,7 @@ export function profileFromLines(given, links = []) {
   const reach = part => email.test(part) || phoneIn(part) || part.replace(link, "").trim().length < 3 || /^(?:e-?mail|phone|mobile|tel|cell|linkedin|github|portfolio|address|location|adresse|telefon|mobil|téléphone|telefone|teléfono|celular|endereço|dirección|website|web|xing)\b\s*(?:[:.]|$)/i.test(part);
   const plain = top.filter(part => !own(part.text) && !reach(part.text)).map(part => ({ ...part, text:part.text.replace(/^(?:designation|position|title|job title|role|profession|occupation|current role)\s*:\s*/i, "") }));
   const placed = part => !!regionOf([part]) || /^\d{4,6}\s+\p{Lu}/u.test(part);
-  const region = placeIn([...top.filter(part => !own(part.text)), ...sections.contact.filter(line => !line.loose).map(line => ({ text:clean(line.text), row:"" }))], [...parts, ...[...sections.contact.filter(line => !line.loose), ...sections.other].map(line => line.text)], sections.header.map(line => line.text)), town = part => part === region;
+  const region = placeIn([...top.filter(part => !own(part.text)), ...sections.contact.filter(line => !line.loose && !own(line.text)).map(line => ({ text:clean(line.text), row:"" }))], [...parts, ...[...sections.contact.filter(line => !line.loose), ...sections.other].map(line => line.text)], sections.header.map(line => line.text)), town = part => part === region;
   const short = part => part.length <= 80 && !/[.]$/.test(part) && !hasRange(part) && !saysAction(part);
   const named = sections.header.findIndex(line => own(line.text.split("\t")[0]));
   const title = (plain.find(part => short(part.text) && hasRole(part.text) && !placed(part.text)) ||
@@ -473,7 +484,7 @@ function placeIn(top, texts, whole) {
   // Beside their phone or email, a few names with commas are an address: "GRA Phase 2, Port Harcourt, Rivers State".
   for (const { text, row } of top) if ((email.test(row) || phoneIn(row)) && /^\p{Lu}[\p{L}\d .'’/-]+(?:, ?\p{Lu}[\p{L}\d .'’/-]+){1,3}$/u.test(text) && text.length < 70 && !hasRole(text) && !hasDates(text) && !saysAction(text)) return text;
   // "Lyon 7e" and "Köln-Ehrenfeld" are parts of a town we know.
-  for (const { text } of top) if (text.length < 45 && !hasRole(text) && !email.test(text) && !text.match(link)) for (const word of text.split(/[\s,/()-]+/)) if (word.length > 3 && readPlaces(word).places.some(place => place.city && place.country)) return word;
+  for (const { text } of top) if (text.length < 45 && !hasRole(text) && !email.test(text) && !text.match(link)) for (const word of text.split(/[\s,/()-]+/)) if (word.length > 3 && readPlaces(word).places.some(place => place.city && place.country)) return /^\p{Lu}[\p{L} .'’-]+(?:, ?\p{Lu}[\p{L} .'’-]+){1,2}$/u.test(text) ? text : word;
   for (const { text } of top) { const [found] = /^\p{Lu}[\p{L} .'’-]{2,30},? (?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)(?:,? \d{4})?$|^\p{Lu}[\p{L} .'’-]{2,30},? [A-Z]{1,2}\d[\dA-Z]?(?: \d[A-Z]{2})?$/u.exec(text) || []; if (found) return found; }
   const spare = top.find(({ text }) => /^\p{Lu}[\p{L}.'’-]+(?: \p{L}[\p{L}.'’-]*){0,3}(?:, ?\p{Lu}[\p{L} .'’-]+){0,2}$/u.test(text) && text.length < 50 && !hasRole(text) && !saysAction(text) && !headingOf(text) && !/birth|gender|marital|nationalit|passport/i.test(text) && !/^\p{Lu}{8,}$/u.test(text));
   return spare?.text || "";

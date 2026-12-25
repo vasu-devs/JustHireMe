@@ -76,6 +76,12 @@ function readMoment(text) {
   const at = digits.length === 3 ? digits[1] > 12 ? digits[0] : digits[1] : digits.length === 2 ? digits[0] : undefined;
   return { year:year > new Date().getFullYear() + 12 ? year - 100 : year, month:at ? at - 1 : undefined, named:true };
 }
+// One date on its own, for telling which of two comes first.
+export function pointInTime(text) {
+  if (isToday(text)) return { today:true };
+  const { year, month } = readMoment(text);
+  return { month, at:year * 12 + (month ?? 0) };
+}
 // Months since year 0, so that two moments subtract.
 function months(text, end) {
   if (isToday(text)) return null;

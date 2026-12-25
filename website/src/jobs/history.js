@@ -254,7 +254,7 @@ function apart(part, kind, usual = 0) {
     // "Engineer, Platform, Acme, Leeds": where the others have three pieces, the fourth is part of the title.
     let at = pieces.findIndex((piece, i) => i > 0 && (legal.test(piece) || orgWord.test(piece) && !hasRole(piece)));
     if (at < 0 && usual > 1 && pieces.length > usual) at = pieces.length - usual + 1;
-    if (at < 0) { at = 1; while (at < pieces.length - 1 && hasRole(pieces[at])) at++; }
+    if (at < 0) { at = 1; while (at < pieces.length - 1 && namesJob(pieces[at])) at++; }
     return hasRole(pieces[0]) || first > second || at > 1 || usual > 1 ? [make(pieces.slice(0, at).join(", "), "title"), make(pieces.slice(at).join(", "), "org")] : [part];
   }
   const at = pieces.findIndex(hasRole);

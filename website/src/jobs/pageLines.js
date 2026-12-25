@@ -1,6 +1,6 @@
 import { OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { closeUp, headingOf } from "./headings.js";
-import { hasDates, hasRange, isMarked, isToday, onlyDates } from "./entries.js";
+import { hasDates, hasRange, isMarked, isToday, onlyDates, pointInTime } from "./entries.js";
 import { readPlaces } from "./places.js";
 
 // A PDF is a pile of positioned words. This puts them back into the lines a
@@ -13,7 +13,7 @@ const median = list => [...list].sort((a, b) => a - b)[list.length >> 1] || 0;
 const words = text => text.replace(/[^\S\t]+/g, " ").trim();
 
 // Some fonts swap a dash, a plus or a bracket for a glyph with no meaning of its own. What stands around it says which it was.
-const lost = "[\\ue000-\\uf8ff]", odd = new RegExp(lost, "u"), mends = [[new RegExp("(?<=(?<!\\p{L})C)(" + lost + ")\\1", "gu"), "++"], [new RegExp(lost + "(\\d{2,5})" + lost + "(?=\\s?\\d)", "gu"), "($1)"], [new RegExp("(?<=(?<!\\d)(?:19|20)\\d{2}\\s?)" + lost + "+(?=\\s?[\\p{L}\\d])", "gu"), "–"], [new RegExp("(?<![\\p{L}\\d])" + lost + "(?=\\s?\\d{1,3}\\s?(?:" + lost + "|[(-]?\\d))", "gu"), "+"],
+const lost = "[\\ue000-\\uf8ff]", odd = new RegExp(lost, "u"), mends = [[new RegExp("(?<![\\d" + lost.slice(1, -1) + "])([01]?\\d|2[0-3])" + lost + "([0-5]\\d)(?![\\d" + lost.slice(1, -1) + "])", "gu"), "$1:$2"], [new RegExp("(^|\\s)" + lost + "(?=[^()\\ue000-\\uf8ff]+\\))", "gu"), "$1("], [new RegExp("(?<=(?<!\\p{L})C)(" + lost + ")\\1", "gu"), "++"], [new RegExp(lost + "(\\d{2,5})" + lost + "(?=\\s?\\d)", "gu"), "($1)"], [new RegExp("(?<=(?<!\\d)(?:19|20)\\d{2}\\s?)" + lost + "+(?=\\s?[\\p{L}\\d])", "gu"), "–"], [new RegExp("(?<![\\p{L}\\d])" + lost + "(?=\\s?\\d{1,3}\\s?(?:" + lost + "|[(-]?\\d))", "gu"), "+"],
   [new RegExp(lost + "([^\\ue000-\\uf8ff]{1,60})" + lost, "gu"), "($1)"], [new RegExp("(?<=\\d)\\s?" + lost + "\\s?(?=\\d)", "gu"), "-"]];
 const mend = text => mends.reduce((all, [from, to]) => all.replace(from, to), text);
 function faceOf(name = "") {
@@ -71,18 +71,19 @@ function segmentsOf({ items, fonts = {}, dots = [], drawn = "" }) {
     const single = row.pieces.filter(piece => piece.text.trim().length === 1).length, spaced = single > 3 && single > row.pieces.length * 0.6 ? median(gaps.slice(1)) : 0;
     let segment;
     for (const [i, piece] of row.pieces.entries()) {
-      const gap = gaps[i], last = row.pieces[i - 1], size = Math.max(piece.size, last?.size || 0);
+      // The room an icon took is still room between two texts.
+      const last = row.pieces[i - 1], gap = last?.gone && segment ? piece.x - segment.end : gaps[i], size = Math.max(piece.size, last?.size || 0);
       // Text drawn twice to look bold.
       if (last && piece.text === last.text && Math.abs(piece.x - last.x) < size * 0.1) continue;
       if (piece.icon) {
         // A small mark starts a list. A drawing as big as the text, such as an envelope, says nothing.
         const next = row.pieces[i + 1];
-        if (!next || piece.text.trim().length > 1 || piece.size > next.size * 0.85 && !/^[\uf0b7\uf0a7\uf0d8\uf076•●]/u.test(piece.text)) { if (segment) segment.cut = true; continue; }
+        if (!next || piece.text.trim().length > 1 || piece.size > next.size * 0.85 && !/^[\uf0b7\uf0a7\uf0d8\uf076•●]/u.test(piece.text)) { if (segment) segment.cut = true; piece.gone = true; continue; }
         piece.text = "•";
       }
       if (!piece.text) { if (segment) segment.space = true; continue; }
       const mark = segment && segment.text.trim().length === 1 && bullets.test(segment.text.trim());
-      if (!segment || !mark && last && Math.abs(last.size - piece.size) > 1 && last.text.length > 3 && piece.text.length > 3 && gap < size * 0.1 || !mark && (gap > size * (spaced ? 1.5 : apart) || gap > size * 0.6 && !spaced && (shared(piece.x) > 5 || gap > size * 0.9 && shared(piece.x) > 1 && !/\s$/.test(last.text))) || segment.cut && gap > size * 0.6 || !mark && last && last.text.length > 3 && hasRange(piece.text) && onlyDates(piece.text) && /\p{L}$/u.test(segment.text)) {
+      if (!segment || !mark && last && Math.abs(last.size - piece.size) > 1 && last.text.length > 3 && piece.text.length > 3 && gap < size * 0.1 || !mark && last && Math.max(last.size, piece.size) > Math.min(last.size, piece.size) * 1.5 && gap > Math.min(last.size, piece.size) * 0.75 || !mark && (gap > size * (spaced ? 1.5 : apart) || gap > size * 0.6 && !spaced && (shared(piece.x) > 5 || gap > size * 0.9 && shared(piece.x) > 1 && !/\s$/.test(last.text))) || segment.cut && gap > size * 0.6 || !mark && last && last.text.length > 3 && hasRange(piece.text) && onlyDates(piece.text) && /\p{L}$/u.test(segment.text)) {
         segments.push(segment = { text:"", runs:[], x:piece.x, y:row.y, end:piece.x, size:piece.size });
       } else if (mark) { segment.text = "• "; segment.runs = []; segment.inner = piece.x; }
       else if (spaced ? gap > Math.max(spaced * 1.6, spaced + size * 0.12) : (piece.space || segment.space || gap > Math.max(1.2, size * 0.14)) && !/\s$/.test(segment.text) && !/^\s/.test(piece.text)) segment.text += " ";
@@ -128,6 +129,9 @@ function gutterOf(segments, width) {
     if (rows(left) < 4 || rows(right) < 4) return false;
     // A margin that holds only dates, labels and section names belongs to the text beside it.
     if (few === left && !two && few.every(item => item.text.length < 34) && few.filter(item => hasDates(item.text) || isToday(item.text) || headingOf(item.text) || many.some(other => Math.abs(other.y - item.y) < 1.5)).length > few.length * 0.8) return false;
+    // Labels pushed against the text they belong to: their right edges line up, not their left ones.
+    const start = Math.min(...left.map(item => item.x)), short = left.filter(item => item.x > start + 3 && item.text.length < 34), pushed = short.map(({ end }) => short.filter(item => Math.abs(item.end - end) < 2)).reduce((most, list) => list.length > most.length ? list : most, []);
+    if (pushed.length > 3 && pushed.length > left.length * 0.4 && pushed.filter(item => right.some(other => Math.abs(other.y - item.y) < 1.5)).length > pushed.length * 0.7) return false;
     if (tags > 0.55 || few === left && headed(few) < 2 && level > 0.75 && few.every(item => item.text.length < 34)) return false;
     if (one && two) return !(level > 0.95 && Math.min(one, two) < 2 && few.length < 9);
     // Labels in the margin, each on a level with its value, and no heading on the other side.
@@ -157,6 +161,16 @@ function linesOf(segments, page, zone = 0) {
     first.text += " " + next.cells.shift().text;
     first.runs = [{ ...first.runs[0], text:first.text }];
     if (next.cells.length) next.x = next.cells[0].x; else next.gone = true;
+  }
+  // "05/2023" in the margin and "Present" under it, one line each: a start and its end.
+  const lead = line => line?.cells.length > 1 && (onlyDates(line.cells[0].text) || isToday(line.cells[0].text)) && !hasRange(line.cells[0].text) ? pointInTime(line.cells[0].text) : undefined, kept = lines.filter(line => !line.gone);
+  for (let i = 1; i < kept.length; i++) {
+    const [one, two] = [kept[i - 1], kept[i]], from = lead(one), to = lead(two), then = lead(kept[i + 1]);
+    if (from?.month === undefined || to === undefined || to.month === undefined && !to.today || Math.abs(one.cells[0].x - two.cells[0].x) > 4 || one.y - two.y > one.size * 2 || !to.today && to.at < from.at || then && !then.today && (to.today ? false : then.at > to.at)) continue;
+    one.cells[0].text += " – " + two.cells.shift().text;
+    one.cells[0].runs = [{ ...one.cells[0].runs[0], text:one.cells[0].text }];
+    two.x = two.cells[0].x;
+    i++;
   }
   // A row of a table whose cells needed a second line. Heavier type below it is the next heading.
   const heavy = cell => cell.runs.every(run => run.bold || run.caps);
@@ -282,8 +296,9 @@ function joinWraps(streams) {
       if (line.page === next.page && !next.starts && /\([^()]*\d{4}$/.test(line.text) && /^[–-][^()]{4,20}\)/.test(next.text)) return true;
       if (next.marked || next.starts || next.cells.length > 1 || line.foot !== next.foot) return false;
       const cell = line.cells.at(-1), start = line.cells.length > 1 ? cell.x : line.inner, low = /^\p{Ll}/u.test(next.text);
-      if (line.page !== next.page) return low && !/[.!?:;]$/.test(line.text) && Math.abs(next.x - start) < 6 && line.cells.length === 1;
+      if (line.page !== next.page) return low && !headingOf(line.text) && !/[.!?:;]$/.test(line.text) && Math.abs(next.x - start) < 6 && line.cells.length === 1;
       const drop = (line.y - next.y) / next.size;
+      if (drop > 0 && drop < 3.2 && low && /\p{Ll}-$/u.test(cell.text) && Math.abs(next.x - start) < 4 && Math.abs(line.size - next.size) <= 0.3) return true;
       if (drop <= 0 || drop > (line.cells.length > 1 ? 2.4 : Math.max(1.9, usual * 1.15)) || line.lead && Math.abs(drop - line.lead) > 0.18 * line.lead || Math.abs(line.size - next.size) > 0.3) return false;
       const centred = Math.abs((line.x + line.end) / 2 - (next.x + next.end) / 2) < 3;
       if (line.loose ? next.x < line.inner - 3 || next.x > line.inner + line.size * 2.5 : Math.abs(next.x - start) > (line.marked ? 5 : 3) && !centred) return false;
