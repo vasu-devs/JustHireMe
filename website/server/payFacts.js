@@ -63,7 +63,7 @@ export function statedPay(text, inside = () => false) {
     const per = paidPer(low, high, periods[said] || said || (/\bhour(?:ly)?\b/i.test(near) ? "hour" : /\bmonth(?:ly)?\b/i.test(near) ? "month" : undefined), listed);
     if (!per || !(low > 0) || !(high >= low) || open && !said && !/\b(?:salary|starts? at|starting at|base pay|pay rate|rate of pay)\b[^.\n]{0,40}$/i.test(near)) return;
     // "For Spain based hires" says nothing to someone in Berlin.
-    const only = /\bfor ([A-Z][\w ]{2,24}?)[- ]based (?:hires|employees|candidates)\b|\b(?:located|based) in ([A-Z][\w ]{2,24})\b/.exec(near);
+    const only = /\b[Ff]or ([A-Z][\w ]{2,24}?)[- ]based (?:hires|employees|candidates)\b|\b(?:located|based) in ([A-Z][\w ]{2,24})\b/.exec(near);
     if (only && !inside(only[1] || only[2])) { local = true; return; }
     found.push({ low, high, currency:listed, per, target:/\b(?:OTE|on[- ]target earnings|total targeted cash|target cash)\b/i.test(near.slice(-80) + match[0]) && !/\bbase\b[^.\n]{0,40}$/i.test(near) });
   };

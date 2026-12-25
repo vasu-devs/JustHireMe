@@ -151,6 +151,19 @@ test("a company's history and a deadline after joining are not experience asked 
     "An associate degree is acceptable with commitment to obtain a BSN within 3 years of hire in nursing.", "Certification within 2 years of starting."])
     assert.equal(experienceMinimum(line), null, line);
   assert.equal(experienceMinimum("A minimum of 3-5 years of relevant tax experience, gained within a large firm."), 3);
+  for (const line of ["At Acme, we believe in great work. After 20 years of creating software that empowers teams, we've learned a lot.",
+    "Acme Corporation is the non-profit company that has shaped the internet for the better over the last 25 years.",
+    "With over 40 years of experience in financial services, our stores serve everyone.", "- Sabbatical: 3 paid months after 5 years of employment.",
+    "• Must be at least 18 years of age.", "Before joining, I spent 15 years in recruiting.", "• 10 years to exercise your options", "• Comfort working with patients (ages 13 years+)"])
+    assert.equal(experienceMinimum(line), null, line);
+});
+
+test("years asked for are read however they are written", () => {
+  for (const [line, years] of [["• 6 to 8 years", 6], ["• 5 years- 8 years", 5], ["Experience- 3-7 Years", 3], ["Total Experience Expected: 04-06 years", 4],
+    ["- 8 years or more in solutions architecture", 8], ["- 12 or more years supporting enterprise customers", 12], ["• 10 plus years of software engineering", 10], ["• At least ten (10) years of experience with databases", 10],
+    ["• Significant experience (10+ years) in either audit or advisory", 10], ["• 5+ years closing complex deals", 5], ["• 5+ years of program management", 5], ["• At least 1 year preferably 2 years.", 1],
+    ["• 12+ years of audit experience (or 8+ years with an advanced degree)", 8], ["You've spent 8+ years in internal communications.", 8], ["• 0-2 years of sales experience", 0], ["• 6+ years of product experience (8+ years for the Principal level)", 6]])
+    assert.equal(experienceMinimum(line), years, line);
 });
 
 test("React is not a gap in HTML and CSS, and hiring boilerplate is never one", () => {

@@ -76,6 +76,14 @@ export function languageRequirement(job) {
 const numbers = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen".split(" ");
 const numberWord = new RegExp("\\b(" + numbers.join("|") + ")(?=\\s*\\+?\\s*(?:years?|yrs?)\\b)", "gi");
 
+// How old the company is, how long someone has worked there and when a benefit starts are years too, but nobody is asking for them.
+const asking = /\b(?:you|your|candidates?|applicants?|someone|somebody|person|looking for|seek(?:s|ing)?|requir\w*|need(?:s|ed)?|ideal(?:ly)?|must|minimum|at least|qualif\w+|bring|typically)\b/i;
+const speaking = /\b(?:we|our|us|I|my)\b|\b(?:we|I)['’](?:ve|re|m)\b/;
+const ours = /\b(?:we|our|us|I|my|company|founders?|founded|established|combined|in business)\b|\b(?:we|I)['’](?:ve|re|m)\b|^\W*(?:At )?[A-Z][\w&.'’-]*(?: [\w&.'’-]+){0,3} (?:is|has|was|have|had)\b/;
+const passed = /(?:\b(?:after|every|within|celebrat\w+|ages?|aged|(?:past|last|next|first|previous|recent))\s+(?:(?:over|more than|nearly|almost|about) )?|\bfor (?:over|nearly|almost)\s+|\b(?:up to|no more than|less than)\s+)$/i;
+const elapsed = /^\+?\s+(?:ago|old|of age|in business|in a row|running|straight|to (?:exercise|come)|of (?:history|operation|service|existence|growth|success|age|hire|employment)\b|average tenure|or (?:less|fewer)|for (?:the )?(?:sr\b|senior|principal|staff|lead)|(?:(?:associate|bachelor|college|fixed|post)\S* )?(?:degree|diploma|college|university|contract|fixed|term|vest\w*|plan|roadmap|vision|warranty|placement|apprenticeship|anniversary)\b)/i;
+const worked = /^\s*\)?\s*(?:of (?!our\b|company\b)|(?:or|and) (?:more|above|over)\b|[^.!?;]{0,48}\bexperience\b|in\b|as\b|[a-z-]+ing\b)/i;
+
 // Treat two bounds as alternatives only when 'or' separates qualification
 // paths. 'Ten years total, three managing or leading' has two obligations.
 export function experienceRequirement(text) {
@@ -90,17 +98,18 @@ export function experienceRequirement(text) {
     if (footer || preferred && !/\b(?:minimum of|must have|at least)\b/i.test(raw)) continue;
     const line = raw.replace(numberWord, word => String(numbers.indexOf(word.toLowerCase())));
     if (!/\d/.test(line)) continue;
-    const bounds = [];
-    for (const m of line.matchAll(/(?<![\d.])(\d{1,2}(?:\.\d+)?)(?:\s*\+|\s*(?:to|[-–—])\s*\d{1,2}\+?)?\s*(?:years?|yrs?|yoe)\b['’]?/gi)) {
+    const listed = /^\s*[•*·–-]/.test(line), bounds = [];
+    for (const m of line.matchAll(/(?<![\d.,$£€₹])(\d{1,2}(?:\.\d+)?)\)?(?:\s*\+|\s*(?:to|[-–—])\s*\d{1,2}\+?|\s+(?:plus|or more))?\s*(?:years?|yrs?|yoe)\b['’]?/gi)) {
       const before = line.slice(Math.max(0,m.index-85),m.index);
       const after = line.slice(m.index+m[0].length,m.index+m[0].length+100);
-      if (/(?:founded|established|for over|our company|we have|we bring|combined|in business|(?:over|in|during|within) the (?:last|past|first)|up to|no more than|preferred|nice to have|bonus|not required)[^.!?;]*$|\bwithin\s+$/i.test(before) ||
-          /^[^.!?;]{0,60}\b(?:preferred|a plus|not required|optional|nice to have)\b/i.test(after) ||
-          /^\s+(?:ago|old|of age|in business|of history|of operation|of service|of existence|of growth|of success)\b/i.test(after)) continue;
-      if (!/^\s+(?:of (?!our\b|company\b)|[^.!?;]{0,48}\bexperience\b|in\b|as\b|building|leading|managing|developing|designing|working|selling|writing|shipping)/i.test(after)
-          && !/(?:minimum(?: of)?|at least|experience[: ]*|must have)\s*$/i.test(before) && !/yoe$/i.test(m[0])) continue;
-      if (+m[1] > 45) continue;
+      const lead = line.slice(0,m.index).split(/[.!?]\s+(?=[A-Z])/).at(-1), sentence = lead + m[0] + after.split(/[.!?](?:\s|$)/)[0];
       const prev = bounds.at(-1);
+      // "5 years - 8 years" is one range.
+      if (prev && /^\s*(?:to|[-–—])\s*$/.test(line.slice(prev.end,m.index))) { prev.end = m.index + m[0].length; continue; }
+      if (+m[1] > 25 || passed.test(before) || prev && /\bpreferabl[ey]\s+$/i.test(before) || elapsed.test(after) || (listed ? speaking : ours).test(lead) && !asking.test(sentence)) continue;
+      if (/(?:founded|established|our company|we have|we bring|(?<!^\W*)combined (?!with)|in business|(?:over|in|during|within) the (?:last|past|first)|preferred|nice to have|bonus|not required)[^.!?;]*$/i.test(before) ||
+          /^[^.!?;]{0,60}\b(?:preferred|a plus|not required|optional|nice to have)\b/i.test(after)) continue;
+      if (!listed && !worked.test(after) && !/(?:minimum(?: of)?|at least|must have|\bexperience\b[^.!?;\d]{0,30})\s*$/i.test(before) && !/yoe$/i.test(m[0])) continue;
       const join = prev && line.slice(prev.end,m.index);
       if (prev && /\bor\s+(?:(?:an?|with|at least|minimum of|a minimum of|ms|bs|phd|master['’]?s|bachelor['’]?s|degree|and|plus)\s+)*$/i.test(join)) {
         prev.minimum = Math.min(prev.minimum, +m[1]);

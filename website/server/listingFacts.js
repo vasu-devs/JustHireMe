@@ -21,7 +21,7 @@ export function listingFacts(job) {
   if (!job.description || job.provider === "reviewed") return job;
   const fields = {};
   if (!job.pay) {
-    const pay = statedPay(job.description, name => job.location.toLowerCase().includes(name.toLowerCase()));
+    const pay = statedPay(job.description, name => (job.location || "").toLowerCase().includes(name.toLowerCase()));
     if (pay) fields.pay = pay;
   }
   if (job.workplace === "Not listed") {
