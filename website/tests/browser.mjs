@@ -1117,7 +1117,7 @@ test("a job that asks for more than someone has comes after the ones they could 
   for (const [width, more] of [[1440, {}], [390, { height:780, hasTouch:true, isMobile:true }]]) {
     const me = await visitor(t, { front:true, width, ...more }), { page } = me;
     await page.locator(".front .card").first().waitFor();
-    await addResume(me, { name:"early.txt", mimeType:"text/plain", buffer:Buffer.from("Riya Sharma\nFrontend Engineer\nBengaluru, India\n\nEXPERIENCE\nFrontend Engineer, Hill Farm, Jan 2023 - Present\nBuilt interfaces in React, GraphQL and TypeScript.\n\nSKILLS\nReact, TypeScript, GraphQL, testing") });
+    await addResume(me, { name:"early.txt", mimeType:"text/plain", buffer:Buffer.from("Riya Sharma\nFrontend Engineer\nBengaluru, India\n\nEXPERIENCE\nFrontend Engineer, Hill Farm, Jan " + (new Date().getFullYear() - 2) + " - Present\nBuilt interfaces in React, GraphQL and TypeScript.\n\nSKILLS\nReact, TypeScript, GraphQL, testing") });
     await page.locator(".rows.mine .card").first().waitFor({ timeout:60000 });
     await page.locator(".opening").waitFor({ state:"detached" });
     const cards = await page.locator(".rows.mine .card-face").evaluateAll(list => list.map(face => {
