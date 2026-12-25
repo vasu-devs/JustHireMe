@@ -1015,6 +1015,63 @@ test("the front page asks for a résumé, then opens it into the jobs that fit, 
   assert.deepEqual(me.wrong, []);
 });
 
+test("the name someone points at stays put, and a click meant for a job never passes on it", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const me = await visitor(t, { front:true }), { page } = me, lane = page.locator(".rows.mine .lane").first();
+  await page.locator(".front .card").first().waitFor();
+  await addResume(me);
+  await lane.waitFor({ timeout:60000 });
+  await page.locator(".opening").waitFor({ state:"detached" });
+  const count = await lane.locator(".card").count(), face = lane.locator(".card-face");
+  assert.ok(count > 2);
+  for (const [at, wait] of [[1, 150], [count - 1, 250], [count - 1, 400]]) {
+    await face.first().hover();
+    await page.waitForFunction(() => document.querySelector(".rows.mine .card").matches("[data-on]") && !document.querySelector(".rows.mine .card[style*=width]"));
+    const card = await lane.locator(".card").nth(at).boundingBox(), role = await lane.locator(".card").nth(at).getAttribute("data-role"), name = await face.nth(at).boundingBox();
+    // Low on the card, where its buttons used to arrive.
+    await page.mouse.move(card.x + card.width * .5, card.y + 155, { steps:3 });
+    await page.waitForTimeout(wait);
+    assert.ok(Math.abs((await face.nth(at).boundingBox()).x - name.x) < 4, "the name moved");
+    await page.mouse.down();
+    assert.equal(await lane.locator(".card").nth(at).getAttribute("data-press"), "", "a press shows");
+    await page.mouse.up();
+    await me.paper.waitFor();
+    assert.equal(await page.locator(".rows.mine .card[data-press]").count(), 0);
+    await page.keyboard.press("Escape");
+    await me.paper.waitFor({ state:"detached" });
+    assert.equal(await lane.locator(".card").nth(at).getAttribute("data-role"), role, "it is still there");
+  }
+  assert.deepEqual(me.wrong, []);
+});
+
+test("an open job follows a finger down, and its close button stays in reach", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const me = await visitor(t, { front:true, width:390, height:640, hasTouch:true, isMobile:true }), { page, context } = me, finger = await context.newCDPSession(page);
+  const pull = async (far, steps, rest = 0) => {
+    const touch = (type, y) => finger.send("Input.dispatchTouchEvent", { type, touchPoints:type === "touchEnd" ? [] : [{ x:195, y }] });
+    await touch("touchStart", 300);
+    for (let i = 1; i <= steps; i++) { await touch("touchMove", 300 + far * i / steps); await page.waitForTimeout(16); }
+    await page.waitForTimeout(rest);
+    const at = await page.locator(".over-card").evaluate(card => card.getBoundingClientRect().top);
+    await touch("touchEnd");
+    return at;
+  };
+  await page.locator(".front .card-face").first().tap();
+  await me.paper.waitFor();
+  await page.waitForTimeout(400);
+  const top = () => page.locator(".over-card").evaluate(card => card.getBoundingClientRect().top), stood = await top();
+  assert.ok(Math.abs(await pull(70, 8, 150) - stood - 70) < 3, "it follows the finger");
+  await page.waitForFunction(top => document.querySelector(".over-card").getBoundingClientRect().top === top, stood);
+  await me.button("The whole posting").tap();
+  await page.locator(".over").evaluate(sheet => sheet.scrollTo(0, sheet.scrollHeight));
+  const shut = await me.button("Close this job").boundingBox();
+  assert.ok(shut.y >= 0 && shut.y < 60, "it is at " + shut.y);
+  await page.locator(".over").evaluate(sheet => sheet.scrollTo(0, 0));
+  await pull(220, 10);
+  await me.paper.waitFor({ state:"detached" });
+  assert.deepEqual(me.wrong, []);
+});
+
 test("a browser that keeps no files still keeps a résumé, whole", async t => {
   // Safari does this in a private window.
   const me = await visitor(t, { front:true, start:context => context.addInitScript(() => {

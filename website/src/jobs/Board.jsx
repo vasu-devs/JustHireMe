@@ -73,26 +73,68 @@ const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, st
   </div>;
 });
 
-// The opened job grows out of its tile, and goes back into it.
+// The opened job grows out of its tile, and goes back into it. On a phone a finger can also pull it down and away.
 export function Over({ open, from, colour, close, children }) {
-  const [up, setUp] = useState(open), last = useRef(null), box = useRef(null), outside = useRef(false), around = event => event.target.matches(".over, .over-veil, .over-room");
+  const [up, setUp] = useState(open), last = useRef(null), box = useRef(null), outside = useRef(false), midway = useRef(null), pulled = useRef(null), shut = useRef(close), around = event => event.target.matches(".over, .over-veil, .over-room");
+  shut.current = close;
   if (open) { last.current = children; if (!up) setUp(true); }
   useLayoutEffect(() => {
     if (!up) return;
-    const card = box.current.querySelector(".over-card"), veil = box.current.querySelector(".over-veil"), start = from();
-    const way = open ? "normal" : "reverse", timing = { duration:open ? 280 : 200, easing:"cubic-bezier(.3,0,.1,1)", direction:way, fill:"both" };
+    const card = box.current.querySelector(".over-card"), veil = box.current.querySelector(".over-veil"), start = from(), was = midway.current, flung = !open && pulled.current;
     const place = card.getBoundingClientRect(), height = Math.min(place.height, Math.max(0, -place.top) + innerHeight * 1.2);
-    const moves = calm() ? [] : [veil.animate({ opacity:[0, 1] }, timing), card.animate(start ? {
-      transform:[`translate(${start.left - place.left}px,${start.top - place.top}px)`, "none"],
-      clipPath:[`inset(0 ${Math.max(0, place.width - start.width)}px ${Math.max(0, place.height - start.height)}px 0 round 22px)`, `inset(0 0 ${place.height - height}px 0 round 34px)`],
-    } : { opacity:[0, 1] }, timing)];
-    let active = true;
+    // It answers in the first frame, and one that is stopped half way turns round from where it is.
+    const timing = { duration:open ? 300 : 230, easing:"cubic-bezier(.2,.7,.2,1)", fill:"both" }, whole = { transform:"none", clipPath:`inset(0 0 ${place.height - height}px 0 round 34px)` }, small = start && {
+      transform:`translate(${start.left - place.left}px,${start.top - place.top}px)`,
+      clipPath:`inset(0 ${Math.max(0, place.width - start.width)}px ${Math.max(0, place.height - start.height)}px 0 round 22px)`,
+    }, lit = was?.lit ?? (open ? 0 : 1);
+    const moves = calm() ? [] : flung ? [veil.animate({ opacity:[getComputedStyle(veil).opacity, 0] }, timing), card.animate({ transform:["none", `translateY(${innerHeight - place.top}px)`] }, { ...timing, duration:Math.max(120, Math.min(260, (innerHeight - place.top) / Math.max(1.6, flung.speed))) })] :
+      [veil.animate({ opacity:[lit, open ? 1 : 0] }, timing), ...small ? [card.animate([was?.shape || (open ? small : whole), open ? whole : small], timing)] : [card.animate({ opacity:[lit, open ? 1 : 0] }, timing)],
+        // The card underneath says the same thing in fewer words, so one fades into the other.
+        ...small && !open ? [card.animate({ opacity:[1, 0] }, { duration:110, delay:120, fill:"both" })] : []];
+    midway.current = pulled.current = null;
+    let active = true, running = true;
     Promise.all(moves.map(move => move.finished)).catch(() => {}).then(() => {
+      running = false;
       if (!active) return;
       if (open) moves.forEach(move => move.cancel());
       else setUp(false);
     });
-    return () => { active = false; moves.forEach(move => move.cancel()); };
+    return () => {
+      active = false;
+      if (running && moves.length && small) { const { transform, clipPath } = getComputedStyle(card); midway.current = { shape:{ transform, clipPath }, lit:getComputedStyle(veil).opacity }; }
+      moves.forEach(move => move.cancel());
+    };
+  }, [open, up]);
+  useEffect(() => {
+    if (!open) return;
+    const sheet = box.current, card = sheet.querySelector(".over-card"), veil = sheet.querySelector(".over-veil");
+    let start = null, before = null, speed = 0;
+    const lay = down => { card.style.translate = down ? `0 ${down}px` : ""; veil.style.opacity = down ? Math.max(.2, 1 - down / card.offsetHeight) : ""; };
+    const down = event => { const { clientX:x, clientY:y } = event.touches[0]; start = event.touches.length === 1 && innerWidth <= 760 && sheet.scrollTop <= 0 ? { x, y, t:event.timeStamp } : null; before = null; };
+    const move = event => {
+      if (!start) return;
+      const { clientX:x, clientY:y } = event.touches[0], far = y - start.y;
+      // Up or sideways is reading. Only the first movement decides.
+      if (!before && (far <= 0 || Math.abs(x - start.x) > far)) return void (start = null);
+      if (event.cancelable) event.preventDefault();
+      const now = (y - (before || start).y) / Math.max(1, event.timeStamp - (before || start).t);
+      speed = before ? .6 * speed + .4 * now : now;
+      before = { y, t:event.timeStamp };
+      lay(Math.max(0, far));
+    };
+    const leave = event => {
+      if (!before) return void (start = null);
+      const far = before.y - start.y, resting = event.timeStamp - before.t > 90;
+      start = before = null;
+      if (event.type === "touchend" && far > 8 && (far > 130 || !resting && speed > .45)) { pulled.current = { speed }; return shut.current(); }
+      lay(0);
+      if (far > 0 && !calm()) card.animate({ translate:[`0 ${far}px`, "0 0"] }, { duration:320, easing:"cubic-bezier(.2,1.2,.4,1)" });
+    };
+    sheet.addEventListener("touchstart", down, { passive:true });
+    sheet.addEventListener("touchmove", move, { passive:false });
+    sheet.addEventListener("touchend", leave);
+    sheet.addEventListener("touchcancel", leave);
+    return () => { sheet.removeEventListener("touchstart", down); sheet.removeEventListener("touchmove", move); sheet.removeEventListener("touchend", leave); sheet.removeEventListener("touchcancel", leave); };
   }, [open, up]);
   // The page underneath waits, exactly where it was.
   useLayoutEffect(() => {

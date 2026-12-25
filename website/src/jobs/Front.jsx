@@ -3,9 +3,10 @@ import { flushSync } from "react-dom";
 import { Apply, Over, Pay, Where, calm, lead } from "./Board.jsx";
 import { gist, headline, inWords, listing, read } from "./gist.js";
 import { asking, linesOf, markUp, seat, skillsIn } from "./rows.js";
+import { stretch } from "./stretch.js";
 
 const colours = ["#43b0ff", "#46dd86", "#ff9238", "#a48dff", "#ff82c6"];
-const gap = 10, opening = 680, step = { wide:5, phone:1 };
+const gap = 10, leaning = 16, opening = 680, step = { wide:5, phone:1 };
 
 // One card in a row stands open and the rest share what is left, so a row is always full and always as tall.
 // Under a finger every card stands open: their own one under another, best first, and everyone's going sideways.
@@ -54,13 +55,13 @@ function Why({ role, profile, mine, wanted, waiting, save, applied, pass }) {
     {waiting && !job.description && <p>Reading the posting…</p>}
     <div className="card-foot">
       {kept.url && <Apply job={kept} applied={applied}>Apply</Apply>}
-      <button className="pill soft" aria-pressed={!!kept.saved} aria-label={(kept.saved ? "Unsave " : "Save ") + named} onClick={() => save(kept)}>{kept.saved ? "Saved" : "Save"}</button>
+      <button className="pill soft" aria-pressed={!!kept.saved} aria-label={(kept.saved ? "Unsave " : "Save ") + named} onClick={() => save(kept)}><span className="either"><i>Save</i><i>Saved</i></span></button>
       {mine && <button className="pill soft" aria-label={named + " isn’t for me"} onClick={pass}>Not for me</button>}
     </div>
   </>;
 }
 
-function Card({ role, on, gone, late, colour, tab, stage, Mark, shared, pass }) {
+function Card({ role, on, gone, late, side, colour, tab, stage, Mark, shared, pass }) {
   const { job } = role, title = headline(job), [seen, setSeen] = useState(on), box = useRef(null);
   // A posting from another country is fetched once its card is open and in view.
   const missing = on && !job.description;
@@ -72,7 +73,7 @@ function Card({ role, on, gone, late, colour, tab, stage, Mark, shared, pass }) 
   }, [missing, job]);
   // Once read, the words stay in the card, so closing it doesn't blank it.
   if (on && !seen) setSeen(true);
-  return <li className="card" ref={box} data-role={role.id} data-on={on || undefined} data-gone={gone || undefined} data-late={late || undefined} style={{ "--k":colour }}>
+  return <li className="card" ref={box} data-role={role.id} data-on={on || undefined} data-gone={gone || undefined} data-side={side || undefined} data-late={late || undefined} style={{ "--k":colour }}>
     <button className="card-face" tabIndex={tab ? 0 : -1} aria-label={[job.title + " at " + job.company, stage].filter(Boolean).join(", ")}>
       <Mark company={job.company} />
       <b data-long={title.length > 34 || undefined}>{title.replace(/\//g, "/\u200b")}</b>
@@ -87,27 +88,65 @@ const hue = (at, i) => colours[(at * 2 + i) % 5];
 
 function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
   // Someone's place in a row is the job, not where it stands: the jobs can be read again while they look.
-  const [chosen, setChosen] = useState(null), [gone, setGone] = useState(null), there = useRef(null), last = useRef({ x:-1, y:-1 }), timer = useRef(0), touch = useRef(false);
+  const [chosen, setChosen] = useState(null), [gone, setGone] = useState(null), there = useRef(null), last = useRef({ x:-1, y:-1, t:0 }), timer = useRef(0), touch = useRef(false);
+  const list = useRef(null), spring = useRef(null), lean = useRef(null), sides = useRef(new Set()), size = useRef("");
+  spring.current ||= stretch(gap);
   const roles = gone ? row.roles.includes(gone.role) ? row.roles : [...row.roles.slice(0, gone.at), gone.role, ...row.roles.slice(gone.at)] : row.roles, left = gone ? roles.length - 1 : roles.length;
   const { count, open, closed, phone } = shares(width, left, mine), shown = roles.slice(0, count + !!gone);
   there.current ||= new Set(shown.map(role => role.id));
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => { clearTimeout(timer.current); spring.current.stop(); }, []);
   const standing = shown.filter(role => role !== gone?.role), on = standing.find(role => role.id === chosen) || standing[0];
-  function choose(id) { clearTimeout(timer.current); setChosen(id); }
+  // Every card comes to its width by spring. One that is pointed at leans before it opens, so the row answers at once.
+  function settle(still) {
+    const nodes = [...list.current?.children || []], now = [open, closed].join();
+    still ||= calm() || size.current !== now;
+    size.current = now;
+    spring.current.to(phone ? [] : nodes.map(node => {
+      const { role, on, gone } = node.dataset, more = !lean.current || gone ? 0 : role === lean.current ? leaning : on ? -leaning : 0;
+      return { node, width:gone ? -gap : (on ? open : closed) + more, lean:!!more };
+    }), still);
+  }
+  useLayoutEffect(() => settle(sliding));
+  function tilt(id) { if (lean.current !== id) { lean.current = id; settle(); } }
+  // A card opens away from the one that was open, so the name someone is pointing at stays where it is.
+  function choose(id) {
+    clearTimeout(timer.current);
+    lean.current = null;
+    if (id === on.id) return settle();
+    const at = id => roles.findIndex(role => role.id === id);
+    if (at(id) > at(on.id)) sides.current.add(id); else sides.current.delete(id);
+    setChosen(id);
+  }
   function move(event) {
     if (event.pointerType === "touch" || phone) return;
-    const { x, y } = last.current, card = event.target.closest(".card");
+    const { x, y, t } = last.current, card = event.target.closest(".card"), id = card?.dataset.role, far = Math.hypot(event.clientX - x, event.clientY - y);
     // The page moving under a still pointer isn't someone pointing.
-    if (event.clientX === x && event.clientY === y) return;
-    last.current = { x:event.clientX, y:event.clientY };
+    if (!far) return;
+    last.current = { x:event.clientX, y:event.clientY, t:event.timeStamp };
     clearTimeout(timer.current);
-    // A quick pass over a row opens nothing.
-    if (card && !card.dataset.gone && card.dataset.role !== on?.id) timer.current = setTimeout(() => setChosen(card.dataset.role), 50);
+    if (!card || card.dataset.gone) return;
+    if (id === on.id) return tilt(null);
+    tilt(id);
+    // A quick pass over a row opens nothing. A hand that slows down is choosing.
+    if (far / (event.timeStamp - t) < .3) choose(id); else timer.current = setTimeout(() => choose(id), 35);
   }
+  // The card sinks under the press and comes back when it's let go, or when the press turns out to be a scroll.
+  function sink(event) {
+    touch.current = event.pointerType === "touch";
+    const card = event.target.closest(".card"), end = () => { delete card.dataset.press; removeEventListener("pointerup", end); removeEventListener("pointercancel", end); };
+    if (!card || event.button || event.target.closest("a, button:not(.card-face)")) return;
+    card.dataset.press = "";
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
+  }
+  function away() { clearTimeout(timer.current); tilt(null); }
   function drop(role) {
     if (gone) return;
     if (phone) return glide(() => pass(role));
     const at = roles.indexOf(role), next = roles[at + 1] || roles[at - 1];
+    // The next one opens the same way round, with its buttons where these were.
+    if (next && sides.current.has(role.id)) sides.current.add(next.id); else sides.current.delete(next?.id);
+    lean.current = null;
     setGone({ role, at });
     setChosen(next?.id);
     pass(role);
@@ -116,6 +155,7 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
   function press(event) {
     const card = event.target.closest(".card");
     if (!card || card.dataset.gone || event.target.closest("a, button:not(.card-face)") || getSelection().toString()) return;
+    clearTimeout(timer.current);
     if (touch.current && !phone && card.dataset.role !== on.id) return choose(card.dataset.role);
     shared.choose(roles.find(role => role.id === card.dataset.role), card);
   }
@@ -123,15 +163,15 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
   return <section className="lane" aria-label={mine ? row.text : undefined} data-row={row.id} style={{ "--open":open + "px", "--closed":closed + "px" }} data-phone={phone || undefined}>
     {!mine && <div className="lane-head"><h2>{row.text}</h2><small>{!row.place ? "in any country" : (row.id === "home" ? "from " : "in ") + inWords(row.place)}</small>
       <button className="plain" aria-label={"See all: " + row.text} onClick={() => all(row)}>See all</button></div>}
-    <ul className="cards" onPointerDown={event => { touch.current = event.pointerType === "touch"; }} onPointerMove={move} onPointerLeave={() => clearTimeout(timer.current)} onClick={press}
+    <ul className="cards" ref={list} data-closing={!!gone || undefined} onPointerDown={sink} onPointerMove={move} onPointerLeave={away} onClick={press}
       onFocus={event => { if (event.target.matches(".card-face:focus-visible")) choose(event.target.closest(".card").dataset.role); }}>
-      {shown.map((role, i) => <Card key={role.id} role={role} on={phone || role === on} gone={role === gone?.role} late={!there.current.has(role.id)} colour={hue(at, i)}
+      {shown.map((role, i) => <Card key={role.id} role={role} on={phone || role === on} gone={role === gone?.role} late={!there.current.has(role.id)} side={!phone && sides.current.has(role.id)} colour={hue(at, i)}
         tab={role === on} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)} Mark={Mark} shared={shared} pass={() => drop(role)} />)}
     </ul>
   </section>;
 }
 
-let moving;
+let moving, sliding = false;
 // Every card slides from where it was to where it's going, and the ones that leave or arrive fade.
 function glide(change) {
   if (!document.startViewTransition || calm() || document.hidden) return change();
@@ -147,8 +187,10 @@ function glide(change) {
   };
   name();
   const move = moving = document.startViewTransition(() => {
-    flushSync(change);
     // The slide is the only motion. A card's own fade or stretch on top of it would show through.
+    sliding = true;
+    flushSync(change);
+    sliding = false;
     document.querySelectorAll(".rows.mine .card").forEach(card => card.getAnimations({ subtree:true }).forEach(item => item.finish()));
     name();
   });
@@ -181,6 +223,10 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
     watch.observe(box.current);
     return () => watch.disconnect();
   }, []);
+  // A finger is gone between touches, but the person is still reading. They have moved on once they are back at the top.
+  const release = useRef(null);
+  release.current = () => { if (scrollY < 40 && held.current === "touch") { held.current = false; letGo(); } };
+  useEffect(() => { const look = () => release.current(); addEventListener("scroll", look, { passive:true }); return () => removeEventListener("scroll", look); }, []);
   const stages = useMemo(() => new Map((tracker || []).filter(item => item.stage && item.stage !== "Interested").map(item => [item.id, item.stage === "Applied" ? "Sent" : item.stage])), [tracker]);
   // Read what stands in the rows in spare moments, so opening a card never waits for it.
   useEffect(() => {
@@ -254,8 +300,8 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
     choose(lead(role));
   } };
   const more = roles.length - lanes.flat().length, group = (rows, mine) => rows.map((row, i) => <Row key={row.id} {...{ row, width, mine, stages, Mark, pass, all }} at={i} shared={{ ...shared, mine }} />);
-  return <div className="front" ref={box} tabIndex={-1} onKeyDown={arrows} onPointerEnter={event => { held.current = event.pointerType !== "touch"; }}
-    onPointerLeave={() => { held.current = false; letGo(); }}>
+  return <div className="front" ref={box} tabIndex={-1} onKeyDown={arrows} onPointerEnter={event => { held.current = event.pointerType === "touch" ? "touch" : true; }}
+    onPointerLeave={event => { if (event.pointerType !== "touch") { held.current = false; letGo(); } }}>
     {best?.length > 0 && <div className="rows mine">
       <div className="narrowing">
         {skills.length > 0 && <div className="skills" role="group" aria-label="Only jobs that ask for">

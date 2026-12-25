@@ -12,9 +12,9 @@
 
   /* Buttons here are round, and give a little when pressed. */
   .pill { display:inline-flex; align-items:center; justify-content:center; gap:8px; flex:none; height:40px; min-height:0; border:0; border-radius:20px; padding:0 19px; font:560 15px/1 var(--body); color:#000; white-space:nowrap; text-decoration:none; cursor:pointer; transition:transform .2s var(--spring), background-color .12s }
-  .pill:hover { transform:scale(1.04) } .pill:active { transform:scale(.95) }
+  @media(hover:hover) { .pill:hover { transform:scale(1.04) } } .pill:active { transform:scale(.95) }
   .pill.black { background:#000; color:#fff } .pill.white { background:#fff }
-  .pill.soft { background:rgba(255,255,255,.42) } .pill.soft:hover { background:rgba(255,255,255,.62) }
+  .pill.soft { background:rgba(255,255,255,.42) } @media(hover:hover) { .pill.soft:hover { background:rgba(255,255,255,.62) } }
   .pill.round { width:40px; padding:0 }
   .pill:focus-visible, .job-top:focus-visible, .skill:focus-visible, .over-link:focus-visible { outline:2.5px solid #000; outline-offset:2px }
   .pill.black:focus-visible { box-shadow:0 0 0 2.5px #fff }
@@ -94,7 +94,7 @@
   .jobs.blank .job { cursor:default }
 
   .after { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:26px } .after:empty { display:none }
-  .find .pill.soft { background:var(--rest) } .find .job .pill.soft { background:rgba(255,255,255,.42) } .find .pill.soft:hover { background:#e6e6ee } .find .job .pill.soft:hover { background:rgba(255,255,255,.62) }
+  .find .pill.soft { background:var(--rest) } .find .job .pill.soft { background:rgba(255,255,255,.42) } @media(hover:hover) { .find .pill.soft:hover { background:#e6e6ee } .find .job .pill.soft:hover { background:rgba(255,255,255,.62) } }
   .find .empty { text-align:left; padding:26px 4px 34vh; color:var(--soft); display:grid; justify-items:start; gap:16px } .find .empty p { margin:0; font-size:16px }
   .find .board-links { border:0; margin-top:54px; padding:0; gap:8px 20px; color:var(--soft) } .find .board-links :is(a, button.plain, span) { font:440 14.5px/1.4 var(--body); color:var(--soft) }
   .find .board-links :is(a, button.plain):hover { color:#000 } .find .board-links svg { width:16px } .find .board-links .creator a { font-weight:600; color:#000 }
@@ -116,7 +116,7 @@
   .skills-row { display:flex; flex-wrap:wrap; gap:6px }
   .skill { display:inline-flex; align-items:center; gap:7px; min-height:32px; border:0; border-radius:16px; padding:5px 13px; font:520 14.5px/1.25 var(--body); color:#000; background:#fff; transition:transform .2s var(--spring), background-color .12s }
   .skill.want { background:rgba(255,255,255,.42) }
-  button.skill:hover:not(:disabled) { transform:scale(1.04); background:#fff } button.skill:active { transform:scale(.95) } .skill[aria-pressed=true] { background:#000 !important; color:#fff }
+  @media(hover:hover) { button.skill:hover:not(:disabled) { transform:scale(1.04); background:#fff } } button.skill:active { transform:scale(.95) } .skill[aria-pressed=true] { background:#000 !important; color:#fff }
   .over .over-proof { margin-top:9px; font-size:15px; line-height:1.45; color:#000; animation:show .18s; overflow-wrap:anywhere }
   .over [role=status] { color:#000; margin-bottom:0 }
   .over-do { display:flex; align-items:center; gap:8px; margin-top:4px } .over-do .pill { height:48px; border-radius:24px; font-size:16px; padding:0 24px } .over-do .pill.black { min-width:0; overflow:hidden; text-overflow:ellipsis; flex-shrink:1; display:block; line-height:48px }
@@ -153,7 +153,9 @@
     --side:16px; header.head { min-height:68px; gap:15px } .bird { width:42px } .lettering { width:112px } .head .brand { gap:9px }
     .find h1 { font-size:clamp(19px,6.3vw,25px) } .asking { padding-left:16px; gap:4px } .asking .refine { width:40px; padding:0; position:relative } .asking .refine span { display:none }
     .asking .refine b { position:absolute; top:-4px; right:-3px } .asking .add-resume { padding:0 15px; font-size:14.5px } .asking .add-resume i { display:none }
-    .over-room { padding:0; align-items:end } .over-card { border-radius:34px 34px 0 0; width:100% } .over .paper { padding:20px 20px max(20px, env(safe-area-inset-bottom)) } .over .paper h2 { font-size:23px }
+    .over-room { padding:0; align-items:end } .over-card { border-radius:34px 34px 0 0; width:100%; overflow:clip }
+    /* However far someone reads, the way out stays under their thumb. */
+    .over-head { position:sticky; top:0; z-index:1; margin:-20px -20px 0; padding:20px 20px 10px; background:var(--k) } .over .paper > .over-head + * { margin-top:-10px } .over .paper { padding:20px 20px max(20px, env(safe-area-inset-bottom)) } .over .paper h2 { font-size:23px }
     .over-posting > div { margin-inline:-8px; padding:18px 18px } .over-do .pill { padding:0 19px } .over-do .pill.black { flex:1; text-align:center } .over-do .at { display:none }
     .over h3 span { display:block; margin:1px 0 0 } .toast { bottom:max(24px, env(safe-area-inset-bottom)) } .did-you { width:max-content }
     dialog { padding:22px 20px }
