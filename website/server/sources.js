@@ -135,11 +135,12 @@ export function normalize({ provider, slug, company, countries, home }, job, now
   }
   else return;
   // "Cambridge" is in Massachusetts too, unless the employer is a British one.
-  // "Remote - US" says where it is, and the CO in "Postcodes CM, SS, CO" is Colchester.
+  // "Remote - US" says where it is. "Postcodes CM, SS, CO" isn't Colorado.
   if (home) places = places.map(place => {
-    if (!place) return place;
+    if (!place || place.includes(home)) return place;
+    if (/^postcodes\b/i.test(place)) return place.replace(/[\s,-]+/g, " ") + ", " + home;
     const { places:known, stated } = readPlaces(place);
-    return known.some(({ region }) => region) || known.length && stated && !/^postcodes\b/i.test(place) ? place : place + ", " + home;
+    return known.some(({ region }) => region) || known.length && stated ? place : place + ", " + home;
   });
   if (expires && (!Number.isFinite(Date.parse(expires)) || Date.parse(expires) <= now)) return;
   const key = postingKey(url);

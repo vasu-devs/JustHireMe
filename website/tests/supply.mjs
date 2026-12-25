@@ -60,7 +60,7 @@ test("an employer from one country only has to name the town",()=>{
   const job={id:1,title:"Nurse",absolute_url:"https://job-boards.greenhouse.io/tcs/jobs/1",first_published:"2026-12-01T00:00:00Z",content:"Care at home.",location:{name:"Cambridge"}};
   const at=name=>normalize(s,{...job,location:{name}},now).location;
   assert.equal(at("Cambridge"),"Cambridge, United Kingdom");
-  assert.equal(at("Postcodes - CM, SS, CO"),"Postcodes - CM, SS, CO, United Kingdom");
+  assert.equal(at("Postcodes - CM, SS, CO"),"Postcodes CM SS CO, United Kingdom");
   for (const said of ["Remote - US","Chicago, IL","Hybrid - Mumbai, India","Leeds, United Kingdom","Europe"]) assert.equal(at(said),said);
   assert.equal(normalize({...s,home:undefined},job,now).location,"Cambridge");
 });
