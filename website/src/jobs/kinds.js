@@ -28,16 +28,19 @@ const kinds = [
   ["ai", new RegExp("\\b" + ai + "\\b(?: \\w+){0,3}? " + maker + "\\b|\\b" + maker + "\\b(?: \\w+){0,3} " + ai + "\\b|\\b" + maker + " (?:ai|ml)\\b")],
   ["data-engineering", /\b(?:data (?:platform |infrastructure |warehouse )?(?:engineer|architect|developer)(?:ing)?|etl|data infrastructure|analytics engineer|database (?:engineer|administrat\w+|developer)|dba|big data)\b/],
   ["analytics", /\b(?:(?:data|product|business|marketing|growth|reporting|operations|research|risk|fraud) (?:analyst|analytics|intelligence)|bi (?:analyst|developer|engineer)|analytics|analyst)\b/],
-  ["construction", /\b(?:civil|structural|structures|electrical|mechanical|substation|transmission|pipeline|site(?! reliability| merchandising)|bridges?|roads|highways?|drainage|geotech\w*|commissioning|process safety|hvac|bim|utilities|quantity surveyor)\b/],
+  ["mechanical", /\b(?:mechanical|(?:vehicle|spacecraft|primary|airframe|aero\w*) struct\w+|propulsion|turbomachinery|hvac)\b/],
+  ["electrical", /\b(?:electrical|substation|power (?:systems?|electronics)|switchgear|high voltage)\b/],
+  ["construction", /\b(?:civil|structural|structures|transmission|pipeline|site(?! reliability| merchandising)|bridges?|roads|highways?|drainage|geotech\w*|commissioning|process safety|bim|utilities|quantity surveyor)\b/],
   ["hardware", /\b(?:hardware|firmware|chip|embedded|asic|fpga|silicon|soc|vlsi|pcb|circuit|analog|rf|thermal|emc|calibration|adas|mechatronics?|robotics|avionics|manufacturing engineer|process engineer(?:ing)?)\b/],
   ["quality", /\b(?:qa|sdet|quality assurance|(?:test|automation|validation) (?:engineer|automation|analyst|lead|tester)|(?:engineer|developer) in test|tester|quality engineer(?:ing)?)\b/],
   ["platform", /\b(?:devops|site reliability|sre|cloud (?:\w+ )?(?:engineer|architect)|(?:infrastructure|platform|systems?|network|observability|reliability|production|deployment|implementation) (?:software )?(?:engineer|architect|reliability|developer|infra)(?:ing)?|cloud infra(?:structure)?|infrastructure (?:automation|operations|engineer))\b/],
   ["mobile", /\b(?:ios|android|mobile (?:app |software )?(?:developer|engineer)|flutter|react native)\b/],
-  ["enterprise-apps", /\b(?:sap|salesforce|servicenow|oracle|workday|netsuite|dynamics|power platform|outsystems|pega|guidewire)\b/],
+  ["enterprise-apps", /\b(?:enterprise architect|sap|salesforce|servicenow|oracle|workday|netsuite|dynamics|power platform|outsystems|pega|guidewire)\b/],
   ["fullstack", /\bfull ?stack\b/],
   ["frontend", /\b(?:front ?end|web developer|ui (?:engineer|developer)|(?:react|angular|vue)(?: ?js)? (?:software )?(?:developer|engineer))\b/],
   ["backend", /\b(?:back ?end|server side|api engineer|(?:python|java|golang|go|node ?js|ruby|php|net|scala|rust) (?:\w+ )?(?:developer|engineer))\b/],
   ["software", /\b(?:software|sde\d?|swe|developer|programmer|member of (?:the )?technical staff|(?:founding|product|core|full cycle|staff|principal|senior|lead|graduate) engineer|engineer (?:i|ii|iii|iv|\d)|technical lead|tech lead)\b/],
+  ["wellness", /\b(?:personal train(?:er|ing)|pilates|yoga|fitness|swim|barre|massage|a?esthetic(?:ian|ians)|spa|hair ?(?:stylist|dresser)|nail tech\w*)\b/],
   ["practitioner", /\b(?:nurse practitioner|physician assistant|advanced practice)\b/],
   ["care-assistant", /\b(?:(?:medical|clinical|nursing|healthcare|health care|care) assistant|patient care tech\w*|phlebotom\w*|caregiver|support worker)\b/],
   ["nursing", /\b(?:nurses?|nursing|rn|lpn|midwife)\b/],
@@ -91,8 +94,8 @@ const set = words => new Set(words.split(" "));
 // Work that needs a licence of its own. A nurse can't take a physician's post, whatever the two postings share.
 const licensed = set("practitioner nursing physician rehabilitation counselling teaching laboratory legal");
 // Done in person, so it is looked for in the same town.
-export const inPerson = set("care-assistant nursing practitioner physician rehabilitation laboratory counselling teaching hospitality retail logistics trades");
-export const technical = set("ai ml research data-science data-engineering software backend frontend fullstack mobile platform security quality hardware forward-deployed eng-management enterprise-apps");
+export const inPerson = set("care-assistant nursing practitioner physician rehabilitation laboratory counselling teaching wellness hospitality retail logistics trades");
+export const technical = set("ai ml research data-science data-engineering software backend frontend fullstack mobile platform security quality hardware mechanical electrical forward-deployed eng-management enterprise-apps");
 // These two names cover very different jobs, so they are never very close to anything.
 const loose = set("operations program");
 // Close by any account, whatever the postings of one week happen to share.

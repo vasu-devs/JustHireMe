@@ -101,7 +101,7 @@ Anything else is not shown on **For you**, which holds at most 50 jobs. It can s
 
 The chance is a weighted answer to five questions: kind of work, rung, skills, place and age of the posting. The weights were fitted on pairs of invented people and real jobs that AI judges had graded, with each person left out in turn. They have not been checked against real hiring.
 
-- **Kinds** (`kinds.js`) reads about 46 kinds of work from a title. Licensed work, such as nursing, never counts as close to anything else.
+- **Kinds** (`kinds.js`) reads about 50 kinds of work from a title. Licensed work, such as nursing, never counts as close to anything else.
 - **Closeness** (`closeness.js`) is a map of which kinds are neighbours and which skills go together. `node scripts/learn-closeness.mjs [feed.br]` learns it from public postings in about five minutes. Run it again when the mix of jobs changes a lot.
 - **The person** (`person.js`) is their years, whether they are still studying, and what their work, projects and goal say they do. A headline counts, but no longer decides alone.
 - **Places** (`places.js`) reads the many ways employers write a city, state, country or region. An unknown place is left unknown.
