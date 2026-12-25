@@ -139,5 +139,6 @@ function stepOf(person, { kinds, rung }, { chance, kind, level, place }) {
   if (chance >= .35 && level >= (rung < person.stage ? .75 : .5) && kind >= .45 && own) return 4;
   // More than a rung and a half up is somebody else's job.
   if (level < .5 && level >= .2 && kind >= .6 && person.field.some(own => closeness(own, kinds[0]) >= .7)) return 2;
-  return chance >= .15 && kind >= .45 ? 3 : 1;
+  // Of 70 graded picks whose chance was under .3, four were any good.
+  return chance >= .25 && kind >= .45 ? 3 : 1;
 }

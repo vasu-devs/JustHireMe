@@ -69,3 +69,10 @@ test("nobody is told they lack the work they do, or a skill they spelled another
   assert.deepEqual(missing("Accountant", "Excel is required.", { goal:"Accountant", region:"Pune, India", skills:"MS Excel" }), []);
   assert.deepEqual(missing("Nurse", "Nursing license is required.", { goal:"Registered Nurse", region:"Pune, India", skills:"triage", experience:"Nurse · Acme · 2021 – Present" }), ["nursing license"], "a licence is never assumed");
 });
+
+test("an employer named before the title is not the job", () => {
+  const person = personOf({ goal:"", years:"", experience:"Kaveri Analytics — ML Engineer · Jul 2024 – Present\n\nTarang Data Labs — Data Science Associate · Aug 2023 – Jun 2024" }, now);
+  assert.deepEqual([person.aims[0].title, person.field], ["ML Engineer", ["ml"]]);
+  assert.ok(person.years > 3, "all of it counts: " + person.years);
+  assert.equal(personOf({ goal:"Designation: Test Engineer" }, now).aims[0].title, "Test Engineer");
+});

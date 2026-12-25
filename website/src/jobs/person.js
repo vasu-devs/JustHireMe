@@ -5,6 +5,13 @@ import { closeness, kindOf, plain } from "./kinds.js";
 // Time away from work. It is no job, and its months are no experience.
 const away = /^\W*(?:planned |family |full[- ]time )?(?:career (?:break|gap)|sabbatical|parental leave|maternity|paternity|carer|caring|family (?:break|leave)|gap year|travell?ing|stay[- ]at[- ]home|homemaker)\b/i;
 
+const roles = /\b(?:engineer|developer|programmer|manager|analyst|associate|scientist|researcher|designer|architect|lead|leader|head|director|officer|assistant|executive|specialist|consultant|advisor|coordinator|technician|nurse|teacher|tutor|intern|trainee|apprentice|representative|clerk|chef|cook|driver|supervisor|administrator|accountant|counsel|lawyer|planner|buyer|recruiter|writer|editor|founder|partner|president|sergeant|csm|sdr|sde|\w+ist)\b/;
+// "Acme Analytics — ML Engineer" names the employer first. The title is the part that says what someone does.
+function titleIn(heading) {
+  const { title, detail } = headingParts(heading), parts = [title, ...detail.split(" · ")].map(part => part.replace(/^(?:designation|role|position|(?:job )?title)\s*:\s*/i, "").replace(/\(\s*\)/g, "").trim()).filter(Boolean);
+  const named = part => roles.test(plain(part.split(",")[0])) && !/^(?:company|employer|organi[sz]ation|duration)\s*:/i.test(part);
+  return !parts.length || named(parts[0]) || !named(parts[1] || "") ? parts[0] || "" : parts[1];
+}
 const doctoral = /\b(?:ph\.?\s?d|doctora(?:l|te)|dphil|graduate researcher)\b/i;
 const early = /\b(?:intern(?:ship)?s?|(?:graduate|phd|doctoral) (?:researcher|student)|research assistant|trainee|apprentice|volunteer|student|teaching assistant|freelancer?|part[- ]time)\b/i;
 const school = /\b(?:b\.?\s?tech|b\.?\s?e\b|b\.?\s?sc|b\.?\s?a\b|bachelor|m\.?\s?tech|m\.?\s?sc|master|mba|ph\.?\s?d|bca|mca|degree|bsn|university|college|institute)/i;
@@ -30,8 +37,8 @@ function hints({ introduction = "", education = "" }) {
 // `aims` are the kinds of work they could take next, each from 0 to 1 by how strongly the profile says so. `field` is
 // the kind it says loudest: what they ask for, or else the job they have.
 export function personOf(profile, now = new Date()) {
-  const { goal = "", years:typed = "" } = profile, month = now.getFullYear() * 12 + now.getMonth();
-  const listed = readEntries(profile.experience, "experience"), work = listed.map(({ heading }) => ({ heading, span:readRange(heading, now), title:headingParts(heading).title.replace(/\(\s*\)/g, "").trim() })).filter(({ title, heading }) => !away.test(title) && !away.test(heading));
+  const { years:typed = "" } = profile, goal = (profile.goal || "").replace(/^(?:designation|role|position|(?:job )?title)\s*:\s*/i, ""), month = now.getFullYear() * 12 + now.getMonth();
+  const listed = readEntries(profile.experience, "experience"), work = listed.map(({ heading }) => ({ heading, span:readRange(heading, now), title:titleIn(heading) })).filter(({ title, heading }) => !away.test(title) && !away.test(heading));
   // A degree whose last year is still ahead.
   const ends = readEntries(profile.education, "education").map(entry => [entry.heading, ...entry.points].join(" ")).filter(text => school.test(text))
     .flatMap(text => [...text.matchAll(/\b(?:19|20)\d{2}\b/g)].map(([year]) => +year));
