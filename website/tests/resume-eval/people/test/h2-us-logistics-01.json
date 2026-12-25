@@ -1,0 +1,190 @@
+{
+ "id": "h2-us-logistics-01",
+ "about": "Ex-Army logistics NCO: rank in titles with commas and parentheses, military acronyms, degree earned while serving and another still ahead",
+ "lang": "en",
+ "name": "Terrell J. Vaughn",
+ "headline": "Operations & Supply Chain Leader",
+ "email": "tvaughn@example.net",
+ "phone": "(910) 555-0146",
+ "place": {
+  "city": "Fayetteville",
+  "country": "United States",
+  "printed": "Fayetteville, NC 28303",
+  "also": []
+ },
+ "links": [],
+ "summary": "Soldier first, now in civilian distribution. Former U.S. Army logistics NCO (92A) with 14+ years running property, supply and transport for units of up to 800 soldiers. Secret clearance (active).",
+ "experience": [
+  {
+   "title": "Manager, Operations (Night Shift)",
+   "employer": "Cardinal-Reeves Distribution",
+   "place": "Fayetteville",
+   "start": "2025-05",
+   "end": "present",
+   "bullets": [
+    "Lead 3 supervisors and 34 associates in a 310,000 sq ft warehouse",
+    "Pick accuracy 98.1% -> 99.6% in two quarters",
+    "Zero lost-time injuries to date"
+   ]
+  },
+  {
+   "title": "Battalion Supply Sergeant (Sergeant First Class)",
+   "employer": "U.S. Army",
+   "place": "Fort Liberty",
+   "start": "2019-08",
+   "end": "2025-04",
+   "bullets": [
+    "Accountable for $42M in equipment with zero loss across 2 change-of-command inventories",
+    "Supervised 9 supply specialists",
+    "Planned Class I, III and IX resupply for a 9-month rotation to Poland, 2022-2023",
+    "GCSS-Army subject matter expert; trained 60+ users",
+    "Command inspection rating: commendable, three years running"
+   ]
+  },
+  {
+   "title": "Company Supply Sergeant (Staff Sergeant)",
+   "employer": "U.S. Army",
+   "place": "Vilseck, Germany",
+   "start": "2015-02",
+   "end": "2019-07",
+   "bullets": [
+    "Hand receipts for 130 soldiers",
+    "Coordinated rail movment of 48 vehicles"
+   ]
+  },
+  {
+   "title": "Automated Logistical Specialist",
+   "employer": "U.S. Army",
+   "place": "Fort Carson",
+   "start": "2010-06",
+   "end": "2015-01",
+   "bullets": [
+    "Warehouse, SSA operations and one deployment to Afghanistan (2012)"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.S. Supply Chain Management (online, in progress)",
+   "school": "University of Maryland Global Campus",
+   "place": "",
+   "start": "2023",
+   "end": "2027",
+   "note": ""
+  },
+  {
+   "degree": "Associate of General Studies",
+   "school": "Central Texas College",
+   "place": "",
+   "start": "2014",
+   "end": "2018",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Inventory control",
+    "GCSS-Army",
+    "SAP",
+    "Manhattan WMS",
+    "HAZMAT",
+    "Convoy and rail planning",
+    "Team development"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Lean Six Sigma Green Belt",
+   "issuer": "",
+   "date": "2024"
+  },
+  {
+   "name": "Advanced Leader Course",
+   "issuer": "",
+   "date": "2018"
+  },
+  {
+   "name": "OSHA 30-Hour General Industry",
+   "issuer": "",
+   "date": "2025-07"
+  },
+  {
+   "name": "Forklift operator (sit-down, reach)",
+   "issuer": "",
+   "date": ""
+  }
+ ],
+ "awards": [
+  {
+   "name": "Meritorious Service Medal",
+   "issuer": "U.S. Army",
+   "date": "2025"
+  },
+  {
+   "name": "Army Commendation Medal (3rd award)",
+   "issuer": "U.S. Army",
+   "date": "2019"
+  }
+ ],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "RELEVANT EXPERIENCE",
+  "education": "EDUCATION",
+  "projects": "Projects",
+  "skills": "CORE COMPETENCIES",
+  "languages": "Languages",
+  "certificates": "TRAINING AND CERTIFICATIONS",
+  "awards": "DECORATIONS",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "PROFILE",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "awards",
+  "certificates",
+  "skills",
+  "education"
+ ]
+}

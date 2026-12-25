@@ -1,0 +1,18 @@
+{"id":"us-nurse-01","about":"ICU nurse: credentials after name in headline, per diem job overlapping, licences under certifications, heavy abbreviations","lang":"en","name":"Dana Whitcomb","headline":"Registered Nurse, BSN, CCRN","email":"dwhitcomb.rn@example.com","phone":"(614) 555-0147",
+"place":{"city":"Columbus","country":"United States","printed":"Columbus, OH 43214","also":[]},"links":["linkedin.com/in/dana-whitcomb-example"],
+"summary":"ICU nurse, 9 years at the bedside. Comfortable with vents, CRRT and fresh post-op hearts. Precepted 14 new grads and still like doing it.",
+"experience":[
+{"title":"Charge Nurse, CVICU","employer":"Alder Ridge Medical Center","place":"Columbus","start":"2022-09","end":"present","bullets":["Run a 16-bed unit on nights: assignments, admits, rapid responses and the staffing fights that come with them","Co-led the CLABSI bundle rollout - 0 central line infections for 11 months straight","Precept new grad RNs","Unit rep on shared governance council"]},
+{"title":"Staff RN, CVICU","employer":"Alder Ridge Medical Center","place":"Columbus","start":"2019-03","end":"2022-08","bullets":["1:1 and 1:2 assignments, post CABG/valve, IABP, Impella","COVID ICU float 2020-2021","Epic super user during the go-live"]},
+{"title":"RN (per diem)","employer":"Maple & Third Home Health","place":"Dublin","start":"2021-05","end":"2023-02","bullets":["Wound vacs, PICC dressing changes and med teaching for homebound patients"]},
+{"title":"Staff Nurse - Med/Surg Telemetry","employer":"Good Harbor Hospital","place":"Toledo","start":"2017-07","end":"2019-02","bullets":["5-6 pts per shift","Fall prevention champion","Telemetry monitoring, up to 24 beds"]}],
+"education":[{"degree":"Bachelor of Science in Nursing","school":"University of Toledo","place":"Toledo, OH","start":"2013","end":"2017","note":"magna cum laude"}],
+"projects":[],
+"skills":[{"label":"Clinical","items":["Hemodynamic monitoring","Mechanical ventilation","CRRT","Titration of vasoactive drips","IABP"]},{"label":"Systems","items":["Epic","Cerner","Pyxis"]}],
+"languages":[{"name":"English","level":"Native"},{"name":"Spanish","level":"Conversational (medical)"}],
+"certificates":[{"name":"Registered Nurse License, Ohio (compact)","issuer":"Ohio Board of Nursing","date":"2017"},{"name":"CCRN","issuer":"AACN","date":"2020"},{"name":"ACLS / BLS","issuer":"American Heart Association","date":"2025-02"},{"name":"TNCC","issuer":"ENA","date":"2024"}],
+"awards":[{"name":"DAISY Award nominee","issuer":"","date":"2023"}],
+"volunteering":[{"title":"Volunteer Nurse","employer":"Franklinton Free Clinic","place":"Columbus","start":"2022","end":"present","bullets":[]}],
+"interests":[],"personal":[],"references":"",
+"words":{"experience":"CLINICAL EXPERIENCE","education":"EDUCATION","projects":"PROJECTS","skills":"CLINICAL SKILLS","languages":"LANGUAGES","certificates":"LICENSURE & CERTIFICATIONS","awards":"HONORS","volunteering":"COMMUNITY","interests":"INTERESTS","summary":"PROFILE","contact":"CONTACT","personal":"PERSONAL","references":"REFERENCES","present":"Current","months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["summary","certificates","experience","education","skills","awards","volunteering","languages"]}

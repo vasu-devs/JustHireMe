@@ -1,0 +1,18 @@
+{"id":"us-warehouse-01","about":"Warehouse supervisor: title with comma and parentheses, employers with & and hyphen, a nine-bullet job, unfinished degree, two-sentence summary","lang":"en","name":"Terrell Boudreaux","headline":"Warehouse Operations Supervisor","email":"tboudreaux@example.net","phone":"901-555-0182",
+"place":{"city":"Memphis","country":"United States","printed":"Memphis, Tennessee","also":[]},"links":[],
+"summary":"Came up from picker to supervisor. I run a safe dock and I hit my numbers.",
+"experience":[
+{"title":"Supervisor, Inbound Operations (2nd Shift)","employer":"Kettle & Crane Logistics","place":"Memphis","start":"2021-10","end":"present","bullets":["Supervise 23 associates and 2 leads","Dock-to-stock time down from 31 hrs to 12","0 OSHA recordables in 2024","Built the cross training matrix so we are not stuck when one reach truck driver calls out","Cycle counts daily","Inventory accuracy: 99.6% on last annual audit","Write ups, coaching, PTO approvals","Liaison with carriers on detention charges, got $18,000 reversed in one quarter","Peak season 2023-2025: onboarded 40+ temps each November"]},
+{"title":"Shipping Lead","employer":"Pallet-Right Distribution Inc.","place":"Southaven, MS","start":"2018-02","end":"2021-09","bullets":["Led team of 8 loading 45-60 trailers a shift.","Trained new hires on RF scanners."]},
+{"title":"Forklift Operator / Picker","employer":"Pallet-Right Distribution Inc.","place":"Southaven, MS","start":"2015-06","end":"2018-01","bullets":[]},
+{"title":"Stocker (part time)","employer":"Delta Fresh Markets","place":"Memphis","start":"2014","end":"2015","bullets":["Overnight stocking, grocery and frozen"]}],
+"education":[{"degree":"Coursework toward A.A.S., Supply Chain Management","school":"Riverbend Community College","place":"Memphis","start":"2019","end":"2021","note":"36 credit hours"},{"degree":"High School Diploma","school":"Westhaven High School","place":"Memphis","start":"2010","end":"2014","note":""}],
+"projects":[],
+"skills":[{"label":"Equipment","items":["Sit-down forklift","Reach truck","Order picker","Electric pallet jack"]},{"label":"Software","items":["Manhattan WMS","SAP EWM","Kronos","Excel"]},{"label":"Other","items":["5S","Lean","Hazmat handling (DOT, RCRA)"]}],
+"languages":[],
+"certificates":[{"name":"OSHA 30-Hour General Industry","issuer":"OSHA Outreach","date":"2022-03"},{"name":"Forklift Train-the-Trainer","issuer":"MidSouth Safety Council","date":"2019"}],
+"awards":[{"name":"Supervisor of the Year","issuer":"Kettle & Crane","date":"2024"}],
+"volunteering":[{"title":"Assistant Coach","employer":"Whitehaven Youth Football","place":"","start":"2020","end":"2025","bullets":["U12 team, Saturdays"]}],
+"interests":[],"personal":[],"references":"References available upon request",
+"words":{"experience":"Work History","education":"Education","projects":"Projects","skills":"Skills","languages":"Languages","certificates":"Training & Certs","awards":"Recognition","volunteering":"Outside of work","interests":"Interests","summary":"About Me","contact":"Contact","personal":"Personal","references":"References","present":"Present","months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["summary","experience","skills","certificates","awards","education","volunteering","references"]}

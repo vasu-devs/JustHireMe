@@ -1,0 +1,325 @@
+{
+ "id": "h4-uk-siteman-01",
+ "about": "Construction site manager in Leeds with a very long CV: 11 jobs, 70 or so bullets, internal promotions, job titles with commas, slashes and brackets",
+ "lang": "en",
+ "name": "Gareth Pennock",
+ "headline": "Senior Site Manager | CSCS Black Card",
+ "email": "gareth.pennock@example.org",
+ "phone": "07700 900731",
+ "place": {
+  "city": "Leeds",
+  "country": "United Kingdom",
+  "printed": "Horsforth, Leeds LS18",
+  "also": [
+   "Horsforth"
+  ]
+ },
+ "links": [
+  "linkedin.com/in/gpennock-example"
+ ],
+ "summary": "Site manager with 25 years in construction, starting on the tools and spending the last 12 running sites and projects. Residential, education and healthcare schemes from £2m to £38m, usually in live environments where the client is still using the building.",
+ "experience": [
+  {
+   "title": "Senior Site Manager",
+   "employer": "Aldersgate-Howe Construction Ltd",
+   "place": "Leeds",
+   "start": "2023-05",
+   "end": "present",
+   "bullets": [
+    "Lead a site team of 14 on a £38m, 212-unit build-to-rent scheme (two cores, 9 storeys)",
+    "Programme recovered from 11 weeks behind to 2 weeks behind by re-sequencing façade and M&E first fix",
+    "RIDDOR reportables: zero across 310,000 hours",
+    "Chair the weekly subcontractor coordination meeting",
+    "Building Safety Act: set up the golden thread document register before it was asked for",
+    "Client, architect and clerk of works liaison",
+    "Sign off temporary works as TWC",
+    "Mentoring two graduate managers through CIOB",
+    "Considerate Constructors score 43/45"
+   ]
+  },
+  {
+   "title": "Manager, Operations (North)",
+   "employer": "Pennine Modular Group",
+   "place": "Bradford",
+   "start": "2022-01",
+   "end": "2023-04",
+   "bullets": [
+    "Oversaw 4 concurrent modular school extensions across Yorkshire and Lancashire",
+    "Line managed 5 site managers",
+    "Introduced a 6-week lookahead board that the factory also used",
+    "Cut average snag list at handover from 180 items to 65",
+    "Sat on the monthly commercial review: cost to complete, variations, early warnings",
+    "NEC4 Option A contracts",
+    "Site visits two days a week, factory floor on Fridays",
+    "Wrote the delivery & crane lift protocol the group still uses."
+   ]
+  },
+  {
+   "title": "Site Manager",
+   "employer": "Briggs & Calloway Ltd",
+   "place": "Leeds",
+   "start": "2019-02",
+   "end": "2021-12",
+   "bullets": [
+    "£14m SEN school for Summit Education Trust, delivered in phases around 190 pupils",
+    "Planned all noisy works outside 8:45 - 3:15",
+    "Appointed principal contractor duties under CDM 2015",
+    "Managed Covid site rules from March 2020: one-way routes, staggered breaks, no days lost",
+    "Handover achieved August 2021",
+    "Quality plan, ITPs and photo records in Procore",
+    "Resolved a party wall dispute without a stop notice",
+    "Toolbox talks every Monday",
+    "Weekly drone progress photos for the governors"
+   ]
+  },
+  {
+   "title": "Site Manager (Healthcare Frameworks)",
+   "employer": "Harrop Interiors",
+   "place": "Wakefield",
+   "start": "2016-09",
+   "end": "2019-01",
+   "bullets": [
+    "Ward refurbishments under infection control: HEPA units, sealed hoardings, permit to work",
+    "Night shifts for theatre ventilation changeover",
+    "Typical value £2m - £4.5m",
+    "Asbestos R&D survey coordination and removal notices",
+    "Weekly reports to the Trust estates team",
+    "Snag-free handover on 3 of 7 wards",
+    "Out-of-hours access agreed with ward sisters, one bay at a time",
+    "Dust and noise readings logged twice a shift"
+   ]
+  },
+  {
+   "title": "Assistant Site Manager, then Site Manager",
+   "employer": "Oakroyd Homes",
+   "place": "York",
+   "start": "2013-03",
+   "end": "2016-08",
+   "bullets": [
+    "Took over a 64-plot site in 2014 when the manager left",
+    "NHBC Pride in the Job quality award",
+    "Customer care visits after legal completion",
+    "Booked and checked groundworks, brickwork, roofing and second fix trades",
+    "Stage inspections with the warranty provider",
+    "Plot build programme: foundation to CML in 22 weeks",
+    "Waste segregation brought skip costs down 18%"
+   ]
+  },
+  {
+   "title": "Working Foreman / Joinery",
+   "employer": "Sutcliffe Bros. Joinery",
+   "place": "Halifax",
+   "start": "2010-04",
+   "end": "2013-02",
+   "bullets": [
+    "Gang of 6 joiners on first and second fix",
+    "Price work measured and agreed weekly",
+    "Timber frame erection on a care home",
+    "Ordering off drawings",
+    "Trained two apprentices to NVQ 2",
+    "Stairs, fire doors, ironmongery schedules",
+    "Snagging and fire stopping checks before boarding"
+   ]
+  },
+  {
+   "title": "Joiner (self-employed, CIS)",
+   "employer": "G. Pennock Joinery",
+   "place": "Leeds",
+   "start": "2008-11",
+   "end": "2010-03",
+   "bullets": [
+    "Kitchens, lofts, decking — anything going during the recession",
+    "Public liability and own tools",
+    "Sub-contracted to two local builders",
+    "References from both builders, one still rings me"
+   ]
+  },
+  {
+   "title": "Joiner",
+   "employer": "Tandem Fit-Out Ltd",
+   "place": "Manchester",
+   "start": "2006-07",
+   "end": "2008-10",
+   "bullets": [
+    "Retail shopfitting on overnight programmes",
+    "Bar and reception counters from CAD drawings",
+    "Travelled UK wide, Mon to Thurs away",
+    "IPAF and PASMA on site",
+    "Snag callbacks: fewer than 5 in two years"
+   ]
+  },
+  {
+   "title": "Improver Joiner",
+   "employer": "Ellerby Construction",
+   "place": "Leeds",
+   "start": "2004-09",
+   "end": "2006-06",
+   "bullets": [
+    "Roof carcassing",
+    "Formwork for ground beams",
+    "Door linings and skirting",
+    "Passed the on-site practical for NVQ 3 equivalent units"
+   ]
+  },
+  {
+   "title": "Apprentice Joiner",
+   "employer": "Ellerby Construction",
+   "place": "Leeds",
+   "start": "2002-09",
+   "end": "2004-08",
+   "bullets": [
+    "Day release at college",
+    "Made my first staircase in 2004: still in the building"
+   ]
+  },
+  {
+   "title": "General Labourer",
+   "employer": "Moorside Groundworks",
+   "place": "Otley",
+   "start": "2001-06",
+   "end": "2002-08",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "HNC Construction and the Built Environment",
+   "school": "Leeds Beckett University",
+   "place": "Leeds",
+   "start": "2013",
+   "end": "2015",
+   "note": "Merit"
+  },
+  {
+   "degree": "NVQ Level 3 Carpentry and Joinery",
+   "school": "Aire Valley College",
+   "place": "Keighley",
+   "start": "2002",
+   "end": "2004",
+   "note": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Kirkstall Wharf BTR, Plot C",
+   "link": "",
+   "date": "2023 - 2025",
+   "bullets": [
+    "212 apartments, podium parking, commercial units at ground floor"
+   ]
+  },
+  {
+   "name": "Beechfield SEN School",
+   "link": "",
+   "date": "2021",
+   "bullets": [
+    "Phased rebuild, BREEAM Very Good"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "CDM 2015",
+    "NEC4 / JCT Design & Build",
+    "Asta Powerproject",
+    "Procore",
+    "Temporary works coordination",
+    "Logistics planning (cranes, hoists, deliveries)",
+    "RAMS review",
+    "Snagging"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "SMSTS (refreshed)",
+   "issuer": "CITB",
+   "date": "2025"
+  },
+  {
+   "name": "Temporary Works Co-ordinator (TWCTC)",
+   "issuer": "CITB",
+   "date": "2023"
+  },
+  {
+   "name": "CSCS Black Manager Card",
+   "issuer": "",
+   "date": "2022"
+  },
+  {
+   "name": "First Aid at Work, 3 day",
+   "issuer": "St John Ambulance",
+   "date": "2024"
+  },
+  {
+   "name": "Asbestos Awareness",
+   "issuer": "",
+   "date": "2026"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [
+  "Rugby league (Rhinos season ticket)",
+  "allotment",
+  "restoring hand planes"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "CAREER HISTORY",
+  "education": "Education",
+  "projects": "Selected Schemes",
+  "skills": "Core Competencies",
+  "languages": "Languages",
+  "certificates": "Accreditations",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "Professional Profile",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "June",
+   "July",
+   "Aug",
+   "Sept",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "skills",
+  "experience",
+  "projects",
+  "certificates",
+  "education",
+  "interests"
+ ]
+}

@@ -1,0 +1,184 @@
+{
+ "id": "h2-uk-marketing-01",
+ "about": "Marketing manager with freelance work running alongside two salaried jobs; employers with full stop and hyphen; title with parentheses",
+ "lang": "en",
+ "name": "Nadia Kowalczyk-Reid",
+ "headline": "Marketing Manager",
+ "email": "nadia.kr@example.org",
+ "phone": "07700 900764",
+ "place": {
+  "city": "Leeds",
+  "country": "United Kingdom",
+  "printed": "Leeds, West Yorkshire",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/nadia-kr-example",
+  "nadiawrites.example.org"
+ ],
+ "summary": "Food and drink marketer who can write the line and read the spreadsheet. 8 years across events, agency and brand side.",
+ "experience": [
+  {
+   "title": "Marketing Manager",
+   "employer": "Fenwold Foods",
+   "place": "Wakefield",
+   "start": "2023-02",
+   "end": "present",
+   "bullets": [
+    "Own a £600k annual budget: retail media, sampling, social, PR.",
+    "Relaunched the soup range in January 2024 – listings in 2 more supermarkets and sales +31% YoY.",
+    "Team of two plus an agency.",
+    "Packaging: briefed and signed off 18 SKUs."
+   ]
+  },
+  {
+   "title": "Freelance Copywriter and Social Consultant",
+   "employer": "Self-employed",
+   "place": "Leeds",
+   "start": "2020-06",
+   "end": "present",
+   "bullets": [
+    "Evenings and the odd Friday. Retainers with a gin distillery, two cafés and a dog groomer",
+    "Wrote a 2022 Christmas campaign that sold out the distillery's gift sets by 9 Dec"
+   ]
+  },
+  {
+   "title": "Senior Marketing Executive (Maternity Cover)",
+   "employer": "Lantern.Digital",
+   "place": "Leeds",
+   "start": "2021-03",
+   "end": "2023-01",
+   "bullets": [
+    "Ran paid social for 6 clients, ~£40k/month",
+    "Monthly reporting in Looker Studio",
+    "Pitched and won a regional bakery account"
+   ]
+  },
+  {
+   "title": "Marketing Assistant",
+   "employer": "Kite-Rowe Events",
+   "place": "York",
+   "start": "2018-09",
+   "end": "2021-02",
+   "bullets": [
+    "Email list from 4,000 to 19,000",
+    "Exhibitor newsletters, signage, the occasional lanyard emergency"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "CIM Level 6 Diploma in Professional Digital Marketing",
+   "school": "Chartered Institute of Marketing",
+   "place": "",
+   "start": "2022",
+   "end": "2023",
+   "note": ""
+  },
+  {
+   "degree": "BA (Hons) English Language and Linguistics",
+   "school": "University of York",
+   "place": "York",
+   "start": "2015",
+   "end": "2018",
+   "note": "First"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Channels",
+   "items": [
+    "Meta Ads",
+    "Google Ads",
+    "Klaviyo",
+    "TikTok"
+   ]
+  },
+  {
+   "label": "Craft",
+   "items": [
+    "Copywriting",
+    "Canva",
+    "Adobe InDesign",
+    "GA4",
+    "Budgeting"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Polish",
+   "level": "fluent"
+  },
+  {
+   "name": "French",
+   "level": "GCSE, rusty"
+  }
+ ],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Young Marketer of the Year, shortlisted",
+   "issuer": "Yorkshire Food & Drink Forum",
+   "date": "2024"
+  }
+ ],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "On request",
+ "words": {
+  "experience": "Career to date",
+  "education": "Education",
+  "projects": "Projects",
+  "skills": "Skills & platforms",
+  "languages": "I also speak",
+  "certificates": "Certifications",
+  "awards": "Nice things",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "Profile",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "awards",
+  "skills",
+  "education",
+  "languages",
+  "references"
+ ]
+}

@@ -1,0 +1,19 @@
+{"id":"de-personal-01","about":"German HR clerk: Ausbildung with the same firm that later employs her, parental leave inside a job's bullets, long dashes in bullets, double surname with Turkish letters","lang":"de","name":"Sevgi Aydın-Vollmer","headline":"Personalsachbearbeiterin","email":"sevgi.aydin-vollmer@example.net","phone":"0151 00007362",
+"place":{"city":"Köln","country":"Germany","printed":"Köln-Ehrenfeld","also":["Cologne","Koeln"]},"links":[],
+"summary":"",
+"experience":[
+{"title":"Sachbearbeiterin Personal/Entgeltabrechnung","employer":"Rheinwerft Service GmbH","place":"Köln","start":"2021-09","end":"present","bullets":["Lohn- und Gehaltsabrechnung für ca. 480 Mitarbeitende in SAP HCM","Ansprechpartnerin für Betriebsrat, Krankenkassen und Finanzamt","Einführung der digitalen Personalakte – 2.300 Akten gescannt und verschlagwortet","Elternzeit: 01/2023 – 12/2023","Bescheinigungswesen"]},
+{"title":"Personalassistentin (Teilzeit)","employer":"Dr. Hanne Weyrich Steuerberatung","place":"Bonn","start":"2019-08","end":"2021-08","bullets":["vorbereitende Lohnbuchhaltung in DATEV","Terminkoordination und Empfang"]},
+{"title":"Industriekauffrau","employer":"Oberberg Kunststoff-Technik AG","place":"Gummersbach","start":"2018-07","end":"2019-07","bullets":["Auftragsabwicklung und Rechnungsprüfung"]}],
+"education":[
+{"degree":"Ausbildung zur Industriekauffrau, IHK","school":"Oberberg Kunststoff-Technik AG / Berufskolleg Aggertal","place":"Gummersbach","start":"2015-08","end":"2018-06","note":"Abschlussnote: gut"},
+{"degree":"Fachhochschulreife","school":"Gesamtschule Am Wiehlbogen","place":"Wiehl","start":"2013","end":"2015","note":""}],
+"projects":[],
+"skills":[{"label":"IT","items":["SAP HCM","DATEV Lohn und Gehalt","MS Office (Excel, Word, Outlook)","ATOSS Zeitwirtschaft"]},{"label":"Fachkenntnisse","items":["Arbeitsrecht","Sozialversicherungsrecht","Lohnsteuer"]}],
+"languages":[{"name":"Deutsch","level":"Muttersprache"},{"name":"Türkisch","level":"Muttersprache"},{"name":"Englisch","level":"B1"}],
+"certificates":[{"name":"Geprüfte Entgeltabrechnerin","issuer":"IHK Köln","date":"2022-11"},{"name":"Ausbildereignungsprüfung (AEVO)","issuer":"IHK Köln","date":"2025"}],
+"awards":[],"volunteering":[],"interests":["Volleyball","Kochen"],
+"personal":[["Geburtsdatum","03.02.1997"],["Familienstand","verheiratet, 1 Kind"]],
+"references":"",
+"words":{"experience":"Beruflicher Werdegang","education":"Schule und Ausbildung","projects":"Projekte","skills":"Kenntnisse","languages":"Sprachkenntnisse","certificates":"Fortbildungen","awards":"Auszeichnungen","volunteering":"Engagement","interests":"Hobbys","summary":"Profil","contact":"Kontaktdaten","personal":"Zur Person","references":"Referenzen","present":"heute","months":["Jan.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sept.","Okt.","Nov.","Dez."],"monthsLong":["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"]},
+"order":["experience","education","certificates","skills","languages","interests","personal"]}

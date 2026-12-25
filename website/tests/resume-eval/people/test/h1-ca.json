@@ -1,0 +1,185 @@
+{
+ "id": "h1-ca",
+ "about": "Newly qualified chartered accountant; articleship, industrial training overlapping inside it, CA exam levels as education",
+ "lang": "en",
+ "name": "Harshit Agarwal",
+ "headline": "Chartered Accountant",
+ "email": "ca.harshit.agarwal@example.com",
+ "phone": "+91 90123 45678",
+ "place": {
+  "city": "Jaipur",
+  "country": "India",
+  "printed": "Vaishali Nagar, Jaipur",
+  "also": []
+ },
+ "links": [],
+ "summary": "Chartered Accountant (Nov 2025 attempt) with three years of articleship in statutory audit, GST and direct tax. Looking for a role in audit or FP&A.",
+ "experience": [
+  {
+   "title": "Article Assistant",
+   "employer": "M/s S. K. Toshniwal & Co.",
+   "place": "Jaipur",
+   "start": "2022-08",
+   "end": "2025-08",
+   "bullets": [
+    "Statutory audit of 3 manufacturing clients (turnover Rs. 40 Cr to Rs. 310 Cr), including CARO 2020 reporting",
+    "Stock audit at 7 warehouses; found Rs 18 lakh of slow moving inventory carried at cost.",
+    "GST: monthly GSTR-1 & 3B for 22 clients; annual return GSTR-9/9C for FY 2023-24",
+    "TDS returns (24Q, 26Q)",
+    "Drafted replies to 148A notices, 2 of them dropped at the first stage",
+    "Trained 4 new articles on Tally Prime and vouching"
+   ]
+  },
+  {
+   "title": "Industrial Trainee (Finance/Controlling)",
+   "employer": "Copper Ledger Castings Ltd",
+   "place": "Bhiwadi",
+   "start": "2024-09",
+   "end": "2025-02",
+   "bullets": [
+    "Month end close: reduced from 9 working days to 6",
+    "Variance analysis of conversion cost, plant-wise"
+   ]
+  },
+  {
+   "title": "Associate - Audit & Assurance",
+   "employer": "Mehra Bindal LLP",
+   "place": "Gurugram",
+   "start": "2026-01",
+   "end": "present",
+   "bullets": [
+    "Ind AS 116 and 115 workings for a listed logistics client"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "CA Final",
+   "school": "The Institute of Chartered Accountants of India",
+   "place": "",
+   "start": "2025",
+   "end": "2025",
+   "note": "Both groups, first attempt - 438/600"
+  },
+  {
+   "degree": "CA Intermediate",
+   "school": "The Institute of Chartered Accountants of India",
+   "place": "",
+   "start": "2021",
+   "end": "2022",
+   "note": "Exemption in Costing, Taxation"
+  },
+  {
+   "degree": "Bachelor of Commerce",
+   "school": "University of Rajasthan",
+   "place": "Jaipur",
+   "start": "2020",
+   "end": "2023",
+   "note": "62% (distance mode)"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Domain",
+   "items": [
+    "Statutory & Internal Audit",
+    "Ind AS",
+    "GST",
+    "Direct Tax",
+    "Transfer pricing (basics)"
+   ]
+  },
+  {
+   "label": "Software",
+   "items": [
+    "Tally Prime",
+    "SAP (FI module)",
+    "MS Excel (Power Query, macros)",
+    "Winman"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "ICITSS & AICITSS",
+   "issuer": "ICAI",
+   "date": ""
+  },
+  {
+   "name": "Certificate Course on Forensic Accounting",
+   "issuer": "ICAI",
+   "date": "2026"
+  }
+ ],
+ "awards": [
+  {
+   "name": "All India Rank 41, CA Intermediate",
+   "issuer": "ICAI",
+   "date": "2022"
+  }
+ ],
+ "volunteering": [
+  {
+   "title": "Joint Secretary",
+   "employer": "Jaipur branch of CICASA",
+   "place": "Jaipur",
+   "start": "2023",
+   "end": "2024",
+   "bullets": [
+    "Ran the national students' conference help desk, 1,100 delegates"
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "summary": "About Me",
+  "experience": "Articleship & Training",
+  "education": "Professional & Academic Qualifications",
+  "skills": "Key Skills",
+  "certificates": "Other Courses",
+  "awards": "Laurels",
+  "volunteering": "Positions of Responsibility",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "education",
+  "experience",
+  "skills",
+  "awards",
+  "certificates",
+  "volunteering"
+ ]
+}

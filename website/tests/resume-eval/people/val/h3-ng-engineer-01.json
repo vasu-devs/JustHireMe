@@ -1,0 +1,238 @@
+{
+ "id": "h3-ng-engineer-01",
+ "about": "Nigerian electrical engineer: very long names, 'Till Date', NYSC, title 'Manager, Operations (North)', employers with & and full stops, bullet starting with a year range, two referees, WAEC, typo",
+ "lang": "en",
+ "name": "Oluwaseun Chukwuemeka Adebayo-Ogunleye",
+ "headline": "Electrical Engineer, MNSE, COREN Registered",
+ "email": "seun.adebayo-ogunleye@example.com",
+ "phone": "+234 803 000 4519",
+ "place": {
+  "city": "Port Harcourt",
+  "country": "Nigeria",
+  "printed": "GRA Phase 2, Port Harcourt, Rivers State",
+  "also": [
+   "PH",
+   "Port-Harcourt"
+  ]
+ },
+ "links": [
+  "linkedin.com/in/oluwaseun-ao-example"
+ ],
+ "summary": "Registered electrical engineer with over 14 years in power distribution, substation maintenance and captive power for oil and gas and manufacturing clients. Comfortable in the field and in the boardroom. Seeking to lead a regional operations team.",
+ "experience": [
+  {
+   "title": "Manager, Operations (North)",
+   "employer": "Harmattan Power & Controls Ltd.",
+   "place": "Kaduna",
+   "start": "2021-08",
+   "end": "present",
+   "bullets": [
+    "Oversee operations and maintenance of 7 captive power plants (total installed capacity: 46 MW) across Kaduna, Kano and Jos",
+    "Achieved 98.2% availability in 2025, up from 91% the year I took over",
+    "Manage a team of 34 engineers, technicians and vendors",
+    "Diesel consumption cut by N210 million annually through load scheduling and gas conversion of two sites",
+    "HSE: zero lost time injury for 1,100 days and counting",
+    "Prepare monthly reports for the Managing Director and client representatives",
+    "Negotiate service level agreements"
+   ]
+  },
+  {
+   "title": "Senior Electrical Engineer",
+   "employer": "Chukwudi-Eze Energy Services Nig. Ltd",
+   "place": "Port Harcourt",
+   "start": "2016-03",
+   "end": "2021-07",
+   "bullets": [
+    "Led commisioning of a 33/11kV injection substation",
+    "Protection relay coordination and testing",
+    "2017 - 2019: resident engineer at a client's LNG support base on Bonny Island"
+   ]
+  },
+  {
+   "title": "Electrical Engineer",
+   "employer": "Summit Education Trust",
+   "place": "Ibadan",
+   "start": "2013-07",
+   "end": "2016-02",
+   "bullets": [
+    "Maintained campus electrical network and 3 x 500kVA generators."
+   ]
+  },
+  {
+   "title": "Graduate Trainee (NYSC)",
+   "employer": "Ilupeju Cable Works Plc",
+   "place": "Lagos",
+   "start": "2012-05",
+   "end": "2013-04",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "M.Eng. Electrical Power Systems",
+   "school": "University of Benin",
+   "place": "Benin City",
+   "start": "2017",
+   "end": "2019",
+   "note": ""
+  },
+  {
+   "degree": "B.Sc. (Hons) Electronic and Electrical Engineering",
+   "school": "Obafemi Awolowo University",
+   "place": "Ile-Ife",
+   "start": "2006",
+   "end": "2011",
+   "note": "Second Class Upper"
+  },
+  {
+   "degree": "Senior Secondary School Certificate (WAEC)",
+   "school": "Christ Harvest College",
+   "place": "Abeokuta",
+   "start": "1999",
+   "end": "2005",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Core Competencies",
+   "items": [
+    "Substation Operation & Maintenance",
+    "Protection and Control",
+    "Load Flow Analysis (ETAP)",
+    "PLC/SCADA",
+    "Budgeting",
+    "Vendor Management"
+   ]
+  },
+  {
+   "label": "Software",
+   "items": [
+    "AutoCAD Electrical",
+    "ETAP",
+    "MS Project",
+    "Microsoft Office Suite (Word, Excel, PowerPoint)"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Project Management Professional (PMP)",
+   "issuer": "PMI",
+   "date": "2020"
+  },
+  {
+   "name": "NEBOSH International General Certificate",
+   "issuer": "NEBOSH",
+   "date": "2018"
+  },
+  {
+   "name": "COREN Registration",
+   "issuer": "Council for the Regulation of Engineering in Nigeria",
+   "date": "2015"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Manager of the Year",
+   "issuer": "Harmattan Power & Controls Ltd.",
+   "date": "2024"
+  },
+  {
+   "name": "Best Corps Member, Ikeja Zone",
+   "issuer": "NYSC",
+   "date": "2013"
+  }
+ ],
+ "volunteering": [
+  {
+   "title": "Mentor",
+   "employer": "NSE Port Harcourt Branch Young Engineers Forum",
+   "place": "Port Harcourt",
+   "start": "2019",
+   "end": "present",
+   "bullets": []
+  }
+ ],
+ "interests": [],
+ "personal": [
+  [
+   "Date of Birth",
+   "18th October, 1988"
+  ],
+  [
+   "State of Origin",
+   "Ogun State"
+  ],
+  [
+   "Marital Status",
+   "Married"
+  ],
+  [
+   "Nationality",
+   "Nigerian"
+  ],
+  [
+   "Sex",
+   "Male"
+  ]
+ ],
+ "references": "Engr. (Mrs.) Folasade Nnamdi-Balogun, Harmattan Power & Controls Ltd., +234 802 000 7733\nMr. Ibrahim Danladi Yusuf, Summit Education Trust, +234 806 000 2185",
+ "words": {
+  "experience": "WORK HISTORY",
+  "education": "Academic Qualifications",
+  "projects": "Projects",
+  "skills": "Skills",
+  "languages": "Languages",
+  "certificates": "Professional Certifications & Memberships",
+  "awards": "Honours and Awards",
+  "volunteering": "Community Service",
+  "interests": "Hobbies",
+  "summary": "Career Objective",
+  "contact": "Contact",
+  "personal": "Bio Data",
+  "references": "Referees",
+  "present": "Till Date",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "personal",
+  "summary",
+  "skills",
+  "experience",
+  "education",
+  "certificates",
+  "awards",
+  "volunteering",
+  "references"
+ ]
+}

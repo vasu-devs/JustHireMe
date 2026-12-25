@@ -1,0 +1,155 @@
+{
+ "id": "h4-za-forklift-01",
+ "about": "Forklift operator in Gqeberha, two jobs and four bullets in all, a very thin one-pager with personal details",
+ "lang": "en",
+ "name": "Lwazi Nkambule",
+ "headline": "Forklift Operator",
+ "email": "lwazi.nkambule@example.net",
+ "phone": "+27 82 000 4137",
+ "place": {
+  "city": "Gqeberha",
+  "country": "South Africa",
+  "printed": "Gqeberha, Eastern Cape",
+  "also": [
+   "Port Elizabeth"
+  ]
+ },
+ "links": [],
+ "summary": "",
+ "experience": [
+  {
+   "title": "Forklift Operator (Counterbalance & Reach)",
+   "employer": "Algoa Cold Storage (Pty) Ltd",
+   "place": "Gqeberha",
+   "start": "2023-02",
+   "end": "present",
+   "bullets": [
+    "Loading and offloading of reefer trucks, 30-40 pallets per shift.",
+    "Daily pre-use checklist and battery changes"
+   ]
+  },
+  {
+   "title": "General Worker/Forklift Driver",
+   "employer": "Van Wyk & Daughters Timber",
+   "place": "Kariega",
+   "start": "2019-03",
+   "end": "2022-11",
+   "bullets": [
+    "Moved timber packs in the yard",
+    "Stock count every month end"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "National Senior Certificate (Matric)",
+   "school": "Motherwell Ridge High School",
+   "place": "Gqeberha",
+   "start": "",
+   "end": "2017",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [],
+ "languages": [
+  {
+   "name": "isiXhosa",
+   "level": "Home language"
+  },
+  {
+   "name": "English",
+   "level": "Good"
+  },
+  {
+   "name": "Afrikaans",
+   "level": "Basic"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Forklift Operator Certificate F1, F2",
+   "issuer": "Bay Lifting Academy",
+   "date": "2025-01"
+  },
+  {
+   "name": "First Aid Level 1",
+   "issuer": "",
+   "date": "2023"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [
+  [
+   "Date of birth",
+   "22 May 1999"
+  ],
+  [
+   "Driver's licence",
+   "Code 10 (C1)"
+  ],
+  [
+   "Own transport",
+   "No"
+  ],
+  [
+   "Criminal record",
+   "None"
+  ]
+ ],
+ "references": "Available on request",
+ "words": {
+  "experience": "EMPLOYMENT",
+  "education": "Education",
+  "projects": "Projects",
+  "skills": "Skills",
+  "languages": "Languages",
+  "certificates": "Tickets",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "Profile",
+  "contact": "Contact",
+  "personal": "Personal Information",
+  "references": "References",
+  "present": "Current",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "personal",
+  "experience",
+  "education",
+  "certificates",
+  "languages",
+  "references"
+ ]
+}

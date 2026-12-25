@@ -1,0 +1,195 @@
+{
+ "id": "h2-uk-teacher-01",
+ "about": "UK secondary teacher: two posts at one school, 'Sept' months, DBS/TRN personal block, employers that look like other things, references line",
+ "lang": "en",
+ "name": "Gareth Pemberton-Hale",
+ "headline": "Teacher of History and Politics",
+ "email": "g.pemberton-hale@example.org",
+ "phone": "07700 900318",
+ "place": {
+  "city": "Bristol",
+  "country": "United Kingdom",
+  "printed": "Bedminster, Bristol",
+  "also": [
+   "Bedminster"
+  ]
+ },
+ "links": [],
+ "summary": "I have taught History from Year 7 to Year 13 for eight years, and A-level Politics for the last five. I want my pupils to argue with evidence and to enjoy doing it. I am now looking for a Head of Department post.",
+ "experience": [
+  {
+   "title": "Second in Department (History)",
+   "employer": "Ashcombe Vale Academy",
+   "place": "Bristol",
+   "start": "2023-09",
+   "end": "present",
+   "bullets": [
+    "Line manage 3 teachers and 1 ECT; lead fortnightly moderation",
+    "A-level History results: 71% A*-B in 2025, up from 54% in 2022",
+    "Rebuilt the KS3 curriculum around six enquiry questions per year, with low-stakes retrieval at the start of every lesson and a shared bank of source material so that supply staff can pick up a lesson without a briefing",
+    "Organise the annual Ypres battlefields trip (46 pupils)"
+   ]
+  },
+  {
+   "title": "Teacher of History and Politics",
+   "employer": "Ashcombe Vale Academy",
+   "place": "Bristol",
+   "start": "2021-09",
+   "end": "2023-08",
+   "bullets": [
+    "Introduced A-level Politics: 9 students in year one, 27 now",
+    "Year 10 form tutor."
+   ]
+  },
+  {
+   "title": "NQT / Teacher of History",
+   "employer": "Summit Education Trust",
+   "place": "Gloucester",
+   "start": "2018-09",
+   "end": "2021-08",
+   "bullets": [
+    "NQT year passed with all standards met",
+    "Ran the debating society; county semi-finalists 2020"
+   ]
+  },
+  {
+   "title": "Cover Supervisor",
+   "employer": "Kingsholm Park School",
+   "place": "Gloucester",
+   "start": "2016-10",
+   "end": "2017-07",
+   "bullets": []
+  },
+  {
+   "title": "Barista / Bookseller",
+   "employer": "University Press Café",
+   "place": "Leicester",
+   "start": "2014",
+   "end": "2016",
+   "bullets": [
+    "Weekend and holiday work throughout my degree"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "PGCE Secondary History",
+   "school": "University of Bristol",
+   "place": "Bristol",
+   "start": "2017",
+   "end": "2018",
+   "note": ""
+  },
+  {
+   "degree": "BA (Hons) History, Politics, and International Relations",
+   "school": "University of Leicester",
+   "place": "Leicester",
+   "start": "2013",
+   "end": "2016",
+   "note": "2:1"
+  },
+  {
+   "degree": "A-levels: History, English Literature, Government and Politics",
+   "school": "Severnside Sixth Form College",
+   "place": "",
+   "start": "2011",
+   "end": "2013",
+   "note": "AAB"
+  }
+ ],
+ "projects": [],
+ "skills": [],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "NPQ for Leading Teaching",
+   "issuer": "",
+   "date": "2025"
+  },
+  {
+   "name": "Designated Safeguarding Lead training (Level 3)",
+   "issuer": "",
+   "date": "2024-01"
+  },
+  {
+   "name": "Emergency First Aid at Work",
+   "issuer": "St John Ambulance",
+   "date": "2023"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [
+  "Sunday league cricket",
+  "local archives",
+  "bread that mostly rises"
+ ],
+ "personal": [
+  [
+   "TRN",
+   "0456712"
+  ],
+  [
+   "QTS awarded",
+   "July 2018"
+  ],
+  [
+   "DBS",
+   "Enhanced, on the Update Service"
+  ]
+ ],
+ "references": "Two referees available on request, including my current headteacher.",
+ "words": {
+  "experience": "Teaching and other employment",
+  "education": "Qualifications",
+  "projects": "Projects",
+  "skills": "Skills",
+  "languages": "Languages",
+  "certificates": "Training",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Beyond the classroom",
+  "summary": "Personal Statement",
+  "contact": "Contact",
+  "personal": "Teacher details",
+  "references": "Referees",
+  "present": "to date",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "June",
+   "July",
+   "Aug",
+   "Sept",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "personal",
+  "summary",
+  "experience",
+  "education",
+  "certificates",
+  "interests",
+  "references"
+ ]
+}
