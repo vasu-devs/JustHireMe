@@ -557,7 +557,7 @@ test("one employer and two candidates share a job, with separate private views",
       el.getBoundingClientRect().bottom <= window.innerHeight));
     await fill(candidate, "Full name", "Sam Green");
     await fill(candidate, "Target role", "Librarian");
-    await fill(candidate, "Preferred location", "Wellington");
+    await fill(candidate, "Where you’d work", "Wellington");
     await pick(candidate, "Preferred workplace", "On-site");
     await fill(candidate, "Skills", "bilingual, storytelling");
     await fill(candidate, "Introduction", "I run a Saturday reading group.");

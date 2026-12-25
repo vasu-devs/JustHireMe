@@ -246,15 +246,15 @@ function SkillFields({ value }) {
 }
 
 function Preferences({ profile, session, custom = true }) {
-  return <><div className="pair">
-    <label>Where you’d work<input name="region" maxLength={120} defaultValue={profile?.region} placeholder="Pune, Bengaluru" /></label>
-    {session?.live && <label>Would you move for a job?<Picker label="Would you move for a job?" name="move" defaultValue={profile?.move} options={[["", "Maybe"], ["no", "No"], ["yes", "Yes"]]} /></label>}
-    <label>Preferred workplace<Picker label="Preferred workplace" name="workplace" defaultValue={profile?.workplace}
-      options={[["", "Any workplace"], ...workplaces]} /></label>
-  </div>
-    {custom && <label>Prioritise jobs that mention
-      <input name="priorities" maxLength={160} defaultValue={profile?.priorities} placeholder="Up to 5, separated by commas" /></label>}
-  </>;
+  const place = <label>Where you’d work<input name="region" maxLength={120} defaultValue={profile?.region} placeholder="Pune, Bengaluru" /></label>;
+  const workplace = <label>Preferred workplace<Picker label="Preferred workplace" name="workplace" defaultValue={profile?.workplace}
+    options={[["", "Any workplace"], ...workplaces]} /></label>;
+  const words = custom && <label>Prioritise jobs that mention
+    <input name="priorities" maxLength={160} defaultValue={profile?.priorities} placeholder="Up to 5, with commas" /></label>;
+  if (!session?.live) return <><div className="pair">{place}{workplace}</div>{words}</>;
+  return <><div className="pair">{place}
+    <label>Would you move for a job?<Picker label="Would you move for a job?" name="move" defaultValue={profile?.move} options={[["", "Maybe"], ["no", "No"], ["yes", "Yes"]]} /></label>
+  </div><div className="pair">{workplace}{words}</div></>;
 }
 
 function SectionEditor({ focusField, focusText, profile, close, submit }) {
