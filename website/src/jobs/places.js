@@ -27,7 +27,7 @@ const nations = {
 };
 // "City", or "City=other spelling=another".
 const towns = {
-  us:"San Francisco=sf=san fransisco=san francisco bay area=sf bay area=bay area|New York=nyc=new york city=new york city metro=manhattan=brooklyn|Los Angeles=la|Seattle=sea|Boston|Austin|Chicago=chi|Denver|Atlanta=atl|Dallas|Houston|Miami|Philadelphia|Phoenix|Portland|San Diego|San Jose|Sacramento|Washington DC=washington d.c.=washington dc=district of columbia|Palo Alto|Mountain View|Menlo Park|Santa Clara|Sunnyvale|Cupertino|Redwood City|San Mateo|Foster City|Fremont|Oakland|Berkeley|Santa Monica|Irvine|Bellevue|Redmond|Kirkland|Salt Lake City|Lehi|Las Vegas|Nashville|Charlotte|Raleigh|Durham|Pittsburgh|Detroit|Minneapolis|Milwaukee|St. Louis=st louis=saint louis|Kansas City|Columbus|Cincinnati|Cleveland|Indianapolis|Tampa|Orlando|Baltimore|Boulder|Scottsdale|New Orleans|Tysons|Reston|McLean|Arlington|Cambridge MA|Jersey City|Stamford|Plano|Omaha|Milpitas|Stockton|Modesto|Lombard|Springfield|Burlington|Culver City|Newark",
+  us:"San Francisco=sf=ssf=san fransisco=san francisco bay area=sf bay area=bay area|New York=nyc=new york city=new york city metro=manhattan=brooklyn|Los Angeles=la|Seattle=sea|Boston|Austin|Chicago=chi|Denver|Atlanta=atl|Dallas|Houston|Miami|Philadelphia|Phoenix|Portland|San Diego|San Jose|Sacramento|Washington DC=washington d.c.=washington dc=district of columbia|Palo Alto|Mountain View|Menlo Park|Santa Clara|Sunnyvale|Cupertino|Redwood City|San Mateo|Foster City|Fremont|Oakland|Berkeley|Santa Monica|Irvine|Bellevue|Redmond|Kirkland|Salt Lake City|Lehi|Las Vegas|Nashville|Charlotte|Raleigh|Durham|Pittsburgh|Detroit|Minneapolis|Milwaukee|St. Louis=st louis=saint louis|Kansas City|Columbus|Cincinnati|Cleveland|Indianapolis|Tampa|Orlando|Baltimore|Boulder|Scottsdale|New Orleans|Tysons|Reston|McLean|Arlington|Cambridge MA|Jersey City|Stamford|Plano|Omaha|Milpitas|Stockton|Modesto|Lombard|Springfield|Burlington|Culver City|Newark",
   uk:"London=city of london corporation=city of london|Manchester|Edinburgh|Glasgow|Bristol|Leeds|Salford|Birmingham|Cambridge|Oxford|Cardiff|Belfast|Liverpool|Reading|Sheffield|Newcastle|Nottingham|Brighton|York|Bradford|Coventry|Leicester|Southampton|Wolverhampton|Derby|Milton Keynes|Norwich|Exeter|Aberdeen|Dundee|Swansea|Sunderland|Middlesbrough|Huddersfield|Stoke-on-Trent|" +
     "Peterborough|Ipswich|Northampton|Luton|Slough|Swindon|Bournemouth|Cheltenham|Harrogate|Warrington|Guildford|Basingstoke|Wirral",
   in:"Bengaluru=bangalore=bengalru=blr|Mumbai=bombay=navi mumbai|Delhi=new delhi=delhi ncr=ncr|Gurugram=gurgaon|Noida=greater noida|Hyderabad=secunderabad|Chennai=madras|Pune|Kolkata=calcutta|Ahmedabad=ahmadabad|Gandhinagar|Jaipur|Kochi=cochin|Thiruvananthapuram=trivandrum|Coimbatore|Indore|Bhopal|Lucknow|Chandigarh|Mohali|Vadodara=baroda|Surat|Nagpur|Nashik|Visakhapatnam=vizag|Vijayawada|Bhubaneswar|Mysuru=mysore|Mangaluru=mangalore|Patna|Ranchi|Guwahati|Dehradun|Kanpur|Agra|Ludhiana|Faridabad|Ghaziabad|Goa|Rajkot|Madurai|Jodhpur|Udaipur|Kozhikode=calicut|Amritsar|Varanasi|Khavda|Baddi|Hosur|Salem",
@@ -59,7 +59,7 @@ const states = {
 };
 const wide = {
   global:["global","anywhere","worldwide","world wide","world"],
-  emea:["emea"], europe:["europe","european union","eu"], apac:["apac","asia pacific"], asia:["asia","southeast asia","south east asia","south asia"],
+  emea:["emea"], europe:["europe","european union","eu"], apac:["apac","asia pacific","asia & pacific","asia and pacific"], asia:["asia","northeast asia","north east asia","southeast asia","south east asia","south asia"],
   americas:["americas","amer"], northamerica:["north america","namer","noram"], latam:["latam","latin america","south america"],
 };
 const wideNames = { global:"Worldwide", emea:"EMEA", europe:"Europe", apac:"APAC", asia:"Asia", americas:"Americas", northamerica:"North America", latam:"Latin America" };
@@ -92,8 +92,8 @@ const onlyState = /\b(?:AK|AZ|CT|FL|GA|HI|IA|KS|MI|MN|MO|MS|NC|ND|NH|NJ|NM|NV|NY
 const upstate = /^(?:new york|brooklyn|manhattan|queens|bronx|staten island|long island city|buffalo|rochester|albany|syracuse|yonkers|white plains|ithaca|utica)$/i;
 
 const modes = [["Remote",/\b(?:fully |100% )?remote\b|\bwork from home\b|\bwfh\b|\bhome[- ]based\b|\bdistributed\b/i],["Hybrid",/\bhybrid\b/i],["On-site",/\b(?:on|in)[- ]?(?:site|office)\b/i]];
-const modeWords = /\b(?:fully |100% )?(?:remote(?:[ -](?:friendly|eligible|first))?|hybrid|(?:on|in)[- ]?(?:site|office)|home[- ]based|distributed|flexible)\b/gi;
-const noise = /^(?:n\/?a|travel[- ]required|tbd|blank|national|international|sales (?:associate|supervisor)|professional services|corporate|perm|position|suite \w+|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
+const modeWords = /\b(?:fully |100% )?(?:remote(?:[ -](?:friendly|eligible|first))?|hybrid|(?:on|in)[- ]?(?:site|office)|home[- ]based|distributed|flexible|work from home|wfh)\b/gi;
+const noise = /^(?:n\/?a|travel[- ]required|tbd|blank|national|international|sales (?:associate|supervisor)|professional services|corporate|perm|position|suite \w+|not listed|various|multiple(?: locations)?|locations?|update location|home based|home|headquarters|hq|office|roles?|jobs?|deliveroo|dd|times square|kps \d+|(?:pt|et|ct|mt)(?:\/(?:pt|et|ct|mt))*|.*\btime zones?|.*\bcoast)$/i;
 const title = text => /\p{Lu}/u.test(text) && /\p{Ll}/u.test(text) ? text :
   text.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_,gap,letter) => gap + letter.toUpperCase());
 
@@ -109,10 +109,12 @@ function readSegment(segment, american) {
     // "Ohio - Columbus"
     .replace(/^\s*([\p{L} ]+?)\s[-–]\s([\p{L}. ]{2,})$/u, (all, area, town) => stateOf.get(key(area)) === "us" && !stateOf.has(key(town)) && !countryOf.has(key(town)) ? town + ", " + area : all);
   for (const raw of text.split(/[,()[\]|:]|\s[-–—]\s|[-–—]\s|\s[-–—]|\b(?:in|within|based in)\s+(?:the\s+)?|\bthe\s/)) {
-    const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/(?<=\S) (?:offices?|hq|metro|warehouse|locations|only|based|\d{5})$/i, "").replace(/^(?:continental|western|eastern|northeast|midwest|southern) (?=us\b)/i, "").replace(/^U\.?S\.?A?\.?(?: anywhere| ?\+.*)$/i, "US");
+    const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/(?<=\S)[ -](?:offices?|hq|hub|metro|warehouse|locations|only|based|\d{5})$/i, "").replace(/^(?:continental|western|eastern|northeast|midwest|southern) (?=us\b)/i, "").replace(/^U\.?S\.?A?\.?(?: anywhere| ?\+.*)$/i, "US");
     // "CT" is Central Time on its own, and Connecticut after a town.
     if (!token || noise.test(token) && !(token === "CT" && place?.city) || /^\d+$/.test(token)) continue;
     const id = key(token);
+    // "Betterment HQ" names the company.
+    if (/\bhq$/i.test(raw.trim()) && !cityOf.has(id)) continue;
     const abbreviated = token === token.toUpperCase() ? codeOf.get(token) : undefined;
     const country = countryOf.get(id), region = regionOf.get(id), state = stateOf.get(id),
       city = cityOf.get(id) || cityOf.get(id.replaceAll("-"," "));

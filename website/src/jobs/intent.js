@@ -65,7 +65,7 @@ const isRemote = (job, mode = readPlaces(job.location).mode) => job.workplace ==
 export const remoteOnly = job => !isRemote(job) ? undefined : job.only !== undefined ? job.only : restriction(job.title + "\n" + (job.description || "")) || null;
 
 // local: where they asked. remote: open to their country. global: open to all.
-// check: may be open to them. different: another city. abroad: another country.
+// check: may be open to them. different: another city. unclear: a place we can't read. abroad: another country.
 function compareLocation(job, wanted, limit) {
   if (!wanted.length) return { kind:"unknown" };
   const { places, mode } = readPlaces(job.location === "Not listed" ? "" : job.location);
@@ -84,7 +84,9 @@ function compareLocation(job, wanted, limit) {
   if (places.some(place => place.state && wanted.some(want => want.city && want.state === place.state))) return { kind:"check" };
   if (remote && places.some(place => home(place) && !place.city && !place.area || open(place))) return { kind:"remote" };
   if (places.some(place => home(place) || open(place))) return { kind:remote || places.some(open) ? "check" : "different" };
-  if (!placed || places.some(place => !place.country && !place.region)) return { kind:remote || !placed && places.some(place => place.region) ? "check" : "different" };
+  if (!placed) return { kind:remote || places.some(place => place.region) ? "check" : "different" };
+  // "NYC-Privy" names no place anyone can look up, so nothing rules it out.
+  if (places.some(place => !place.country && !place.region)) return { kind:"unclear" };
   return { kind:"abroad" };
 }
 
@@ -134,7 +136,7 @@ export function compareIntent(intent, job, facts = postingFacts(job)) {
   const town = (where === "remote" || where === "global") && territory.exec(job.title)?.[1];
   if (town && compareLocation({ location:town }, intent.places, null).kind !== "local") where = "check";
   if (where === "restricted") concerns.push("Remote work restricted to " + placeName({ country }).replace("United States", "US").replace("United Kingdom", "UK"));
-  else if (["different","check","abroad"].includes(where)) concerns.push("Location listed as " + (placeLabel(job.location) || job.location));
+  else if (["different","check","unclear","abroad"].includes(where)) concerns.push("Location listed as " + (placeLabel(job.location) || job.location));
   const workplace = intent.workplace && intent.workplace === job.workplace, elsewhere = Boolean(intent.workplace && !workplace && job.workplace && job.workplace !== "Not listed");
   if (elsewhere) concerns.push("Workplace is " + job.workplace.toLowerCase());
   const foreign = facts.languages.find(any => !any.some(language => intent.languages.has(language)));
