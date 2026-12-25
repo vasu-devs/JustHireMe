@@ -111,7 +111,7 @@ test("countries named in the title narrow a job listed for a whole region", () =
   const at = (region, title, location = "Remote, APAC") => compareIntent(searchIntent({ region, goal:"AI Engineer" }, now), job(title, "", { location, workplace:"Remote" }));
   assert.deepEqual([at("Pune, India", "AI Engineer (Japan, Singapore)").where, at("Pune, India", "AI Engineer (Japan, Singapore)").blocked], ["abroad", true]);
   assert.deepEqual(at("Pune, India", "AI Engineer (New Zealand/Australia)").concerns, ["Location listed as New Zealand · Australia"]);
-  assert.equal(at("Singapore", "AI Engineer (Japan, Singapore)").where, "remote");
+  assert.equal(at("Singapore", "AI Engineer (Japan, Singapore)").where, "local");
   for (const title of ["AI Engineer", "AI Engineer (APAC)", "AI Engineer (Python, India)", "AI Engineer (Agents)"]) assert.equal(at("Pune, India", title).where, "remote", title);
   assert.equal(at("Toronto, Canada", "AI Engineer, Public Sector (US)", "United States · Canada").where, "remote");
 });

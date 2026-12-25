@@ -9,7 +9,7 @@ import { rpc, sendCode, verifyCode } from "./api.js";
 export const workplaces = ["Remote", "Hybrid", "On-site"];
 export const commitments = ["Full-time", "Part-time", "Contract", "Internship", "Temporary", "Other"];
 
-export function Sheet({ title, close, submit, action, secondary, children, className = "", editor = false, focusField, focusText }) {
+export function Sheet({ title, close, submit, action, secondary, children, className = "", editor = false, changed, focusField, focusText }) {
   const dialog = useRef(null);
   const original = useRef("");
   const startedOutside = useRef(false);
@@ -39,9 +39,10 @@ export function Sheet({ title, close, submit, action, secondary, children, class
     return () => element.close();
   }, [editor]);
 
+  // `changed`, where given, says whether someone edited anything. A draft that rewrites itself hasn't been edited.
   function requestClose() {
     if (busy) return;
-    if (editor && original.current !== JSON.stringify([...new FormData(dialog.current.querySelector("form"))])) {
+    if (editor && (changed ?? original.current !== JSON.stringify([...new FormData(dialog.current.querySelector("form"))]))) {
       setConfirmClose(true);
     } else close();
   }

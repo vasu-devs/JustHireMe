@@ -617,6 +617,9 @@ test("someone with a résumé: matches, every document, exports, edits and offli
       assert.ok((await page.getByLabel("Subject", { exact:true }).inputValue()).length > 8);
       await button("Edit draft").click();
       await draft.fill(words + "\n\nMy own closing line.");
+      await button("Close", writer).click();
+      await button("Keep editing").click();
+      assert.match(await draft.inputValue(), /My own closing line\.$/, "their own edits are never dropped without asking");
       await button("Save document").click();
     } else await button("Close").click();
     await writer.waitFor({ state:"detached" });

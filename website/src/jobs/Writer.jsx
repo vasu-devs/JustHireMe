@@ -73,7 +73,8 @@ export function Writer({ board, role, kind, close, save, remove }) {
   const [creating,setCreating] = useState(false);
   const [edited, setText] = useState(draft?.text);
   const [lead, setLead] = useState(draft?.lead || "");
-  const [subject, setSubject] = useState(draft?.subject ?? emailSubject(board.profile,current));
+  const [firstSubject] = useState(draft?.subject ?? emailSubject(board.profile,current));
+  const [subject, setSubject] = useState(firstSubject);
   const [error, setError] = useState("");
   const examples = orderedExamples(board.profile,current,board.graph);
   const recipient = dm && !contact.manual ? {} : contact;
@@ -100,7 +101,8 @@ export function Writer({ board, role, kind, close, save, remove }) {
     setText(undefined);
     setSubject(emailSubject(board.profile,current));
   }
-  return <><Sheet className="writer" title={kind} editor close={close} submit={fields => {
+  return <><Sheet className="writer" title={kind} editor close={close}
+    changed={edited !== draft?.text || lead !== (draft?.lead || "") || subject !== firstSubject} submit={fields => {
     if (!fields.text.trim() || mail && !fields.subject.trim()) throw new Error("Enter the missing text before saving.");
     return save(fields);
   }} action="Save document">
