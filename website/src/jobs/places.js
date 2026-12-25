@@ -18,7 +18,8 @@ const nations = {
   ee:["Estonia","Estonia","est"], lv:["Latvia","Latvia","lva"], lt:["Lithuania","Lithuania","ltu"], ua:["Ukraine","Ukraine","ukr"], tr:["Turkey","Turkey","türkiye","turkiye","tur"],
   cy:["Cyprus","Cyprus"], mt:["Malta","Malta"], is:["Iceland","Iceland"], il:["Israel","Israel","isr"], ae:["United Arab Emirates","UAE","are","u.a.e."],
   sa:["Saudi Arabia","Saudi Arabia","ksa","sau"], qa:["Qatar","Qatar"], eg:["Egypt","Egypt","egy"], ma:["Morocco","Morocco"],
-  za:["South Africa","South Africa","zaf"], ng:["Nigeria","Nigeria","nga"], ke:["Kenya","Kenya","ken"], gh:["Ghana","Ghana"],
+  za:["South Africa","South Africa","zaf"], ng:["Nigeria","Nigeria","nga"], ke:["Kenya","Kenya","ken"], gh:["Ghana","Ghana"], rw:["Rwanda","Rwanda","rwa"], ug:["Uganda","Uganda","uga"], tz:["Tanzania","Tanzania","tza"], et:["Ethiopia","Ethiopia","eth"], sn:["Senegal","Senegal"],
+  kw:["Kuwait","Kuwait","kwt"], bh:["Bahrain","Bahrain","bhr"], om:["Oman","Oman","omn"], kz:["Kazakhstan","Kazakhstan","kaz"],
   jp:["Japan","Japan","jpn"], kr:["South Korea","South Korea","kor","korea","republic of korea"], cn:["China","China","chn"], hk:["Hong Kong","Hong Kong","hkg","hong kong sar"], tw:["Taiwan","Taiwan","twn"],
   sg:["Singapore","Singapore","sgp"], my:["Malaysia","Malaysia","mys"], th:["Thailand","Thailand","tha"], vn:["Vietnam","Vietnam","vnm"], ph:["Philippines","Philippines","phl"], id:["Indonesia","Indonesia","idn"],
   pk:["Pakistan","Pakistan","pak"], bd:["Bangladesh","Bangladesh","bgd"], lk:["Sri Lanka","Sri Lanka"], np:["Nepal","Nepal"],
@@ -27,7 +28,8 @@ const nations = {
 // "City", or "City=other spelling=another".
 const towns = {
   us:"San Francisco=sf=san fransisco=san francisco bay area=sf bay area=bay area|New York=nyc=new york city=new york city metro=manhattan=brooklyn|Los Angeles=la|Seattle=sea|Boston|Austin|Chicago=chi|Denver|Atlanta=atl|Dallas|Houston|Miami|Philadelphia|Phoenix|Portland|San Diego|San Jose|Sacramento|Washington DC=washington d.c.=washington dc=district of columbia|Palo Alto|Mountain View|Menlo Park|Santa Clara|Sunnyvale|Cupertino|Redwood City|San Mateo|Foster City|Fremont|Oakland|Berkeley|Santa Monica|Irvine|Bellevue|Redmond|Kirkland|Salt Lake City|Lehi|Las Vegas|Nashville|Charlotte|Raleigh|Durham|Pittsburgh|Detroit|Minneapolis|Milwaukee|St. Louis=st louis=saint louis|Kansas City|Columbus|Cincinnati|Cleveland|Indianapolis|Tampa|Orlando|Baltimore|Boulder|Scottsdale|New Orleans|Tysons|Reston|McLean|Arlington|Cambridge MA|Jersey City|Stamford|Plano|Omaha|Milpitas|Stockton|Modesto|Lombard|Springfield|Burlington|Culver City|Newark",
-  uk:"London=city of london corporation=city of london|Manchester|Edinburgh|Glasgow|Bristol|Leeds|Salford|Birmingham|Cambridge|Oxford|Cardiff|Belfast|Liverpool|Reading|Sheffield|Newcastle|Nottingham|Brighton|York",
+  uk:"London=city of london corporation=city of london|Manchester|Edinburgh|Glasgow|Bristol|Leeds|Salford|Birmingham|Cambridge|Oxford|Cardiff|Belfast|Liverpool|Reading|Sheffield|Newcastle|Nottingham|Brighton|York|Bradford|Coventry|Leicester|Southampton|Wolverhampton|Derby|Milton Keynes|Norwich|Exeter|Aberdeen|Dundee|Swansea|Sunderland|Middlesbrough|Huddersfield|Stoke-on-Trent|" +
+    "Peterborough|Ipswich|Northampton|Luton|Slough|Swindon|Bournemouth|Cheltenham|Harrogate|Warrington|Guildford|Basingstoke|Wirral",
   in:"Bengaluru=bangalore=bengalru=blr|Mumbai=bombay=navi mumbai|Delhi=new delhi=delhi ncr=ncr|Gurugram=gurgaon|Noida=greater noida|Hyderabad=secunderabad|Chennai=madras|Pune|Kolkata=calcutta|Ahmedabad=ahmadabad|Gandhinagar|Jaipur|Kochi=cochin|Thiruvananthapuram=trivandrum|Coimbatore|Indore|Bhopal|Lucknow|Chandigarh|Mohali|Vadodara=baroda|Surat|Nagpur|Nashik|Visakhapatnam=vizag|Vijayawada|Bhubaneswar|Mysuru=mysore|Mangaluru=mangalore|Patna|Ranchi|Guwahati|Dehradun|Kanpur|Agra|Ludhiana|Faridabad|Ghaziabad|Goa|Rajkot|Madurai|Jodhpur|Udaipur|Kozhikode=calicut|Amritsar|Varanasi|Khavda|Baddi|Hosur|Salem",
   ca:"Toronto=tor|St. John's|Montreal=montréal|Vancouver|Ottawa|Calgary|Edmonton|Waterloo|Kitchener|Quebec City|Winnipeg|Halifax|Mississauga|Victoria",
   au:"Sydney|Melbourne|Brisbane|Perth|Adelaide|Canberra=australian capital territory", nz:"Auckland|Wellington|Christchurch",
@@ -39,7 +41,7 @@ const towns = {
   no:"Oslo|Bergen", dk:"Copenhagen|Aarhus", fi:"Helsinki|Espoo|Tampere", pl:"Warsaw=warszawa|Krakow=kraków=cracow|Wrocław=wroclaw|Gdańsk=gdansk|Poznań=poznan|Łódź=lodz",
   cz:"Prague=praha|Brno", hu:"Budapest", ro:"Bucharest|Cluj-Napoca=cluj", bg:"Sofia", gr:"Athens", rs:"Belgrade", hr:"Zagreb",
   ee:"Tallinn|Tartu", lv:"Riga", lt:"Vilnius|Kaunas", ua:"Kyiv=kiev|Lviv", tr:"Istanbul|Ankara|Izmir", il:"Tel Aviv=tel aviv-yafo|Herzliya|Haifa|Jerusalem",
-  ae:"Dubai|Abu Dhabi", jo:"Amman", ec:"Quito", py:"Asuncion=asunción", is:"Reykjavík=reykjavik", sa:"Riyadh|Jeddah", qa:"Doha", eg:"Cairo", za:"Cape Town|Johannesburg|Durban", ng:"Lagos|Abuja", ke:"Nairobi", gh:"Accra",
+  ae:"Dubai|Abu Dhabi", jo:"Amman", ec:"Quito", py:"Asuncion=asunción", is:"Reykjavík=reykjavik", sa:"Riyadh|Jeddah|King Abdullah Economic City=kaec", qa:"Doha", eg:"Cairo", za:"Cape Town|Johannesburg|Durban", ng:"Lagos|Abuja", rw:"Kigali", ug:"Kampala", et:"Addis Ababa", ke:"Nairobi", gh:"Accra",
   jp:"Tokyo|Osaka|Kyoto|Fukuoka|Yokohama", kr:"Seoul|Busan", cn:"Shanghai|Beijing|Shenzhen|Guangzhou|Hangzhou|Qingdao|Chengdu|Suzhou", tw:"Taipei",
   my:"Kuala Lumpur|Penang", th:"Bangkok|Chiang Mai", vn:"Ho Chi Minh City=ho chi minh=saigon|Hanoi|Da Nang", ph:"Manila|Taguig=taguig city|Makati|Cebu", id:"Jakarta|Bali|Bandung",
   pk:"Karachi|Lahore|Islamabad", bd:"Dhaka", lk:"Colombo", np:"Kathmandu",
@@ -102,10 +104,12 @@ function readSegment(segment, american) {
   const start = next => { found.push(place = next); };
   const text = segment.replace(/\bwashington,?\s+(?:d\.?\s?c\b\.?|district of columbia)/gi, "Washington DC")
     .replace(modeWords, ",").replace(/\bs\.?f\.?\b/g, "SF")
+    // "IN-Karnataka-Bangalore"
+    .replace(/^\s*[A-Z]{2,3}-([\p{L} ]+)-([\p{L} ]+)$/u, "$2, $1")
     // "Ohio - Columbus"
     .replace(/^\s*([\p{L} ]+?)\s[-–]\s([\p{L}. ]{2,})$/u, (all, area, town) => stateOf.get(key(area)) === "us" && !stateOf.has(key(town)) && !countryOf.has(key(town)) ? town + ", " + area : all);
   for (const raw of text.split(/[,()[\]|:]|\s[-–—]\s|[-–—]\s|\s[-–—]|\b(?:in|within|based in)\s+(?:the\s+)?|\bthe\s/)) {
-    const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/(?<=\S) (?:offices?|hq|metro|warehouse|locations|only|\d{5})$/i, "").replace(/^(?:continental|western|eastern|northeast|midwest|southern) (?=us\b)/i, "").replace(/^U\.?S\.?A?\.?(?: anywhere| ?\+.*)$/i, "US");
+    const token = raw.replace(/^[\s.,-]+|[\s,-]+$/g, "").replace(/\s+/g, " ").replace(/(?<=\S) (?:offices?|hq|metro|warehouse|locations|only|based|\d{5})$/i, "").replace(/^(?:continental|western|eastern|northeast|midwest|southern) (?=us\b)/i, "").replace(/^U\.?S\.?A?\.?(?: anywhere| ?\+.*)$/i, "US");
     // "CT" is Central Time on its own, and Connecticut after a town.
     if (!token || noise.test(token) && !(token === "CT" && place?.city) || /^\d+$/.test(token)) continue;
     const id = key(token);

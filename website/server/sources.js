@@ -54,7 +54,7 @@ const workplaces = { onsite: "On-site", remote: "Remote", hybrid: "Hybrid" };
 const types = { fulltime: "Full-time", parttime: "Part-time", intern: "Internship", internship: "Internship", contract: "Contract", temporary: "Temporary" };
 const token = text => String(text || "").toLowerCase().replace(/[\s-]/g, "");
 
-export function normalize({ provider, slug, company, countries }, job, now) {
+export function normalize({ provider, slug, company, countries, home }, job, now) {
   let expires, title = job.title, url, description, published, places, workplace, commitment, pay;
   if (provider === "ashby") {
     if (job.isListed !== true) return;
@@ -134,6 +134,8 @@ export function normalize({ provider, slug, company, countries }, job, now) {
     if (pay && (pay.length > 120 || !/[$€£₹]\s?\d|\b(?:USD|EUR|GBP|INR|CAD|AUD|SGD)\s?\d|\d\s?(?:USD|EUR|GBP|INR|CAD|AUD|SGD)\b/i.test(pay))) pay = "";
   }
   else return;
+  // "Cambridge" is in Massachusetts too, unless the employer only hires in Britain.
+  if (home) places = places.map(place => place && !place.includes(home) ? place + ", " + home : place);
   if (expires && (!Number.isFinite(Date.parse(expires)) || Date.parse(expires) <= now)) return;
   const key = postingKey(url);
   const date = published && new Date(published);

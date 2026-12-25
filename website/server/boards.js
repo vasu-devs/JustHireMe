@@ -5,11 +5,13 @@ const busy = 30, busiest = new Set((
     "BoschGroup DrReddysLaboratoriesLimited AECOM2 NielsenIQ Eurofins SopraSteria1 EgisGroup SyngentaGroup Experian Sutherland " +
     "TurnerTownsend SikaAG Ubisoft2 IQEQ Cielo2 AccorHotel NorthwesternMedicine Equinox KIPP Entain lucidmotors " +
     "openai snowflake anthropic elastic roblox rocketlab nebius scaleai reddit pinterest gopuff weloglobal spotify wpp charliehealth " +
-    "sierra epicgames scopely ogilvy riotgames grafanalabs Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments").split(" "));
+    "sierra epicgames scopely ogilvy riotgames grafanalabs Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments purestorage doordashusa okx").split(" "));
 // SmartRecruiters lists one country at a time. India unless named here.
 const countries = { AccorHotel:["in","gb"], AECOM2:["in","gb"], Experian:["in","gb"], Wise:["in","gb"], Entain:["gb","in"], Primark:["gb","in"],
   NorthwesternMedicine:["us"], Equinox:["us"], KIPP:["us"],
   sutterhealth:["us"], nyp:["us"], labcorp:["us"], ochsner:["us"], mckesson:["us"], target:["us","in"], postman:null };
+// Employers whose every job is in one country, and who only name the town.
+const homes = { tcs:"United Kingdom", autotrader:"United Kingdom" };
 // Public postings only. A submission cannot add a target to this list.
 const boards = {
   ashby: { ema: "Ema", composio: "Composio", sarvam: "Sarvam", almabase: "Almabase", josys: "Josys",
@@ -30,8 +32,12 @@ const boards = {
     instructure:"Instructure", benchling:"Benchling", persona:"Persona", doctolib:"Doctolib", quantexa:"Quantexa", backmarket:"Back Market",
     preply:"Preply", socure:"Socure", formenergy:"Form Energy", "grow-therapy":"Grow Therapy", bravehealth:"Brave Health", sondermind:"SonderMind",
     "hinge-health":"Hinge Health", oyster:"Oyster", paddle:"Paddle", supercell:"Supercell", sardine:"Sardine",
-    virtahealth:"Virta Health", nash:"Nash", amplify:"Amplify", babbel:"Babbel", classdojo:"ClassDojo", industrious:"Industrious" },
-  greenhouse: { enterpret: "Enterpret", gitlab: "GitLab", discord: "Discord", figma: "Figma",
+    virtahealth:"Virta Health", nash:"Nash", amplify:"Amplify", babbel:"Babbel", classdojo:"ClassDojo", industrious:"Industrious",
+    lemfi:"LemFi", "thought-machine":"Thought Machine", snyk:"Snyk", poshmark:"Poshmark", owkin:"Owkin" },
+  greenhouse: { purestorage:"Everpure", graphcore:"Graphcore", sigmoid:"Sigmoid", okx:"OKX", taketwo:"Take-Two", autotrader:"Auto Trader",
+    tcs:"Thornbury Community Services", acumen:"Acumen", oneacrefund:"One Acre Fund", axios:"Axios", jumia:"Jumia", doordashusa:"DoorDash",
+    twistbioscience:"Twist Bioscience", chargepoint:"ChargePoint", seatgeek:"SeatGeek", coalition:"Coalition",
+    enterpret: "Enterpret", gitlab: "GitLab", discord: "Discord", figma: "Figma",
     airtable: "Airtable", twilio: "Twilio", groww: "Groww",
     glance: "Glance", inmobi: "InMobi", devrev: "DevRev", slice: "Slice", hackerrank: "HackerRank",
     appfire: "Appfire", observeai: "Observe.AI", sumologic: "Sumo Logic", cloudsek: "CloudSEK", jumio: "Jumio",
@@ -68,7 +74,7 @@ const boards = {
     zuora:"Zuora", shipmonk:"ShipMonk", isomorphiclabs:"Isomorphic Labs", cloudbeds:"Cloudbeds", instawork:"Instawork",
     cloudsek:"CloudSEK", generalassembly:"General Assembly", yipitdatajobs:"YipitData", givedirectly:"GiveDirectly", aclu:"ACLU",
     guidepointsecurity:"GuidePoint Security", highradius:"HighRadius", turing:"Turing", truecaller:"Truecaller", druva:"Druva" },
-  lever: { merklescience: "Merkle Science", wealthfront: "Wealthfront", paytm: "Paytm",
+  lever: { dozee:"Dozee", zopa:"Zopa", loadsmart:"Loadsmart", merklescience: "Merkle Science", wealthfront: "Wealthfront", paytm: "Paytm",
     hevodata: "Hevo Data", porter: "Porter", netomi: "Netomi", zeta: "Zeta", mindtickle: "Mindtickle",
     portcast: "Portcast", drivetrain: "Drivetrain", mactores: "Mactores",
     meesho:"Meesho", cred:"CRED", saviynt:"Saviynt", neuron7:"Neuron7", doxel:"Doxel",
@@ -103,7 +109,7 @@ export function sourceFor(provider, slug, company) {
     smartrecruiters: "https://api.smartrecruiters.com/v1/companies/" + slug + "/postings",
   }[provider];
   if (typeof url !== "string") throw Error("Unsupported provider");
-  return { provider, slug, company, url, ...(busiest.has(slug) ? { windowDays:busy } : {}),
+  return { provider, slug, company, url, ...(busiest.has(slug) ? { windowDays:busy } : {}), ...(homes[slug] ? { home:homes[slug] } : {}),
     ...(provider === "smartrecruiters" ? { countries:countries[slug] || ["in"] } : {}) };
 }
 

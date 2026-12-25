@@ -13,6 +13,7 @@ test("New York beside another big city is a city, not its state", () => {
 test("one city has one name, however an employer writes it",()=>{
   for (const [text,label] of [
     ["Bangalore, IND","Bengaluru, India"],["bengaluru","Bengaluru, India"],["Bengaluru, KA, India, //KA, India","Bengaluru, India"],
+    ["IN-Karnataka-Bangalore","Bengaluru, India"],["Bangkok based","Bangkok, Thailand"],["Harrogate","Harrogate, UK"],["Kigali, Rwanda","Kigali, Rwanda"],["Portsmouth, NH","Portsmouth, NH"],
     ["hosur road bangalore, India","Bengaluru, India"],["Hyderabad, IN","Hyderabad, India"],["Mumbai, TIMES SQUARE, India","Mumbai, India"],
     ["Gurugram, Asia, India","Gurugram, India"],["San Francisco, CA, United States","San Francisco, CA"],["SF","San Francisco, US"],
     ["New York, New York, USA","New York, NY"],["NYC, NY, US","New York, NY"],["Remote - TX; NY - New York City","Texas, US (remote) · New York, NY"],["1601 Pearl St, Boulder, CO 80302","Boulder, CO"],["Atlanta GA","Atlanta, GA"],["London office","London, UK"],["London, UK","London, UK"],["London","London, UK"],
