@@ -35,7 +35,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
       <p><b>{job.company}</b><Where role={{ job, openings:[job] }} /></p>
       <button className="pill soft round" aria-label="Close this job" title="Close" onClick={close}><Icon name="clear" /></button>
     </div>
-    <h2>{headline(job.title, job.location)}</h2>
+    <h2>{headline(job)}</h2>
     <div className="over-facts">
       <Pay job={job} />
       <span>{job.is_open ? posted(job.posted) : "Closed"}</span>

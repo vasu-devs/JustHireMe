@@ -11,6 +11,7 @@ import { allows, beginsName, newcomer, rankJob, readSearch, spelled, vocabulary 
 import { jobCategory, jobLevel } from "./facets.js";
 import { merge } from "./gist.js";
 import { payLabel, paysAtLeast } from "./pay.js";
+import { readPlaces } from "./places.js";
 // The browser board shares its saved device profile across the old and new routes.
 const samples = [
   ["Product Designer", "Papertrail", "Bengaluru, India", "Hybrid", "Full-time", "₹18–26 lakh / year", 18,
@@ -233,7 +234,9 @@ function listings(board, filters, live) {
   }
   // Without a résumé or a place in the search, the jobs someone can take from where they are come first.
   const home = live && filters.near && !asked?.place && !region ? remoteLocationMatcher(filters.near) : null;
-  const close = new Map(home && rows.map(job => [job, ["local", "remote", "global"].includes(home(job)) ? 1 : 0]));
+  // A job that arrived among another country's is in that country, and needs no reading.
+  const country = home && readPlaces(filters.near).places[0]?.country, abroad = job => { const place = board.catalog?.places?.[job.part]; return place && place !== country && place !== "any" && place !== "other"; };
+  const close = new Map(home && rows.map(job => [job, !abroad(job) && ["local", "remote", "global"].includes(home(job)) ? 1 : 0]));
   let near = 0;
   // A role open in nine cities is shown by the one that's nearest.
   if (home) rows.sort((a, b) => close.get(b) - close.get(a));

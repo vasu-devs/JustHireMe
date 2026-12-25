@@ -1,3 +1,4 @@
+import { plainTitle } from "../src/jobs/titles.js";
 import { statedPay } from "./payFacts.js";
 
 // Only fill missing filters from explicit statements about this position.
@@ -40,9 +41,10 @@ function workMode(title, text) {
   return found.size === 1 ? [...found][0] : undefined;
 }
 
-export function listingFacts(job) {
-  if (!job.description || job.provider === "reviewed") return job;
-  const fields = {};
+export function listingFacts(listing) {
+  const { called, ...job } = listing;
+  const name = job.title && plainTitle(job.title, job.location), fields = name === job.title ? {} : { called:name };
+  if (!job.description || job.provider === "reviewed") return { ...job, ...fields };
   if (!job.pay) {
     const pay = statedPay(job.description, name => (job.location || "").toLowerCase().includes(name.toLowerCase()));
     if (pay) fields.pay = pay;
@@ -56,5 +58,5 @@ export function listingFacts(job) {
     const type = unique(job.description,hours);
     if (type) fields.commitment = type;
   }
-  return Object.keys(fields).length ? {...job,...fields} : job;
+  return called === undefined && !Object.keys(fields).length ? listing : { ...job, ...fields };
 }
