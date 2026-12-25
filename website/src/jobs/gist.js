@@ -2,7 +2,7 @@
 // posting, or from the match with a résumé. What can't be read is left out.
 import { asks } from "./fit.js";
 import { hurdles } from "./requirements.js";
-import { placeName, placeSummary, readPlaces } from "./places.js";
+import { homeCountry, placeName, placeSummary, readPlaces } from "./places.js";
 import { payLabel } from "./pay.js";
 import { called } from "./titles.js";
 
@@ -46,9 +46,9 @@ export function howMany(openings) {
 
 // "Remote", "in the US", "5+ years"
 export function terms({ job, openings }) {
-  const how = known(job.workplace), two = placeSummary(job.location, 2), more = /^(.*) \+(\d+)$/.exec(two);
+  const how = known(job.workplace), home = homeCountry(), two = placeSummary(job.location, 2, home), more = /^(.*) \+(\d+)$/.exec(two);
   // "San Francisco, New York, US" is two cities in one country.
-  const first = more ? placeSummary(job.location, 1).replace(/ \+\d+$/, "") : two.replace(" · ", " or ").replace(/^([^,]+?), ((?!.* or )[^,]+, [^,]+)$/, "$1 or $2");
+  const first = more ? placeSummary(job.location, 1, home).replace(/ \+\d+$/, "") : two.replace(" · ", " or ").replace(/^([^,]+?), ((?!.* or )[^,]+, [^,]+)$/, "$1 or $2");
   const others = Math.max(0, distinct(openings) - (more ? 1 : distinct([job])));
   const place = first && first.split(" or ").map(name => the[name] || name).join(" or ") + (others ? " and " + others + (others > 1 ? " more places" : " more place") : "");
   const years = (job.fit && !job.fit.unread ? job.fit.requirement : read(job)?.requirement)?.minimum;

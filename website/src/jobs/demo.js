@@ -395,7 +395,7 @@ function run(board, session, name, data) {
         applications: applications.size, searches: searches.size, roles,
         matches: roles.filter(row => row.matches?.length).slice(0, 4),
         tracker: [...tracker.values()], events: board.events ?? [], documents: board.documents ?? new Map(),
-        contacts: board.contacts ?? new Map(),
+        contacts: board.contacts ?? new Map(), passed: board.passed ?? new Set(),
       };
     }
     case "track": {
@@ -445,8 +445,14 @@ function run(board, session, name, data) {
       }
       board.profile = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value.trim()]));
       return;
+    // A role someone said isn't for them stays out of their rows. Everyone's jobs still have it.
+    case "pass":
+      if (data.role) (board.passed ??= new Set()).add(data.role);
+      else board.passed = undefined;
+      return;
     case "clearprofile":
       board.profile = null;
+      board.passed = undefined;
       return;
     case "draft":
       drafts.set(id, { full_name: data.full_name, message: data.message, revision: job.revision, updated: new Date().toISOString() });
@@ -513,7 +519,7 @@ const readOnly = new Set(["overview", "profile", "jobs", "searches", "applicants
 function changeBoard(board, session, name, data) {
   const { live } = session, stage = board.tracker?.get(data.id)?.stage || "Interested";
   const result = run(board, session, name, data);
-  if (!readOnly.has(name)) {
+  if (!readOnly.has(name) && name !== "pass") {
     const events = {
       track: live ? !data.id ? "Added a job" : data.stage !== stage ? "Moved to " + (data.stage === "Interested" ? "To apply" : data.stage) : "Updated your notes" : data.id ? "Updated tracking" : "Added to pipeline", untrack: live ? "Removed from My jobs" : "Removed from pipeline",
       document: "Saved " + data.kind, removeDocument: "Removed " + data.kind,
@@ -555,6 +561,8 @@ async function readBoard(board, session, name, data) {
     const catalog = await rankedCatalog(session.catalog, board.profile, manual);
     const result = await run(board, { ...session, graph, catalog }, name, data);
     const rows = result.rows ?? result;
+    // Only the likeliest have been read so far.
+    if (catalog.provisional && name === "jobs") result.early = true;
     if (catalog.provisional && name === "jobs" && rows.length && !rows[0].fit)
       rows[0] = withEvidence(rows[0],{provisional:true,profile:board.profile,graph});
     return result;

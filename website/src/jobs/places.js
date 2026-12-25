@@ -232,11 +232,13 @@ export function placeMode(text) {
 
 // For a card: at most `limit` names, one country name per run of cities.
 // "Berlin, Munich, Germany · Austin, TX".
-export function placeSummary(text, limit = 3) {
+// "Berlin; Paris; London" reads "London" first to someone in the UK.
+export function placeSummary(text, limit = 3, home) {
   const seen = new Set(), places = readPlaces(text).places.filter(place => {
     const name = placeName(place);
     return !seen.has(name) && seen.add(name);
   });
+  if (home && places.length > limit) places.sort((a, b) => (b.country === home) - (a.country === home));
   const shown = places.slice(0, limit);
   let names = "";
   shown.forEach((place, i) => {

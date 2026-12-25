@@ -1,0 +1,74 @@
+/* The front page: a résumé on a sheet, and under it rows of jobs. One line of the résumé, one colour, one row. */
+@keyframes stroke { from { transform:scaleX(0) } } @keyframes follow { 0% { opacity:0 } 4% { opacity:.3 } 14% { opacity:.3 } 24%, 100% { opacity:0 } } @keyframes written { from { opacity:0; transform:translateY(5px) } }
+
+:root[data-live] {
+  .seek { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,470px); align-items:center; gap:0 24px; padding:8px 0 10px }
+  .seek-title { min-width:0 } .find .seek :is(h1, h2) { font:400 30px/1.15 var(--inky); font-variant-numeric:lining-nums; letter-spacing:-.018em; margin:0; padding:2px 0 3px; white-space:normal; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+  .seek .asking { height:52px; border-radius:26px; padding-right:6px } .find .sub { margin:0 0 12px }
+
+  mark { background:none; color:inherit; position:relative; padding:0 4px 1px; margin:0 -1px; isolation:isolate; white-space:nowrap }
+  mark::before { content:""; position:absolute; inset:2px 0 1px; background:var(--k); z-index:-1; clip-path:polygon(1% 12%,99% 0,100% 88%,0 100%); transform-origin:0 50% }
+
+  .welcome { position:relative; height:304px; margin:4px 0 10px; border-radius:30px; overflow:hidden; background:#a48dff }
+  .sheet { position:absolute; top:36px; left:50%; translate:-50%; width:min(660px,100% - 40px); height:330px; background:#fff; border-radius:16px 16px 0 0; padding:34px 44px; rotate:-1.2deg; transition:rotate .4s var(--make), top .4s var(--make), width .4s var(--make) }
+  .welcome:is(:hover, :focus-within, [data-over]) .sheet, .welcome:not([data-state=ask]) .sheet { rotate:0deg; top:28px } .welcome[data-over] .sheet { top:16px }
+  .welcome[data-state=read] .sheet { width:min(920px,100% - 40px); padding:22px 44px }
+  .find .sheet h1 { font:400 36px/1.12 var(--inky); white-space:normal; margin:0; padding:0; overflow:visible; text-wrap:balance }
+  .sheet > :is(p, form > p), .sheet form > p { color:#3c3c44; font-size:16.5px; line-height:1.4; margin:11px 0 24px; max-width:33em }
+  .sheet > div:not(.page-lines), .sheet form > div { display:flex; align-items:center; gap:16px; color:var(--soft); font-size:15.5px }
+  .sheet .pill { height:48px; border-radius:24px; padding:0 26px; font-size:16.5px } .sheet i { font-style:normal } .sheet button.plain { display:inline; min-height:0; padding:0; color:#000; font:560 15.5px/1.3 var(--body); text-decoration:underline; text-underline-offset:4px; background:none }
+  .sheet input { flex:1; min-width:0; height:48px; border:0; border-radius:24px; background:var(--rest); padding:0 20px; font:440 16.5px/1 var(--body); color:#000 } .sheet input:focus { outline:2px solid #000 }
+  .page-lines { font-size:15px; line-height:29px } .page-lines b { font-weight:640; font-size:16.5px }
+  .page-lines p { margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; animation:written .3s var(--make) backwards }
+  .page-lines p:nth-child(2) { --n:1; animation-delay:80ms } .page-lines p:nth-child(3) { --n:2; animation-delay:160ms } .page-lines p:nth-child(4) { --n:3; animation-delay:240ms } .page-lines p:nth-child(5) { --n:4; animation-delay:320ms } .page-lines p:nth-child(n+6) { --n:5; animation-delay:400ms } .page-lines p:nth-child(7) { --n:6 } .page-lines p:nth-child(8) { --n:7 }
+  /* While the jobs are being read, a pen goes down the page. */
+  .page-lines p { position:relative; isolation:isolate } .page-lines p::after { content:""; position:absolute; inset:4px 0 3px -8px; z-index:-1; border-radius:6px; background:#a48dff; opacity:0; animation:follow 4.8s linear calc(.9s + var(--n,0)*.5s) infinite }
+  .welcome[data-marking] .page-lines p::after { animation:none }
+  .page-lines mark::before { animation:stroke .22s var(--go) var(--d,0ms) backwards } .welcome[data-still] * { animation:none !important; transition:none !important }
+
+  /* Nothing in a row changes height, and no word moves to another line. Only the widths change. */
+  .front { outline:0; padding-top:8px }
+  .lane + .lane { margin-top:24px } .lane > .lane-head { display:flex; align-items:baseline; gap:14px; margin:0 0 9px; min-height:26px; white-space:nowrap }
+  .lane > .lane-head h2 { font:400 20px/1.3 var(--inky); font-variant-numeric:lining-nums; white-space:nowrap; letter-spacing:-.018em; margin:0; overflow:hidden; text-overflow:ellipsis; min-width:0 } .lane > .lane-head small { font-size:14.5px; color:var(--soft); flex:none }
+  .lane > .lane-head button.plain { margin-left:auto; flex:none; min-height:26px; padding:0 2px; font:560 14.5px/1.3 var(--body); color:#000; background:none } .lane > .lane-head button.plain:hover { text-decoration:underline; text-underline-offset:4px }
+  .front h2.everyone { font:400 30px/1.15 var(--inky); letter-spacing:-.018em; margin:52px 0 18px }
+  .cards { display:flex; gap:10px; height:186px; margin:0; padding:0; list-style:none; overflow:hidden; border-radius:24px }
+  .card { position:relative; flex:none; width:var(--closed); height:186px; border-radius:24px; background:var(--k); overflow:hidden; contain:strict; cursor:pointer; transition:width .42s var(--make), margin .42s var(--make) }
+  .card[data-on] { width:var(--open) } .card[data-gone] { width:0; margin-right:-10px } .card[data-late] { animation:show .3s }
+  .card-face { position:absolute; inset:0 auto 0 0; width:var(--closed); display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; min-height:0; gap:0; padding:16px 12px 15px 17px; border:0; border-radius:24px; background:none; color:#000; text-align:left; font:440 14.5px/1.3 var(--body); white-space:normal }
+  .card-face:focus-visible { outline:2.5px solid #000; outline-offset:-4px } .card[data-on] .card-face:active { transform:none }
+  .card .mark { width:42px; height:42px; min-width:0; margin:0; border:0; border-radius:12px; padding:0; background-color:#fff; display:grid; place-items:center; font:600 16px/1 var(--body); flex:none; overflow:hidden; aspect-ratio:auto }
+  .card .employer-icon img { width:100%; height:100%; object-fit:contain; border-radius:0 }
+  .card-face > b { flex:none; font:400 17px/1.16 var(--inky); letter-spacing:-.018em; margin-top:11px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; text-wrap:balance; overflow-wrap:anywhere; max-width:100% }
+  .card-face > b[data-long] { font-size:15.5px; -webkit-line-clamp:4 }
+  .card-face > span:not(.mark) { margin-top:auto; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .card-face > small { position:absolute; right:14px; top:16px; font-weight:560; font-size:13px }
+  .card-why { position:absolute; left:var(--closed); top:0; bottom:0; width:calc(var(--open) - var(--closed)); padding:18px 18px 15px 14px; display:flex; flex-direction:column; gap:5px; font-size:14.5px; line-height:19.5px; opacity:0; translate:-14px; transition:opacity .12s, translate .42s var(--make) }
+  .card[data-on] .card-why { opacity:1; translate:0; transition:opacity .22s .1s, translate .42s var(--make) }
+  .card-why p { margin:0 } .card-why b { font-weight:640 }
+  .card-foot { margin-top:auto; display:flex; align-items:center; gap:7px } .card-foot .pill { padding:0 17px }
+  .card-place { display:flex; align-items:flex-start; justify-content:space-between; gap:10px } .card-place p::first-letter { text-transform:uppercase }
+  .find .card .pill.soft { background:rgba(255,255,255,.42) } .find .card .pill.soft:hover { background:rgba(255,255,255,.62) }
+  .lane[data-waiting] .card { background:none; transition:none } .lane[data-waiting] :is(.card-face, .card-why) { opacity:0; transition:none }
+  .opening { position:absolute; inset:0 0 auto; height:0; z-index:4; pointer-events:none } .opening > i { position:absolute; display:block } .opening > .welcome { z-index:-1 }
+  .front > .pill.every { margin-top:28px; background:#000; color:#fff } .rows > .back { margin-top:16px }
+  .narrowed .back svg { width:15px; height:15px }
+  .lane.blank .card { background:color-mix(in oklab,var(--k) 26%,#fff); --closed:calc((100% - 580px) / 4); --open:540px; cursor:default }
+
+  @media(max-width:1099px) { .lane.blank .card { --open:440px; --closed:calc((100% - 480px) / 4) } }
+  @media(max-width:760px) {
+    .seek { grid-template-columns:minmax(0,1fr); top:calc(-1 * var(--lift,0px)); gap:0; margin:0 calc(-1 * var(--side)); padding-inline:var(--side) } .seek-title { padding-bottom:9px } .find .seek :is(h1, h2) { font-size:25px } .front h2.everyone { font-size:25px; margin-top:42px }
+    .welcome { height:352px; border-radius:26px } .sheet { width:calc(100% - 28px); padding:26px 22px; height:380px; top:22px } .find .sheet h1 { font-size:29px } .sheet > p, .sheet form > p { font-size:16px; margin:10px 0 20px }
+    .welcome:not([data-state=ask]) .sheet, .welcome:is(:hover, :focus-within) .sheet { top:18px } .welcome[data-state=read] .sheet { width:calc(100% - 28px); padding:18px 20px } .sheet > div:not(.page-lines), .sheet form > div { flex-wrap:wrap } .sheet > div > span i { display:none }
+    .page-lines { line-height:27px; font-size:14.5px }
+  }
+  /* Under a finger every card stands open, and the row goes sideways. */
+  .lane[data-phone] {
+    > .lane-head { white-space:normal; gap:3px 12px; flex-wrap:wrap } > .lane-head h2 { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; flex-basis:100% }
+    .cards { height:auto; overflow:auto hidden; margin:0 calc(-1 * var(--side)); padding:0 var(--side); border-radius:0; scroll-snap-type:x mandatory; scroll-padding:0 var(--side); scrollbar-width:none; overscroll-behavior-x:contain }
+    .card { width:min(330px,84vw); height:262px; scroll-snap-align:start } .card[data-gone] { width:0 }
+    .card-face { inset:0 0 auto; width:min(330px,84vw); height:122px; display:grid; grid-template-columns:42px minmax(0,1fr); grid-template-rows:auto 1fr; gap:3px 12px; padding:16px 16px 0 }
+    .card-face .mark { grid-row:1 / 3 } .card-face > b { margin:0; -webkit-line-clamp:3 } .card-face > span:not(.mark) { margin:0 }
+    .card-why { left:0; top:112px; width:min(330px,84vw); padding:6px 16px 14px; translate:0 } .card-foot { gap:5px } .card-foot .pill { padding:0 14px; font-size:14.5px }
+  }
+  @media(prefers-reduced-motion:reduce) { .card, .card-why, .sheet, .page-lines p, .page-lines mark::before, .card[data-late] { transition-duration:.01s !important; animation:none !important } }
+}

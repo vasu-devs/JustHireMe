@@ -9,7 +9,7 @@ const colours = ["#43b0ff", "#ff9238", "#ff82c6", "#a48dff", "#46dd86"];
 // Two steps along and one down: neighbours never share a colour, however many stand side by side.
 const colourOf = (at, across) => colours[(at % across * 2 + Math.floor(at / across)) % 5];
 const scraps = ["4% 6%,97% 0,100% 90%,0 100%", "0 0,95% 7%,100% 100%,3% 94%", "2% 0,100% 5%,96% 100%,0 92%", "0 8%,100% 0,97% 93%,4% 100%"];
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function posted(value) {
   const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(value).setHours(12, 0, 0, 0)) / 86400000);
@@ -74,7 +74,7 @@ const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, st
 });
 
 // The opened job grows out of its tile, and goes back into it.
-function Over({ open, from, colour, close, children }) {
+export function Over({ open, from, colour, close, children }) {
   const [up, setUp] = useState(open), last = useRef(null), box = useRef(null), outside = useRef(false), around = event => event.target.matches(".over, .over-veil, .over-room");
   if (open) { last.current = children; if (!up) setUp(true); }
   useLayoutEffect(() => {
@@ -127,7 +127,7 @@ function useOrder(roles, turn, held, moved) {
 }
 
 // Someone can have kept the Berlin opening of a role that also stands in London. The tile speaks for the one they kept.
-const lead = role => role.openings.find(item => item.saved) || role.job;
+export const lead = role => role.openings.find(item => item.saved) || role.job;
 
 const room = () => Math.min(innerWidth < 1700 ? 1320 : 1652, document.documentElement.clientWidth - (innerWidth > 760 ? 40 : 32));
 const fitting = width => Math.max(1, Math.floor((width + gap) / (least + gap)));
