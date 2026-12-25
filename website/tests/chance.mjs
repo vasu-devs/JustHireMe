@@ -5,6 +5,7 @@ import learned from "../src/jobs/closeness.js";
 import { placed, reachable } from "../src/jobs/chance.js";
 import { buildIndex, openIndex, profileGraph, promising, skillNames } from "../src/jobs/fit.js";
 import { closeness, kin, kindNames, kindsOf } from "../src/jobs/kinds.js";
+import { compareIntent, searchIntent } from "../src/jobs/intent.js";
 import { personOf } from "../src/jobs/person.js";
 import { profileFromText } from "../src/jobs/resume.js";
 import { isStretch, shortList } from "../src/jobs/rows.js";
@@ -35,7 +36,8 @@ test("a title is what the person is first, and what they work on second", () => 
   for (const [title, ...expected] of [["Quality Engineer (AI Agents Specialist)", "quality", "ai"], ["Senior Software Engineer, Payments", "software", ""], ["AI Engineer", "ai", ""], ["Forward Deployed Engineer - L3", "forward-deployed", ""],
     ["Manager I, Engineering", "eng-management", ""], ["Physical Therapist", "rehabilitation", ""], ["Registered Nurse-ICU", "nursing", ""], ["Chief Happiness Person", "", ""],
     ["Site Reliability Engineer", "platform", ""], ["Site Engineer", "construction", ""], ["Principal Engineer, Security", "security", ""], ["Member of Technical Staff, Machine Learning", "ml", ""], ["Product Engineer, Payments", "software", ""],
-    ["Design Manager", "product-design", ""], ["Data Center Design Lead", "", ""], ["AI GTM Specialist, Model Hub", "sales", ""], ["Assistant Manager Finance (Grand Hotel)", "finance", "hospitality"]]) assert.deepEqual(kindsOf(title), expected, title);
+    ["Design Manager", "product-design", ""], ["Data Center Design Lead", "", ""], ["AI GTM Specialist, Model Hub", "sales", ""], ["Assistant Manager Finance (Grand Hotel)", "finance", "hospitality"],
+    ["Pilates Instructor", "wellness", ""], ["Math Teacher", "teaching", ""], ["Vehicle Structures Engineer II", "mechanical", ""], ["Senior Electrical Engineer", "electrical", ""], ["Enterprise Architect - Finance, HR, Payroll", "enterprise-apps", "people"]]) assert.deepEqual(kindsOf(title), expected, title);
 });
 
 test("a licence belongs to one kind of work", () => {
@@ -58,7 +60,7 @@ test("years come from the dates, half for an internship and a fifth for another 
   const work = lines => personOf({ goal:"Data Analyst", years:"", experience:lines.join("\n\n") }, now);
   assert.equal(Math.round(work(["Data Analyst · Acme · Jan 2023 – Dec 2024"]).years * 10) / 10, 2);
   assert.equal(Math.round(work(["Data Analyst Intern · Acme · Jan 2023 – Dec 2024"]).years * 10) / 10, 1);
-  assert.ok(work(["Barista · Corner Cafe · Jan 2015 – Dec 2024"]).years <= 2);
+  assert.equal(work(["Barista · Corner Cafe · Jan 2015 – Dec 2024"]).years, 1, "ten years of something else is still a first job here");
   assert.equal(personOf({ goal:"Data Analyst", years:"6", experience:"Data Analyst · Acme · Jan 2023 – Dec 2024" }, now).years, 6);
   assert.deepEqual([personOf({ goal:"Data Analyst" }, now).years, personOf({ goal:"Data Analyst" }, now).stage], [null, null], "nothing said is not zero");
   assert.equal(personOf({ goal:"Senior Data Analyst" }, now).stage, 3);
@@ -74,6 +76,7 @@ test("what a job asks for sets its rung, and a silent posting is a few years in"
   // Running managers, a site or a company's books is not a first job, even where the posting asks for two years.
   assert.ok(rung("Senior Manager, Logistics") > 3.5 && rung("Principal Manager, Procurement") > 4 && rung("Financial Controller", 2) > 2.5);
   assert.deepEqual([rung("Senior Marketing Manager"), rung("Assistant Front Office Manager")], [3, 2.3]);
+  assert.deepEqual([rung("Sales Development Representative"), rung("Senior Sales Development Representative"), rung("Manager, Sales Development")].map(at => at < 2), [true, true, false]);
 });
 
 test("a student sees first jobs in their field, then nearby software, then their own work a rung up, and nothing senior", () => {
@@ -82,6 +85,26 @@ test("a student sees first jobs in their field, then nearby software, then their
   const rows = ranked(jobs), step = Object.fromEntries(rows.map(row => [row.title, Math.floor(row.fit.score)]));
   assert.deepEqual(step, { "Senior AI Engineer":0, "Principal AI Engineer":0, "AI Engineer":2, "Junior AI Engineer":4, "Software Engineer I":4, "Software Engineer II":3, "Staff Product Engineer":0, "Marketing Manager":0, "AI Engineer - Hyderabad":4 });
   assert.equal(rows.sort((a, b) => b.fit.score - a.fit.score)[0].title, "Junior AI Engineer");
+});
+
+test("someone who leads is shown jobs leading first, and doing the work after", () => {
+  const lead = { goal:"Engineering Manager", region:"Berlin, Germany", years:"11", skills:"Java, AWS, hiring", experience:"Engineering Manager · Sample Mobility, Berlin · 2020 – Present\n• Lead two backend teams building Java services on AWS" };
+  const jobs = ["Engineering Manager", "Senior Software Engineer", "Software Engineer"].map(title => job(title, "Java and AWS are required.", { location:"Berlin, Germany" }));
+  assert.deepEqual(steps(jobs, lead), [4, 3, 1], "and never the job they left years ago");
+  // "Software Engineer, iOS" is an iOS job, whichever half of the title says so.
+  assert.deepEqual(steps([job("Senior Software Engineer, iOS", "Swift is required.")], { ...student, goal:"Senior iOS Engineer", years:"9", education:"", skills:"Swift, SwiftUI", experience:"" }), [4]);
+  // Four years in, a neighbouring kind of work is still theirs to take.
+  assert.deepEqual(steps([job("Software Engineer", "Java and AWS are required.")], { ...student, goal:"Backend Engineer", years:"4", education:"", skills:"Java, AWS" }), [4]);
+});
+
+test("a place is ruled out only when all of it was read", () => {
+  const at = (region, location) => compareIntent(searchIntent({ region, goal:"AI Engineer" }, now), job("AI Engineer", "", { location })).where;
+  assert.equal(at("Toronto, Canada", "San Francisco HQ; Toronto Hub"), "local");
+  assert.equal(at("Bengaluru, India", "Asia & Pacific; Australia"), "check");
+  assert.equal(at("Toronto, Canada", "Acme HQ - New York City"), "abroad");
+  assert.equal(at("Berlin, Germany", "Chicago · Seattle · Austin-based"), "abroad");
+  assert.equal(at("Berlin, Germany", "Chicago · Zzyzx Yard"), "unclear");
+  assert.equal(at("Berlin, Germany", "NYC-Annexe"), "unclear");
 });
 
 test("another city is a move for a desk job and out of reach for work done in person", () => {

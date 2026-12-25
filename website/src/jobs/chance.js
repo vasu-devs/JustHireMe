@@ -20,6 +20,8 @@ function titled(title, kind, commitment) {
   if (/\b(?:senior|sr|group) manager\b|\b(?:general|country|regional) (?:\w+ )?manager\b|\bgm\b/.test(text)) return Math.max(rung ?? 0, 3.6);
   if (/\bprincipal manager\b/.test(text)) return 4.4;
   if (/\b(?:assistant|deputy|asst) (?:\w+ ){0,2}manager\b/.test(text)) return 2.3;
+  // Finding leads is where sales careers start, whatever word stands before it.
+  if (kind === "sales" && /\b(?:sales|business|account) development (?:rep\w*|associate)\b|\b[sb]dr\b/.test(text) && !/\b(?:manager|lead|director|head|vp)\b/.test(text)) return Math.min(rung === 3 ? 1.8 : rung ?? 1.2, 1.8);
   if (rung === null && /\b(?:financial|finance|business|entity|corporate|group|fund|plant|regional|assistant|bank) controller\b/.test(text)) return 2.8;
   if (rung !== null) return rung < 3 && /\bmanager (?:i{1,3}|[1-3])\b/.test(text) ? 2.7 : rung;
   if (/\barchitect\b/.test(text)) return 3.2;
@@ -96,10 +98,10 @@ function able(asked, credit) {
 }
 
 // Can they take it from where they are? Another city in the same country is a move, and for work done in person a long commute.
-const settings = { local:1, remote:1, global:.97, check:.8, different:.86, unknown:.6, restricted:0, abroad:0 };
+const settings = { local:1, remote:1, global:.97, check:.8, different:.86, unknown:.6, unclear:.6, restricted:0, abroad:0 };
 function takeable(person, kinds, where) {
   const local = inPerson.has(kinds[0]) || inPerson.has(person.aims[0]?.kind);
-  return where === "anywhere" ? 1 : where === "check" && local ? .7 : where === "different" && local ? .25 : settings[where];
+  return where === "anywhere" ? 1 : where === "check" && local ? .7 : (where === "different" || where === "unclear") && local ? .25 : settings[where];
 }
 
 // Weights learned from 479 jobs that were graded one by one for twelve invented people, tested each time on a person left out.
@@ -117,7 +119,9 @@ function stepOf(person, { kinds, rung }, { chance, kind, level, place }) {
   if (kind < .25 || level < .03) return 0;
   // Too far to travel, or a rung they have left behind.
   if (place < .5 || level < .5 && rung < person.stage) return 1;
-  if (chance >= .35 && level >= .5 && kind >= .45) return 4;
+  // The longer someone has done one thing, the less another counts as theirs, and a rung they'd be giving up never does.
+  const own = person.stage < 3 || !kinds[0] || !person.field.length || person.field.some(own => kinds.some(kind => closeness(own, kind) >= .75));
+  if (chance >= .35 && level >= (rung < person.stage ? .75 : .5) && kind >= .45 && own) return 4;
   // Two whole rungs up is somebody else's job.
   if (level < .5 && level >= .07 && kind >= .6 && person.field.some(own => closeness(own, kinds[0]) >= .7)) return 2;
   return chance >= .15 && kind >= .45 ? 3 : 1;

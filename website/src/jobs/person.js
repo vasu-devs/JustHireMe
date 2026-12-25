@@ -19,14 +19,14 @@ export function personOf(profile, now = new Date()) {
     .flatMap(text => [...text.matchAll(/\b(?:19|20)\d{2}\b/g)].map(([year]) => +year));
   const finished = ends.length ? Math.max(...ends) : null, studying = finished !== null && (finished > now.getFullYear() || finished === now.getFullYear() && now.getMonth() < 5);
 
-  // Each month at work counts once. An internship, freelancing and work beside a degree count half, and another trade a fifth.
-  const wanted = kindOf(goal), months = new Map();
+  // Each month at work counts once. An internship, freelancing and work beside a degree count half, and another trade a fifth, up to a year in all.
+  const wanted = kindOf(goal), months = new Map(), elsewhere = new Map();
   for (const { heading, span, title } of work) {
     if (!span) continue;
-    const kind = kindOf(title), weight = (early.test(heading) || studying ? .5 : 1) * (wanted && kind && closeness(wanted, kind) < .3 && closeness(kind, wanted) < .3 ? .2 : 1);
-    for (let at = span.from; at < span.to; at++) months.set(at, Math.max(months.get(at) || 0, weight));
+    const kind = kindOf(title), weight = early.test(heading) || studying ? .5 : 1, counted = wanted && kind && closeness(wanted, kind) < .3 && closeness(kind, wanted) < .3 ? elsewhere : months;
+    for (let at = span.from; at < span.to; at++) counted.set(at, Math.max(counted.get(at) || 0, weight));
   }
-  const dated = work.some(job => job.span), worked = [...months.values()].reduce((sum, weight) => sum + weight, 0) / 12;
+  const dated = work.some(job => job.span), total = spent => [...spent.values()].reduce((sum, weight) => sum + weight, 0) / 12, worked = total(months) + Math.min(1, total(elsewhere) * .2);
   // The number in the profile was counted from the same dates, unless someone changed it.
   const said = String(typed ?? "").trim(), number = said && Number.isFinite(+said) && +said >= 0 ? +said : null;
   const own = number === null || dated && number === yearsOf(work.map(job => job.heading), now) ? null : number;

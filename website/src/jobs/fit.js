@@ -386,6 +386,8 @@ export function openIndex(jobs, now = Date.now()) {
     // How sure we are of each skill. One shown at work or in a project counts in full.
     const deep = new Set(graph.nodes.filter(node => node.kind === "experience" || node.kind === "projects").map(node => node.id)), has = new Map([...assumed].map(name => [name, 0.7]));
     for (const { id, label } of skills) has.set(standard(label), graph.edges.some(edge => edge.relation === "uses" && edge.to === id && deep.has(edge.from)) ? 1 : 0.75);
+    // An "iOS Engineer" who never lists iOS most likely knows it. That is a guess, so it counts half.
+    for (const name of detectedSkills(profile.goal || "")) if (!has.has(standard(name))) has.set(standard(name), 0.5);
     const credit = creditFor(has), intent = searchIntent(profile, new Date(now)), { person } = intent, empty = !person.aims.length && !has.size && !person.wantsIntern;
     // Preferences influence ordering only. They are never evidence of a skill.
     const priorities = [...new Set((profile.priorities || "").split(",").map(s => s.trim()).filter(Boolean))]
