@@ -76,8 +76,10 @@ window.addEventListener("vite:preloadError", event => {
 });
 const narrowed = filters => Boolean(filters.guide || filters.adjacent || filters.employer || filters.since) || Object.keys(initialFilters).some(key => key !== "oldest_first" && key !== "best_match" &&
   (typeof filters[key] === "string" ? filters[key].trim() : filters[key]));
-// Every job is the wall of tiles without being a search.
-const leavesFront = filters => narrowed(filters) || !!filters.every;
+// For someone with a résumé the front page is theirs alone. One step from it is the page to browse from, and a
+// step from there a search, or the wall of every job.
+const depth = filters => narrowed(filters) || filters.every ? 2 : filters.browse ? 1 : 0;
+const leavesFront = filters => depth(filters) > 0;
 const views = {
   find: ["Find jobs", "No open roles yet. Check back soon."],
   saved: ["Saved", "Save a job to keep it here."],
@@ -144,7 +146,7 @@ function ActionList({ label, children, compact }) {
   </div>;
 }
 
-function Navigation({ view, session, busy, action, open, board, home, refresh }) {
+function Navigation({ view, session, busy, action, open, board, home, browse, browsing, mine, refresh }) {
   function tab(key, className = "") {
     return <button className={"plain " + className} key={key} aria-current={view === key ? "page" : undefined}
       disabled={busy} onClick={() => action(key)}>
@@ -160,13 +162,14 @@ function Navigation({ view, session, busy, action, open, board, home, refresh })
     <Coffee />
   </>;
   // One header everywhere: his name, the jobs, your jobs, you.
-  if (live) return <header className="head">
+  if (live) return <header className="head" data-mine={mine || undefined}>
     <a className="brand" href="/" aria-label="JustHireMe home" onClick={event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       home();
     }}><Logo /></a>
-    <button className="plain" aria-current={view === "find" ? "page" : undefined} disabled={busy} onClick={home}>Jobs</button>
+    <button className="plain" aria-current={view === "find" && !(mine && browsing) ? "page" : undefined} disabled={busy} onClick={home}>{mine ? "For you" : "Jobs"}</button>
+    {mine && <button className="plain" aria-current={view === "find" && browsing ? "page" : undefined} disabled={busy} onClick={browse}>All jobs</button>}
     <button className="plain" aria-current={view === "saved" ? "page" : undefined} disabled={busy} onClick={() => action("saved")}>My jobs{board?.saved > 0 && <>{" "}<b>{board.saved}</b></>}</button>
     <button className="plain profile-link" aria-current={["profile", "graph", "skills"].includes(view) ? "page" : undefined} disabled={busy} onClick={() => action("profile")}>My profile</button>
     <ActionList label="More" compact>
@@ -689,11 +692,12 @@ function Notebook() {
   const answer = onWall ? lastAnswer.current : null, roles = answer?.roles;
   // With nothing asked, the page is the person's own jobs, best first, then everyone's.
   const question = answer?.question || filters, front = onWall && !leavesFront(question);
+  const browsing = onWall && depth(question) === 1;
   const compared = personal && !!jobs?.some(row => row.fit), goal = overview?.profile?.goal;
   const found = useMemo(() => front && compared && !early && overview.graph ? bestFor(roles, overview.profile.region ? "" : countryHere()) : null, [roles, front, compared, early, overview?.graph, overview?.profile.region]), best = found?.best;
   // The words on their résumé that these jobs ask for.
   const shown = useMemo(() => best?.length ? [...new Set([goal, ...best.flatMap(shownIn)].filter(Boolean))] : null, [best, goal]);
-  const everyRow = useMemo(() => front && roles ? topicRows(roles, countryHere()) : [], [front, roles]);
+  const everyRow = useMemo(() => (front || browsing) && roles ? topicRows(roles, countryHere()) : [], [front, browsing, roles]);
   const job = visible.find(row => row.id === selected) || (opened?.id === selected ? opened : undefined) || visible[0];
   const choices = live && job ? visible.filter(row => row.id !== job.id && (row.saved || row.company === job.company)).slice(0, 40) : visible.filter(row => row.id !== job.id);
   const isOpen = !!selected && job?.id === selected;
@@ -1005,8 +1009,8 @@ function Notebook() {
     restore.current = null;
     stepping.current = 0;
     if (filters.sharedId) history.replaceState(null, "", "#find");
-    // Back leads from a search, or from all the jobs in a row, to the rows.
-    else if (live && view === "find" && !leavesFront(filters) && leavesFront({ ...filters, ...changes }) && !history.state?.fromFront) {
+    // Back leads from a search to the page it was typed on, and from there to the front.
+    else if (live && view === "find" && depth({ ...filters, ...changes }) > depth(filters)) {
       remember();
       history.pushState({ place:{ ...history.state?.place }, fromFront:true }, "");
     }
@@ -1027,6 +1031,13 @@ function Notebook() {
     }
     remember();
     reset("find");
+    window.scrollTo(0, 0);
+  }
+
+  // The page for looking around, with nothing on it chosen for anybody.
+  function allJobs() {
+    if (onWall && depth(filters) < 2) filterBy({ browse:true });
+    else { remember(); reset("find", { ...initialFilters, browse:true }); }
     window.scrollTo(0, 0);
   }
 
@@ -1526,6 +1537,8 @@ function Notebook() {
     const timer = setTimeout(() => setLate(true), 6000);
     return () => clearTimeout(timer);
   }, [awaiting]);
+  // Their own page has nothing on it to browse with.
+  const own = front && (overview ? personal && !!(yours || awaiting && !late || welcome === "read") : joined);
   async function aim(work) {
     setAiming(work);
     try {
@@ -1540,13 +1553,13 @@ function Notebook() {
   }
   const seeAll = row => { filterBy(row.filters); window.scrollTo(0, 0); };
   const back = () => history.state?.fromFront ? history.back() : goHome();
-  const heading = front ? welcome === "read" ? "Reading " + counted + " for you." : welcome ? "Everyone’s jobs" : yours ? overview.profile.full_name.split(" ")[0] + ", here’s who wants what you’ve done." : personal || joined ? "Finding your closest matches." : "" :
+  const heading = browsing ? "All jobs" : front ? welcome === "read" ? "Reading " + counted + " for you." : welcome ? "Everyone’s jobs" : yours ? overview.profile.full_name.split(" ")[0] + ", here’s who wants what you’ve done." : personal || joined ? "Finding your closest matches." : "" :
     question.every && !personal ? "Everyone’s jobs" : narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No " + elsewhere.words + " jobs in " + elsewhere.place + " today." :
     (roles.length ? counted : "No jobs") + (named ? " for “" + named + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
     silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
-  const subheading = front ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
+  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
   const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
@@ -1563,14 +1576,14 @@ function Notebook() {
     {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} words={shown} busy={!!aiming}
       upload={() => action("match")} take={importResume} type={() => { setTarget(null); setSheet("profile"); }} aim={aim} opened={from => { unfolding.current = from; setFresh(null); }} />}
     <Seek title={heading || "\u00a0"} second={!!welcome && welcome !== "read"}>
-      <Search filters={filters} change={filterBy} find questions tell={setNotice} compare={compareResults} filtered={filtered} action={action} busy={busy}
+      {!own && <Search filters={filters} change={filterBy} find questions tell={setNotice} compare={compareResults} filtered={filtered} action={action} busy={busy}
         loading={filtering || !jobs} pool={session.catalog.jobs} defaultYears={years} enter={() => { setEntered(true); if (checked && !session.catalog.preview) prepareSearch(session.catalog.jobs); }} count={counted}>
         {overview && !personal && !front && <button className="pill black add-resume" onClick={() => action("match")}><span>Add <i>your </i>résumé</span></button>}
-      </Search>
+      </Search>}
     </Seek>
     {subheading && <p className="sub">{subheading}</p>}
     <div className="narrowed">
-      {question.every && !front && <button className="plain back" onClick={back}><Icon name="previous" />Back</button>}
+      {question.every && <button className="plain back" onClick={back}><Icon name="previous" />Back</button>}
       <ActiveFilters filters={filters} change={filterBy} />
       {filters.guide && jobs && omitted > 0 && <details className="left-out">
         <summary>Why {omitted.toLocaleString()} {omitted === 1 ? "was" : "were"} left out</summary>
@@ -1581,13 +1594,13 @@ function Notebook() {
       {session.catalog.failed && <span role="alert">Couldn’t reach the employers’ sites.{checked && " This is a saved copy, so some jobs may have closed."}</span>}
     </div>
     {error && <p role="alert">{error}</p>}
-    {!arrived || awaiting && !late ? front ? <BlankRows /> : <Blank /> : !roles?.length ? <div className="empty">
+    {!arrived || awaiting && !late ? front || browsing ? <BlankRows /> : <Blank /> : !roles?.length ? <div className="empty">
         <p>{error || session.catalog.failed && !checked ? "Your saved jobs and your profile are still here." : elsewhere ? "Other places do have them." : filtered ? "Try fewer words, or take off a filter." : views.find[1]}</p>
         {error ? <button className="pill black" onClick={() => changeList(0)}>Try again</button> : session.catalog.failed && !checked ? <button className="pill black" onClick={checkAgain}>Try again</button> :
           elsewhere ? <button className="pill black" onClick={() => filterBy({ search_text:elsewhere.words })}>Show {elsewhere.count.toLocaleString()} in other places</button> :
           others || filtered && <button className="pill black" onClick={() => filterBy({ ...initialFilters, adjacent:undefined, employer:undefined, since:undefined, guide:undefined, every:true })}>Show every job</button>}
       </div> :
-      front ? <Front best={yours} home={found} everyone={everyRow} total={roles.length} passed={overview?.passed} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark}
+      front || browsing ? <Front key={browsing ? "all" : "own"} best={yours} home={found} everyone={yours ? [] : everyRow} total={roles.length} passed={overview?.passed} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark}
         open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied} pass={pass} all={seeAll} every={() => { filterBy({ every:true }); window.scrollTo(0, 0); }} arrival={unfolding}>{openedJob}</Front> :
       <Board rows={roles} asked={answer.asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
         {openedJob}
@@ -1599,7 +1612,7 @@ function Notebook() {
     {credits}
   </main>;
   return <WritingSession.Provider value={{config:writingKey,change:setWritingKey}}>
-    <Navigation {...{ view, session, busy, action }} open={setSheet} board={overview} home={goHome} refresh={live && onWall && !checking && checkAgain} />
+    <Navigation {...{ view, session, busy, action }} open={setSheet} board={overview} home={goHome} mine={personal || overview === null && joined} browsing={leavesFront(filters)} browse={allJobs} refresh={live && onWall && !checking && checkAgain} />
     {device && <input hidden type="file" ref={fileInput} accept=".pdf,.docx,.txt,.json" onChange={event => {
       importResume(event.target.files[0]);
       event.target.value = "";

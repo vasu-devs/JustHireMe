@@ -271,9 +271,8 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
         {passed?.size > 0 && <button className="pill soft back" onClick={() => glide(() => pass())}>Bring back {passed.size === 1 ? "the one" : "the " + passed.size} you passed on</button>}
       </div>}
     </div>}
-    {best?.length > 0 && <h2 className="everyone">Everyone’s jobs</h2>}
-    <div className="rows all">{group(everyone, false)}</div>
-    <button className="pill soft every" onClick={every}>See all {total.toLocaleString()} jobs</button>
+    {!best && <><div className="rows all">{group(everyone, false)}</div>
+      <button className="pill soft every" onClick={every}>See all {total.toLocaleString()} jobs</button></>}
     <Over open={!!open} from={from} colour={origin.current?.colour || colours[0]} close={close}>
       {open && children([...best || [], ...everyone.flatMap(row => row.roles)].find(role => role.openings.some(item => item.id === open.id)) || { id:open.id, job:open, openings:[open] })}
     </Over>

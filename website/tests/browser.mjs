@@ -84,7 +84,13 @@ async function addResume(me, file = join(root, "tests/resumes/classic.pdf")) {
   await me.button(/^Save (?:& see matches|on this device|profile)/, me.sheet).click();
   await me.page.locator("dialog[open]").waitFor({ state:"detached" });
 }
-const everyJob = page => page.getByRole("button", { name:/^See all [\d,]+ jobs$/ }).click();
+// With a résumé the front page is that person's own, and browsing has a page beside it.
+async function everyJob(page) {
+  const all = page.locator(".head").getByRole("button", { name:"All jobs", exact:true });
+  await page.locator(".head, .front").first().waitFor();
+  if (await all.count()) await all.click();
+  await page.getByRole("button", { name:/^See all [\d,]+ jobs$/ }).click();
+}
 const ranked = async me => {
   const wall = me.page.getByRole("heading", { name:"Closest to you first." });
   await me.page.locator(".rows.mine, .welcome[data-state=goal]").or(wall).first().waitFor({ timeout:60000 });
@@ -757,6 +763,7 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await page.goBack().catch(() => {});
   await page.locator(".head .brand").click();
   await cards.nth(2).waitFor();
+  await button("All jobs").click();
   await button(/^Filters/).click();
   await button("Saved searches").click();
   await page.locator(".saved-search").filter({ hasText:/engineer/i }).first().waitFor();
@@ -979,18 +986,25 @@ test("the front page asks for a résumé, then opens it into the jobs that fit, 
   assert.equal(await page.locator(shown).count(), 0);
   await button("Bring back the one you passed on").click();
   await page.locator(shown).waitFor();
-  // All of a row, a search and an open job each lead back here.
+  // This page is theirs alone. Looking around has its own, and a search, all of a row and an open job each lead back.
+  assert.deepEqual([await search.count(), await page.locator(".rows.all .lane").count()], [0, 0]);
+  await button("All jobs").click();
+  await page.locator(".rows.all .lane").first().waitFor();
+  assert.equal(await page.locator(".rows.mine").count(), 0);
   await search.click();
   await page.keyboard.type("nurse", { delay:40 });
   await page.waitForFunction(() => /for “nurse”/.test(document.querySelector(".find h1").innerText));
   assert.equal(await page.evaluate(() => document.activeElement.type), "search", "the page changes around the words being typed");
   await page.goBack();
-  await lane.waitFor();
+  await page.locator(".rows.all .lane").first().waitFor();
   assert.equal(await search.inputValue(), "");
   await button(/^See all: /, page.locator(".rows:not(.mine)")).first().click();
   await me.cards.first().waitFor();
   await page.goBack();
+  await page.locator(".rows.all .lane").first().waitFor();
+  await page.goBack();
   await lane.waitFor();
+  assert.equal(await page.locator(".head [aria-current]").innerText(), "For you");
   await lane.locator(".card[data-on] .card-face").click();
   await me.paper.waitFor();
   await page.keyboard.press("Escape");

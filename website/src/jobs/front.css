@@ -2,7 +2,7 @@
 @keyframes stroke { from { transform:scaleX(0) } } @keyframes follow { 0% { opacity:0 } 4% { opacity:.3 } 14% { opacity:.3 } 24%, 100% { opacity:0 } } @keyframes written { from { opacity:0; transform:translateY(5px) } }
 
 :root[data-live] {
-  .seek { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,470px); align-items:center; gap:0 24px; padding:8px 0 10px }
+  .seek { min-height:70px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,470px); align-items:center; gap:0 24px; padding:8px 0 10px }
   .seek-title { min-width:0 } .find .seek :is(h1, h2) { font:400 30px/1.15 var(--inky); font-variant-numeric:lining-nums; letter-spacing:-.018em; margin:0; padding:2px 0 3px; white-space:normal; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
   .seek .asking { height:52px; border-radius:26px; padding-right:6px } .find .sub { margin:0 0 12px }
 
@@ -35,7 +35,6 @@
   .on { display:flex; gap:8px; margin-top:16px } .lane > .lane-head { display:flex; align-items:baseline; gap:14px; margin:0 0 9px; min-height:26px; white-space:nowrap }
   .lane > .lane-head h2 { font:400 20px/1.3 var(--inky); font-variant-numeric:lining-nums; white-space:nowrap; letter-spacing:-.018em; margin:0; overflow:hidden; text-overflow:ellipsis; min-width:0 } .lane > .lane-head small { font-size:14.5px; color:var(--soft); flex:none }
   .lane > .lane-head button.plain { margin-left:auto; flex:none; min-height:26px; padding:0 2px; font:560 14.5px/1.3 var(--body); color:#000; background:none } .lane > .lane-head button.plain:hover { text-decoration:underline; text-underline-offset:4px }
-  .front h2.everyone { font:400 30px/1.15 var(--inky); letter-spacing:-.018em; margin:52px 0 18px }
   .cards { display:flex; gap:10px; height:186px; margin:0; padding:0; list-style:none; overflow:hidden; border-radius:24px }
   .card { position:relative; flex:none; width:var(--closed); height:186px; border-radius:24px; background:var(--k); overflow:hidden; contain:strict; cursor:pointer; transition:width .42s var(--make), margin .42s var(--make) }
   .card[data-on] { width:var(--open) } .card[data-gone] { width:0; margin-right:-10px } .card[data-late] { animation:show .3s }
@@ -63,8 +62,9 @@
   .lane.blank .card { background:color-mix(in oklab,var(--k) 26%,#fff); --closed:calc((100% - 580px) / 4); --open:540px; cursor:default }
 
   @media(max-width:1099px) { .find .seek :is(h1, h2) { -webkit-line-clamp:3 } .lane.blank .card { --open:500px; --closed:180px } }
+  @media(max-width:430px) { .head[data-mine] .lettering { display:none } }
   @media(max-width:760px) {
-    .seek { grid-template-columns:minmax(0,1fr); top:calc(-1 * var(--lift,0px)); gap:0; margin:0 calc(-1 * var(--side)); padding-inline:var(--side) } .seek-title { padding-bottom:9px } .find .seek :is(h1, h2) { font-size:25px } .front h2.everyone { font-size:25px; margin-top:42px }
+    .seek { min-height:0; grid-template-columns:minmax(0,1fr); top:calc(-1 * var(--lift,0px)); gap:0; margin:0 calc(-1 * var(--side)); padding-inline:var(--side) } .seek-title { padding-bottom:9px } .find .seek :is(h1, h2) { font-size:25px }
     .welcome { height:352px; border-radius:26px } .sheet { width:calc(100% - 28px); padding:26px 22px; height:380px; top:22px } .find .sheet h1 { font-size:29px } .sheet > p, .sheet form > p { font-size:16px; margin:10px 0 20px }
     .welcome:not([data-state=ask]) .sheet, .welcome:is(:hover, :focus-within) .sheet { top:18px } .welcome[data-state=read] .sheet { width:calc(100% - 28px); padding:18px 20px } .sheet > div:not(.page-lines), .sheet form > div { flex-wrap:wrap } .sheet > div > span i { display:none }
     .page-lines { line-height:27px; font-size:14.5px }

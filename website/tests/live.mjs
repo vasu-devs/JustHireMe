@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { structuredJob } from "../server/discovery.js";
-import { loadCatalog } from "../src/jobs/catalog.js";
+import { loadCatalog, loadText, withText } from "../src/jobs/catalog.js";
 import { jobPath } from "../src/jobs/publicLinks.js";
 
 const site = "https://justhireme.ai", origin = (process.env.BOARD_URL || site).replace(/\/$/, "");
@@ -22,7 +22,8 @@ let board;
 test("the feed is complete, recent and every job opens at its employer", async () => {
   const real = globalThis.fetch;
   globalThis.fetch = (path, options) => real(new URL(path, origin), options);
-  try { board = await loadCatalog(AbortSignal.timeout(60000)); } finally { globalThis.fetch = real; }
+  // Descriptions come one country at a time.
+  try { board = await loadCatalog(AbortSignal.timeout(60000)); const parts = board.missing || []; board = withText(board, parts, await loadText(board, parts, AbortSignal.timeout(60000))); } finally { globalThis.fetch = real; }
   assert.ok(board.jobs.length > 1000, board.jobs.length + " jobs");
   assert.ok(Date.now() - Date.parse(board.checked) < 36 * 3600000, "checked " + board.checked);
   assert.equal(new Set(board.jobs.map(job => job.url)).size, board.jobs.length);
