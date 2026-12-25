@@ -394,7 +394,9 @@ export function profileFromLines(given, links = []) {
   if (headless) {
     const at = leftover.findIndex(line => hasDates(line.text) || line.marked), told = line => line.text.length > 60 && /[.]$/.test(line.text);
     sections.introduction = leftover.slice(0, Math.max(0, at)).filter(told);
-    sections.experience = leftover.filter((line, i) => clean(line.text) !== region && !placed(line.text) && !(i < at && told(line)));
+    // A letter or a note has no jobs in it.
+    if (!leftover.some(line => hasDates(line.text) || line.marked || hasRole(line.text))) sections.introduction = leftover;
+    else sections.experience = leftover.filter((line, i) => clean(line.text) !== region && !placed(line.text) && !(i < at && told(line)));
   }
   else if (!sections.introduction.length) sections.introduction = leftover.filter(line => (line.text.length > 60 || /[.]$/.test(line.text)) && !reach(line.text) && !(line.text.match(link) && line.text.split(" ").length < 12));
 
@@ -480,13 +482,19 @@ function skillLines(lines) {
 }
 
 export async function readFile(file) {
-  const ext = file.name.split(".").pop().toLowerCase();
+  let ext = file.name.split(".").pop().toLowerCase();
   const json = ext === "json";
+  if (["doc", "rtf", "odt", "pages", "wps"].includes(ext)) throw new Error("Open that file and save it as a PDF or Word (.docx) document, then choose the new copy.");
+  if (["jpg", "jpeg", "png", "heic", "webp", "tif", "tiff"].includes(ext)) throw new Error("That’s a picture, so there’s no text to read. Choose the PDF or Word document it came from.");
   if (!["pdf", "docx", "txt", "json"].includes(ext)) throw new Error("Choose a PDF, DOCX or plain text résumé.");
+  if (!file.size) throw new Error("That file is empty. Choose another copy.");
   if (file.size > (json ? 1 : 10) * 1024 * 1024) {
     throw new Error(json ? "Choose a JSON résumé smaller than 1 MB." : "Choose a résumé under 10 MB.");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
+  // What the file is, whatever it was named.
+  const start = String.fromCharCode(...bytes.subarray(0, 1024));
+  if (ext !== "json") ext = start.includes("%PDF-") ? "pdf" : start.startsWith("PK") ? "docx" : ext;
   const mime = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     txt: "text/plain", json: "application/json" };
   const original = new File([bytes], "original-resume." + ext, { type: mime[ext] });
@@ -505,10 +513,18 @@ export async function readFile(file) {
       else lines = textLines(decodeText(bytes).slice(0, 120000));
     } catch (error) {
       if (error.name === "PasswordException") throw new Error("This PDF is locked. Choose an unlocked copy.");
-      throw new Error("We couldn’t read that file. Try a Word document or a text-based PDF of up to 30 pages.");
+      if (error.message === "Too many pages") throw new Error("That PDF has more than 30 pages. Choose a shorter résumé.");
+      throw new Error("We couldn’t open that file. It may be damaged. Save it again as a PDF or Word document and try that copy.");
     }
-    if (!lines.some(({ text }) => /\p{L}{2}/u.test(text))) throw new Error("No readable text found. For a scan, use a copy with selectable text.");
-    fields = profileFromLines(ext === "docx" ? joinWrapped(lines) : lines, links);
+    const letters = lines.map(line => line.text).join("").match(/\p{L}/gu)?.length || 0;
+    if (ext === "txt" && (decodeText(bytes).match(/[\x00-\x08\x0e-\x1f\ufffd]/g)?.length || 0) > bytes.length / 100) throw new Error("That isn’t a text file we can read. Choose a PDF or Word document.");
+    if (letters < 40) throw new Error(ext === "txt" ? "There’s almost no text in that file. Choose another copy." : "That looks like a scan: a picture of your résumé, with no text to read. Choose the document it was made from, or type your details in.");
+    try {
+      fields = profileFromLines(ext === "docx" ? joinWrapped(lines) : lines, links);
+    } catch (error) {
+      console.error("RESUME_READ_FAILED", ext, error?.name);
+      throw new Error("We opened your résumé but couldn’t make sense of it. Try a Word version, or type your details in.");
+    }
   }
   return { ...fields, original, format: ext };
 }
