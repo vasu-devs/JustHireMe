@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { collectionStatus, runCollection } from "../server/collector.js";
 import { collect } from "../server/catalog.js";
 import { forget, readArchive } from "../server/archive.js";
-import { decodeFeed } from "../server/feed.js";
 import { pruneCatalog } from "../src/jobs/catalog.js";
 import { normalize, sources } from "../server/sources.js";
 import { postingKey } from "../src/jobs/openingLinks.js";
@@ -20,7 +19,7 @@ function fetchRows(source) { return jobs.filter(job => job.source === source.slu
 // What a visitor sees at `now`: the published feed, with expired rows dropped.
 async function activeCatalog(store, now) {
   forget();
-  const catalog = await readArchive(async c => decodeFeed(await c.body()), { store, now, spare:async () => null });
+  const catalog = await readArchive(async c => c.jobs(), { store, now, spare:async () => null });
   const shown = pruneCatalog(catalog, now);
   return { ...shown, total:shown.jobs.length };
 }
@@ -107,7 +106,7 @@ test("interrupted runs are visible and a missing public page can be rebuilt",asy
   runs.unshift({slot:"killed",report:{state:"running",started:new Date(start).toISOString()}});
   assert.equal((await collectionStatus(store,start+91000)).state,"running");
   assert.equal((await collectionStatus(store,start+331000)).state,"interrupted");
-  const feed=[...store.files.keys()].find(name=>name.endsWith("/feed.0"));
+  const feed=[...store.files.keys()].find(name=>name.endsWith("/text.0.0"));
   assert.ok(feed);
   store.files.delete(feed);
   store.kept.clear();
@@ -152,7 +151,7 @@ test("age cutoff applies on successful scans, provider edits, recovery and exact
 
 test("older stored snapshots are filtered at read time, even before the next collection",async()=>{
   const {run,store}=fixture();
-  const posted=new Date(start-30*day+1000).toISOString();
+  const posted=new Date(start-60*day+1000).toISOString();
   await run(start,source=>fetchRows(source).map(row=>({...row,posted})));
   assert.equal((await activeCatalog(store,start)).total,2);
   const active=await activeCatalog(store,start+1000);

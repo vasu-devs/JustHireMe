@@ -3,7 +3,7 @@
 // jobs themselves don't exist, and nothing here ever leaves the test.
 import { brotliDecompressSync } from "node:zlib";
 import { collect } from "../server/catalog.js";
-import { encodeFeed } from "../server/feed.js";
+import { splitFeed } from "../server/feed.js";
 import { listingFacts } from "../server/listingFacts.js";
 import { normalize, sources } from "../server/sources.js";
 
@@ -36,5 +36,7 @@ export async function fixture(now = Date.now(), change, revision = "00000000-111
   const snapshot = await collect(null, now, async source => rows.get(source.slug).map(row => normalize(source, row, now)).filter(Boolean), boards);
   const jobs = snapshot.jobs.map(listingFacts);
   const feed = { ...snapshot, revision, total:jobs.length, jobs };
-  return { jobs, body:brotliDecompressSync(encodeFeed(feed)).toString() };
+  // 24 jobs in India, 16 in the United States and 8 in Britain: the first two have a part of their own.
+  const { list, parts } = splitFeed(feed, 6, 10), text = body => brotliDecompressSync(body).toString();
+  return { jobs, site:new Map([["/api/openings", text(list)], ...parts.map((part, i) => ["/api/openings?part=" + i + "&revision=" + revision, text(part)])]) };
 }

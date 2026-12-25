@@ -1,13 +1,11 @@
 import { workdaySites } from "../src/jobs/employerLinks.js";
-// These employers publish hundreds of roles a month. Keep the last week or two
-// so that no single one fills the board.
-const windows = {
-  7:"BoschGroup DrReddysLaboratoriesLimited AECOM2 NielsenIQ Eurofins SopraSteria1 EgisGroup SyngentaGroup Experian Sutherland " +
-    "TurnerTownsend SikaAG Ubisoft2 IQEQ Cielo2 AccorHotel NorthwesternMedicine Equinox KIPP Entain lucidmotors",
-  14:"openai snowflake anthropic elastic roblox rocketlab nebius scaleai reddit pinterest gopuff weloglobal spotify wpp charliehealth " +
-    "sierra epicgames scopely ogilvy riotgames grafanalabs Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments",
-};
-const windowOf = new Map(Object.entries(windows).flatMap(([days, slugs]) => slugs.split(" ").map(slug => [slug, Number(days)])));
+// These employers publish hundreds of roles a month. Keep their last month, so
+// that no single one fills the board. Everyone else's stay for two (see catalog.js).
+const busy = 30, busiest = new Set((
+    "BoschGroup DrReddysLaboratoriesLimited AECOM2 NielsenIQ Eurofins SopraSteria1 EgisGroup SyngentaGroup Experian Sutherland " +
+    "TurnerTownsend SikaAG Ubisoft2 IQEQ Cielo2 AccorHotel NorthwesternMedicine Equinox KIPP Entain lucidmotors " +
+    "openai snowflake anthropic elastic roblox rocketlab nebius scaleai reddit pinterest gopuff weloglobal spotify wpp charliehealth " +
+    "sierra epicgames scopely ogilvy riotgames grafanalabs Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments").split(" "));
 // SmartRecruiters lists one country at a time. India unless named here.
 const countries = { AccorHotel:["in","gb"], AECOM2:["in","gb"], Experian:["in","gb"], Wise:["in","gb"], Entain:["gb","in"], Primark:["gb","in"],
   NorthwesternMedicine:["us"], Equinox:["us"], KIPP:["us"],
@@ -95,7 +93,7 @@ export function sourceFor(provider, slug, company) {
     if (!Object.hasOwn(workdaySites,slug)) throw Error("Unverified Workday site");
     const [host,site] = workdaySites[slug].split("/");
     const listed = countries[slug] === undefined ? ["in","uk"] : countries[slug];
-    return {provider,slug,company,url:"https://" + host + "/wday/cxs/" + host.split(".")[0] + "/" + site, ...(listed ? { windowDays:14, countries:listed } : {})};
+    return {provider,slug,company,url:"https://" + host + "/wday/cxs/" + host.split(".")[0] + "/" + site, ...(listed ? { windowDays:busy, countries:listed } : {})};
   }
   const url = {
     ashby: "https://api.ashbyhq.com/posting-api/job-board/" + slug + "?includeCompensation=true",
@@ -105,7 +103,7 @@ export function sourceFor(provider, slug, company) {
     smartrecruiters: "https://api.smartrecruiters.com/v1/companies/" + slug + "/postings",
   }[provider];
   if (typeof url !== "string") throw Error("Unsupported provider");
-  return { provider, slug, company, url, ...(windowOf.has(slug) ? { windowDays:windowOf.get(slug) } : {}),
+  return { provider, slug, company, url, ...(busiest.has(slug) ? { windowDays:busy } : {}),
     ...(provider === "smartrecruiters" ? { countries:countries[slug] || ["in"] } : {}) };
 }
 

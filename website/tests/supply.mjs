@@ -155,20 +155,24 @@ test("where the work happens is read from the opening itself, not from the compa
   assert.equal(where("Build things.","Remote Sensing Engineer"),"Not listed");
 });
 
-test("weekly boards keep the shorter deadline on the server, during outages and offline",async()=>{
+test("busy boards keep the shorter deadline on the server, during outages and offline",async()=>{
   const s=source("BoschGroup");
-  const row={id:"test",provider:s.provider,source:s.slug,posted:new Date(now-6*day).toISOString()};
+  const row={id:"test",provider:s.provider,source:s.slug,posted:new Date(now-29*day).toISOString()};
   let requestDays;
   const first=await collect(null,now,(_s,_n,_signal,_stats,days)=>{requestDays=days;return [row]},[s]);
-  assert.equal(requestDays,7);
+  assert.equal(requestDays,30);
   assert.equal(Date.parse(first.jobs[0].expires),now+day);
   const second=await collect(first,now+100,()=>{throw Error("offline")},[s]);
   assert.equal(second.jobs[0].stale,true);
-  assert.equal(freshJobs(second.jobs,30,now+day).length,0);
+  assert.equal(freshJobs(second.jobs,60,now+day).length,0);
   const edited=await collect(first,now+day,()=>[{...row,posted:new Date(now).toISOString()}],[s]);
   assert.equal(edited.jobs.length,0);
   const earlier=await collect(null,now,()=>[{...row,expires:new Date(now+500).toISOString()}],[s]);
   assert.equal(Date.parse(earlier.jobs[0].expires),now+500);
+  // Everyone else’s stay for two months, unless the setting says less.
+  const other=source("gitlab"), asked=async(...rest)=>{ let seen; await collect(null,now,(_s,_n,_signal,_stats,days)=>{seen=days;return []},[other],false,...rest); return seen; };
+  assert.equal(await asked(),60);
+  assert.equal(await asked(14),14);
 });
 
 test("substantial SmartRecruiters qualifications can contain the whole role",()=>{

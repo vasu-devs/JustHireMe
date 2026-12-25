@@ -1,17 +1,33 @@
 import { postingKey, publicId } from "./openingLinks.js";
 import { reviewed } from "./reviewed.js";
 import { catalogAge, catalogDays, countBoards, day, expiresAt, freshJobs, retentionDays } from "./freshness.js";
+import { homeCountry } from "./places.js";
 import { deviceStore } from "./storage.js";
 
-// The offline copy holds only the public feed, compressed, and lives apart
+// The offline copy holds only what was downloaded, compressed, and lives apart
 // from the notebook. Writing it can never hold up a save or a search.
-const shelf = "jhm-public-jobs", feedUrl = "/api/openings";
+const shelf = "jhm-public-jobs", listUrl = "/api/openings";
+const partUrl = (revision, at) => listUrl + "?part=" + at + "&revision=" + revision;
 export const recentCatalog = checked => catalogAge(checked) !== "expired";
+const open = async () => typeof caches === "undefined" || typeof CompressionStream === "undefined" ? null : caches.open(shelf);
 
-async function keep(chunks, tag) {
-  if (typeof caches === "undefined" || typeof CompressionStream === "undefined") return false;
-  const body = new Blob(chunks).stream().pipeThrough(new CompressionStream("gzip"));
-  await (await caches.open(shelf)).put(feedUrl, new Response(body, { headers:tag ? { ETag:tag } : {} }));
+async function keep(address, body, tag) {
+  const cache = await open();
+  if (!cache) return false;
+  await cache.put(address, new Response(new Blob([body]).stream().pipeThrough(new CompressionStream("gzip")), { headers:tag ? { ETag:tag } : {} }));
+  return true;
+}
+async function kept(address) {
+  const saved = await (await open())?.match(address);
+  return saved && { tag:saved.headers.get("ETag"), body:saved.body.pipeThrough(new DecompressionStream("gzip")) };
+}
+
+// The list goes in last, once the descriptions that were asked for are beside
+// it. Until then the one from last time stays whole.
+async function keepList(body, tag, revision) {
+  if (!await keep(listUrl, body, tag)) return false;
+  const cache = await open();
+  for (const { url } of await cache.keys()) if (url.includes("?part=") && !url.endsWith("&revision=" + revision)) await cache.delete(url);
   // Boards saved before 2027 kept 22 MB of listings beside the notebook.
   const db = await deviceStore();
   db?.transaction("notebook", "readwrite").objectStore("notebook").delete("public-catalog:v1");
@@ -19,11 +35,15 @@ async function keep(chunks, tag) {
 }
 
 export async function offlineCatalog() {
-  if (typeof caches === "undefined") return;
-  const saved = await (await caches.open(shelf)).match(feedUrl);
+  const saved = await kept(listUrl).catch(() => null);
   if (!saved) return;
-  const catalog = await readFeed(saved.body.pipeThrough(new DecompressionStream("gzip")));
-  return { ...catalog, tag:saved.headers.get("ETag"), failed:true, cached:true };
+  let catalog = accept(await new Response(saved.body).json());
+  // The rest is read when it is wanted, from here if it was ever downloaded.
+  for (const at of nearby(catalog)) {
+    const part = await kept(partUrl(catalog.revision, at));
+    if (part) catalog = withText(catalog, [at], fill(catalog, await readPart(part.body, catalog.revision)));
+  }
+  return { ...catalog, tag:saved.tag, failed:true, cached:true };
 }
 
 export async function forgetCatalog() {
@@ -48,17 +68,41 @@ function validLink(job) {
   return !!key && key.provider === job.provider && key.slug === job.source && job.id === publicId(key);
 }
 
-function accept(list, texts) {
-  const { jobs: rows, checked, revision, total, boards = [], retentionDays: days } = list;
-  if (!Array.isArray(rows) || !recentCatalog(checked) || !/^[a-f0-9-]{36}$/.test(revision)) throw new Error("Invalid feed");
-  if (rows.length !== total || new Set(rows.map(row => row.id)).size !== total) throw new Error("Incomplete catalog");
-  const jobs = rows.map((job, i) => ({ ...job, description:texts?.[i] ?? "", matches:[], is_open:true })).filter(validLink);
+function accept(list) {
+  const { jobs: rows, checked, revision, total, parts, boards = [], retentionDays: days } = list;
+  if (!Array.isArray(rows) || !Array.isArray(parts) || !recentCatalog(checked) || !/^[a-f0-9-]{36}$/.test(revision)) throw new Error("Invalid feed");
+  if (rows.length !== total || parts.reduce((sum, part) => sum + part.jobs, 0) !== total || new Set(rows.map(row => row.id)).size !== total) throw new Error("Incomplete catalog");
+  // Jobs are listed part by part, so its place in the list says where a job's description is.
+  let at = 0, end = parts[0]?.jobs;
+  const jobs = rows.map((job, i) => {
+    while (i >= end) end += parts[++at].jobs;
+    return { ...job, part:at, description:"", matches:[], is_open:true };
+  }).filter(validLink), whole = jobs.length === total;
   // One employer in a hundred being unreachable is an ordinary day. Say so
   // only when enough are missing to change what someone would find.
-  const missing = boards.filter(board => board.failed).length;
-  return pruneCatalog({ checked, boards, jobs, retentionDays:retentionDays(days),
-    partial: missing * 10 > boards.length || jobs.length !== total,
-    revision: jobs.length === total ? revision : undefined });
+  const failed = boards.filter(board => board.failed).length;
+  return pruneCatalog({ checked, boards, jobs, retentionDays:retentionDays(days), revision, whole,
+    places:parts.map(part => part.place), missing:parts.map((_, i) => i),
+    partial: failed * 10 > boards.length || !whole });
+}
+
+// Someone who asked their browser to save data gets what they open and nothing else.
+export const frugal = () => !!globalThis.navigator?.connection?.saveData;
+// Every posting is on its way. Comparing jobs with a résumé waits for the last one.
+export const arriving = catalog => !!catalog.preview || !!catalog.missing?.length && !catalog.stuck && !frugal();
+
+// The parts someone needs first: their own country, and jobs open to more than one.
+export function nearby({ places, missing }, home = homeCountry()) {
+  const own = places.includes(home) ? home : "other";
+  return home ? missing.filter(at => places[at] === own || places[at] === "any") : missing;
+}
+
+// Give the jobs their descriptions. A job keeps its object unless it gained one,
+// so nothing already worked out about the others is thrown away.
+const fill = (catalog, text) => new Map(catalog.jobs.filter(job => !job.description && text.has(job.id)).map(job => [job.id, { ...job, description:text.get(job.id) }]));
+export function withText(catalog, parts, filled) {
+  if (!parts.some(at => catalog.missing?.includes(at))) return catalog;
+  return { ...catalog, jobs:catalog.jobs.map(job => filled.get(job.id) || job), missing:catalog.missing.filter(at => !parts.includes(at)) };
 }
 
 // Let the page show the list, paint and answer clicks between batches of
@@ -66,19 +110,17 @@ function accept(list, texts) {
 // comes back ahead of the browser's own store, which the list waits for.
 const breathe = () => new Promise(done => setTimeout(done));
 
-// The first line lists every job. The remaining lines hold the descriptions in
-// the same order (see server/feed.js). `show` gets the whole list as soon as
-// its line arrives. Nothing counts as loaded until the last line does.
-async function readFeed(stream, { show, chunks } = {}) {
-  const reader = stream.getReader(), decoder = new TextDecoder(), texts = [];
-  let rest = "", list, ended = false, parsed = 0;
-  function line(text) {
-    if (!list) {
-      list = JSON.parse(text + "]}");
-      const preview = accept(list);
-      show?.({ ...preview, preview:true });
-    } else if (text === "]}") ended = true;
-    else if (text) texts.push(JSON.parse(text.endsWith(",") ? text.slice(0,-1) : text));
+// One description a line, each with its job's ID (see server/feed.js). Nothing
+// counts until the last line arrives.
+async function readPart(stream, revision, chunks) {
+  const reader = stream.getReader(), decoder = new TextDecoder(), text = new Map();
+  let rest = "", head, ended = false, parsed = 0;
+  function line(words) {
+    if (!head) {
+      head = JSON.parse(words + "]}");
+      if (head.revision !== revision) throw new Error("Another day’s descriptions");
+    } else if (words === "]}") ended = true;
+    else if (words) text.set(...JSON.parse(words.endsWith(",") ? words.slice(0,-1) : words));
   }
   try {
     for (let more = true; more;) {
@@ -88,36 +130,71 @@ async function readFeed(stream, { show, chunks } = {}) {
       rest += done ? decoder.decode() : decoder.decode(value, { stream:true });
       const lines = rest.split("\n");
       rest = done ? "" : lines.pop();
-      for (const text of lines) {
-        line(text);
-        if ((parsed += text.length) > 250000) { parsed = 0; await breathe(); }
+      for (const words of lines) {
+        line(words);
+        if ((parsed += words.length) > 250000) { parsed = 0; await breathe(); }
       }
     }
   } catch (error) {
     reader.cancel().catch(() => {});
     throw error;
   }
-  if (!ended || texts.length !== list.jobs.length) throw new Error("Incomplete catalog");
-  return accept(list, texts);
+  if (!ended) throw new Error("Incomplete descriptions");
+  return text;
 }
 
-export async function loadCatalog(signal, { show, stored, kept } = {}) {
-  // A single public GET, with no user-selected parameters or credentials.
-  const response = await fetch(feedUrl, {
-    credentials: "omit", referrerPolicy: "no-referrer", signal, cache: "no-cache", redirect: "error",
-  });
-  if (!response.ok) throw new Error("Could not refresh employer listings.");
-  // Browsers present a revalidated 304 as a 200 with the full cached body.
-  // Reuse the copy that is already read instead of parsing it twice.
-  const tag = response.headers.get("ETag");
-  const prior = tag && await stored;
-  if (prior?.revision && prior.tag === tag && recentCatalog(prior.checked)) {
-    response.body.cancel().catch(() => {});
-    kept?.(prior.revision);
-    return pruneCatalog({ ...prior, failed:false });
+// Public GETs, without credentials. The only thing an address ever says is
+// which country's descriptions are wanted, never which job or which search.
+async function ask(address, signal, cache) {
+  const response = await fetch(address, { credentials: "omit", referrerPolicy: "no-referrer", signal, cache, redirect: "error" });
+  if (!response.ok) throw Object.assign(new Error("Could not refresh employer listings."), { status:response.status });
+  return response;
+}
+
+// Read some parts, from this device if they are here. What comes back goes to
+// `withText`, along with the list as it is by then.
+export async function loadText(catalog, parts, signal) {
+  const found = new Map();
+  await Promise.all(parts.map(async at => {
+    const address = partUrl(catalog.revision, at), saved = await kept(address).catch(() => null);
+    let text = saved && await readPart(saved.body, catalog.revision).catch(() => null);
+    if (!text) {
+      const chunks = [];
+      text = await readPart((await ask(address, signal, "no-store")).body, catalog.revision, chunks);
+      await keep(address, new Blob(chunks)).catch(() => {});
+    }
+    for (const [id, words] of text) found.set(id, words);
+  }));
+  return fill(catalog, found);
+}
+
+export async function loadCatalog(signal, { show, stored, kept:done } = {}) {
+  for (let again = false;; again = true) {
+    const response = await ask(listUrl, signal, again ? "reload" : "no-cache");
+    // Browsers present a revalidated 304 as a 200 with the full cached body.
+    // Reuse the copy that is already read instead of parsing it twice.
+    const tag = response.headers.get("ETag");
+    const prior = tag && await stored;
+    let catalog, body;
+    if (prior?.revision && prior.tag === tag && recentCatalog(prior.checked)) {
+      response.body.cancel().catch(() => {});
+      catalog = pruneCatalog({ ...prior, failed:false });
+    } else {
+      body = await response.text();
+      catalog = accept(JSON.parse(body));
+      show?.({ ...catalog, preview:true });
+    }
+    const near = nearby(catalog);
+    try { catalog = withText(catalog, near, near.length ? await loadText(catalog, near, signal) : new Map()); }
+    catch (error) {
+      if (signal?.aborted) throw error;
+      // A new collection went out between the two. Take its list, once.
+      if (error.status === 404 && !again) continue;
+      // Every job is still there to read by title, employer and place.
+      return { ...catalog, stuck:true };
+    }
+    if (!body) done?.(catalog.revision);
+    else if (catalog.whole) keepList(body, tag, catalog.revision).then(saved => { if (saved) done?.(catalog.revision); }).catch(() => {});
+    return catalog;
   }
-  const chunks = [];
-  const catalog = await readFeed(response.body, { show, chunks });
-  if (catalog.revision) keep(chunks, tag).then(saved => { if (saved) kept?.(catalog.revision); }).catch(() => {});
-  return catalog;
 }

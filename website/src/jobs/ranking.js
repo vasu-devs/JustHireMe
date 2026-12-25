@@ -7,7 +7,7 @@ const unnamed = new WeakMap();
 
 // Jobs age out of the list all day. The same collection keeps its ranking.
 function feedOf(catalog) {
-  if (catalog.revision) return catalog.revision;
+  if (catalog.revision) return [catalog.revision, ...catalog.missing || []].join(":");
   if (!unnamed.has(catalog.jobs)) unnamed.set(catalog.jobs, "feed-" + ++count);
   return unnamed.get(catalog.jobs);
 }
@@ -98,7 +98,7 @@ export async function rankedCatalog(catalog, profile, manual) {
     task = last = { key, task:++count, catalog, profile, manual };
     task.pending = new Promise(done => { task.resolve = done; });
     try {
-      start().worker.postMessage({ task:task.task, feed:feedOf(catalog), saved:!!catalog.revision, profile, manual });
+      start().worker.postMessage({ task:task.task, feed:feedOf(catalog), saved:!!catalog.revision && !catalog.missing?.length && !catalog.erased, profile, manual });
     } catch {
       rankHere(task);
     }

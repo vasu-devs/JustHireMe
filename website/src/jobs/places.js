@@ -245,10 +245,9 @@ export const countryCode = code => code && (code === "uk" ? "GB" : code.toUpperC
 export const sameName = (a,b) => key(a || "") === key(b || "");
 export const regionCovers = (region,country) => region === "global" || !!covers[region]?.includes(country);
 
-// The country this clock is set to. It is only used on this computer.
-export function countryHere() {
-  try {
-    const { country } = knownPlace((Intl.DateTimeFormat().resolvedOptions().timeZone || "").split("/").at(-1).replaceAll("_", " ")) || {};
-    return country ? placeName({ country }) : "";
-  } catch { return ""; }
+// The country this clock is set to.
+export function homeCountry() {
+  try { return knownPlace((Intl.DateTimeFormat().resolvedOptions().timeZone || "").split("/").at(-1).replaceAll("_", " "))?.country || ""; }
+  catch { return ""; }
 }
+export const countryHere = () => homeCountry() && placeName({ country:homeCountry() });

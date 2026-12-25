@@ -31,7 +31,7 @@ Ten workers share 200 seconds of the function’s 300. `npm run collect` allows 
 
 `server/boards.js` lists the employers: 334 on Ashby, Greenhouse, Lever, SmartRecruiters, Recruitee and Workday. A few rules keep the list useful.
 
-- **Window.** 30 days by default. Employers that post hundreds of jobs a month keep 7 or 14, so none fills the board.
+- **Window.** 60 days by default. Employers that post hundreds of jobs a month keep 30, so none fills the board.
 - **Country.** SmartRecruiters is read one country at a time. India unless `countries` in `boards.js` says otherwise.
 - **Newest first.** SmartRecruiters and Workday need one request per job, so each employer is limited to its newest 150. Jobs already known are not requested again.
 - **Duplicates.** Postings with the same employer, title, place and text appear once.
@@ -45,7 +45,7 @@ Most Workday sites refuse automated readers. Leave those out. Do not work around
 
 ### How long a job stays
 
-A job’s clock starts when it was published or first seen, whichever is earlier. Editing the posting does not restart it. `JOB_RETENTION_DAYS` can shorten 30 days to as few as 7. An employer’s own deadline, a successful read without the job, or two days of failed reads end it sooner.
+A job’s clock starts when it was published or first seen, whichever is earlier. Editing the posting does not restart it. `JOB_RETENTION_DAYS` can shorten 60 days to as few as 7. An employer’s own deadline, a successful read without the job, or two days of failed reads end it sooner.
 
 If collection stops, the last good board stays up with its date for seven days. Each job still ends on its own day.
 
@@ -65,7 +65,7 @@ A page must never load the whole feed to show one job. The earlier version did, 
 
 Every release carries `data/openings.br`. If the database is unavailable, that copy is served. Run `npm run collect` before a release so it is recent.
 
-The first line of `/api/openings` is every job without its description, about 4% of the bytes. That is enough to browse, search and save. Descriptions follow, newest 40 first. The board keeps the complete list in Cache Storage and compares revisions on return. Vercel’s edge holds one copy until the next collection clears it.
+`/api/openings` is every job without its description, about 5% of the bytes. That is enough to draw the board. Descriptions are in parts, `?part=3&revision=…`, one country at a time. The browser takes its own country’s and the ones open to several countries straight away. It takes the rest when someone searches, asks a question, adds a résumé, or reaches a job from elsewhere. With data saver on, only the last of those. Every description carries its job’s ID and every address its revision, so a list and a part from different days cannot be mixed. What was read is kept in Cache Storage until the next collection. Vercel’s edge holds the list until a collection clears it, and parts for two days. Its cache takes at most 10 MB per answer, which is why no part comes near that.
 
 **Testing the database.** `npm test` runs one scenario against an in-memory stand-in and against a real Postgres, which it starts in `/var/tmp` and throws away. That needs the `postgresql` package. Without it, the real half is skipped.
 

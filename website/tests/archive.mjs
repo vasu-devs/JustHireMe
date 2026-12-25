@@ -7,7 +7,7 @@ import { brotliDecompressSync } from "node:zlib";
 import { failure, forget, publish, readArchive } from "../server/archive.js";
 import { store } from "../server/store.js";
 import { memoryStore } from "./memory-store.mjs";
-import { encodeFeed, decodeFeed } from "../server/feed.js";
+import { joinFeed, splitFeed } from "../server/feed.js";
 import { jobPath } from "../src/jobs/publicLinks.js";
 
 const now = Date.now();
@@ -63,9 +63,13 @@ test("each route reads only what it shows, and an outage never empties the board
     const response = await request("/",headers,query);
     return {...response,bytes:held.reads.reduce((n,read)=>n+read.bytes,0)};
   };
-  const feed = await cost();
-  assert.equal(feed.status,200);
-  assert.equal(decodeFeed(feed.body).jobs.length,1200);
+  const list = await cost();
+  assert.equal(list.status,200);
+  const {revision,parts} = JSON.parse(brotliDecompressSync(list.body));
+  const texts = await Promise.all(parts.map((_,i)=>cost({part:String(i),revision})));
+  assert.deepEqual(joinFeed(list.body,texts.map(part=>part.body)).jobs.map(job=>job.description).sort(),jobs.map(job=>job.description).sort());
+  const feed = {...list,bytes:list.bytes+texts.reduce((n,part)=>n+part.bytes,0)};
+  assert.ok(list.bytes<feed.bytes/10,"the list alone read "+list.bytes+" of "+feed.bytes);
   const job = await cost({view:"job",slug:jobPath(jobs[5]).slice(10)});
   assert.equal(job.status,200);
   assert.ok(job.body.includes("Role 5"));
@@ -81,14 +85,23 @@ test("each route reads only what it shows, and an outage never empties the board
   assert.ok(again.bytes<2000);
   assert.match(feed.headers["Vercel-CDN-Cache-Control"],/s-maxage=86400,.*stale-if-error=604800/);
   assert.equal(feed.headers["Vercel-Cache-Tag"],"jobs");
+  // Descriptions never change at their address. Clearing the list leaves them be.
+  assert.equal(texts[0].headers["Vercel-Cache-Tag"],undefined);
+  assert.match(texts[0].headers["Vercel-CDN-Cache-Control"],/s-maxage=172800/);
+  for (const query of [{part:"99",revision},{part:"-1",revision},{part:"0",revision:"0".repeat(36)},{part:"0"},{part:["0","1"],revision}]) {
+    const gone = await cost(query);
+    assert.equal(gone.status,404,JSON.stringify(query));
+    assert.ok(gone.bytes<2000,"nothing is read for "+JSON.stringify(query));
+    assert.match(gone.headers["Vercel-CDN-Cache-Control"],/s-maxage=60,/);
+  }
 
-  // Twenty visitors at once with nothing kept: one manifest and one feed.
+  // Twenty visitors at once with nothing kept: one manifest and one list.
   forget();
   held.kept.clear();
   held.reads.length = 0;
   await Promise.all(Array.from({length:20},()=>request()));
   assert.deepEqual(held.reads.map(read=>read.name),["catalog",...Array(held.reads.length-1).fill("file")]);
-  assert.equal(held.reads.length-1,[...held.files.keys()].filter(name=>name.includes("/feed.")).length);
+  assert.equal(held.reads.length-1,[...held.files.keys()].filter(name=>name.includes("/list.")).length);
   // Three page views share one reading of the page index.
   held.reads.length = 0;
   for (const view of ["directory","sitemap","rss"]) assert.equal((await request("/",{},pages(view))).status,200);
@@ -101,8 +114,7 @@ test("each route reads only what it shows, and an outage never empties the board
   assert.equal(await readArchive(c=>c.meta.total,{spare:async()=>null}),1200);
   forget();
   held.kept.clear();
-  const body = encodeFeed({...snapshot,revision:"b".repeat(36),total:3,jobs:jobs.slice(0,3)});
-  const spare = async()=>({meta:decodeFeed(body),body:async()=>body});
+  const spare = async()=>({meta:{...snapshot,jobs:undefined,total:3},...splitFeed({...snapshot,revision:"b".repeat(36),total:3,jobs:jobs.slice(0,3)})});
   assert.equal((await readArchive(c=>c.meta.total,{spare})),3);
   await assert.rejects(readArchive(c=>c,{spare:async()=>null,now:now+1}),{code:"STORE_QUOTA"});
   await assert.rejects(readArchive(c=>c,{spare,now:now+8*86400000}),/No recent catalog/);
@@ -114,4 +126,28 @@ test("outage codes separate a used-up plan from a bad key, bad data and no conne
     ["Store request failed with 28P01: password authentication failed for user …","STORE_AUTH"],["Store request failed with 42883: function jhm.catalog() does not exist","STORE_SETUP"],
     ["Incomplete catalog","STORE_DATA"],["Store request failed with ENOTFOUND: getaddrinfo ENOTFOUND …","STORE_UNREACHABLE"]])
     assert.equal(failure(new Error(message)),code);
+});
+
+test("someone who took the last list still gets its descriptions, and a list from before the split is not read",async t=>{
+  const held = memoryStore();
+  t.mock.getter(store,"ready",()=>true);
+  for (const part of ["call","recall","keep"]) t.mock.method(store,part,(...args)=>held[part](...args));
+  const first = {...snapshot,jobs:jobs.slice(0,40)}, second = {...snapshot,jobs:jobs.slice(20,60)};
+  const run = async (snapshot,slot,prior) => { await held.call("claim",{token:slot,slot,known:prior?.revision ?? null,report:{},seconds:60}); return publish(snapshot,slot,{prior}); };
+  const one = await run(first,"a"), two = await run(second,"b",one);
+  forget();
+  const words = async revision => JSON.parse(brotliDecompressSync((await request("/",{},{part:"0",revision})).body)).text.map(([id])=>id);
+  assert.ok((await words(one.revision)).includes(jobs[0].id));
+  assert.ok(!(await words(two.revision)).includes(jobs[0].id));
+  assert.equal((await request("/",{},{part:"0",revision:one.revision})).status,200);
+  const three = await run(first,"c",two);
+  forget();
+  held.kept.clear();
+  assert.equal((await request("/",{},{part:"0",revision:one.revision})).status,404);
+  assert.equal((await request("/",{},{part:"0",revision:three.revision})).status,200);
+  // The first release with parts finds a collection in the old shape.
+  const { sizes, previous, ...old } = three;
+  forget();
+  held.kept.set("catalog",{...old,slices:3});
+  assert.equal(await readArchive(c=>c.shipped,{spare:async()=>({meta:snapshot,shipped:true})}),true);
 });

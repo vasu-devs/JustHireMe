@@ -21,19 +21,17 @@ let url = process.env.BOARD_URL, server, browser, down = false, slow = false, la
 
 before(async () => {
   if (!url) {
-    const { body:first } = await fixture();
+    const { site:first } = await fixture();
     server = await preview({ root, configFile:false, appType:"mpa", logLevel:"error", preview:{ host:"127.0.0.1", port:0, open:false },
       plugins:[{ name:"made-up-board", configurePreviewServer(app) {
         app.middlewares.use((req, res, next) => {
-          if (req.url !== "/api/openings") return next();
-          res.statusCode = down ? 503 : 200;
+          if (!/^\/api\/openings(?:\?part=.*)?$/.test(req.url)) return next();
+          const body = (latest || first).get(req.url);
+          res.statusCode = down ? 503 : body ? 200 : 404;
           res.setHeader("Content-Type", "application/json");
-          const body = latest || first;
-          const line = body.indexOf("\n") + 1;
-          if (!slow || down) return res.end(down ? "{}" : body);
+          if (down || !body || !slow || !req.url.includes("?")) return res.end(down || !body ? "{}" : body);
           // The whole list first, and its descriptions when `slow` ends.
-          res.write(body.slice(0, line));
-          const wait = setInterval(() => { if (!slow) { clearInterval(wait); res.end(body.slice(line)); } }, 50);
+          const wait = setInterval(() => { if (!slow) { clearInterval(wait); res.end(body); } }, 50);
         });
       } }, localApi()] });
     url = "http://127.0.0.1:" + server.httpServer.address().port + "/";
@@ -46,15 +44,17 @@ after(async () => { await browser?.close(); await server?.close(); });
 // site, only reading, and never a word from the résumé.
 const secret = /Riya|Sharma|98765|riya\.example/i;
 async function visitor(t, { path = "", width = 1440, height = 900, allow = () => false, start, ...options } = {}) {
-  const context = await browser.newContext({ viewport:{ width, height }, acceptDownloads:true, permissions:["clipboard-read", "clipboard-write"],
+  const context = await browser.newContext({ timezoneId:"Asia/Kolkata", viewport:{ width, height }, acceptDownloads:true, permissions:["clipboard-read", "clipboard-write"],
     ...options });
-  const page = await context.newPage(), wrong = [];
+  const page = await context.newPage(), wrong = [], parts = [];
   page.setDefaultTimeout(20000);
   page.on("pageerror", error => wrong.push("page error: " + error.message));
   page.on("console", message => { if (/violates.*policy/i.test(message.text())) wrong.push(message.text()); });
   context.on("request", request => {
     const target = request.url();
     if (/^(?:blob|data):/.test(target) || allow(request) || request.serviceWorker() && offlineAsset(request, url)) return;
+    // Asking for descriptions says which country's, and never anything else.
+    if (/\/api\/openings\?/.test(target)) /\?part=\d+&revision=[\da-f-]{36}$/.test(target) ? parts.push(+/part=(\d+)/.exec(target)[1]) : wrong.push(target);
     if (new URL(target).origin !== new URL(url).origin || request.method() !== "GET" || secret.test(decodeURIComponent(target) + JSON.stringify(request.headers()) + request.postData()))
       wrong.push(request.method() + " " + target);
   });
@@ -65,7 +65,7 @@ async function visitor(t, { path = "", width = 1440, height = 900, allow = () =>
   });
   await page.goto(url + path);
   const button = (name, within = page) => within.getByRole("button", typeof name === "string" ? { name, exact:true } : { name });
-  return { context, page, wrong, button, cards:page.locator(".job .job-top, .tiles:not(.past) .tile"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
+  return { context, page, wrong, parts, button, cards:page.locator(".job .job-top, .tiles:not(.past) .tile"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
     search:page.getByLabel("Search jobs", { exact:true }), count:page.locator(".asking output"),
     // Whatever isn't on the header's one line is in its menu.
     async go(key, press = "click") {
@@ -277,7 +277,7 @@ test("jobs that open and close while someone is reading leave the one in hand al
     old.splice(0, old.length, ...old.filter(row => row.title !== gone));
     for (const [i, title] of ["Night Porter", "Harbour Pilot"].entries()) lists[i].push({ id:6000000 + i, title, location:{ name:"Oslo, Norway" }, absolute_url:"https://job-boards.greenhouse.io/" + [...rows.keys()][i] + "/jobs/" + (6000000 + i),
       first_published:new Date(Date.now() - 60000).toISOString(), content:post(["Keep watch"], ["Patience"]) });
-  }, "00000000-1111-4222-8333-555555555555")).body;
+  }, "00000000-1111-4222-8333-555555555555")).site;
   await page.evaluate(() => dispatchEvent(new Event("online")));
   await page.waitForFunction(old => document.querySelector(".asking output").innerText !== old, total);
   const after = await names(page);
@@ -365,7 +365,7 @@ test("a job that closes while someone is applying is still recorded as sent", as
   await cards.nth(2).click();
   const [form] = await Promise.all([context.waitForEvent("page"), paper.getByRole("link", { name:/^Apply/ }).click()]);
   await form.waitForLoadState();
-  latest = (await fixture(Date.now(), rows => rows.forEach((list, slug) => rows.set(slug, list.filter(row => row.title !== title))), "00000000-1111-4222-8333-666666666666")).body;
+  latest = (await fixture(Date.now(), rows => rows.forEach((list, slug) => rows.set(slug, list.filter(row => row.title !== title))), "00000000-1111-4222-8333-666666666666")).site;
   await page.evaluate(() => dispatchEvent(new Event("online")));
   await page.waitForFunction(old => document.querySelector(".asking output").innerText !== old, total);
   await page.waitForTimeout(900);
@@ -448,10 +448,11 @@ test("someone back from an employer's page is asked once whether they sent it", 
 
 test("the board is usable before every description has arrived", async t => {
   if (!server) return t.skip("needs the made-up board");
-  t.after(() => { slow = false; });
+  t.after(() => { slow = false; latest = undefined; });
   slow = true;
   const me = await visitor(t), { page, cards, paper } = me;
   await cards.nth(5).waitFor();
+  const title = (await names(page))[0];
   await cards.first().click();
   await me.button("Save", paper).click();
   await page.keyboard.press("Escape");
@@ -466,6 +467,73 @@ test("the board is usable before every description has arrived", async t => {
   assert.equal(await me.search.inputValue(), "nurse");
   await me.go("saved");
   await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
+  // It was saved before its words were here. They are in the saved copy all the same, for the day the employer closes it.
+  await page.waitForTimeout(500);
+  latest = (await fixture(Date.now(), rows => rows.forEach((list, slug) => rows.set(slug, list.filter(row => row.title !== title))), "00000000-1111-4222-8333-777777777777")).site;
+  await page.reload();
+  await cards.first().click();
+  await page.getByText(/Here is the copy you saved/).waitFor();
+  await page.getByText("We build things people use every day.").waitFor();
+  assert.deepEqual(me.wrong, []);
+});
+
+test("someone in India reads what is open to them, and the rest of the world when they reach for it", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const settle = page => page.waitForTimeout(900);
+  // Nurses and salespeople are only wanted abroad.
+  t.after(() => { latest = undefined; });
+  latest = (await fixture(Date.now(), rows => rows.forEach((list, slug) => rows.set(slug, list.filter(row => !/India/.test(row.location.name) || !/Nurse|Account/.test(row.title)))), "00000000-1111-4222-8333-888888888888")).site;
+  const me = await visitor(t, { width:390, height:420 }), { page, cards, paper } = me;
+  await cards.nth(5).waitFor();
+  await settle(page);
+  assert.equal(me.parts.length, 1, "only one country is downloaded, not " + me.parts);
+  await cards.first().hover();
+  await page.locator(".job[data-on] .job-more").getByText("They want").waitFor();
+  assert.match(await text(page.locator(".job[data-on] .job-more")), /India|Bengaluru|Mumbai/);
+  assert.match(await text(page.locator(".find .sub")), /The ones you can take from India come first/);
+  // Further down are jobs somewhere else. Their words come when they are about to be seen.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await settle(page);
+  assert.ok(me.parts.length > 1, "nothing came for the jobs abroad");
+  assert.equal(new Set(me.parts).size, me.parts.length, "nothing is downloaded twice");
+  await cards.last().click();
+  await paper.waitFor();
+  await me.button("The whole posting", paper).click();
+  await paper.getByText("We build things people use every day.").waitFor();
+  assert.deepEqual(me.wrong, []);
+
+  // A search looks through every posting, so it brings them all.
+  const other = await visitor(t, { width:390, height:420 });
+  await other.cards.nth(5).waitFor();
+  await settle(other.page);
+  assert.equal(other.parts.length, 1);
+  await other.search.click();
+  await settle(other.page);
+  assert.equal(other.parts.length, 3);
+
+  // With data saver on it stays at what is open to them.
+  const careful = await visitor(t, { width:390, height:420, start:context => context.addInitScript(() => Object.defineProperty(navigator, "connection", { value:{ saveData:true } })) });
+  await careful.cards.nth(5).waitFor();
+  await careful.search.fill("frontend");
+  await settle(careful.page);
+  assert.ok((await names(careful.page)).every(title => /frontend/i.test(title)));
+  assert.equal(careful.parts.length, 1, "nothing more than they can see: " + careful.parts);
+});
+
+test("when descriptions don’t arrive every job is still listed, and opening one tries again", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  let broken = true;
+  const me = await visitor(t, { start:context => context.route(/openings\?part=/, route => broken ? route.fulfill({ status:503, body:"" }) : route.fallback()) }), { page, cards, paper } = me;
+  await cards.nth(5).waitFor();
+  await page.waitForTimeout(500);
+  await cards.first().click();
+  await paper.getByText(/The posting didn’t load\. It’s on .+’s own page\./).waitFor();
+  assert.ok(await me.button(/^Apply/, paper).or(paper.getByRole("link", { name:/^Apply/ })).count());
+  await page.keyboard.press("Escape");
+  await paper.waitFor({ state:"detached" });
+  broken = false;
+  await cards.first().click();
+  await paper.getByRole("heading", { name:"They want" }).waitFor();
   assert.deepEqual(me.wrong, []);
 });
 

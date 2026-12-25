@@ -2,7 +2,7 @@
 export const day = 86400000;
 export function retentionDays(value) {
   const days = Number(value);
-  return Number.isInteger(days) && days >= 7 && days <= 30 ? days : 30;
+  return Number.isInteger(days) && days >= 7 && days <= 60 ? days : 30;
 }
 
 // A collection runs every day. When one is missed, keep showing the last good

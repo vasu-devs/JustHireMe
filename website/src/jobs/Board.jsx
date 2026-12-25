@@ -133,7 +133,7 @@ const room = () => Math.min(innerWidth < 1700 ? 1320 : 1652, document.documentEl
 const fitting = width => Math.max(1, Math.floor((width + gap) / (least + gap)));
 
 // Every open job, one small tile each. Only the tiles near the window are on the page.
-export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open, choose, close, save, applied, children }) {
+export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark, open, choose, close, save, applied, children }) {
   const turn = asked + !!fits, grid = useRef(null), touch = useRef(false), last = useRef({ t:0, x:0, y:0 }), timer = useRef(0), now = useRef(null), origin = useRef(null);
   const [hot, setHot] = useState(null), [tab, setTab] = useState(0), [row, setRow] = useState(0), [width, setWidth] = useState(room), [lettered, setLettered] = useState(false);
   const held = useRef(null);
@@ -228,7 +228,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, Mark, open
     if (!window.requestIdleCallback) return;
     const waiting = visible.filter(role => !role.job.fit || role.job.fit.unread);
     let id = requestIdleCallback(function next(time) {
-      while (waiting.length && time.timeRemaining() > 6) read(waiting.shift().job);
+      while (waiting.length && time.timeRemaining() > 6) { const { job } = waiting.shift(); if (!read(job)) need?.(job); }
       if (waiting.length) id = requestIdleCallback(next);
     });
     return () => cancelIdleCallback(id);

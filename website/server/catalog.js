@@ -2,7 +2,8 @@ import { sources, readBoard } from "./sources.js";
 import { reviewed } from "../src/jobs/reviewed.js";
 import { countBoards, day as DAY, expiresAt, freshJobs, retentionDays } from "../src/jobs/freshness.js";
 
-const windowDays = () => retentionDays(process.env.JOB_RETENTION_DAYS);
+// Two months. A job leaves sooner, the day its employer takes it down.
+const windowDays = () => retentionDays(process.env.JOB_RETENTION_DAYS || 60);
 
 export async function collect(previous, now = Date.now(), read = readBoard, targets = sources, retryFailed = false, days = windowDays(), budget = 200000) {
   days = retentionDays(days);
@@ -32,7 +33,7 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
     for (const [i, source] of pending) {
       const { provider, slug, company } = source;
       const key = provider + ":" + slug;
-      const boardDays = Math.min(days, retentionDays(source.windowDays));
+      const boardDays = source.windowDays ? Math.min(days, source.windowDays) : days;
       const last = previousBoards.get(key);
       const cached = bySource.get(key) || [];
       if (retryFailed && last && !last.failed && last.verified?.slice(0, 10) === checked.slice(0, 10)) {

@@ -7,7 +7,6 @@ import { invalidateByTag } from "@vercel/functions";
 import { catalogAge, day } from "../src/jobs/freshness.js";
 import { collect, due } from "./catalog.js";
 import { bundled, failure, pause, publish, stored } from "./archive.js";
-import { decodeFeed } from "./feed.js";
 import { store as database } from "./store.js";
 
 // Longer than the function may run, so a killed run cannot overlap the next.
@@ -43,10 +42,10 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     // Carry over first-seen dates. A damaged revision must not permanently
     // prevent a fresh scan, so fall back to the copy shipped with the release.
     let previous;
-    if (prior) try { previous = decodeFeed(await stored(prior, store, null).body()); }
+    if (prior) try { previous = await stored(prior, store, null).jobs(); }
     catch { report.rebuilt = true; }
     const copy = previous ? null : await spare();
-    if (copy) previous = decodeFeed(await copy.body());
+    if (copy) previous = await copy.jobs();
     step = "collect";
     const [snapshot, discovery] = await Promise.all([
       collect(previous, now, read, targets, recovery && Boolean(prior)),
@@ -60,7 +59,7 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     if (expansion && (!previous || snapshot.boards.every(board=>existing.has(board.key) || board.failed)))
       throw new Error("Expansion unavailable");
     step = "publish";
-    const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store,
+    const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store, prior,
       report: { ...report, changes: snapshot.changes, state: snapshot.partial ? "partial" : "complete" } });
     // Visitors read from the edge. Tell it there is a newer collection.
     await refresh();

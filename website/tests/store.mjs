@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test, { after } from "node:test";
 import { failure, publish, stored } from "../server/archive.js";
-import { decodeFeed } from "../server/feed.js";
 import { store as database } from "../server/store.js";
 import { jobPath } from "../src/jobs/publicLinks.js";
 import { memoryStore } from "./memory-store.mjs";
@@ -40,7 +39,7 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Pos
     const live = stored(await store.call("catalog"), store);
     assert.equal(live.meta.revision, first.revision);
     assert.equal(live.meta.total, 300);
-    assert.equal(decodeFeed(await live.body()).jobs[7].description, jobs[7].description);
+    assert.equal((await live.jobs()).jobs.find(job => job.id === jobs[7].id).description, jobs[7].description);
     assert.equal((await live.index()).length, 300);
     assert.equal((await live.index())[0].description, undefined);
     assert.equal((await live.listing(jobPath(jobs[5]).slice(10))).title, "Role 5");
@@ -57,10 +56,10 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Pos
       return publish(snapshot(), run.token, { store });
     };
     const second = await again("c", first);
-    assert.equal(decodeFeed(await stored(first, store).body()).jobs.length, 300);
+    assert.equal((await stored(first, store).jobs()).jobs.length, 300);
     const third = await again("d", second);
     store.kept.clear();
-    await assert.rejects(stored(first, store).body(), /missing/);
+    await assert.rejects(stored(first, store).jobs(), /missing/);
     await assert.rejects(stored(first, store).listing(jobPath(jobs[5]).slice(10)), /missing/);
     assert.equal((await stored(second, store).listing(jobPath(jobs[5]).slice(10))).title, "Role 5");
 

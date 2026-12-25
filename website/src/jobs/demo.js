@@ -1,6 +1,6 @@
 import { isPublicId } from "./openingLinks.js";
 import { deviceStore, notifyNotebook } from "./storage.js";
-import { forgetCatalog } from "./catalog.js";
+import { arriving, forgetCatalog } from "./catalog.js";
 import { forgetRanking, rankedCatalog } from "./ranking.js";
 import { profileGraph, withEvidence } from "./fit.js";
 import { locationMatcher, remoteLocationMatcher } from "./intent.js";
@@ -232,7 +232,7 @@ function listings(board, filters, live) {
     else if (named.length || asked.plan.role || asked.plan.pay) { rest = rows.filter(job => ranks.get(job) <= 1); rows = named; }
   }
   // Without a résumé or a place in the search, the jobs someone can take from where they are come first.
-  const home = live && filters.near && asked && !asked.place && !region ? remoteLocationMatcher(filters.near) : null;
+  const home = live && filters.near && !asked?.place && !region ? remoteLocationMatcher(filters.near) : null;
   const close = new Map(home && rows.map(job => [job, ["local", "remote", "global"].includes(home(job)) ? 1 : 0]));
   let near = 0;
   // A role open in nine cities is shown by the one that's nearest.
@@ -241,9 +241,10 @@ function listings(board, filters, live) {
     // A role open in nine cities is one of its employer's cards, not nine. Among a
     // day's jobs, the ones that say what they pay come first.
     const newest = rows.reduce((last, job) => Math.max(last, postedTime(job)), 0), rank = job => {
-      if (!filters.best_match || !asked) return 0;
-      const named = ranks.get(job) || 0, here = close.get(job) || 0;
+      const here = close.get(job) || 0;
       near += here;
+      if (!filters.best_match || !asked) return here * 100;
+      const named = ranks.get(job) || 0;
       return (named >= 3.5 ? 4 : Math.floor(named)) * 1000 + here * 100 + named * 10 + (asked.plan.early || asked.plan.intern ? newcomer(asked.plan, job) : 0);
     };
     const roles = new Map(merge(rows).map(role => [role.job, role.openings]));
@@ -264,7 +265,8 @@ function listings(board, filters, live) {
   // How many more tiles they would add, not how many openings.
   const more = (rows, rest) => rest.length ? tiles([...rows, ...rest]) - tiles(rows) : 0;
   // What the page has to say about how the words were read.
-  const read = asked && { near:near > 0 && near < tiles(rows) ? filters.near : undefined, fixed, elsewhere, pays:asked.plan.pay?.said, silent:rest.length > 0 && silent.get(rest[0]), only:rows.length > 0 && rows.every(job => ranks.get(job) <= 1) && (silent.get(rows[0]) || true) };
+  const closest = near > 0 && near < tiles(rows) ? filters.near : undefined;
+  const read = !asked ? { near:closest } : { near:closest, fixed, elsewhere, pays:asked.plan.pay?.said, silent:rest.length > 0 && silent.get(rest[0]), only:rows.length > 0 && rows.every(job => ranks.get(job) <= 1) && (silent.get(rows[0]) || true) };
   if (live && view_name === "find" && filters.guide) {
     return guidedRows(rows, filters.guide, filters.signal).then(async ({ matches, excluded }) => ({ rows:page(matches), excluded, read,
       mentioned:more(matches, rest.length ? (await guidedRows(rest, filters.guide, filters.signal)).matches : rest) }));
@@ -310,12 +312,8 @@ function run(board, session, name, data) {
     board.retained ??= new Map();
     if (name === "save" && !data.keep && !board.tracker?.has(id)) board.retained.delete(id);
     else {
-      const { fit, matches, ...snapshot } = job;
+      const { fit, matches, part, ...snapshot } = job;
       board.retained.set(id, snapshot);
-      // A job saved in the first second may not have had its description yet.
-      for (const kept of board.retained.values()) {
-        if (!kept.description) kept.description = jobs.find(item => item.id === kept.id)?.description || "";
-      }
     }
   }
   if (["edit", "draft", "apply"].includes(name) && (!job || job.revision !== data.expected_revision ||
@@ -495,7 +493,7 @@ async function readBoard(board, session, name, data) {
   if (session.live && board.personal && ["jobs", "overview"].includes(name)) {
     const graph = profileGraph(board.profile);
     // Every job is listed before its description arrives. Rank once it has.
-    if (session.catalog.preview) return run(board, { ...session, graph }, name, data);
+    if (arriving(session.catalog)) return run(board, { ...session, graph }, name, data);
     if (!session.catalog.checked && !session.catalog.failed && !session.catalog.jobs.length) {
       return run(board, { ...session, graph, catalog: { jobs: [], state: "loading" } }, name, data);
     }
@@ -511,6 +509,19 @@ async function readBoard(board, session, name, data) {
     return result;
   }
   return run(board, session, name, data);
+}
+
+// A job can be saved before its description is here. Its copy is completed when
+// it arrives. Nothing the person wrote changes, so open forms stay valid.
+export async function completeSaved(filled) {
+  const db = await deviceStore();
+  if (!db) return;
+  const store = db.transaction("notebook", "readwrite").objectStore("notebook"), read = store.get("local");
+  read.onsuccess = () => {
+    const bare = [...read.result?.retained?.values() || []].filter(job => !job.description && filled.get(job.id)?.description);
+    for (const job of bare) job.description = filled.get(job.id).description;
+    if (bare.length) store.put(read.result, "local");
+  };
 }
 
 export async function demoRequest(session, name, data, signal) {

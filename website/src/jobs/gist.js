@@ -58,6 +58,7 @@ export function merge(rows) {
 export const shortPay = pay => payLabel(pay).replace(/([^\d\s.]+)([\d.]+)([KML])–\1([\d.]+)\3/, "$1$2–$4$3").replace(/(\d)K/g, "$1k");
 
 const the = { "United States":"the US", "United Kingdom":"the UK", "United Arab Emirates":"the UAE", Netherlands:"the Netherlands", Philippines:"the Philippines", Worldwide:"any country" };
+export const inWords = place => the[place] || place;
 const known = value => value && value !== "Not listed" && value !== "Other" ? value : "";
 
 const kept = new Map();

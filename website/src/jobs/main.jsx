@@ -1,14 +1,14 @@
 import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from "./Contact.jsx";
 import { watchNotebook } from "./storage.js";
 import { forgetRanking, prepareRanking } from "./ranking.js";
-import { loadCatalog, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog } from "./catalog.js";
+import { arriving, loadCatalog, loadText, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, frugal, withText } from "./catalog.js";
 import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
 import { Writer, HiringEditor } from "./Writer.jsx";
 import { JobDrafts, Overview } from "./Application.jsx";
 import { WritingSession } from "./Generation.jsx";
 import { jobPath } from "./publicLinks.js";
 import { Picker } from "./Picker.jsx";
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
 import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
@@ -16,7 +16,7 @@ import { ActiveFilters, Compare, Icon, initialFilters, SavedSearches, Search, St
 import { Blank, Board } from "./Board.jsx";
 import { DidYouSend, Opened, Places } from "./Opened.jsx";
 import { Logo, hop } from "./Logo.jsx";
-import { howMany, merge } from "./gist.js";
+import { howMany, inWords, merge } from "./gist.js";
 import { MyJobs, myJobs } from "./MyJobs.jsx";
 import { PageTop } from "./PageTop.jsx";
 import { age } from "./Tiles.jsx";
@@ -27,7 +27,7 @@ import { countryHere, placeLabel, placeSummary } from "./places.js";
 import "./notebook.css";
 import "./workspace.css";
 import { Posting } from "./Posting.jsx";
-import { prepareSearch, sampleJobs } from "./demo.js";
+import { completeSaved, prepareSearch, sampleJobs } from "./demo.js";
 import "./board.css";
 import "./application.css";
 import "./masthead.css";
@@ -445,7 +445,7 @@ function Detail({ job, session, view, back, from = "All jobs", action, busy, com
     <section className="description">
       {live && !job.is_open && <p className="source-line">{job.description ? job.company + " has taken this down. Here is the copy you saved." : "This job is no longer listed."}</p>}
       {job.outside && !job.description && <p className="source-line">Add the description under Edit details, and your résumé is compared with it.</p>}
-      {live && !job.description && session.catalog.preview ? <p role="status">Loading the description…</p> :
+      {live && !job.description && job.is_open ? <p role="status">{session.catalog.stuck ? "The description didn’t load. It’s on " + job.company + "’s own page." : "Loading the description…"}</p> :
         live ? <Posting text={job.description} /> : <><h3>About the role</h3><p className="prose">{job.description}</p></>}
     </section>
   </article>;
@@ -512,9 +512,12 @@ function Notebook() {
       settled = true;
       setSession(current => {
         const prior = current.catalog;
-        if (prior.cached && !prior.failed && prior.jobs === catalog.jobs) return current;
+        // The same collection is already on the page, perhaps with more descriptions than this one.
+        if (prior.revision && prior.revision === catalog.revision && !prior.preview && prior.missing.length <= catalog.missing.length)
+          return prior.cached && !prior.failed && !prior.stuck && !prior.erased ? current : { ...current, catalog:pruneCatalog({ ...prior, failed:false, stuck:false, erased:false }) };
         return { ...current, catalog };
       });
+      completeSaved(new Map(catalog.jobs.map(job => [job.id, job]))).catch(() => {});
       if (feedRevision) setNotice("Showing the latest collection.");
     }).catch(async () => {
       if (!active) return;
@@ -566,6 +569,39 @@ function Notebook() {
     }, 86400000);
     return () => clearInterval(timer);
   }, [feedStarted, feedRevision]);
+  // Descriptions arrive one country at a time: someone's own with the list, and
+  // the others when something needs them.
+  const catalogNow = useRef(), coming = useRef(new Map()), [wanted, setWanted] = useState({});
+  catalogNow.current = session?.catalog;
+  function bring(parts) {
+    const catalog = catalogNow.current, { revision } = catalog, fresh = parts.filter(at => !coming.current.has(revision + at));
+    if (!fresh.length) return;
+    const load = loadText(catalog, fresh).then(async filled => {
+      await prepareSearch([...filled.values()]);
+      setSession(current => current?.catalog.revision === revision ? { ...current, catalog:withText(current.catalog, fresh, filled) } : current);
+      completeSaved(filled).catch(() => {});
+      return filled;
+    });
+    for (const at of fresh) coming.current.set(revision + at, load);
+    load.catch(() => {
+      for (const at of fresh) coming.current.delete(revision + at);
+      setSession(current => current?.catalog.revision === revision ? { ...current, catalog:{ ...current.catalog, stuck:true } } : current);
+    });
+  }
+  const want = useCallback((job, again) => {
+    const { revision, stuck, missing } = catalogNow.current;
+    if (!live || job.description || !missing?.includes(job.part)) return;
+    if (stuck && again) setSession(current => ({ ...current, catalog:{ ...current.catalog, stuck:false } }));
+    setWanted(({ of, parts = [] }) => of === revision && parts.includes(job.part) ? { of, parts } : { of:revision, parts:of === revision ? [...parts, job.part] : [job.part] });
+  }, []);
+  // A draft is written from the posting, so it waits for it.
+  async function described(job) {
+    const { missing, revision } = catalogNow.current;
+    if (!live || job.description || !missing?.includes(job.part)) return job;
+    bring([job.part]);
+    const filled = await coming.current.get(revision + job.part)?.catch(() => null);
+    return { ...job, description:filled?.get(job.id)?.description || "" };
+  }
   const [pipelineFilter, setPipelineFilter] = useState("");
   const [documentJob, setDocumentJob] = useState(null);
   const onProfile = live && view === "profile";
@@ -628,9 +664,6 @@ function Notebook() {
   useEffect(() => {
     if (sheet === "preparing" && overview?.personal) setSheet("writer");
   }, [sheet, overview]);
-  useEffect(() => {
-    if (sheet === "profile" && live) prepareRanking(session.catalog);
-  }, [sheet]);
   const onWall = live && view === "find", keeping = live && view === "saved";
   const mine = useMemo(() => keeping && jobs && overview ? myJobs(overview.tracker, jobs) : null, [keeping, jobs, overview]);
   const visible = (keeping ? mine : onWall ? jobs : jobs?.slice(0, pageSize)) ?? [];
@@ -644,10 +677,19 @@ function Notebook() {
   const job = visible.find(row => row.id === selected) || (opened?.id === selected ? opened : undefined) || visible[0];
   const choices = live && job ? visible.filter(row => row.id !== job.id && (row.saved || row.company === job.company)).slice(0, 40) : visible.filter(row => row.id !== job.id);
   const isOpen = !!selected && job?.id === selected;
-  const arriving = !!selected && !isOpen && live && (!session.catalog.checked || session.catalog.preview) && !session.catalog.failed;
   // Someone who adds a résumé or changes their profile beside a job stays with that job.
   const staying = live && (isOpen || keeping && Boolean(overview?.personal));
   const total = visible[0]?.total ?? 0;
+  // A search, a question and a résumé are compared with every posting. An open job needs only its own.
+  const [entered, setEntered] = useState(false), whole = !frugal() && (personal || entered || searching || !!filters.guide || sheet === "profile" || sheet === "reading");
+  useEffect(() => {
+    const catalog = session?.catalog, { missing, revision } = catalog || {};
+    if (!live || !missing?.length || catalog.preview || catalog.stuck) return;
+    if (wanted.of === revision) bring(missing.filter(at => wanted.parts.includes(at)));
+    if (whole) bring(missing);
+  }, [session?.catalog, wanted, whole]);
+  useEffect(() => { if (isOpen && !session.catalog.preview) want(job, true); }, [isOpen, job?.id, session?.catalog.preview]);
+  useEffect(() => { if (sheet === "profile" && live && !arriving(session.catalog)) prepareRanking(session.catalog); }, [sheet, session?.catalog]);
   useEffect(() => { if (mine && selected && !mine.some(row => row.id === selected)) setSelected(null); }, [mine, selected]);
   const reload = () => setRefresh(n => n + 1);
   useEffect(() => {
@@ -687,7 +729,7 @@ function Notebook() {
       setSince(null);
       // Forget the cache marker as well. Don't recreate the erased
       // snapshot until the next successful refresh.
-      setSession(current => ({ ...current, catalog: {...current.catalog, cached:false, revision:undefined} }));
+      setSession(current => ({ ...current, catalog: {...current.catalog, cached:false, erased:true} }));
     }
     tabs.current = {};
     lastAnswer.current = null;
@@ -1213,7 +1255,8 @@ function Notebook() {
     setNotice(demo ? "Demo job published. Open Find jobs to apply." : "Job published.");
   }
 
-  function write(role, kind) {
+  async function write(role, kind) {
+    role = await described(role);
     if (live && !overview.personal && !overview.documents.has(role.id + ":" + kind)) {
       requestedDraft.current = { role, kind };
       setSheet("draftProfile");
@@ -1446,9 +1489,9 @@ function Notebook() {
     (roles.length ? counted : "No jobs") + (named ? " for “" + named + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
-    silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + country + " come first."].filter(Boolean).slice(0, 2).join(" ");
+    silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
   const subheading = explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
-    (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. It’s free for you.";
+    (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
   const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
   const roleMenu = <ActionList label="More job actions" compact>
@@ -1463,7 +1506,7 @@ function Notebook() {
     <p className="sub">{subheading}</p>
     <div className="seek">
       <Search filters={filters} change={filterBy} find questions tell={setNotice} compare={compareResults} filtered={filtered} action={action} busy={busy}
-        loading={filtering || !jobs} pool={session.catalog.jobs} defaultYears={years} enter={() => { if (checked && !session.catalog.preview) prepareSearch(session.catalog.jobs); }} count={counted}>
+        loading={filtering || !jobs} pool={session.catalog.jobs} defaultYears={years} enter={() => { setEntered(true); if (checked && !session.catalog.preview) prepareSearch(session.catalog.jobs); }} count={counted}>
         {overview && !personal && <button className="pill black add-resume" onClick={() => action("match")}><span>Add <i>your </i>résumé</span></button>}
       </Search>
     </div>
@@ -1484,9 +1527,9 @@ function Notebook() {
           elsewhere ? <button className="pill black" onClick={() => filterBy({ search_text:elsewhere.words })}>Show {elsewhere.count.toLocaleString()} in other places</button> :
           others || filtered && <button className="pill black" onClick={() => reset("find")}>Show every job</button>}
       </div> :
-      <Board rows={roles} asked={answer.asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={session.catalog.preview} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
+      <Board rows={roles} asked={answer.asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
         {role => <Opened key={role.id} role={role} job={job} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
-          addResume={() => action("match")} allFrom={filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={session.catalog.preview} />}
+          addResume={() => action("match")} allFrom={filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />}
       </Board>}
     <div className="after">
       {roles?.length > 0 && others}

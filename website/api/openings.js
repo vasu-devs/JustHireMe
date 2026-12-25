@@ -1,4 +1,4 @@
-import { feedBody, readArchive, until } from "../server/archive.js";
+import { bundled, readArchive, until } from "../server/archive.js";
 import { pageTag } from "../server/collector.js";
 import { publicPage } from "../server/discovery.js";
 import { sendFeed } from "../server/feed.js";
@@ -30,20 +30,35 @@ async function sendPage(req, res) {
   res.end(req.method === "HEAD" ? undefined : result.body);
 }
 
-async function sendJobs(req, res) {
+async function sendList(req, res) {
   const { tag, body, shipped } = await readArchive(async catalog => {
     // A revision never changes. The browser drops listings as they expire.
-    const tag = `W/"feed3-${catalog.meta.revision}"`;
+    const tag = `W/"list1-${catalog.meta.revision}"`;
     const known = req.headers?.["if-none-match"] === tag;
-    return { tag, shipped:catalog.shipped, body:known ? null : await feedBody(catalog) };
+    return { tag, shipped:catalog.shipped, body:known ? null : await catalog.list() };
   });
-  // The browser drops expired listings itself, so the edge can keep the feed
+  // The browser drops expired listings itself, so the edge can keep the list
   // until the next collection. Look for the real store soon after an outage.
   hold(res, shipped ? 900 : 24 * hour);
   res.setHeader("ETag", tag);
   if (!body) {
     res.statusCode = 304;
     return res.end();
+  }
+  await sendFeed(body, req.headers?.["accept-encoding"], res);
+}
+
+// A part's address names its revision, so what is there never changes. It
+// outlives the next collection for anyone still holding the last list.
+async function sendPart({ part, revision }, req, res) {
+  const at = /^\d{1,2}$/.test(part) ? Number(part) : -1;
+  // The list may have come from a release's own copy while the store was away.
+  const body = await readArchive(catalog => catalog.part(at, revision)) || await (await bundled())?.part(at, revision);
+  hold(res, body ? 48 * hour : 60);
+  res.removeHeader("Vercel-Cache-Tag");
+  if (!body) {
+    res.statusCode = 404;
+    return res.end(JSON.stringify({ error:"Those descriptions have been replaced. Load the list again." }));
   }
   await sendFeed(body, req.headers?.["accept-encoding"], res);
 }
@@ -57,7 +72,7 @@ export default async function openings(req, res) {
   }
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   try {
-    await (page ? sendPage(req, res) : sendJobs(req, res));
+    await (page ? sendPage(req, res) : req.query?.part ? sendPart(req.query, req, res) : sendList(req, res));
   } catch (error) {
     if (res.headersSent || res.destroyed) return res.destroy();
     console.error("JOBS_UNAVAILABLE", { code:error.code, message:error.message });

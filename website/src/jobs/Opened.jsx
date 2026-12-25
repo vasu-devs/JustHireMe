@@ -48,7 +48,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
         <span key={name} className="skill"><Tick />{name}</span>)}</div>
       {proof && <p className="over-proof" role="status">{lines.get(proof)}</p>}
     </section>}
-    {waiting && !job.description && <p role="status">Reading the posting…</p>}
+    {!job.description && job.is_open && <p role="status">{waiting ? "Reading the posting…" : "The posting didn’t load. It’s on " + job.company + "’s own page."}</p>}
     {want.length > 0 && <section>
       <h3>{have.length ? "They also want" : "They want"}</h3>
       <div className="skills-row">{want.map(name => <span key={name} className="skill want">{name}</span>)}</div>
@@ -69,7 +69,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     </section>
     <div className="over-posting" data-open={reading || undefined}>
       <button className="over-link" aria-expanded={reading} onClick={() => setReading(!reading)}>The whole posting<Icon name="down" /></button>
-      {reading && <div>{job.description ? <Posting text={job.description} /> : <p role="status">{waiting ? "Loading the description…" : "They haven’t written more than this."}</p>}</div>}
+      {reading && <div>{job.description ? <Posting text={job.description} /> : <p role="status">{waiting ? "Loading the description…" : "It didn’t load. Close this job and open it again to retry."}</p>}</div>}
     </div>
     {allFrom && <button className="over-link" onClick={() => allFrom(job.company)}>{"More at " + job.company}</button>}
   </article>;
