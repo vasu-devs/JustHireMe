@@ -68,7 +68,7 @@ test("desktop exports produce a profile graph independently of listings", async 
     n: "Test Person", skills: [{n:"Python"}],
     projects: [{ title: "Routes", stack: ["GeoTools"], impact: "Reduced detours" }],
     exp: [{ role: "Planner", co: "Town", d: "Used GeoTools to create maps." }],
-    education: ["BA"], certifications: [{title:"GIS"}], achievements:["Prize"],
+    education: ["BA"], certifications: [{title:"Cartography"}], achievements:["Prize"],
   })], "local.json");
   const profile = await readFile(file);
   const graph = profileGraph(profile);

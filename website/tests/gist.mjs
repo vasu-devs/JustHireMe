@@ -50,6 +50,16 @@ test("without a résumé a tile gives what the posting asks for, and no opinion"
   assert.equal(heads("No active security clearance required"), "");
 });
 
+test("a tile knows what every kind of work asks for, not only software", () => {
+  const wants = (description, title = "Role") => gist(job({ id:title, title, description })).want;
+  assert.deepEqual(wants("Who you are\n• RN license and BLS certification\n• Experience with electronic medical records", "Nurse"), ["nursing license", "BLS certification", "electronic health records"]);
+  assert.deepEqual(wants("Requirements\n• Food hygiene certificate\n• A valid driver's license", "Chef"), ["food safety", "driving licence"]);
+  assert.deepEqual(wants("What you bring\n• Admitted to practice in New York\n• Litigation and contract drafting", "Counsel"), ["bar admission", "litigation", "commercial contracts"]);
+  assert.deepEqual(wants("You have\n• C#, .NET Core and microservices", "Developer"), ["C#", ".NET", "microservices"]);
+  // The pay is in Canadian dollars. Nobody is asking for drawing software.
+  assert.deepEqual(wants("Requirements\n• $90,000 CAD a year\n• We are a rail company", "Clerk"), []);
+});
+
 test("with a résumé a tile says what overlaps, what doesn't and what to check, in plain words", () => {
   const fit = { score:3.2, band:"review", proof:[{ skill:"React", line:"Built it in React" }], listed:["Figma", "react"], missing:["Go or Rust"], gaps:["Rust", "SQL"],
     concerns:["Posting mentions 7+ years", "Location listed as Chennai, India", "Location listed as United States", "Check requirements for degree", "Posting asks for German", "Remote work restricted to US", "Workplace is On-site"] };

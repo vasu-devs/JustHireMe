@@ -26,20 +26,51 @@ const vocabulary = [
   "Google Analytics", "Google Ads", "campaign management", "financial modeling|financial modelling", "forecasting",
   "accounting", "contract negotiation", "employment law", "data privacy", "procurement", "recruiting|recruitment",
   "training", "curriculum development", "supply chain", "inventory management", "logistics", "clinical research",
+  // Work that isn't done at a desk, and the certificates it needs.
+  "nursing license|RN license|RN licensure|registered nurse|registered nurses", "patient care|direct patient care", "electronic health records|electronic medical records|EHR|EMR", "HIPAA", "BLS certification|BLS|Basic Life Support",
+  "CPR certification|CPR", "phlebotomy|venipuncture", "telehealth|telemedicine|teletherapy", "behavioral health|behavioural health", "cognitive behavioral therapy|cognitive behavioural therapy|CBT", "social work license|LCSW|LICSW|LMSW", "LMFT", "case management",
+  "customer service", "food safety|food hygiene|HACCP|ServSafe", "food preparation|food prep", "cash handling", "visual merchandising", "retail experience|retail sales|retail management|retail environment", "hospitality", "event planning|event management|event coordination", "housekeeping",
+  "classroom management", "teaching certification|teaching certificate|teaching license|teaching credential|teacher certification|teaching licence", "special education", "lesson planning|lesson plans",
+  "driving licence|driver's license|driver’s license|drivers license|driving license|driver's licence|driver’s licence", "forklift", "welding", "soldering", "CNC machining|CNC|machining", "engineering drawings|technical drawings|blueprint reading|blueprints", "GD&T|geometric dimensioning and tolerancing",
+  "HVAC", "electrical systems", "hand tools|power tools", "preventive maintenance|preventative maintenance", "health and safety|workplace safety|OSHA", "warehouse experience|warehouse operations|warehouse management|warehousing|warehouse environment",
+  "CAD software|CAD tools|CAD modeling|CAD models|3D CAD|CAD packages|CAD design|CAD systems", "SolidWorks", "AutoCAD", "Revit", "BIM", "CATIA", "finite element analysis|FEA", "MATLAB", "firmware", "embedded systems|embedded software", "FPGA|FPGAs", "PCB design|PCB layout|PCBs", "control systems", "robotics",
+  "GMP|cGMP|good manufacturing practice|good manufacturing practices", "quality assurance", "quality control", "root cause analysis|root-cause analysis", "Six Sigma", "process improvement|continuous improvement",
+  // The office.
+  "Agile|Scrum", "Jira", "change management", "program management|programme management", "product management", "vendor management", "risk management", "regulatory compliance", "AML|anti-money laundering", "KYC", "fraud prevention|fraud detection",
+  "auditing|internal audit|external audit|audit experience", "SOX|Sarbanes-Oxley", "GAAP", "IFRS", "financial reporting", "FP&A|financial planning and analysis|financial planning & analysis", "budgeting|budget management", "payroll", "accounts payable", "accounts receivable", "account reconciliations|reconciliations|reconciliation",
+  "CPA", "tax compliance|corporate tax|tax reporting|tax returns|tax accounting", "treasury", "underwriting", "investment banking", "private equity", "due diligence",
+  "law degree|J.D.|Juris Doctor", "bar admission|admitted to practice|state bar|bar membership", "litigation", "intellectual property", "commercial contracts|contract drafting|drafting contracts|contract review",
+  "employee relations", "HRIS", "Workday", "applicant tracking systems|applicant tracking system|ATS", "candidate sourcing|sourcing candidates|sourcing strategies", "people management|managing people|team management|managing teams",
+  "Microsoft Office|MS Office|Microsoft 365|Office 365", "PowerPoint", "Google Workspace|G Suite", "Google Sheets", "data entry", "calendar management", "SAP", "NetSuite", "ServiceNow", "Zendesk",
+  "prospecting|cold calling|cold calls|cold outreach", "negotiation|negotiating", "consultative selling|solution selling|value selling|value-based selling|MEDDPICC|MEDDIC|MEDDICC", "SaaS sales|selling SaaS|SaaS selling", "channel sales|channel partners", "sales quotas|sales quota|quota-carrying|quota attainment|carrying a quota",
+  "pre-sales|presales|sales engineering|solutions engineering", "go-to-market strategy|go-to-market|GTM strategy", "renewals", "pricing strategy",
+  "product marketing", "field marketing", "brand marketing|brand strategy", "social media", "influencer marketing", "public relations|media relations", "Marketo", "Photoshop", "Adobe Illustrator", "Adobe Creative Suite|Adobe Creative Cloud|Creative Cloud|Creative Suite", "After Effects", "Premiere Pro", "Canva", "3D modeling|3D modelling", "localization|localisation",
+  "fundraising", "public policy", "government relations|government affairs|public affairs", "strategic sourcing",
+  // More of software, data and security.
+  ".NET|ASP.NET|.NET Core", "Ruby on Rails|Rails", "Ruby", "PHP", "Scala", "Android", "iOS", "React Native", "microservices|microservice", "gRPC", "test automation|automated testing|automated tests", "Selenium", "Playwright", "Elasticsearch",
+  "Ansible", "Jenkins", "GitHub Actions", "Prometheus", "Grafana", "Datadog", "Splunk", "SIEM", "threat modeling|threat modelling", "threat detection|detection engineering|threat hunting", "vulnerability management", "identity and access management|IAM", "network security", "cloud security", "application security|AppSec",
+  "SOC 2", "ISO 27001", "NIST", "FedRAMP", "GDPR", "network protocols|TCP/IP|BGP", "Active Directory", "IT support|help desk|helpdesk|service desk|desktop support", "technical support", "Bash|shell scripting", "PowerShell",
+  "MLOps", "reinforcement learning", "recommender systems|recommendation systems", "AI agents|agentic systems|agentic workflows|AI agent", "prompt engineering", "GPUs|GPU|CUDA", "dbt", "Airflow", "Databricks", "BigQuery", "Redshift", "data warehousing|data warehouse|data warehouses", "data analysis|data analytics",
+  "statistics|statistical analysis|statistical modeling|statistical modelling|statistical methods", "causal inference", "geospatial data|geospatial|GIS", "data centers|data centres|data center|data centre",
 ].map(entry => entry.split("|"));
 
 // Nobody uses the first without the second. This only clears a requirement; it
 // never adds a skill to the profile or a document.
 const includes = { TypeScript:["JavaScript"], "Next.js":["React", "JavaScript", "HTML", "CSS"], React:["JavaScript", "HTML", "CSS"], Vue:["JavaScript", "HTML", "CSS"], Angular:["JavaScript", "HTML", "CSS"], "Node.js":["JavaScript"],
   Django:["Python"], FastAPI:["Python", "REST APIs"], PostgreSQL:["SQL"], MySQL:["SQL"], Snowflake:["SQL"], Tailwind:["CSS"],
-  PyTorch:["machine learning"], TensorFlow:["machine learning"], "deep learning":["machine learning"], "retrieval augmented generation":["LLMs"], "usability testing":["user research"] };
+  PyTorch:["machine learning"], TensorFlow:["machine learning"], "deep learning":["machine learning"], "retrieval augmented generation":["LLMs"], "usability testing":["user research"],
+  ".NET":["C#"], "Ruby on Rails":["Ruby"], "React Native":["React", "JavaScript"], "reinforcement learning":["machine learning"], MLOps:["machine learning"], SolidWorks:["CAD software"], AutoCAD:["CAD software"], CATIA:["CAD software"], Revit:["CAD software"],
+  Photoshop:["Adobe Creative Suite"], "Premiere Pro":["Adobe Creative Suite", "video editing"], "After Effects":["Adobe Creative Suite", "motion design"], BigQuery:["SQL"], Redshift:["SQL"], "SaaS sales":["prospecting"], litigation:["law degree"], PowerPoint:["Microsoft Office"] };
 export const implied = skills => new Set([...skills].flatMap(name => includes[name] || []));
 
-// "C" is not in "C++", and "R" is not in "R&D".
-function pattern(terms, flags = "iu") {
-  const source = terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  return new RegExp("(?<![\\p{L}\\p{N}])(?:" + source + ")(?![\\p{L}\\p{N}#]|\\+\\+)", flags);
+// The longest spelling first, so "ReactJS" isn't read as "React". Where a word ends is checked apart from
+// the search: several hundred patterns that know every alphabet take seconds to prepare.
+function pattern(terms) {
+  return new RegExp(terms.slice().sort((a, b) => b.length - a.length).map(term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
 }
+const letter = /[\p{L}\p{N}]/u;
+// "C" is not in "C++", and "R" is not in "R&D".
+const whole = (text, start, end) => !(start && letter.test(text[start - 1])) && !(end < text.length && (text[end] === "#" || letter.test(text[end]) || text.startsWith("++", end)));
 
 // Tools named after everyday words. "Everyone can excel", "the REACT team" and
 // "go to market" are not skills; "Excel", "in React" and "Python, Go" are.
@@ -71,9 +102,10 @@ function counts(text, start, length) {
 // Keep searching after a negated mention. The excerpt must point at the
 // same positive occurrence that earned the link in the profile graph.
 function* mentions(text, regex) {
-  for (const match of text.matchAll(regex)) if (counts(text, match.index, match[0].length)) yield { position:match.index, length:match[0].length };
+  for (const match of text.matchAll(regex)) if (whole(text, match.index, match.index + match[0].length) && counts(text, match.index, match[0].length)) yield { position:match.index, length:match[0].length };
 }
 const positive = (text, regex) => !mentions(text, regex).next().done;
+const appears = (text, regex) => [...text.matchAll(regex)].some(match => whole(text, match.index, match.index + match[0].length));
 
 const stops = ".!?;\n";
 function importance(text, position) {
@@ -131,7 +163,7 @@ function groupAlternatives(text, items, known) {
 const firstWord = term => term.toLowerCase().match(/[\p{L}\p{N}]+(?:\+\+|#)?/u)?.[0];
 const lexicon = new Map();
 vocabulary.forEach((terms, id) => {
-  const entry = { id, whole:pattern(terms), regex:pattern(terms, "giu"), spellings:terms.map(term => term.toLowerCase()) };
+  const entry = { id, regex:pattern(terms), spellings:terms.map(term => term.toLowerCase()) };
   for (const word of new Set(terms.map(firstWord))) lexicon.set(word, [...(lexicon.get(word) || []), entry]);
 });
 
@@ -140,7 +172,7 @@ export const skillNames = vocabulary;
 const patterns = new Map();
 export function askedFor(text, terms) {
   const key = terms.join("|");
-  if (!patterns.has(key)) patterns.set(key, pattern(terms, "giu"));
+  if (!patterns.has(key)) patterns.set(key, pattern(terms));
   let times = 0;
   for (const { position } of mentions(text, patterns.get(key))) {
     const weight = importance(text, position);
@@ -150,7 +182,7 @@ export function askedFor(text, terms) {
   return times && 1;
 }
 export function detectedSkills(text) {
-  return vocabulary.filter(terms => positive(text, pattern(terms, "giu"))).map(terms => terms[0]);
+  return vocabulary.filter(terms => positive(text, pattern(terms))).map(terms => terms[0]);
 }
 
 const common = new Set("a an and the of to for with in as or is from our we on by at new their your you are role work working skills team experience build built deliver using used led projects years senior junior lead staff principal ii iii".split(" "));
@@ -167,7 +199,7 @@ function vocabularyFor(skills) {
   const extra = [...new Map(skills.map(s => [s.toLowerCase(), s])).values()].filter(s => !names.has(s.toLowerCase()));
   return [...vocabulary, ...extra.map(skill => [skill])].map((terms, id) => ({
     name: skills.find(s => terms.some(t => t.toLowerCase() === s.toLowerCase())) || terms[0],
-    regex: pattern(terms, "giu"), stock: id < vocabulary.length,
+    regex: pattern(terms), stock: id < vocabulary.length,
     // "Contoso Logistics" is an employer. Only a job title can show a field of work.
     field: terms[0] === terms[0].toLowerCase(),
   }));
@@ -312,7 +344,7 @@ export function openIndex(jobs, now = Date.now()) {
         else { openingOf[id] = at; times[id] = 1; present.push(id); }
       }
       for (const { skill, position, length, weight, named } of spots) {
-        if (!brands.has(skill)) brands.set(skill, !!job.company && skill.whole.test(job.company));
+        if (!brands.has(skill)) brands.set(skill, !!job.company && appears(job.company, skill.regex));
         const best = found.get(skill.id);
         if ((!best || weight > best.weight) && (named || !brands.get(skill))) found.set(skill.id, { position:start + position, length, weight });
       }
@@ -365,11 +397,11 @@ export function openIndex(jobs, now = Date.now()) {
   function search(name, brand, entries) {
     const found = new Map(), first = firstWord(name), start = words.get(first);
     if (!first || start !== undefined) {
-      const regex = pattern([name], "giu"), whole = pattern([name]);
+      const regex = pattern([name]);
       entries.forEach(({ job, text, terms }, index) => {
         if (start !== undefined && !terms.includes(start)) return;
         let best;
-        for (const spot of mentions(text, regex)) best = better(best, text, spot, brand && job.company && whole.test(job.company));
+        for (const spot of mentions(text, regex)) best = better(best, text, spot, brand && job.company && appears(job.company, regex));
         if (best) found.set(index, best);
       });
     }
@@ -534,6 +566,8 @@ let reader, readings = 0;
 export function asks(job) {
   if (!reader || ++readings > 600) { reader = openIndex([]).rank.read; readings = 0; }
   const { skills, text, posting, facts } = reader([job])[0], found = skills.map(([id, spot]) => ({ name:vocabulary[id][0], ...spot }));
+  // In the order the employer gives them.
+  found.sort((a, b) => a.position - b.position);
   groupAlternatives(text, found, new Set());
   return { ...facts, needs:found.filter(term => term.weight > 1 && !term.passing).map(term => term.alternative || term.name), checks:posting.checks };
 }

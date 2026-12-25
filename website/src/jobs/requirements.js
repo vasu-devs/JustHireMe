@@ -151,15 +151,16 @@ const worked = /^\s*\)?\s*(?:of (?!our\b|company\b)|(?:or|and) (?:more|above|ove
 // paths. 'Ten years total, three managing or leading' has two obligations.
 export function experienceRequirement(text) {
   const lines = text.split("\n"), wishes = wishing(lines);
-  let best = null, hoped = null, preferred = false, hoping = false;
+  let best = null, hoped = null, preferred = "", hoping = false;
   for (const raw of lines) {
     const { footer, aside, kind, wished, years } = traits(raw.trim());
-    if (kind) { preferred = kind === "ignore" || kind === "optional" && !wished; hoping = wished && !wishes; }
-    if (aside) preferred = true;
+    if (kind) { preferred = kind === "ignore" || kind === "optional" && !wished ? kind : ""; hoping = wished && !wishes; }
+    if (aside) preferred = "optional";
     // Headings still update section state. Only a line containing a unit
     // can set a bound, so skip the expensive clause checks otherwise.
     if (!years) continue;
-    if (footer || preferred && !/\b(?:minimum of|must have|at least)\b|^\W*(?:minimum\s+)?\d.{0,12}\b(?:years?|yrs?) of\b.*\bexperience\b/i.test(raw)) continue;
+    // "Why this role?" can stand above a list whose own heading is missing.
+    if (footer || preferred && !/\b(?:minimum of|must have|at least)\b/i.test(raw) && !(preferred === "ignore" && /^\W*(?:minimum\s+)?\d.{0,12}\b(?:years?|yrs?) of\b.*\bexperience\b/i.test(raw))) continue;
     const line = raw.replace(numberWord, word => String(numbers.indexOf(word.toLowerCase())));
     if (!/\d/.test(line)) continue;
     const listed = /^\s*[•●◦▪■➢✔✓*·–-]/.test(line), bounds = [];
