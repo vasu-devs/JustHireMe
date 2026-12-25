@@ -142,6 +142,19 @@ test("generic benefits, quotas, contradictions and negated work arrangements sta
   ]) assert.deepEqual(facts(text),{description:text,workplace:"Not listed",commitment:"Other",pay:""},text);
 });
 
+test("where the work happens is read from the opening itself, not from the company's habits",()=>{
+  const where=(description,title="Analyst")=>listingFacts({title,description,workplace:"Not listed",commitment:"Full-time",pay:"$1"}).workplace;
+  for(const [text,mode] of [
+    ["This role follows a hybrid schedule, with a minimum 3 days per week in the office.","Hybrid"],["You’ll work from our Melbourne or Sydney office three days a week.","Hybrid"],
+    ["This is a full-time, in-office position based in our Arlington, VA office 5 days per week.","On-site"],["Job Type: Hybrid","Hybrid"],["#LI - hybrid","Hybrid"],["In this remote position, you have the freedom to choose where you live.","Remote"],
+    ["This is a full-time, hybrid role which will require you to work from our London office 3 days per week.","Hybrid"],["You will be onsite. Work from the office five days a week.","On-site"],
+    ["Catered lunch at the office 3 days per week.","Not listed"],["As a perk, we have up to four weeks per year of fully remote work!","Not listed"],["Installation & Customer Training (On-Site)","Not listed"],
+    ["Location: New York City or Remote","Not listed"],["You will secure hybrid cloud environments and remote teams.","Not listed"],["Available to work a minimum of 3 days per week, weekends included.","Not listed"],
+  ]) assert.equal(where(text),mode,text);
+  assert.equal(where("Build things.","Account Executive (Remote)"),"Remote");
+  assert.equal(where("Build things.","Remote Sensing Engineer"),"Not listed");
+});
+
 test("weekly boards keep the shorter deadline on the server, during outages and offline",async()=>{
   const s=source("BoschGroup");
   const row={id:"test",provider:s.provider,source:s.slug,posted:new Date(now-6*day).toISOString()};
