@@ -28,7 +28,7 @@ const isPlace = text => { const { places, mode } = readPlaces(text), [first, ...
   return text.length < 48 && !hasRole(text) && !orgWord.test(text) && (places.some(place => place.country) || !!mode && text.split(" ").length < 3); };
 const looks = line => { const run = line.cells?.[0]?.runs?.[0] || {}; return [line.plain ? "" : Math.round((run.size || line.size) * 2), !!run.bold, !!run.italic, !!line.caps && !run.bold].join(); };
 const sentence = line => !line.bold && /[.;!]$/.test(line.text) && !/(?<!\p{L})\p{Lu}\.$/u.test(line.text) && !/\b(?:inc|ltd|pvt|co|corp|llc|ltda|e\.v|s\.a|bros)\.$/i.test(line.text) && line.text.split(" ").length > 4 || line.text.length > 130;
-const headed = line => !line.marked && !sentence(line) && !(saysAction(line.text) && line.cells.length < 2 && !hasRange(line.text) && !hasRole(line.text.split(/[,|–—-]/)[0]) && line.text.split(" ").length > 2);
+const headed = line => !line.marked && !sentence(line) && !(saysAction(line.text) && !line.bold && line.cells.length < 2 && !hasRange(line.text) && !hasRole(line.text.split(/[,|–—-]/)[0]) && line.text.split(" ").length > 2);
 
 function dated(line, kind) {
   if (line.marked) return false;
@@ -71,6 +71,8 @@ function blocksOf(lines, kind) {
       if (n && lines[at - up + 1].gap > 1.6 && like && (shape.at(-up + 1) || lines[firstAt]).gap <= 1.6 && up > 0 && lines[at - up + 1].plain) break;
       from = at - up;
     }
+    // Dates alone need the line above them, whatever it looks like.
+    if (shape.length && from === at && at > floor && onlyDates(lines[at].text) && !isPoint(lines[at - 1])) from = at - 1;
     starts.push(from);
   }
   function centred(a, b) { return Math.abs((a.x + a.end) / 2 - (b.x + b.end) / 2) < 6; }
@@ -86,7 +88,7 @@ function blocksOf(lines, kind) {
     // An entry without dates looks like the others: the same type, after someone's points.
     const again = !line.marked && headed(line) && !indented(line) && entry?.points.length && (distinct && looks(line) === looks(leading) && Math.abs(line.x - leading.x) < 3 || line.plain && line.gap > 1.6 && (hasRole(line.text) || lines[i + 1]?.marked));
     if (!entry || again) { entries.push(entry = { head:[line], points:[], anchor:-1, open:true }); continue; }
-    if (entry.open && !isPoint(line) && entry.head.length < 6 && belongs(entry, line, kind, body)) { entry.head.push(line); continue; }
+    if (entry.open && !isPoint(line) && entry.head.length < 6 && belongs(entry, line, kind, body, marks.length > 0)) { entry.head.push(line); continue; }
     entry.open = false;
     entry.points.push(line);
   }
@@ -94,7 +96,7 @@ function blocksOf(lines, kind) {
 }
 
 // Does this line still name the entry, or does it already describe it?
-function belongs(entry, line, kind, body) {
+function belongs(entry, line, kind, body, marked) {
   const text = line.text;
   if (labelled(text)) return true;
   if (lastingOnly.test(text) || onlyDates(text)) return true;
@@ -109,7 +111,7 @@ function belongs(entry, line, kind, body) {
   if (isPlace(text)) return true;
   const named = partsOf(entry.head, kind, 0, null).filter(part => !part.place && !part.other);
   if (named.length >= 2) return false;
-  return text.length < 90 && (body === undefined || looks(line) !== body || line.cells.length > 1 || orgWord.test(text) || hasRole(text) || named.length < 1 || text.split(" ").length < 6);
+  return text.length < 90 && (body === undefined || looks(line) !== body || marked && !line.plain && text.split(" ").length < 10 || line.cells.length > 1 || orgWord.test(text) || hasRole(text) || named.length < 1 || text.split(" ").length < 6);
 }
 
 // The pieces of a heading, each with the slot it stood in.
@@ -164,18 +166,22 @@ export function entriesOf(lines, kind = "experience") {
   for (const { parts } of blocks) for (const part of parts) {
     if (part.place || part.other) { slots.set(part.slot, { sum:0, n:0, places:0, ...slots.get(part.slot) }); slots.get(part.slot).places++; continue; }
     const slot = slots.get(part.slot) || { sum:0, n:0, places:0 };
-    slot.sum += score(part.text, kind); slot.n++;
+    slot.sum += score(part.text, kind); slot.n++; part.voted = true;
     slots.set(part.slot, slot);
     names.set(fold(part.text), (names.get(fold(part.text)) || 0) + 1);
   }
   // A town we don't know, where the other entries have theirs.
   for (const { parts } of blocks) for (const part of parts) { const slot = slots.get(part.slot); if (!part.place && !part.other && !part.is && slot.places >= slot.n && slot.places + slot.n > 1 && slot.sum < .5 && !score(part.text, kind) && part.text.split(" ").length < 4) part.place = true; }
-  const vote = part => { const slot = slots.get(part.slot), again = names.get(fold(part.text)) > 1 && !hasRole(part.text) && !(part.cell && part.text.split(" ").length < 3) ? -.5 : 0; return score(part.text, kind) + 1.5 * slot.sum / Math.max(1, slot.n) + again; };
+  // The others in the same place say what this one is, whatever its own words look like: "The Drovers Arms" is no drover.
+  const vote = part => { const own = score(part.text, kind), slot = slots.get(part.slot), others = part.voted && slot.n > 1 ? (slot.sum - own) / (slot.n - 1) : slot.n > 1 || !part.voted ? slot.sum / Math.max(1, slot.n) : own, again = names.get(fold(part.text)) > 1 && !hasRole(part.text) && !(part.cell && part.text.split(" ").length < 3) ? -.5 : 0; return own + 1.5 * others + again; };
   const counts = blocks.map(({ parts }) => parts.filter(part => !part.place && !part.other)).filter(named => named.length === 1).map(([part]) => splitCommas(part.text).length).sort((a, b) => a - b), usual = counts.length > 2 ? counts[counts.length >> 1] : 0;
   const entries = [];
   let group;
   for (const [n, block] of blocks.entries()) {
-    const { head, parts } = block, points = pointsOf(block.points);
+    const { head, parts } = block, [below] = block.points;
+    // A town we don't know, alone under the heading and above the first point.
+    if (kind !== "education" && below && !below.marked && !below.plain && block.points[1]?.marked && /^\p{Lu}[\p{L} .'’-]{2,28}$/u.test(below.text) && below.text.split(" ").length < 4 && !hasRole(below.text) && !orgWord.test(below.text) && !parts.some(part => part.place)) { parts.push({ text:clean(below.text), slot:"below", line:head.length, place:true }); block.points.shift(); }
+    const points = pointsOf(block.points);
     const dates = head.map(line => takeDates(line.text)).sort((a, b) => b.range - a.range).find(({ found }) => found)?.dates || "";
     let named = parts.filter(part => !part.place && !part.other || part.is === "org" || part.is === "title");
     const places = parts.filter(part => part.place && !named.includes(part));
@@ -185,7 +191,7 @@ export function entriesOf(lines, kind = "experience") {
       if (grades.length < named.length) { named = named.filter(part => !grades.includes(part)); notes.push(...grades.map(part => part.text)); }
     }
     // One piece may still hold everything: "Engineer, Acme, Pune".
-    if (named.length === 1 && !named[0].is) named = apart(named[0], kind, usual);
+    if (named.length === 1 && !named[0].is && !(group && hasRole(named[0].text) && !orgWord.test(named[0].text))) named = apart(named[0], kind, usual);
     let title = named.find(part => part.is === "title"), org = named.find(part => part.is === "org");
     const free = named.filter(part => !part.is);
     if (!title && !org && free.length > 1) {
@@ -219,7 +225,9 @@ export function entriesOf(lines, kind = "experience") {
 }
 
 // Not at ", Inc.", nor before a small letter, which carries on the same thought.
-const splitCommas = text => text.split(/,\s+(?!(?:[Ii]nc|LLC|L\.L\.C|[Ll]td|PLC|plc|GmbH|S\.A|P\.C)\b|\p{Ll})/u);
+const splitCommas = text => pairs(text.split(/,\s+(?!(?:[Ii]nc|LLC|L\.L\.C|[Ll]td|PLC|plc|GmbH|S\.A|P\.C)\b|\p{Ll})/u));
+// "Harmon, Vale & Co." is one firm.
+const pairs = pieces => pieces.reduce((all, piece) => (/^\p{Lu}\p{L}+ (?:&|and) Co\b/u.test(piece) && all.length && /^\p{Lu}\p{L}+$/u.test(all.at(-1)) && !hasRole(all.at(-1)) ? all.push(all.pop() + ", " + piece) : all.push(piece), all), []);
 function apart(part, kind, usual = 0) {
   const text = part.text, make = (text, is) => ({ ...part, text, is });
   const [, left, right] = (kind === "education" ? /^(.*?\S) (?:at|from|@) (.+)$/i : /^([^,]*?\S)(?:,| -| –)? (?:at|@|chez|bei|en|na|no|bij|presso) (.+)$/i).exec(text) || [];
@@ -275,13 +283,13 @@ function projectsOf(lines) {
     const text = unmark(line.text), [, name, rest] = /^([^:]{2,60}):\s+(.+)$/.exec(text) || [];
     return name ? { heading:name, points:[clean(rest)] } : { heading:"", points:[clean(text)] };
   });
-  const style = looks(lead), first = lead.cells.length > 1 && onlyDates(lead.cells[0].text) ? lead.cells[1].x : lead.x;
+  const said = line => line.cells.length > 1 && onlyDates(line.cells[0].text) ? { ...line, cells:line.cells.slice(1) } : line, style = looks(said(lead)), first = lead.cells.length > 1 && onlyDates(lead.cells[0].text) ? lead.cells[1].x : lead.x;
   const inner = line => !line.plain && (line.cells.length > 1 && onlyDates(line.cells[0].text) ? line.cells[1].x : line.x) > first + 5;
   let entry;
   for (const line of lines) {
     const under = entry && !line.marked && !entry.points.length && (onlyDates(line.text) || line.text.replace(link, "").replace(/^[\p{L} ]{2,12}:/u, "").trim().length < 4 && link.test(line.text));
     if (under || entry && !entry.points.length && entry.head.every(line => onlyDates(line.text)) && !line.marked) { entry.head.push(line); continue; }
-    const start = !line.marked && !inner(line) && looks(line) === style && !sentence(line) && (!entry || entry.points.length > 0 || line.gap > 1.3 || !line.plain && looks(line) !== looks(entry.head[0]) ? true : !all.length && !saysAction(line.text) && line.cells.length > 1);
+    const start = !line.marked && !inner(line) && looks(said(line)) === style && !sentence(line) && (!entry || entry.points.length > 0 || line.gap > 1.3 || !line.plain && looks(line) !== looks(entry.head[0]) ? true : !all.length && !saysAction(line.text) && line.cells.length > 1);
     if (!entry || start && !(entry.points.length && saysAction(line.text) && line.text.split(" ").length > 6)) entries.push(entry = { head:[line], points:[] });
     else entry.points.push(line);
   }

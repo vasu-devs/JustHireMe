@@ -190,7 +190,7 @@ function readLanguages(lines) {
   for (const line of lines) for (const part of unmark(line.text).replace(/\(([^)]*)\)/g, " : ").split(/[,;|•·\t]|\s[–—-]\s|:|\b(?:and|und|et|y|e|en)\b(?=\s)/)) {
     const words = clean(part.replace(/[●○■□★☆▪◆◇]+/g, "")).split(" "), known = words.map(word => tongues.get(fold(word))).filter(Boolean);
     if (known.length) names.push(...known);
-    else { const name = words.join(" ").replace(levelEnd, "").replace(/[\s.]+$/, "").trim(); if (/^\p{Lu}\p{L}{2,}(?: \p{Lu}?\p{L}+)?$/u.test(name) && !levelOnly.test(name) && !levelOnly.test(words.join(" "))) names.push(name); }
+    else { const name = words.join(" ").replace(levelEnd, "").replace(/[\s.]+$/, "").trim(); if (/^\p{Lu}\p{L}{2,}(?: \p{Lu}?\p{L}+)?$/u.test(name) && !levelOnly.test(name) && !/^(?:read|write|speak|understand)(?:ing)?$/i.test(name) && !levelOnly.test(words.join(" "))) names.push(name); }
   }
   return unique(names);
 }
@@ -204,7 +204,7 @@ function readName(text) {
 // Text set entirely in capitals gets its case back. Short words stay: "HR", "VP".
 function sentenceCase(text) {
   if (text !== text.toUpperCase() || !/\p{Lu}{4}/u.test(text)) return text;
-  return text.replace(/\p{L}{4,}|\b(?:OF|AND|THE|FOR|IN|AT|TO)\b/gu, word => word.length < 4 ? word.toLowerCase() : word[0] + word.slice(1).toLowerCase());
+  return text.replace(/\p{L}{4,}|\b(?:KEY|NEW|OF|AND|THE|FOR|IN|AT|TO|DE|DU|DES|LA|LE|DA|DO|DI|DEL|UND|ET)\b/gu, word => /^(?:KEY|NEW)$/.test(word) || word.length > 3 && /[AEIOUYÀ-Ý]/.test(word) ? word[0] + word.slice(1).toLowerCase() : word.length > 3 ? word : word.toLowerCase());
 }
 
 // "A I S H A K H A N" loses the gap between its words. The email address often
@@ -374,11 +374,12 @@ export function profileFromLines(given, links = []) {
   const reach = part => email.test(part) || phoneIn(part) || part.replace(link, "").trim().length < 3 || /^(?:e-?mail|phone|mobile|tel|cell|linkedin|github|portfolio|address|location|adresse|telefon|mobil|téléphone|telefone|teléfono|celular|endereço|dirección|website|web|xing)\b\s*(?:[:.]|$)/i.test(part);
   const plain = top.filter(part => !own(part.text) && !reach(part.text)).map(part => ({ ...part, text:part.text.replace(/^(?:designation|position|title|job title|role|profession|occupation|current role)\s*:\s*/i, "") }));
   const placed = part => !!regionOf([part]) || /^\d{4,6}\s+\p{Lu}/u.test(part);
+  const region = placeIn([...top.filter(part => !own(part.text)), ...sections.contact.map(line => ({ text:clean(line.text) }))], [...parts, ...[...sections.contact, ...sections.other].map(line => line.text)]), town = part => part === region;
   const short = part => part.length <= 80 && !/[.]$/.test(part) && !hasRange(part) && !saysAction(part);
   const named = sections.header.findIndex(line => own(line.text.split("\t")[0]));
   const title = (plain.find(part => short(part.text) && hasRole(part.text) && !placed(part.text)) ||
     // The line under the name says what they do, even in words we don't know.
-    plain.find(part => part.at > named && part.at <= named + 2 && short(part.text) && part.text === part.row && !placed(part.text) && !/\d{3}|:|,.*,/.test(part.text) && part.text.split(" ").length < 9 && !lines.some(line => line.plain && line === sections.header[part.at] && !hasRole(line.text))))?.text || "";
+    plain.find(part => part.at > named && part.at <= named + 2 && short(part.text) && part.text === part.row && !placed(part.text) && !town(part.text) && !/\d{3}|,.*,/.test(part.text) && part.text.split(" ").length < 9 && !lines.some(line => line.plain && line === sections.header[part.at] && !hasRole(line.text))))?.text || "";
   const headless = !["introduction","projects","experience","education","skills"].some(key => sections[key].length);
   const leftover = sections.header.filter(line => !own(line.text) && !reach(line.text) && clean(line.text) !== title && !(title && line.text.includes(title) && line.text.length < 100));
   if (headless) sections.experience = leftover;
@@ -410,7 +411,7 @@ export function profileFromLines(given, links = []) {
     email:address, phone:phoneIn(all),
     introduction:introduction.length > 1800 ? introduction.slice(0, 1800).replace(/[^.!?]*$/, "").trim() || introduction.slice(0, 1800) : introduction,
     ...Object.fromEntries(Object.entries(texts).map(([kind, result]) => [kind, result.text])),
-    region:placeIn([...top.filter(part => !own(part.text) && part.text !== title), ...sections.contact.map(line => ({ text:clean(line.text) }))], [...parts, ...[...sections.contact, ...sections.other].map(line => line.text)]).slice(0, 120), workplace:"",
+    region:region.slice(0, 120), workplace:"",
     portfolio:(personalSite || urls.find(url => /github\.com\/./.test(url)) || urls.find(url => /linkedin\.com\/./.test(url)) || "").slice(0, 500),
     years:String(statedYears(introduction) || yearsOf(headings) || ""),
     dropped:Object.values(texts).reduce((sum, result) => sum + result.dropped, 0),
@@ -433,7 +434,8 @@ function placeIn(top, texts) {
     if (found && !email.test(found) && !phoneIn(found)) return clean(found.split(/[|·•\t]/)[0]);
   }
   // "Lyon 7e" and "Köln-Ehrenfeld" are parts of a town we know.
-  for (const { text } of top) if (text.length < 45 && !hasRole(text) && !email.test(text) && !text.match(link)) for (const word of text.split(/[\s,/()-]+/)) if (word.length > 3 && readPlaces(word).places.some(place => place.city)) return word;
+  for (const { text } of top) if (text.length < 45 && !hasRole(text) && !email.test(text) && !text.match(link)) for (const word of text.split(/[\s,/()-]+/)) if (word.length > 3 && readPlaces(word).places.some(place => place.city && place.country)) return word;
+  for (const { text } of top) { const [found] = /^\p{Lu}[\p{L} .'’-]{2,30},? (?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)(?:,? \d{4})?$|^\p{Lu}[\p{L} .'’-]{2,30},? [A-Z]{1,2}\d[\dA-Z]?(?: \d[A-Z]{2})?$/u.exec(text) || []; if (found) return found; }
   const spare = top.find(({ text }) => /^\p{Lu}[\p{L}.'’-]+(?: \p{L}[\p{L}.'’-]*){0,3}(?:, ?\p{Lu}[\p{L} .'’-]+){0,2}$/u.test(text) && text.length < 50 && !hasRole(text) && !saysAction(text) && !headingOf(text) && !/^\p{Lu}{8,}$/u.test(text));
   return spare?.text || "";
 }
@@ -443,7 +445,7 @@ function nameIn(header, lines, address) {
   const cells = line => line.text.split(/[|·•\t]| [–—-] /).map(clean).filter(Boolean), first = lines.filter(line => !line.page && !line.marked), size = Math.max(0, ...first.slice(0, 60).map(line => line.size));
   const big = first.filter(line => !line.plain && line.size >= size - .6 && !headingOf(line.text));
   if (big.length && big.length < 4 && size > 12.5) {
-    const together = readName(big.map(line => line.text).join(" ")), one = big.flatMap(cells).map(readName).find(Boolean);
+    const together = readName(big.map(line => line.text).join(" ").replace(/(\p{L})- (?=\p{Lu})/gu, "$1-")), one = big.flatMap(cells).map(readName).find(Boolean);
     const spaced = big.some(line => line.spaced);
     if (big.length > 1 && together && together.split(" ").length < 5 && big.every((line, i) => !i || line.gap < 2)) return splitName(together, address, spaced);
     if (one) return splitName(one, address, spaced);
