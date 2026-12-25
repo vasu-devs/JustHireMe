@@ -1112,6 +1112,27 @@ test("someone's skills narrow their list, and the best jobs still come first", a
   assert.deepEqual(me.wrong, []);
 });
 
+test("a job that asks for more than someone has comes after the ones they could take, and says so without covering its name", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  for (const [width, more] of [[1440, {}], [390, { height:780, hasTouch:true, isMobile:true }]]) {
+    const me = await visitor(t, { front:true, width, ...more }), { page } = me;
+    await page.locator(".front .card").first().waitFor();
+    await addResume(me, { name:"early.txt", mimeType:"text/plain", buffer:Buffer.from("Riya Sharma\nFrontend Engineer\nBengaluru, India\n\nEXPERIENCE\nFrontend Engineer, Hill Farm, Jan 2023 - Present\nBuilt interfaces in React, GraphQL and TypeScript.\n\nSKILLS\nReact, TypeScript, GraphQL, testing") });
+    await page.locator(".rows.mine .card").first().waitFor({ timeout:60000 });
+    await page.locator(".opening").waitFor({ state:"detached" });
+    const cards = await page.locator(".rows.mine .card-face").evaluateAll(list => list.map(face => {
+      const title = document.createRange(), mark = face.querySelector("small"), at = mark?.getBoundingClientRect();
+      title.selectNodeContents(face.querySelector("b"));
+      return { name:face.getAttribute("aria-label"), mark:mark?.textContent, over:!!at && [...title.getClientRects()].some(line => line.right > at.left && line.left < at.right && line.bottom > at.top && line.top < at.bottom) };
+    })), names = cards.map(card => card.name).join("; "), first = cards.findIndex(card => card.mark);
+    assert.ok(first > 0, names);
+    assert.ok(cards.slice(first).every(card => card.mark === "Stretch" && card.name.endsWith(", Stretch")), names);
+    assert.ok(cards.slice(first).every(card => /^Senior/.test(card.name)) && cards.slice(0, first).every(card => !/^Senior/.test(card.name)), names);
+    assert.deepEqual(cards.filter(card => card.over), []);
+    assert.deepEqual(me.wrong, []);
+  }
+});
+
 test("a résumé no job matches gets one question, and the answer is kept", async t => {
   const me = await visitor(t, { front:true }), { page, button } = me;
   await page.locator(".front .card").first().waitFor();
