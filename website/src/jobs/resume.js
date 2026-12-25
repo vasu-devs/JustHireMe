@@ -454,7 +454,7 @@ function placeIn(top, texts) {
   // "Lyon 7e" and "Köln-Ehrenfeld" are parts of a town we know.
   for (const { text } of top) if (text.length < 45 && !hasRole(text) && !email.test(text) && !text.match(link)) for (const word of text.split(/[\s,/()-]+/)) if (word.length > 3 && readPlaces(word).places.some(place => place.city && place.country)) return word;
   for (const { text } of top) { const [found] = /^\p{Lu}[\p{L} .'’-]{2,30},? (?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)(?:,? \d{4})?$|^\p{Lu}[\p{L} .'’-]{2,30},? [A-Z]{1,2}\d[\dA-Z]?(?: \d[A-Z]{2})?$/u.exec(text) || []; if (found) return found; }
-  const spare = top.find(({ text }) => /^\p{Lu}[\p{L}.'’-]+(?: \p{L}[\p{L}.'’-]*){0,3}(?:, ?\p{Lu}[\p{L} .'’-]+){0,2}$/u.test(text) && text.length < 50 && !hasRole(text) && !saysAction(text) && !headingOf(text) && !/^\p{Lu}{8,}$/u.test(text));
+  const spare = top.find(({ text }) => /^\p{Lu}[\p{L}.'’-]+(?: \p{L}[\p{L}.'’-]*){0,3}(?:, ?\p{Lu}[\p{L} .'’-]+){0,2}$/u.test(text) && text.length < 50 && !hasRole(text) && !saysAction(text) && !headingOf(text) && !/birth|gender|marital|nationalit|passport/i.test(text) && !/^\p{Lu}{8,}$/u.test(text));
   return spare?.text || "";
 }
 

@@ -233,9 +233,9 @@ export function layOut(pages) {
   const keep = line => line.page === 0 || seen.get(key(line)) < 2;
   // Contact details at the foot of a page belong to the person, not to the section above them.
   pages.forEach(({ height }, page) => {
-    const low = [...streams[page].main, ...streams[page].side].filter(line => line.y < (height || 842) * 0.13);
+    const low = [...streams[page].main, ...streams[page].side].filter(line => line.y < (height || 842) * 0.17);
     const first = low.find(line => { if (line.y > (height || 842) * 0.1) return false; const text = line.cells.map(cell => cell.text).join(" "); return /\S+@\S+\.\w|\w\.\w{2,}\/\w/.test(text) || /^\W*\+?[\d ()-]{8,}/.test(text) && text.replace(/\D/g, "").length > 8 && !hasDates(text); });
-    if (first) for (const line of low) if ((line.y <= first.y + 1 || line.y > first.y && line.y - first.y < line.size * 3 && Math.abs((line.x + line.end) / 2 - (first.x + first.end) / 2) < 14) && !line.cells.some(cell => headingOf(closeUp(cell.text))) && !isMarked(line.cells[0].text) && line.end - line.x < pages[page].width * 0.7) line.foot = true;
+    if (first) for (const line of low) if ((line.y <= first.y + 1 || line.y > first.y && line.y - first.y < line.size * 3 && line.x > first.x - 6 && line.end < first.end + 6) && !line.cells.some(cell => headingOf(closeUp(cell.text))) && !isMarked(line.cells[0].text) && line.end - line.x < pages[page].width * 0.7) line.foot = true;
   });
   for (const { side } of streams) for (const line of side) line.stream = 1;
   const main = streams.flatMap(stream => stream.main).filter(keep), side = streams.flatMap(stream => stream.side).filter(keep);
