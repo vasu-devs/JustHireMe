@@ -1,22 +1,24 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Apply, Over, Pay, Where, calm, lead } from "./Board.jsx";
 import { gist, headline, inWords, listing, read } from "./gist.js";
-import { linesOf, picked } from "./rows.js";
+import { asking, linesOf, markUp, seat, skillsIn } from "./rows.js";
 
-// A row of one colour is a line of the résumé. In everyone's rows the colours are mixed.
 const colours = ["#43b0ff", "#46dd86", "#ff9238", "#a48dff", "#ff82c6"];
-const gap = 10, opening = 680;
+const gap = 10, opening = 680, step = { wide:5, phone:1 };
 
 // One card in a row stands open and the rest share what is left, so a row is always full and always as tall.
-export function shares(width, jobs) {
-  if (width < 700) return { count:Math.min(jobs, 12), phone:true };
-  const open = width < 1100 ? 440 : 540, count = Math.min(jobs, 6, Math.max(3, Math.floor((width - open) / (170 + gap)) + 1));
+// Under a finger every card stands open: their own one under another, best first, and everyone's going sideways.
+export function shares(width, jobs, mine) {
+  if (width < 700) return { count:mine ? jobs : Math.min(jobs, 12), phone:true };
+  const open = width < 1100 ? 500 : 540, count = Math.min(jobs, 6, Math.max(2, Math.floor((width - open) / (170 + gap)) + 1));
+  if (width < 900 && count === 2) return { count, open:width - 190 - gap, closed:190 };
   const closed = count > 1 ? Math.min(420, (width - open - gap * (count - 1)) / (count - 1)) : open;
   return { count, open, closed };
 }
 
 // The question and what the page answers stay together at the top. When the sheet above them goes, they move up rather than jump.
-export function Seek({ title, second, colour, children }) {
+export function Seek({ title, second, children }) {
   const box = useRef(null), head = useRef(null), stood = useRef(null), Title = second ? "h2" : "h1";
   useLayoutEffect(() => {
     const watch = new ResizeObserver(([{ borderBoxSize:[size] }]) => box.current.style.setProperty("--lift", size.blockSize + "px"));
@@ -29,7 +31,7 @@ export function Seek({ title, second, colour, children }) {
     if (before === null || Math.abs(before - top) < 40 || scrollY > 40 || calm()) return;
     box.current.animate({ transform:[`translateY(${before - top}px)`, "none"] }, { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" });
   });
-  return <div className="seek" ref={box}><div className="seek-title" ref={head}><Title style={colour >= 0 ? { "--k":colours[colour % 5] } : undefined}>{title}</Title></div>{children}</div>;
+  return <div className="seek" ref={box}><div className="seek-title" ref={head}><Title>{title}</Title></div>{children}</div>;
 }
 
 // As many names as fit the line, and how many more there are.
@@ -40,10 +42,10 @@ function within(names, room) {
   return listing([...shown, ...names.filter(name => !shown.includes(name))], shown.length);
 }
 
-export const Marked = ({ text, words, at = 0 }) => picked(text, words).map((part, i) => part.on ? <mark key={i} style={{ "--d":(at + i) * 90 + "ms" }}>{part.text}</mark> : part.text);
-
-function Why({ role, profile, mine, waiting, live, save, applied, pass }) {
-  const { job } = role, { have, want, watch } = gist(job, profile), kept = lead(role), named = job.title + " at " + job.company;
+function Why({ role, profile, mine, wanted, waiting, save, applied, pass }) {
+  const { job } = role, { have:all, want, watch } = gist(job, profile), kept = lead(role), named = job.title + " at " + job.company;
+  // What they narrowed by is said first.
+  const have = wanted?.length ? [...all].sort((a, b) => wanted.includes(b) - wanted.includes(a)) : all;
   return <>
     <div className="card-place"><p><Where role={role} /></p><Pay job={job} /></div>
     {have.length > 0 && <p><b>You have</b> {within(have, 34)}</p>}
@@ -81,11 +83,13 @@ function Card({ role, on, gone, late, colour, tab, stage, Mark, shared, pass }) 
   </li>;
 }
 
+const hue = (at, i) => colours[(at * 2 + i) % 5];
+
 function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
-  // Someone's place in a row is the job, not where it stands: rows can be read again while they look.
+  // Someone's place in a row is the job, not where it stands: the jobs can be read again while they look.
   const [chosen, setChosen] = useState(null), [gone, setGone] = useState(null), there = useRef(null), last = useRef({ x:-1, y:-1 }), timer = useRef(0), touch = useRef(false);
   const roles = gone ? row.roles.includes(gone.role) ? row.roles : [...row.roles.slice(0, gone.at), gone.role, ...row.roles.slice(gone.at)] : row.roles, left = gone ? roles.length - 1 : roles.length;
-  const { count, open, closed, phone } = shares(width, left), shown = roles.slice(0, count + !!gone);
+  const { count, open, closed, phone } = shares(width, left, mine), shown = roles.slice(0, count + !!gone);
   there.current ||= new Set(shown.map(role => role.id));
   useEffect(() => () => clearTimeout(timer.current), []);
   const standing = shown.filter(role => role !== gone?.role), on = standing.find(role => role.id === chosen) || standing[0];
@@ -102,6 +106,7 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
   }
   function drop(role) {
     if (gone) return;
+    if (phone) return glide(() => pass(role));
     const at = roles.indexOf(role), next = roles[at + 1] || roles[at - 1];
     setGone({ role, at });
     setChosen(next?.id);
@@ -115,35 +120,56 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
     shared.choose(roles.find(role => role.id === card.dataset.role), card);
   }
   if (!shown.length) return null;
-  const note = { line:row.employers + (row.employers === 1 ? " employer wants this" : " employers want this"), skills:"on your skills list", goal:"the job you’re after", topic:!row.place ? "in any country" : (row.id === "home" ? "from " : "in ") + inWords(row.place) }[row.kind];
-  return <section className="lane" data-row={row.id} style={{ "--k":colours[at % 5], "--open":open + "px", "--closed":closed + "px" }} data-phone={phone || undefined}>
-    <div className="lane-head"><h2>{mine ? <Marked text={row.text} words={row.words} /> : row.text}</h2><small>{note}</small>
-      {(!mine || row.count > count) && <button className="plain" aria-label={"See all: " + row.text} onClick={() => all(row)}>{mine ? "See all " + row.count.toLocaleString() : "See all"}</button>}</div>
+  return <section className="lane" aria-label={mine ? row.text : undefined} data-row={row.id} style={{ "--open":open + "px", "--closed":closed + "px" }} data-phone={phone || undefined}>
+    {!mine && <div className="lane-head"><h2>{row.text}</h2><small>{!row.place ? "in any country" : (row.id === "home" ? "from " : "in ") + inWords(row.place)}</small>
+      <button className="plain" aria-label={"See all: " + row.text} onClick={() => all(row)}>See all</button></div>}
     <ul className="cards" onPointerDown={event => { touch.current = event.pointerType === "touch"; }} onPointerMove={move} onPointerLeave={() => clearTimeout(timer.current)} onClick={press}
       onFocus={event => { if (event.target.matches(".card-face:focus-visible")) choose(event.target.closest(".card").dataset.role); }}>
-      {shown.map((role, i) => <Card key={role.id} role={role} on={phone || role === on} gone={role === gone?.role} late={!there.current.has(role.id)} colour={colours[mine ? at % 5 : (at * 2 + i) % 5]}
+      {shown.map((role, i) => <Card key={role.id} role={role} on={phone || role === on} gone={role === gone?.role} late={!there.current.has(role.id)} colour={hue(at, i)}
         tab={role === on} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)} Mark={Mark} shared={shared} pass={() => drop(role)} />)}
     </ul>
   </section>;
 }
 
-// Rows can be read again while someone is looking at them. Until they move on, the jobs keep their places
-// and only what the cards say is brought up to date.
-function useSteady(rows, held) {
-  const kept = useRef(rows), [, again] = useState(0), late = useRef(false);
-  if (kept.current !== rows && kept.current?.of !== rows) {
-    if (held.current && kept.current?.length && rows?.length) {
-      const fresh = new Map(rows.flatMap(row => row.roles).map(role => [role.id, role])), next = new Map(rows.map(row => [row.id, row]));
-      late.current = true;
-      kept.current = Object.assign(kept.current.map(row => ({ ...row, ...(next.has(row.id) && { count:next.get(row.id).count }), roles:row.roles.map(role => fresh.get(role.id)).filter(Boolean) })), { of:rows });
-    } else kept.current = rows;
-  }
-  return [kept.current, () => { if (late.current) { late.current = false; kept.current = rows; again(n => n + 1); } }];
+let moving;
+// Every card slides from where it was to where it's going, and the ones that leave or arrive fade.
+function glide(change) {
+  if (!document.startViewTransition || calm() || document.hidden) return change();
+  const names = new Map(), named = [], name = () => {
+    for (const node of document.querySelectorAll(".seek, .rows.mine .card, .rows.mine ~ *")) {
+      const { top, bottom } = node.getBoundingClientRect(), key = node.dataset.role || node.className;
+      if (!names.has(key) && (bottom < 0 || top > innerHeight)) continue;
+      if (!names.has(key)) names.set(key, "part-" + names.size);
+      node.style.viewTransitionName = names.get(key);
+      if (node.dataset.role) node.style.viewTransitionClass = "card";
+      named.push(node);
+    }
+  };
+  name();
+  const move = moving = document.startViewTransition(() => { flushSync(change); name(); });
+  // Pressed again before it was done, the names belong to the next move.
+  move.finished.finally(() => moving === move && named.forEach(node => { node.style.viewTransitionName = node.style.viewTransitionClass = ""; }));
 }
 
-export function Front({ mine, everyone, total, passed, profile, tracker, waiting, need, Mark, open, choose, close, save, applied, pass, all, every, arrival, children }) {
+// Where each of their jobs sits. The jobs can be read again while someone is looking at them. Until they move on,
+// every job keeps its place and only what the cards say is brought up to date.
+function useSeats(best, passed, wanted, size, deep, held) {
+  const kept = useRef(null), [, again] = useState(0), order = useMemo(() => best?.map(role => role.id).join("\n"), [best]);
+  const left = useMemo(() => (best || []).filter(role => !passed?.has(role.id)), [best, passed]), roles = useMemo(() => asking(left, wanted), [left, wanted]);
+  const ask = [size, ...wanted].join("\n"), gone = passed?.size || 0, last = kept.current;
+  const stay = last?.ask === ask && last.gone <= gone && (last.order === order || held.current);
+  const lanes = seat(roles, stay ? last.lanes : [], size, deep), here = new Map(roles.map(role => [role.id, role]));
+  kept.current = { ask, gone, order:stay ? last.order : order, lanes };
+  return { left, roles, lanes:lanes.map(lane => lane.map(id => here.get(id))), letGo:() => { if (kept.current.order !== order) glide(() => again(n => n + 1)); } };
+}
+
+export function Front({ best, home, everyone, total, passed, profile, tracker, waiting, need, Mark, open, choose, close, save, applied, pass, all, every, arrival, children }) {
   const box = useRef(null), held = useRef(false), origin = useRef(null), [width, setWidth] = useState(() => Math.min(innerWidth < 1700 ? 1320 : 1652, document.documentElement.clientWidth - (innerWidth > 760 ? 40 : 32)));
-  const [yours, letGo] = useSteady(mine, held);
+  const [chosen, setChosen] = useState([]), phone = width < 700, pace = phone ? step.phone : step.wide, [deep, setDeep] = useState(pace);
+  const skills = useMemo(() => best ? skillsIn(best) : [], [best]), wanted = useMemo(() => chosen.filter(skill => skills.includes(skill)), [chosen, skills]);
+  const { left, roles, lanes, letGo } = useSeats(best, passed, wanted, phone ? 8 : shares(width, 6).count, deep, held);
+  const near = home?.here ? roles.filter(role => home.here.has(role.id)).length : 0, counted = roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs");
+  const narrow = next => glide(() => { setChosen(next); setDeep(pace); });
   useLayoutEffect(() => {
     const look = () => setWidth(box.current.clientWidth), watch = new ResizeObserver(look);
     look();
@@ -154,18 +180,18 @@ export function Front({ mine, everyone, total, passed, profile, tracker, waiting
   // Read what stands in the rows in spare moments, so opening a card never waits for it.
   useEffect(() => {
     if (!window.requestIdleCallback) return;
-    const waiting = [...yours || [], ...everyone].flatMap(row => row.roles.slice(0, 6)).filter(role => role.job.description && (!role.job.fit || role.job.fit.unread));
+    const waiting = [...roles.slice(0, 25), ...everyone.flatMap(row => row.roles.slice(0, 6))].filter(role => role.job.description && (!role.job.fit || role.job.fit.unread));
     let id = requestIdleCallback(function next(time) {
       while (waiting.length && time.timeRemaining() > 6) { const { job } = waiting.shift(); read(job); }
       if (waiting.length) id = requestIdleCallback(next);
     });
     return () => cancelIdleCallback(id);
-  }, [yours, everyone]);
+  }, [best, everyone]);
 
-  // Every marked word on the résumé opens into the jobs that ask for it.
+  // The marked words on the résumé open into the jobs that ask for them.
   useLayoutEffect(() => {
     const from = arrival.current;
-    if (!from || !yours?.length) return;
+    if (!from || !best?.length) return;
     arrival.current = null;
     const layer = document.createElement("div"), room = box.current, timing = { duration:opening, easing:"cubic-bezier(.5,0,.1,1)", fill:"both" }, moves = [];
     layer.className = "opening";
@@ -173,17 +199,16 @@ export function Front({ mine, everyone, total, passed, profile, tracker, waiting
     layer.append(from.page);
     document.body.append(layer);
     from.page.animate({ opacity:[1, 0] }, { duration:300, fill:"both" });
-    const rows = [...room.querySelectorAll(".rows.mine .lane")];
+    room.querySelector(".narrowing").animate({ opacity:[0, 1], transform:["translateY(6px)", "none"] }, { duration:280, delay:430, fill:"backwards" });
+    const rows = [...room.querySelectorAll(".rows.mine .lane")], place = (box, round) => ({ left:box.left + scrollX + "px", top:box.top + "px", width:box.width + "px", height:box.height + "px", borderRadius:round });
+    let used = 0;
     rows.forEach((row, i) => {
-      const marks = from.marks.get(row.dataset.row);
-      row.querySelector(".lane-head").animate({ opacity:[0, 1], transform:["translateY(6px)", "none"] }, { duration:280, delay:430 + i * 60, fill:"backwards" });
-      if (!marks?.length || row.getBoundingClientRect().top > innerHeight * 1.4) return void row.querySelector(".cards").animate({ opacity:[0, 1] }, { duration:300, delay:500, fill:"backwards" });
-      [...row.querySelectorAll(".card")].forEach((card, j, list) => {
-        const to = card.getBoundingClientRect(), start = marks[Math.floor(j * marks.length / list.length)], scrap = document.createElement("i");
-        const place = (box, round) => ({ left:box.left + scrollX + "px", top:(box.y ?? box.top) + (box.fixed ? 0 : scrollY) + "px", width:box.width + "px", height:box.height + "px", borderRadius:round });
-        scrap.style.background = colours[i % 5];
+      if (!from.marks.length || row.getBoundingClientRect().top > innerHeight) return void row.querySelector(".cards").animate({ opacity:[0, 1] }, { duration:300, delay:500, fill:"backwards" });
+      [...row.querySelectorAll(".card")].filter(card => card.getBoundingClientRect().top < innerHeight).forEach((card, j) => {
+        const to = card.getBoundingClientRect(), colour = hue(i, j), same = from.marks.filter(mark => mark.colour === colour), pool = same.length ? same : from.marks, scrap = document.createElement("i");
+        scrap.style.background = colour;
         layer.append(scrap);
-        moves.push(scrap.animate([place({ ...start, fixed:true }, "3px"), place(to, "24px")], { ...timing, delay:i * 70 + j * 24 }).finished);
+        moves.push(scrap.animate([place(pool[used++ % pool.length], "3px"), place({ left:to.left, top:to.top + scrollY, width:to.width, height:to.height }, "24px")], { ...timing, delay:i * 70 + j * 24 }).finished);
       });
       row.dataset.waiting = "";
     });
@@ -199,7 +224,7 @@ export function Front({ mine, everyone, total, passed, profile, tracker, waiting
     };
     Promise.all(moves).then(done, done);
     return done;
-  }, [yours]);
+  }, [best]);
 
   // The opened job goes back to the card it came from.
   const card = () => origin.current && box.current?.querySelector(`[data-role="${CSS.escape(origin.current.id)}"]`);
@@ -219,57 +244,54 @@ export function Front({ mine, everyone, total, passed, profile, tracker, waiting
     next?.closest(".lane").scrollIntoView({ block:"nearest", behavior:calm() ? "auto" : "smooth" });
     if (side) next?.scrollIntoView({ block:"nearest", inline:"nearest" });
   }
-  const shared = { profile, waiting, need, save, applied, choose:(role, node) => {
+  const shared = { profile, wanted, waiting, need, save, applied, choose:(role, node) => {
     origin.current = { id:role.id, colour:getComputedStyle(node).getPropertyValue("--k") };
     choose(lead(role));
   } };
-  const group = (rows, mine) => rows.map((row, i) => <Row key={row.id} {...{ row, width, mine, stages, Mark, pass, all }} at={i} shared={{ ...shared, mine }} />);
+  const more = roles.length - lanes.flat().length, group = (rows, mine) => rows.map((row, i) => <Row key={row.id} {...{ row, width, mine, stages, Mark, pass, all }} at={i} shared={{ ...shared, mine }} />);
   return <div className="front" ref={box} tabIndex={-1} onKeyDown={arrows} onPointerEnter={event => { held.current = event.pointerType !== "touch"; }}
     onPointerLeave={() => { held.current = false; letGo(); }}>
-    {yours?.length > 0 && <div className="rows mine">{group(yours, true)}
-      {passed > 0 && <button className="pill soft back" onClick={() => { held.current = false; pass(); }}>Bring back {passed === 1 ? "the one" : "the " + passed} you passed on</button>}
+    {best?.length > 0 && <div className="rows mine">
+      <div className="narrowing">
+        {skills.length > 0 && <div className="skills" role="group" aria-label="Only jobs that ask for">
+          <button className="pill soft" aria-pressed={!wanted.length} onClick={() => narrow([])}>All</button>
+          {skills.map(skill => { const on = wanted.includes(skill), next = on ? wanted.filter(item => item !== skill) : [...wanted, skill];
+            return <button className="pill soft" key={skill} aria-pressed={on} disabled={!asking(left, next).length} onClick={() => narrow(next)}>{skill.length > 3 && skill === skill.toLowerCase() ? skill[0].toUpperCase() + skill.slice(1) : skill}</button>; })}
+        </div>}
+        <p role="status">{!left.length ? "You’ve passed on every one." : near && near < roles.length ? near.toLocaleString() + (near === 1 ? " job" : " jobs") + " from " + inWords(home.place) + ", best fit first, then " + (roles.length - near).toLocaleString() + " elsewhere" : counted + ", best fit first"}</p>
+      </div>
+      {group(lanes.map((roles, i) => ({ id:"best-" + i, text:"Your jobs, part " + (i + 1), roles })), true)}
+      {(more > 0 || passed?.size > 0) && <div className="on">
+        {more > 0 && <button className="pill soft" onClick={() => glide(() => setDeep(deep + pace))}>Show more</button>}
+        {passed?.size > 0 && <button className="pill soft back" onClick={() => glide(() => pass())}>Bring back {passed.size === 1 ? "the one" : "the " + passed.size} you passed on</button>}
+      </div>}
     </div>}
-    {yours?.length > 0 && <h2 className="everyone">Everyone’s jobs</h2>}
-    <div className="rows">{group(everyone, false)}</div>
+    {best?.length > 0 && <h2 className="everyone">Everyone’s jobs</h2>}
+    <div className="rows all">{group(everyone, false)}</div>
     <button className="pill soft every" onClick={every}>See all {total.toLocaleString()} jobs</button>
     <Over open={!!open} from={from} colour={origin.current?.colour || colours[0]} close={close}>
-      {open && children([...yours || [], ...everyone].flatMap(row => row.roles).find(role => role.openings.some(item => item.id === open.id)) || { id:open.id, job:open, openings:[open] })}
+      {open && children([...best || [], ...everyone.flatMap(row => row.roles)].find(role => role.openings.some(item => item.id === open.id)) || { id:open.id, job:open, openings:[open] })}
     </Over>
   </div>;
 }
 
-// The lines on the sheet: the first few, or the ones that found jobs with the place each belongs to.
-function chosen(units, rows, most) {
-  const first = units.slice(0, most), needed = new Set(rows?.map(row => row.id).filter(id => units.some(unit => unit.id === id)));
-  if ([...needed].every(id => first.some(unit => unit.id === id))) return first;
-  for (const id of [...needed]) needed.add(id.replace(/\.\d+$/, ""));
-  for (const { id } of units) if (needed.size < most) needed.add(id);
-  return units.filter(unit => needed.has(unit.id)).slice(0, most);
-}
-
 // A sheet of paper. It asks for a résumé, then becomes it.
-export function Welcome({ state, graph, profile, rows, busy, upload, take, type, aim, opened }) {
+export function Welcome({ state, graph, profile, words, busy, upload, take, type, aim, opened }) {
   const box = useRef(null), sheet = useRef(null), [over, setOver] = useState(false), since = useRef(0);
-  const reading = state === "read", units = useMemo(() => graph ? linesOf(graph) : [], [graph]), marking = reading && rows?.length > 0;
-  const lines = chosen(units, marking ? rows : null, 5), row = id => marking ? rows.findIndex(row => row.id === id) : -1;
-  let marks = 0;
-  const line = (id, text, key = id) => {
-    const at = row(id), from = marks;
-    if (at < 0) return <p key={key}>{text}</p>;
-    marks += rows[at].words.length;
-    return <p key={key} data-row={id} style={{ "--k":colours[at % 5] }}><Marked text={text} words={rows[at].words} at={from} /></p>;
-  };
+  const reading = state === "read", marking = reading && !!words;
+  const lines = useMemo(() => !reading ? [] : [profile?.goal, ...graph ? linesOf(graph).slice(0, 5).map(unit => unit.text.replace(/\s*·\s*/g, ", ")) : [], profile?.skills].filter(Boolean), [reading, graph, profile]);
+  const page = useMemo(() => markUp(lines, words || []), [lines, words]), marks = page.flat().filter(part => part.on), pace = Math.min(90, 900 / marks.length);
   useEffect(() => { if (reading) since.current = performance.now(); }, [reading]);
   useEffect(() => {
     if (!marking) return;
     if (calm()) return opened(null);
     const timer = setTimeout(() => {
-      const found = new Map([...sheet.current.querySelectorAll("[data-row]")].map(line => [line.dataset.row, [...line.querySelectorAll("mark")].map(mark => { const { left, top, width, height } = mark.getBoundingClientRect(); return { left, top:top + scrollY + 2, width, height:height - 3 }; })]));
+      const found = [...sheet.current.querySelectorAll("mark")].map((mark, i) => { const { left, top, width, height } = mark.getBoundingClientRect(); return { colour:colours[i % 5], left, top:top + scrollY + 2, width, height:height - 3 }; });
       const { left, top, width, height } = box.current.getBoundingClientRect(), page = box.current.cloneNode(true);
       page.style.cssText = `position:absolute;margin:0;left:${left + scrollX}px;top:${top + scrollY}px;width:${width}px;height:${height}px`;
       page.dataset.still = "";
       opened({ marks:found, page });
-    }, Math.max(0, 900 - (performance.now() - since.current)) + marks * 90 + 620);
+    }, Math.max(0, 900 - (performance.now() - since.current)) + marks.length * pace + 620);
     return () => clearTimeout(timer);
   }, [marking]);
   const bring = event => { event.preventDefault(); setOver(false); if (event.dataTransfer.files[0]) take(event.dataTransfer.files[0]); };
@@ -278,9 +300,7 @@ export function Welcome({ state, graph, profile, rows, busy, upload, take, type,
     <div className="sheet" ref={sheet}>
       {reading ? <div className="page-lines" role="status" aria-label="Reading your résumé">
         <p><b>{profile?.full_name}</b></p>
-        {profile?.goal && line("goal", profile.goal)}
-        {lines.map(unit => line(unit.id, unit.text.replace(/\s*·\s*/g, ", ")))}
-        {profile?.skills && line("skills", profile.skills)}
+        {page.map((parts, i) => <p key={i}>{parts.map((part, j) => { const at = marks.indexOf(part); return at < 0 ? part.text : <mark key={j} style={{ "--k":colours[at % 5], "--d":at * pace + "ms" }}>{part.text}</mark>; })}</p>)}
       </div> : state === "goal" ? <form onSubmit={event => { event.preventDefault(); const goal = new FormData(event.target).get("goal").trim(); if (goal && goal !== profile.goal) aim(goal); }}>
         <h1>{profile?.goal ? "Nothing close to " + profile.goal + " today." : "What work are you after?"}</h1>
         <p>{profile?.goal ? "New jobs arrive every day. You can also try something near it." : "We read your résumé, but no line in it matches a job here yet. Name the work and we’ll look again."}</p>

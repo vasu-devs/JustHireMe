@@ -14,8 +14,8 @@ import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
 import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
 import { ActiveFilters, Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
 import { Blank, Board } from "./Board.jsx";
-import { BlankRows, Front, Marked, Seek, Welcome } from "./Front.jsx";
-import { rowsFor, topicRows, without } from "./rows.js";
+import { BlankRows, Front, Seek, Welcome } from "./Front.jsx";
+import { bestFor, enoughFor, shownIn, topicRows } from "./rows.js";
 import { DidYouSend, Opened, Places } from "./Opened.jsx";
 import { Logo, hop } from "./Logo.jsx";
 import { howMany, inWords, merge } from "./gist.js";
@@ -76,8 +76,8 @@ window.addEventListener("vite:preloadError", event => {
 });
 const narrowed = filters => Boolean(filters.guide || filters.adjacent || filters.employer || filters.since) || Object.keys(initialFilters).some(key => key !== "oldest_first" && key !== "best_match" &&
   (typeof filters[key] === "string" ? filters[key].trim() : filters[key]));
-// Every job, or every job for one line of a résumé, is the wall of tiles without being a search.
-const leavesFront = filters => narrowed(filters) || !!filters.every || !!filters.line;
+// Every job is the wall of tiles without being a search.
+const leavesFront = filters => narrowed(filters) || !!filters.every;
 const views = {
   find: ["Find jobs", "No open roles yet. Check back soon."],
   saved: ["Saved", "Save a job to keep it here."],
@@ -687,15 +687,13 @@ function Notebook() {
   const lastAnswer = useRef(null);
   if (merged && lastAnswer.current?.roles !== merged) lastAnswer.current = { roles:merged, asked, sense, question:asked ? JSON.parse(asked) : {} };
   const answer = onWall ? lastAnswer.current : null, roles = answer?.roles;
-  // With nothing asked, the page is made of rows: the person's own first, then everyone's.
+  // With nothing asked, the page is the person's own jobs, best first, then everyone's.
   const question = answer?.question || filters, front = onWall && !leavesFront(question);
   const compared = personal && !!jobs?.some(row => row.fit), goal = overview?.profile?.goal;
-  const mineRows = useMemo(() => onWall && (front || question.line) && compared && !early && overview.graph ? rowsFor(roles, overview.graph, goal) : null,
-    [roles, front, question.line, compared, early, overview?.graph, goal]);
-  // Jobs they passed on leave their row, and the row stays.
-  const keptRows = useMemo(() => mineRows && without(mineRows, overview?.passed), [mineRows, overview?.passed]);
+  const found = useMemo(() => front && compared && !early && overview.graph ? bestFor(roles, overview.profile.region ? "" : countryHere()) : null, [roles, front, compared, early, overview?.graph, overview?.profile.region]), best = found?.best;
+  // The words on their résumé that these jobs ask for.
+  const shown = useMemo(() => best?.length ? [...new Set([goal, ...best.flatMap(shownIn)].filter(Boolean))] : null, [best, goal]);
   const everyRow = useMemo(() => front && roles ? topicRows(roles, countryHere()) : [], [front, roles]);
-  const oneLine = question.line && keptRows?.find(row => row.id === question.line);
   const job = visible.find(row => row.id === selected) || (opened?.id === selected ? opened : undefined) || visible[0];
   const choices = live && job ? visible.filter(row => row.id !== job.id && (row.saved || row.company === job.company)).slice(0, 40) : visible.filter(row => row.id !== job.id);
   const isOpen = !!selected && job?.id === selected;
@@ -1513,15 +1511,15 @@ function Notebook() {
   const counted = roles ? roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs") : "";
   const narrow = roles && narrowed(answer.question), words = answer?.question.search_text?.trim();
   const { fixed, elsewhere, only, silent, near:country } = answer?.sense || {}, named = fixed || words;
-  const loaded = roles && (roles.length > 0 || checked), noRows = mineRows && !mineRows.length && (settled || !goal);
+  const loaded = roles && (roles.length > 0 || checked), noRows = best && !enoughFor(best, goal) && (settled || !goal);
   useEffect(() => { if (fresh && (leavesFront(filters) || noRows)) setFresh(null); }, [fresh, filters, noRows]);
-  useEffect(() => { if (aiming && (leavesFront(filters) || mineRows?.length || noRows && goal === aiming)) setAiming(""); }, [aiming, filters, mineRows, noRows, goal]);
-  // Rows can still turn up while someone is answering. They wait for the answer.
-  const typing = !goal && !!mineRows && document.activeElement?.name === "goal" && !!document.activeElement.closest(".welcome");
-  // What stands over the rows: the sheet that asks for a résumé, reads it, or asks what work they want.
+  useEffect(() => { if (aiming && (leavesFront(filters) || best && enoughFor(best, goal) || noRows && goal === aiming)) setAiming(""); }, [aiming, filters, best, noRows, goal]);
+  // Jobs can still turn up while someone is answering. They wait for the answer.
+  const typing = !goal && !!best && document.activeElement?.name === "goal" && !!document.activeElement.closest(".welcome");
+  // What stands over the jobs: the sheet that asks for a résumé, reads it, or asks what work they want.
   const welcome = !front || !loaded && session.catalog.failed ? "" : fresh ? "read" : overview ? !personal ? "ask" : aiming || noRows || typing ? "goal" : "" : since || joined ? "" : "ask";
-  const yours = front && !fresh && welcome !== "goal" && mineRows?.length ? keptRows : null;
-  // Their own rows are on the way. If that takes long, everyone's jobs don't wait for them.
+  const yours = !fresh && welcome !== "goal" && best && enoughFor(best, goal) ? best : null;
+  // Their own jobs are on the way. If that takes long, everyone's jobs don't wait for them.
   const awaiting = !!(front && loaded && personal && !yours && !welcome), [late, setLate] = useState(false);
   useEffect(() => {
     if (!awaiting) return setLate(false);
@@ -1540,15 +1538,15 @@ function Notebook() {
     try { await rpc(session, "pass", { role:role?.id }); reload(); }
     catch (e) { setError(e.message); reload(); }
   }
-  const seeAll = row => { filterBy(row.kind === "topic" ? row.filters : { line:row.id }); window.scrollTo(0, 0); };
+  const seeAll = row => { filterBy(row.filters); window.scrollTo(0, 0); };
   const back = () => history.state?.fromFront ? history.back() : goHome();
   const heading = front ? welcome === "read" ? "Reading " + counted + " for you." : welcome ? "Everyone’s jobs" : yours ? overview.profile.full_name.split(" ")[0] + ", here’s who wants what you’ve done." : personal || joined ? "Finding your closest matches." : "" :
-    oneLine ? oneLine.text : question.every && !personal ? "Everyone’s jobs" : narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No " + elsewhere.words + " jobs in " + elsewhere.place + " today." :
+    question.every && !personal ? "Everyone’s jobs" : narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No " + elsewhere.words + " jobs in " + elsewhere.place + " today." :
     (roles.length ? counted : "No jobs") + (named ? " for “" + named + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !settled ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
     silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
-  const subheading = front ? "" : oneLine ? oneLine.count.toLocaleString() + " jobs at " + oneLine.employers.toLocaleString() + " employers ask for this." : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
+  const subheading = front ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !settled ? "Reading every job on this computer. The order can still change." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
   const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
@@ -1562,9 +1560,9 @@ function Notebook() {
   const openedJob = role => <Opened key={role.id} role={role} job={job} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
     addResume={() => action("match")} allFrom={filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />;
   const findScreen = () => <main className="find" aria-busy={filtering || undefined}>
-    {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} rows={mineRows} busy={!!aiming}
+    {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} words={shown} busy={!!aiming}
       upload={() => action("match")} take={importResume} type={() => { setTarget(null); setSheet("profile"); }} aim={aim} opened={from => { unfolding.current = from; setFresh(null); }} />}
-    <Seek title={oneLine ? <Marked text={oneLine.text} words={oneLine.words} /> : heading || "\u00a0"} second={!!welcome && welcome !== "read"} colour={oneLine && keptRows.indexOf(oneLine)}>
+    <Seek title={heading || "\u00a0"} second={!!welcome && welcome !== "read"}>
       <Search filters={filters} change={filterBy} find questions tell={setNotice} compare={compareResults} filtered={filtered} action={action} busy={busy}
         loading={filtering || !jobs} pool={session.catalog.jobs} defaultYears={years} enter={() => { setEntered(true); if (checked && !session.catalog.preview) prepareSearch(session.catalog.jobs); }} count={counted}>
         {overview && !personal && !front && <button className="pill black add-resume" onClick={() => action("match")}><span>Add <i>your </i>résumé</span></button>}
@@ -1572,7 +1570,7 @@ function Notebook() {
     </Seek>
     {subheading && <p className="sub">{subheading}</p>}
     <div className="narrowed">
-      {(question.every || question.line) && !front && <button className="plain back" onClick={back}><Icon name="previous" />Back</button>}
+      {question.every && !front && <button className="plain back" onClick={back}><Icon name="previous" />Back</button>}
       <ActiveFilters filters={filters} change={filterBy} />
       {filters.guide && jobs && omitted > 0 && <details className="left-out">
         <summary>Why {omitted.toLocaleString()} {omitted === 1 ? "was" : "were"} left out</summary>
@@ -1589,9 +1587,9 @@ function Notebook() {
           elsewhere ? <button className="pill black" onClick={() => filterBy({ search_text:elsewhere.words })}>Show {elsewhere.count.toLocaleString()} in other places</button> :
           others || filtered && <button className="pill black" onClick={() => filterBy({ ...initialFilters, adjacent:undefined, employer:undefined, since:undefined, guide:undefined, every:true })}>Show every job</button>}
       </div> :
-      front ? <Front mine={yours} everyone={everyRow} total={roles.length} passed={overview?.passed?.size || 0} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark}
+      front ? <Front best={yours} home={found} everyone={everyRow} total={roles.length} passed={overview?.passed} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark}
         open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied} pass={pass} all={seeAll} every={() => { filterBy({ every:true }); window.scrollTo(0, 0); }} arrival={unfolding}>{openedJob}</Front> :
-      <Board rows={oneLine ? oneLine.roles : roles} asked={answer.asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
+      <Board rows={roles} asked={answer.asked} fits={near} profile={overview?.profile} tracker={overview?.tracker} waiting={!session.catalog.stuck} need={want} Mark={Mark} open={isOpen ? job : null} choose={openRole} close={backToList} save={bookmark} applied={applied}>
         {openedJob}
       </Board>}
     <div className="after">

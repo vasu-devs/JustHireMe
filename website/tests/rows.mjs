@@ -2,43 +2,68 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { asks, profileGraph } from "../src/jobs/fit.js";
 import { placeSummary } from "../src/jobs/places.js";
-import { linesOf, picked, rowsFor, spread, topicRows, without } from "../src/jobs/rows.js";
+import { asking, bestFor, enoughFor, linesOf, markUp, picked, seat, skillsIn, topicRows } from "../src/jobs/rows.js";
 
 const profile = { full_name:"Riya Nair", goal:"Backend Engineer", skills:"Go, PostgreSQL, Kafka, Redis", introduction:"", projects:"",
   experience:"Backend Engineer · Lantern Pay · Jun 2022 – Present\n• Built a ledger in Go and PostgreSQL.\n• Moved batch jobs to Kafka" };
-const graph = profileGraph(profile), units = Object.fromEntries(linesOf(graph).map(unit => [unit.text, unit.id]));
-const ledger = units["Built a ledger in Go and PostgreSQL."], moved = units["Moved batch jobs to Kafka"], heading = linesOf(graph).find(unit => unit.heading).id;
 let count = 0;
 const role = (company, { proof = [], listed = [], score = 3.2, aligned = true, ...more } = {}) => {
   const id = "r" + ++count;
-  return { id, openings:[], job:{ id, company, title:"Engineer", location:"Pune, India", workplace:"", posted:"2026-12-20T00:00:00Z", pay:"", is_open:true, fit:{ score, aligned, listed, proof:proof.map(([skill, unit]) => ({ skill, unit })) }, ...more } };
+  return { id, openings:[], job:{ id, company, title:"Engineer", location:"Pune, India", workplace:"", posted:"2026-12-20T00:00:00Z", pay:"", is_open:true, fit:{ score, aligned, listed, proof:proof.map(skill => ({ skill })) }, ...more } };
 };
-const go = ["Go", ledger], sql = ["PostgreSQL", ledger], kafka = ["Kafka", moved];
-const shown = rows => rows.map(row => [row.kind, row.text, row.words, row.count]);
+const names = roles => roles.map(role => role.job.company).join(""), ids = roles => roles.map(role => role.id);
 
-test("each row is a line of the résumé, in the person's own words", () => {
-  const roles = [role("A", { proof:[go, sql] }), role("B", { proof:[go] }), role("C", { proof:[sql] }), role("D", { proof:[kafka] }), role("E", { proof:[kafka] }), role("F", { proof:[kafka] })];
-  assert.deepEqual(shown(rowsFor(roles, graph, profile.goal)), [["line", "Built a ledger in Go and PostgreSQL", ["Go", "PostgreSQL"], 3], ["line", "Moved batch jobs to Kafka", ["Kafka"], 3]]);
+test("the jobs that fit are one list, and each fits no better than the one before", () => {
+  const roles = [role("A", { score:2.4 }), role("B", { score:4.1 }), role("C", { score:1.9 }), role("D", { score:3.3 }), role("E", { score:4.6, is_open:false }), role("F", { score:3.2 })];
+  assert.equal(names(bestFor(roles, "").best), "BDFA", "a loose match and a closed job are left out");
+  roles[1].job.fit.unread = true;
+  assert.equal(names(bestFor(roles, "").best), "DFA", "a job nobody has read makes no claim");
 });
 
-test("a job stands in one row only, and a row needs three employers", () => {
-  const both = role("A", { proof:[go, sql, kafka] }), rows = rowsFor([both, role("B", { proof:[go, sql] }), role("C", { proof:[go] }), role("D", { proof:[kafka] }), role("E", { proof:[kafka] })], graph, "");
-  assert.equal(rows.length, 1, "two employers are left for Kafka");
-  assert.equal(rows.flatMap(row => row.roles).filter(item => item === both).length, 1);
-  assert.deepEqual(rowsFor([1, 2, 3, 4].map(() => role("A", { proof:[go] })), graph, ""), [], "one employer four times is one employer");
+test("an employer's fourth job waits a page, and none is lost", () => {
+  const roles = [...Array(6)].map((_, i) => role("A", { score:4.9 - i / 100 })), others = [...Array(30)].map((_, i) => role("B" + i, { score:3.9 - i / 100 })), { best } = bestFor([...others, ...roles], "");
+  assert.deepEqual(ids(best.slice(0, 4)), ids([...roles.slice(0, 3), others[0]]));
+  assert.equal(best.slice(0, 24).filter(item => item.job.company === "A").length, 3);
+  assert.deepEqual(ids(best.slice(24, 27)), ids(roles.slice(3)));
+  assert.equal(new Set(best).size, 36);
+  const loose = role("C", { score:2.9 });
+  assert.equal(bestFor([loose, ...roles], "").best.at(-1), loose, "a loosely related job never passes them");
+  assert.deepEqual(ids(bestFor(roles, "").best), ids(roles), "with nobody else to show, the order is untouched");
 });
 
-test("listed skills and the job they want follow, and loose matches are left out", () => {
-  const roles = [...["A", "B", "C"].map(company => role(company, { listed:["Redis"] })), ...["D", "E", "F"].map(company => role(company)), ...["G", "H", "I"].map(company => role(company, { aligned:false })), ...["J", "K", "L"].map(company => role(company, { proof:[go], score:1.9 }))];
-  assert.deepEqual(shown(rowsFor(roles, graph, profile.goal)), [["skills", "Redis", ["Redis"], 3], ["goal", "Backend Engineer", ["Backend Engineer"], 3]]);
-  assert.deepEqual(shown(rowsFor(roles, graph, "")).map(([kind]) => kind), ["skills"]);
-  assert.deepEqual(rowsFor([], graph, profile.goal), []);
-  assert.deepEqual(rowsFor(["A", "B", "C"].map(company => role(company, { proof:[go], is_open:false })), graph, ""), [], "a closed job starts no row");
+test("someone who names no country gets the jobs they can take first", () => {
+  const roles = [role("A", { score:4.5, location:"Berlin, Germany" }), role("B", { score:2.5 }), role("C", { score:3.5 })], { best, here } = bestFor(roles, "India");
+  assert.equal(names(best), "CBA");
+  assert.deepEqual([...here], ids([roles[2], roles[1]]));
+  assert.equal(names(bestFor(roles, "").best), "ACB");
 });
 
-test("a job heading loses its dates, and is marked when the skill is said in other words", () => {
-  const rows = rowsFor(["A", "B", "C"].map(company => role(company, { proof:[["on-call", heading]] })), graph, "");
-  assert.deepEqual(shown(rows), [["line", "Backend Engineer, Lantern Pay", ["Backend Engineer"], 3]]);
+test("the skills to narrow by are ones that narrow, commonest first", () => {
+  const roles = [["Go", "SQL"], ["Go", "SQL"], ["Go", "SQL"], ["Go"], ["Go"], ["Kafka"], ["Kafka"], ["Redis"], ["Kafka", "Redis"], ["Go", "Redis"]].map((proof, i) => role("C" + i, i % 2 ? { proof } : { listed:proof }));
+  assert.deepEqual(skillsIn(roles), ["Go", "SQL", "Kafka", "Redis"]);
+  assert.deepEqual(skillsIn(roles, 2), ["Go", "SQL"]);
+  assert.deepEqual(skillsIn(roles.slice(0, 5)), [], "one that every job asks for, and nothing to set beside the other");
+  assert.equal(names(asking(roles, ["Go", "Redis"])), "C9");
+  assert.equal(asking(roles, []), roles);
+  assert.ok(enoughFor(roles.slice(0, 1), "Nurse") && !enoughFor(roles.slice(0, 2), "") && !enoughFor([], "Nurse"));
+});
+
+test("saying no to a job brings in the next best and moves nothing else", () => {
+  const roles = "abcdefghij".split("").map(id => ({ id })), first = seat(roles, [], 3, 2), off = id => roles.filter(item => item.id !== id);
+  assert.deepEqual(first, [["a", "b", "c"], ["d", "e", "f"]]);
+  assert.deepEqual(seat(off("b"), first, 3, 2), [["a", "c", "g"], ["d", "e", "f"]]);
+  assert.deepEqual(seat(roles, first, 3, 9), [...first, ["g", "h", "i"], ["j"]], "showing more leaves the jobs already there");
+  assert.deepEqual(first, [["a", "b", "c"], ["d", "e", "f"]], "what stood there before isn't changed");
+  assert.deepEqual(seat([], first, 3, 2), [[], []]);
+  assert.deepEqual(seat(roles.slice(0, 2), [], 3, 5), [["a", "b"]]);
+});
+
+test("the page is marked once for each word", () => {
+  const on = lines => lines.map(parts => parts.filter(part => part.on).map(part => part.text));
+  const lines = [profile.goal, "Backend Engineer, Lantern Pay", "Built a ledger in Go and PostgreSQL.", profile.skills];
+  assert.deepEqual(on(markUp(lines, ["Backend Engineer", "Go", "PostgreSQL", "Kafka"])), [["Backend Engineer"], [], ["Go", "PostgreSQL"], ["Kafka"]]);
+  assert.deepEqual(on(markUp(lines, [])), [[], [], [], []]);
+  assert.equal(linesOf(profileGraph(profile)).length, 3);
 });
 
 test("only whole words are marked", () => {
@@ -48,11 +73,6 @@ test("only whole words are marked", () => {
   assert.deepEqual(on("Ran SEO and content marketing", ["content marketing", "SEO"]), ["SEO", "content marketing"]);
   assert.equal(picked("Built <b>Go</b>", ["Go"]).map(part => part.text).join(""), "Built <b>Go</b>");
   assert.deepEqual(on("Anything", []), []);
-});
-
-test("an employer's second job waits its turn", () => {
-  const [a, b, c, d] = ["A", "A", "B", "A"].map(company => role(company));
-  assert.deepEqual(spread([a, b, c, d]), [a, c, b, d]);
 });
 
 test("topics are near and new, never repeat a job, and say so when they aren't near", () => {
@@ -76,11 +96,6 @@ test("a first job asks for no senior and no years", () => {
   assert.deepEqual(rows.map(row => [row.id, row.roles.map(item => item.job.company)]), [["first", ["A", "B", "C"]]]);
 });
 
-test("someone after the job they already do has one row for it", () => {
-  const roles = [...["A", "B", "C"].map(company => role(company, { proof:[["on-call", heading]] })), ...["D", "E", "F"].map(company => role(company))];
-  assert.deepEqual(shown(rowsFor(roles, graph, "backend engineer")), [["line", "Backend Engineer, Lantern Pay", ["Backend Engineer"], 6]]);
-});
-
 test("a service that reconciles payments isn't bookkeeping", () => {
   const known = text => profileGraph({ ...profile, experience:text, skills:"" }).nodes.flatMap(node => node.skills || []).join().toLowerCase() + JSON.stringify(asks({ title:"Role", description:"Requirements\n- " + text })).toLowerCase();
   assert.doesNotMatch(known("Built a reconciliation service in Go"), /account reconcil/);
@@ -91,10 +106,4 @@ test("a service that reconciles payments isn't bookkeeping", () => {
 test("the place someone can go to is named first", () => {
   assert.match(placeSummary("Berlin, Germany; Paris, France; London, United Kingdom", 2, "uk"), /^London/);
   assert.match(placeSummary("Berlin, Germany; Paris, France; London, United Kingdom", 2), /^Berlin/);
-});
-
-test("saying no to jobs never takes their row away", () => {
-  const roles = ["A", "B", "C"].map(company => role(company, { proof:[go] })), rows = rowsFor(roles, graph, "");
-  assert.deepEqual(without(rows, new Set([roles[0].id, roles[2].id])).map(row => [row.count, row.employers, row.roles.length]), [[1, 1, 1]]);
-  assert.equal(without(rows, undefined), rows);
 });

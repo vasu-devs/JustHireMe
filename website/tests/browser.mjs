@@ -944,7 +944,7 @@ test("an unavailable server keeps the last board, and a first visit says what to
   await stranger.page.locator(".front .card").first().waitFor();
 });
 
-test("the front page asks for a résumé, then opens its lines into rows of jobs", async t => {
+test("the front page asks for a résumé, then opens it into the jobs that fit, best first", async t => {
   const me = await visitor(t, { front:true }), { page, button, search } = me, lane = page.locator(".rows.mine .lane").first();
   await page.getByRole("heading", { name:"Start with your résumé." }).waitFor();
   await page.locator(".front .card").nth(3).waitFor();
@@ -957,7 +957,7 @@ test("the front page asks for a résumé, then opens its lines into rows of jobs
   await page.locator(".page-lines mark").first().waitFor({ timeout:60000 });
   await page.getByRole("heading", { name:"Riya, here’s who wants what you’ve done." }).waitFor();
   await page.locator(".opening").waitFor({ state:"detached" });
-  assert.ok(await lane.locator("mark").count(), "the words employers ask for are marked in the person's own line");
+  assert.match(await page.locator(".narrowing p").innerText(), /best fit first/);
   // Pointing at a card stretches it. Nothing else on the page moves, and the row stays full.
   const measure = () => page.evaluate(() => [...document.querySelectorAll(".lane")].map(item => { const { top, height } = item.getBoundingClientRect(), last = item.querySelector(".cards").lastElementChild.getBoundingClientRect(); return [top, height, Math.round(last.right)]; }));
   const before = await measure(), second = lane.locator(".card").nth(1), id = await second.getAttribute("data-role"), shown = `.rows.mine .card[data-role="${id.replace(/\n/g, "\\a ")}"]`;
@@ -966,10 +966,14 @@ test("the front page asks for a résumé, then opens its lines into rows of jobs
   await page.waitForTimeout(500);
   assert.deepEqual(await measure(), before);
   assert.equal(await lane.locator(".card[data-on]").count(), 1);
-  // Someone says it isn't for them. It stays away after a reload, and can come back.
+  // Someone says it isn't for them. It stays away after a reload, and can come back. Nothing else changes lanes.
+  const seats = () => page.locator(".rows.mine .lane").evaluateAll(list => list.map(item => [...item.querySelectorAll(".card")].map(card => card.dataset.role))), sat = await seats();
   await button(/isn’t for me$/, second).click();
   await button("Bring back the one you passed on").waitFor();
   await page.locator(shown).waitFor({ state:"detached" });
+  const now = await seats();
+  assert.deepEqual(now[0].slice(0, sat[0].length - 1), sat[0].filter(role => role !== id), "the others in its lane close up");
+  assert.deepEqual(now.slice(1).map(lane => lane.slice(0, 1)), sat.slice(1, now.length).map(lane => lane.slice(0, 1)));
   await page.reload();
   await lane.waitFor({ timeout:60000 });
   assert.equal(await page.locator(shown).count(), 0);
@@ -994,6 +998,30 @@ test("the front page asks for a résumé, then opens its lines into rows of jobs
   await page.waitForFunction(() => document.activeElement.className === "card-face");
   await page.keyboard.press("ArrowRight");
   await page.waitForFunction(() => document.activeElement.closest(".card") === document.querySelector(".rows.mine .cards").children[1] && document.activeElement.closest("[data-on]"));
+  assert.deepEqual(me.wrong, []);
+});
+
+test("someone's skills narrow their list, and the best jobs still come first", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const me = await visitor(t, { front:true }), { page, button } = me, skills = page.locator(".skills");
+  await page.locator(".front .card").first().waitFor();
+  await addResume(me, { name:"both.txt", mimeType:"text/plain", buffer:Buffer.from("Riya Sharma\nSoftware Engineer\n\nEXPERIENCE\nSoftware Engineer, Hill Farm, 2020 - 2025\nBuilt interfaces in React and TypeScript.\nRan services in Go on PostgreSQL and AWS.\n\nSKILLS\nReact, TypeScript, Go, PostgreSQL, AWS, Docker") });
+  await skills.waitFor({ timeout:60000 });
+  await page.locator(".opening").waitFor({ state:"detached" });
+  const read = () => page.evaluate(() => [document.querySelector(".narrowing p").innerText, ...[...document.querySelectorAll(".rows.mine .card-face")].map(card => card.getAttribute("aria-label"))]), all = await read();
+  assert.ok(all.some(name => /^Backend/.test(name)), all.join());
+  await button("React", skills).click();
+  await page.waitForFunction(said => document.querySelector(".narrowing p").innerText !== said, all[0]);
+  const some = await read();
+  assert.ok(some.length > 1 && some.slice(1).every(name => /^(?:Senior )?Frontend/.test(name)), some.join());
+  assert.deepEqual(some.slice(1), all.slice(1).filter(name => some.includes(name)), "the order stays");
+  assert.equal(await button("React", skills).getAttribute("aria-pressed"), "true");
+  assert.match(await page.locator(".rows.mine .card[data-on] .card-why").first().innerText(), /You have React/);
+  // Pressing twice in a row lands on the second.
+  await button("TypeScript", skills).click();
+  await button("All", skills).click();
+  await page.waitForFunction(said => document.querySelector(".narrowing p").innerText === said, all[0]);
+  assert.deepEqual(await read(), all);
   assert.deepEqual(me.wrong, []);
 });
 

@@ -1,30 +1,68 @@
-// The front page is made of rows. With a résumé, each is one line of it and the jobs that ask for
-// what the line shows, under the person's own sentence. Without one, each is a plain topic.
+// The front page. With a résumé it is one list, the job that fits best at the top, and the person's
+// skills narrow it. Everyone's jobs are rows of plain topics.
 import { sections } from "./fit.js";
-import { headingParts } from "./entries.js";
 import { jobLevel } from "./facets.js";
 import { asksYears } from "./questions.js";
 import { remoteLocationMatcher } from "./intent.js";
 import { payLabel } from "./pay.js";
 
-// A job that's only loosely related starts no row, and neither do two employers.
-const closest = 2, few = 3, most = 4;
-const employers = roles => new Set(roles.map(role => role.job.company)).size;
-const tally = names => {
-  const times = new Map();
-  for (const name of names) times.set(name, (times.get(name) || 0) + 1);
-  return [...times].sort((a, b) => b[1] - a[1]).map(([name]) => name);
-};
+// Below the first a job is only loosely related. From the second it's the kind of work they do.
+const close = 2, theirs = 3, few = 3, page = 24;
 
-// One employer can't fill a row. Their second job waits until everyone has had a turn.
-export function spread(roles) {
-  const turns = [], times = new Map();
-  for (const role of roles) {
-    const turn = times.get(role.job.company) || 0;
-    times.set(role.job.company, turn + 1);
-    (turns[turn] ||= []).push(role);
+// Someone with nothing to aim at and next to nothing found is better asked than shown a guess.
+export const enoughFor = (best, goal) => best.length >= (goal ? 1 : few);
+
+// Could someone in this country take the job?
+const openTo = place => { const open = remoteLocationMatcher(place); return role => ["local", "remote", "global"].includes(open(role.job)); };
+
+// The jobs that fit, best first. Someone whose résumé names no country gets the ones they can take from here, then the rest.
+export function bestFor(roles, place) {
+  const fits = roles.filter(({ job }) => job.is_open !== false && job.fit && !job.fit.unread && job.fit.score >= close).sort((a, b) => b.job.fit.score - a.job.fit.score);
+  // Making room for other employers never lifts a loosely related job over one that's their kind of work.
+  const inTurn = roles => [...takeTurns(roles.filter(role => role.job.fit.score >= theirs)), ...takeTurns(roles.filter(role => role.job.fit.score < theirs))];
+  if (!place) return { best:inTurn(fits), place:"", here:null };
+  const open = openTo(place), here = new Set(fits.filter(open));
+  return { best:[...inTurn([...here]), ...inTurn(fits.filter(role => !here.has(role)))], place, here:new Set([...here].map(role => role.id)) };
+}
+
+// An employer's fourth waits for the next page, so one of them can't fill the first.
+function takeTurns(roles, most = 3) {
+  let left = roles;
+  const found = [];
+  while (left.length) {
+    const times = new Map(), later = [], taken = [];
+    for (const role of left) {
+      const already = times.get(role.job.company) || 0;
+      if (taken.length === page || already === most) { later.push(role); continue; }
+      times.set(role.job.company, already + 1);
+      taken.push(role);
+    }
+    // With nobody else left, their jobs simply follow.
+    if (taken.length < page) return [...found, ...taken, ...later];
+    found.push(...taken);
+    left = later;
   }
-  return turns.flat();
+  return found;
+}
+
+export const shownIn = ({ job }) => [...new Set([...job.fit.proof.map(item => item.skill), ...job.fit.listed])];
+export const asking = (roles, wanted) => !wanted.length ? roles : roles.filter(role => { const has = shownIn(role); return wanted.every(skill => has.includes(skill)); });
+
+// The skills worth narrowing by: ones that several of these jobs ask for, and not nearly all of them.
+export function skillsIn(roles, limit = 9) {
+  const times = new Map();
+  for (const role of roles) for (const skill of shownIn(role)) times.set(skill, (times.get(skill) || 0) + 1);
+  const useful = [...times].filter(([, count]) => count >= few && count <= roles.length * .9).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([skill]) => skill);
+  return useful.length > 1 ? useful : [];
+}
+
+// Jobs sit in lanes of so many. When one goes, the next best takes the free place at the end of its lane and every other job stays put.
+export function seat(roles, lanes, size, deep) {
+  const here = new Map(roles.map(role => [role.id, role]));
+  const next = lanes.map(lane => lane.filter(id => here.has(id))), taken = new Set(next.flat()), queue = roles.filter(role => !taken.has(role.id)).map(role => role.id);
+  for (const lane of next) while (lane.length < size && queue.length) lane.push(queue.shift());
+  while (next.length < deep && queue.length) next.push(queue.splice(0, size));
+  return next;
 }
 
 // A line in parts, with the words employers ask for picked out: "Moved jobs to", "Kafka", "on", "Kubernetes".
@@ -34,67 +72,18 @@ export function picked(line, words) {
   return parts.map((text, i) => ({ text, on:i % 2 === 1 })).filter(part => part.text);
 }
 
+// The same for a whole page. Each word is picked out where it first stands.
+export function markUp(texts, words) {
+  let left = words;
+  return texts.map(text => {
+    const parts = picked(text, left), found = new Set(parts.filter(part => part.on).map(part => part.text.toLowerCase()));
+    left = left.filter(word => !found.has(word.toLowerCase()));
+    return parts;
+  });
+}
+
 // The person's lines as they stand on their résumé, one after another.
 export const linesOf = graph => graph.nodes.filter(node => sections[node.kind]).flatMap(node => node.units);
-
-// "Registered Nurse · St. Brigid Hospital · Mar 2021 – Present" is their job there, not its dates.
-function titled({ text, heading }) {
-  if (!heading) return { text:text.replace(/[.;]$/, ""), words:[] };
-  const { title, detail } = headingParts(text), place = detail.split(" · ")[0];
-  return { text:[title, place].filter(Boolean).join(", "), words:[title] };
-}
-
-// Roles come closest first. Each stands in one row only, under the line that says the most for it.
-export function rowsFor(roles, graph, goal) {
-  const close = roles.filter(({ job }) => job.is_open !== false && job.fit && !job.fit.unread && job.fit.score >= closest);
-  const units = new Map(linesOf(graph).map(unit => [unit.id, unit])), lines = new Map();
-  for (const role of close) for (const { skill, unit } of role.job.fit.proof) {
-    if (!units.has(unit)) continue;
-    if (!lines.has(unit)) lines.set(unit, new Map());
-    lines.get(unit).set(role, [...lines.get(unit).get(role) || [], skill]);
-  }
-  const taken = new Set(), rows = [];
-  const add = (row, found) => {
-    found.forEach(role => taken.add(role));
-    rows.push({ ...row, count:found.length, employers:employers(found), roles:spread(found) });
-  };
-  // Each line in turn: the one that says the most for the jobs still left.
-  while (rows.length < most) {
-    let best;
-    for (const [unit, shown] of lines) {
-      const left = [...shown].filter(([role]) => !taken.has(role));
-      if (rows.some(row => row.id === unit) || employers(left.map(([role]) => role)) < few) continue;
-      const worth = left.slice(0, 12).reduce((sum, [role, skills]) => sum + role.job.fit.score * Math.sqrt(skills.length), 0);
-      if (!best || worth > best.worth) best = { unit, left, worth };
-    }
-    if (!best) break;
-    const { text, words } = titled(units.get(best.unit)), skills = tally(best.left.flatMap(([, skills]) => skills));
-    // A skill can be there in other words. Then the whole line speaks for it.
-    const said = skills.filter(skill => picked(text, [skill]).some(part => part.on));
-    add({ id:best.unit, kind:"line", text, words:said.length ? said : words }, best.left.map(([role]) => role));
-  }
-  // Skills on their list that no line shows in use.
-  const known = close.filter(role => !taken.has(role) && role.job.fit.listed.length);
-  if (employers(known) >= few) {
-    const words = tally(known.flatMap(role => role.job.fit.listed)).slice(0, 3), text = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words.at(-1) : words[0];
-    add({ id:"skills", kind:"skills", text:text[0].toUpperCase() + text.slice(1), words }, known);
-  }
-  const wanted = close.filter(role => !taken.has(role) && role.job.fit.aligned);
-  // Someone after the job they already do has one row for it.
-  const same = goal ? rows.findIndex(row => row.words.some(word => word.toLowerCase() === goal.trim().toLowerCase())) : -1;
-  if (same >= 0) {
-    const [row] = rows.splice(same, 1);
-    add(row, [...row.roles, ...wanted]);
-  } else if (goal && employers(wanted) >= few) add({ id:"goal", kind:"goal", text:goal, words:[goal] }, wanted);
-  // What the person has done comes before what they'd like, unless the jobs behind it are much further off.
-  const worth = row => row.roles.slice(0, 5).reduce((sum, role) => sum + role.job.fit.score, 0) / Math.min(5, row.roles.length) + (row.kind === "line" ? .3 : 0);
-  return rows.sort((a, b) => worth(b) - worth(a));
-}
-
-export const without = (rows, passed) => !passed?.size ? rows : rows.map(row => {
-  const roles = row.roles.filter(role => !passed.has(role.id));
-  return roles.length === row.roles.length ? row : { ...row, roles, count:roles.length, employers:employers(roles) };
-});
 
 const day = 86400000;
 // What anyone might look for first. Each leads to the same jobs through the search and its filters.
@@ -107,9 +96,9 @@ const topics = [
 ];
 const enough = 12;
 export function topicRows(roles, place, now = Date.now()) {
-  const open = place && remoteLocationMatcher(place), newest = roles.filter(role => role.job.is_open !== false).map(role => [role, Date.parse(role.job.posted) || 0]).sort((a, b) => b[1] - a[1]).map(([role]) => role);
+  const open = place && openTo(place), newest = roles.filter(role => role.job.is_open !== false).map(role => [role, Date.parse(role.job.posted) || 0]).sort((a, b) => b[1] - a[1]).map(([role]) => role);
   const near = new Map(), here = role => {
-    if (!near.has(role)) near.set(role, !open || ["local", "remote", "global"].includes(open(role.job)));
+    if (!near.has(role)) near.set(role, !open || open(role));
     return near.get(role);
   };
   const used = new Set(), rows = [];
