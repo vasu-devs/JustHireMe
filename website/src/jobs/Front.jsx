@@ -146,7 +146,12 @@ function glide(change) {
     }
   };
   name();
-  const move = moving = document.startViewTransition(() => { flushSync(change); name(); });
+  const move = moving = document.startViewTransition(() => {
+    flushSync(change);
+    // The slide is the only motion. A card's own fade or stretch on top of it would show through.
+    document.querySelectorAll(".rows.mine .card").forEach(card => card.getAnimations({ subtree:true }).forEach(item => item.finish()));
+    name();
+  });
   // Pressed again before it was done, the names belong to the next move.
   move.finished.finally(() => moving === move && named.forEach(node => { node.style.viewTransitionName = node.style.viewTransitionClass = ""; }));
 }
