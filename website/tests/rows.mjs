@@ -21,13 +21,13 @@ test("the jobs that fit are one list, and each fits no better than the one befor
 });
 
 test("an employer's fourth job waits a page, and none is lost", () => {
-  const roles = [...Array(6)].map((_, i) => role("A", { score:4.9 - i / 100 })), others = [...Array(30)].map((_, i) => role("B" + i, { score:3.9 - i / 100 })), { best } = bestFor([...others, ...roles], "");
+  const roles = [...Array(6)].map((_, i) => role("A", { score:3.99 - i / 100 })), others = [...Array(30)].map((_, i) => role("B" + i, { score:3.9 - i / 100 })), { best } = bestFor([...others, ...roles], "");
   assert.deepEqual(ids(best.slice(0, 4)), ids([...roles.slice(0, 3), others[0]]));
   assert.equal(best.slice(0, 24).filter(item => item.job.company === "A").length, 3);
   assert.deepEqual(ids(best.slice(24, 27)), ids(roles.slice(3)));
   assert.equal(new Set(best).size, 36);
   const loose = role("C", { score:2.9 });
-  assert.equal(bestFor([loose, ...roles], "").best.at(-1), loose, "a loosely related job never passes them");
+  assert.equal(bestFor([loose, ...roles], "").best.at(-1), loose, "a job a step further off never passes them");
   assert.deepEqual(ids(bestFor(roles, "").best), ids(roles), "with nobody else to show, the order is untouched");
 });
 

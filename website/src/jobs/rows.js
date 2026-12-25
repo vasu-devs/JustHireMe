@@ -6,8 +6,8 @@ import { asksYears } from "./questions.js";
 import { remoteLocationMatcher } from "./intent.js";
 import { payLabel } from "./pay.js";
 
-// Below the first a job is only loosely related. From the second it's the kind of work they do.
-const close = 2, theirs = 3, few = 3, page = 24;
+// Below this a job is only loosely related.
+const close = 2, few = 3, page = 24;
 
 // Someone with nothing to aim at and next to nothing found is better asked than shown a guess.
 export const enoughFor = (best, goal) => best.length >= (goal ? 1 : few);
@@ -18,8 +18,8 @@ const openTo = place => { const open = remoteLocationMatcher(place); return role
 // The jobs that fit, best first. Someone whose résumé names no country gets the ones they can take from here, then the rest.
 export function bestFor(roles, place) {
   const fits = roles.filter(({ job }) => job.is_open !== false && job.fit && !job.fit.unread && job.fit.score >= close).sort((a, b) => b.job.fit.score - a.job.fit.score);
-  // Making room for other employers never lifts a loosely related job over one that's their kind of work.
-  const inTurn = roles => [...takeTurns(roles.filter(role => role.job.fit.score >= theirs)), ...takeTurns(roles.filter(role => role.job.fit.score < theirs))];
+  // Making room for other employers never lifts a job over one the matcher puts a whole step closer.
+  const inTurn = roles => [4, 3, 2].flatMap(step => takeTurns(roles.filter(role => Math.min(4, Math.floor(role.job.fit.score)) === step)));
   if (!place) return { best:inTurn(fits), place:"", here:null };
   const open = openTo(place), here = new Set(fits.filter(open));
   return { best:[...inTurn([...here]), ...inTurn(fits.filter(role => !here.has(role)))], place, here:new Set([...here].map(role => role.id)) };
