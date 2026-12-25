@@ -235,7 +235,7 @@ function Activity({board, go, leave}) {
 }
 
 export function DeskView({ view, board, catalog, go, track, filter, setFilter, edit, upload, erase, help, searches,
-  notice, Mark, write, remove, initial, choose, hiring, dropResume, prepare, market, leave }) {
+  notice, Mark, write, remove, initial, choose, hiring, dropResume, prepare, market, leave, need }) {
   if (board.live && !board.personal && view === "skills") return <main className="page">
     <PageTop title="Skill gaps" from="My profile" leave={() => leave("profile")} />
     <div className="nothing"><h2>Start with your résumé</h2><p>It’s compared with what employers ask for, here in your browser.</p>
@@ -245,7 +245,7 @@ export function DeskView({ view, board, catalog, go, track, filter, setFilter, e
   return <main className={board.live ? "page desk-page" : "wrap desk-page"}>
     {notice && <p role="status">{notice}</p>}
     {view === "pipeline" && <Pipeline {...{board, track, filter, setFilter, Mark, prepare, go}} />}
-    {view === "documents" && <Documents {...{board, write, remove, initial, choose, edit, upload, track, hiring}} />}
+    {view === "documents" && <Documents {...{board, write, remove, initial, choose, edit, upload, track, hiring, need}} />}
     {view === "skills" && <Skills {...{board, go}} leave={() => leave("profile")} />}
     {view === "graph" && board.live && <React.Suspense fallback={<p role="status">Opening graph…</p>}>
       <ProfileGraph board={board} edit={edit} upload={upload} leave={() => leave("profile")} />

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { withEvidence } from "./fit.js";
 import { Icon } from "./Icon.jsx";
 import { Picker } from "./Picker.jsx";
@@ -83,7 +83,7 @@ export function Overview({role, profile, edit, upload, live}) {
   </section>;
 }
 
-export function Documents({board, write, remove, initial, choose, edit, upload, track, hiring}) {
+export function Documents({board, write, remove, initial, choose, edit, upload, track, hiring, need}) {
   const targets = [...board.roles, ...board.tracker.filter(item => !item.linked && !item.sample)];
   const [query,setQuery] = useState("");
   const docs = [...board.documents.values()].sort((a,b) => b.time - a.time);
@@ -97,6 +97,8 @@ export function Documents({board, write, remove, initial, choose, edit, upload, 
   const options = [...shortList, ...matches.filter(job=>!tracked.has(job.id))];
   const selected = options.find(job=>job.id===initial);
   const role = withEvidence(selected || (initial == null && !words.length && shortList.length===1 ? shortList[0] : null),board);
+  // What to check, and who to write to, are in the posting itself.
+  useEffect(() => { if (role) need?.(role); }, [role?.id, !role?.description]);
   const [limit,setLimit] = useState(50);
   const choices = options.slice(0,limit);
   if (selected && !choices.includes(selected)) choices.unshift(selected);

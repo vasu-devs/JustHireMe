@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Sheet } from "./Forms.jsx";
 import { Icon } from "./Icon.jsx";
 import { Picker } from "./Picker.jsx";
@@ -65,7 +65,9 @@ export function Channels({ contact, channel }) {
 
 export function Writer({ board, role, kind, close, save, remove }) {
   const draft = board.documents.get(role.id + ":" + kind);
-  const current = withEvidence(board.roles.find(job => job.id === role.id) || board.tracker.find(job => job.id === role.id) || role,board);
+  // The posting can have come with `role`, a moment before the board has it.
+  const known = board.roles.find(job => job.id === role.id) || board.tracker.find(job => job.id === role.id) || role;
+  const current = useMemo(() => withEvidence(known.description || !role.description ? known : { ...known, description:role.description }, board), [known, role, board]);
   const contact = board.contacts.get(role.id) || hiringContact(current);
   const mail = kind === "Cold email", dm = kind === "X DM";
   const [editing,setEditing] = useState(false);

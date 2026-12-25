@@ -541,6 +541,27 @@ test("someone in India reads what is open to them, and the rest of the world whe
   await careful.button("The whole posting", careful.paper).click();
   await careful.paper.locator(".posting").waitFor();
   assert.equal(careful.parts.length, 1);
+
+  // What someone keeps from its card includes the posting. A new day's list brings the open job's again.
+  const keeper = await visitor(t, { front:true });
+  await keeper.page.locator(".front .card").first().waitFor();
+  await settle(keeper.page);
+  await everyJob(keeper.page);
+  await keeper.cards.nth(5).waitFor();
+  await keeper.page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await keeper.cards.last().hover();
+  await keeper.page.locator(".job[data-on]").getByRole("button", { name:/^Save/ }).click();
+  await settle(keeper.page);
+  assert.equal(keeper.parts.length, 2, "the posting of a saved job wasn’t kept");
+  await keeper.cards.last().click();
+  await keeper.button("The whole posting", keeper.paper).click();
+  await keeper.paper.locator(".posting").waitFor();
+  latest = (await fixture(Date.now(), undefined, "00000000-1111-4222-8333-999999999999")).site;
+  await keeper.page.evaluate(() => dispatchEvent(new Event("online")));
+  await keeper.page.getByText("Showing the latest collection.").waitFor();
+  await settle(keeper.page);
+  await keeper.paper.locator(".posting").waitFor({ timeout:5000 });
+  assert.deepEqual(keeper.wrong, []);
 });
 
 test("when descriptions don’t arrive every job is still listed, and opening one tries again", async t => {

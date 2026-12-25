@@ -1,5 +1,6 @@
 import { arriving } from "./catalog.js";
 import { openIndex, profileGraph } from "./fit.js";
+import { phrasesFor } from "./phrases.js";
 
 // Ranking runs in one worker that lives as long as it is being used. It takes
 // the feed once, so a new or edited profile only pays for its own comparison.
@@ -72,8 +73,9 @@ function publish(task, rows) {
   task.resolve();
 }
 
-function rankHere(task) {
-  publish(task, openIndex(slim(task.catalog)).rank(task.profile, profileGraph(task.profile), { extra:task.manual }));
+async function rankHere(task) {
+  const { catalog, profile, manual } = task, graph = profileGraph(profile), phrases = await phrasesFor(catalog.facts && catalog.revision, { graph, profile });
+  if (task === last) publish(task, openIndex(slim(catalog)).rank(profile, graph, { extra:manual, phrases }));
 }
 
 export async function rankedCatalog(catalog, profile, manual) {

@@ -716,7 +716,7 @@ function Notebook() {
     const timer = setTimeout(() => bring(nearby(catalogNow.current)), 400);
     return () => clearTimeout(timer);
   }, [settled]);
-  useEffect(() => { if (isOpen && !session.catalog.preview) want(job, true); }, [isOpen, job?.id, session?.catalog.preview]);
+  useEffect(() => { if (isOpen && !session.catalog.preview) want(job, true); }, [isOpen, job?.id, !job?.description, session?.catalog.preview]);
   useEffect(() => { if (sheet === "profile" && live && !arriving(session.catalog)) prepareRanking(session.catalog); }, [sheet, session?.catalog]);
   useEffect(() => { if (mine && selected && !mine.some(row => row.id === selected)) setSelected(null); }, [mine, selected]);
   const reload = () => setRefresh(n => n + 1);
@@ -1227,7 +1227,11 @@ function Notebook() {
     setError("");
     if (keeping && selected) backToList();
     else mark(!role.saved);
-    if (live && !role.saved) hop();
+    if (live && !role.saved) {
+      hop();
+      // What they keep includes the posting, for the day the employer takes it down.
+      want(role);
+    }
     try {
       if (live && role.saved) await rpc(session, "untrack", { id: role.id, title: role.title, company: role.company });
       else await rpc(session, "save", { job_id: role.id, keep: !role.saved });
@@ -1253,6 +1257,7 @@ function Notebook() {
 
   // Stage, date and notes are kept as they are typed.
   async function keepProgress(item, changes) {
+    if (live && item.linked) want(item);
     try {
       const { company, title, description, location, workplace, url } = item;
       await rpc(session, "track", { id: item.id, ...(item.linked && { job_id: item.id }), company, title, description, location, workplace, url, ...changes });
@@ -1298,7 +1303,10 @@ function Notebook() {
   }
 
   async function write(role, kind) {
+    const waiting = live && role.is_open && !role.description && role.part !== undefined;
+    if (waiting) setNotice("Getting the posting first…");
     role = await described(role);
+    if (waiting) setNotice(role.description ? "" : "The posting didn’t load. This draft goes by what the list says they ask for.");
     if (live && !overview.personal && !overview.documents.has(role.id + ":" + kind)) {
       requestedDraft.current = { role, kind };
       setSheet("draftProfile");
@@ -1644,7 +1652,7 @@ function Notebook() {
         <DeskView view={view} board={overview} catalog={storedRevision && session.catalog.revision === storedRevision ?
           {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={editProfile} leave={visit}
         erase={() => setSheet("erase")} help={() => setSheet("demo")} go={openFromProfile} searches={() => setSheet("searches")}
-        Mark={Mark} track={startTracking} dropResume={importResume}
+        Mark={Mark} track={startTracking} dropResume={importResume} need={want}
         filter={pipelineFilter} setFilter={setPipelineFilter}
         write={write} initial={documentJob} prepare={role => action("write", session, role)}
         choose={setDocumentJob} hiring={role=>{ setTarget(role); setSheet("hiringContact"); }}

@@ -27,17 +27,25 @@ function pack({ skills, groups, checks, facts:{ requirement, limit, languages, s
 // The numbers follow the lists they came with, so a page and a collection from different days can't mix up two skills.
 // Facts this page can't read rank nothing. The descriptions are read instead.
 export function adopt({ facts, jobs }) {
-  if (facts?.version !== version || !jobs.every(job => job.facts)) return false;
+  if (facts?.version !== version || !jobs.every(job => Array.isArray(job.facts))) return false;
   const move = (from, to) => from.map(name => to.indexOf(name)), skills = move(facts.skills, names), kinds = move(facts.kinds, kindNames);
   const same = (at, to) => at.length === to.length && at.every((place, i) => place === i);
   if (!same(skills, names) || !same(kinds, kindNames)) for (const { facts:row } of jobs) {
-    row[0] = row[0].filter(skill => skills[skill >> 4] >= 0).map(skill => skills[skill >> 4] * 16 + skill % 16);
-    row[3] = row[3].map(kind => kinds[kind]);
+    const known = [];
+    let linked = 0;
+    for (const skill of row[0] || []) {
+      if (skills[skill >> 4] >= 0) known.push(skills[skill >> 4] * 16 + skill % 16);
+      // "React, Vue or Angular" without the last one ends at Vue, not at whatever comes next.
+      else if (linked && !(skill & joined) && known.at(-1) & joined) known[known.length - 1] -= joined;
+      linked = skill & joined;
+    }
+    row[0] = known;
+    row[3] = (row[3] || []).map(kind => kinds[kind]);
   }
   return true;
 }
 
-export function recall([asked, minimum, rung, kinds, bits = 0, languages = [], limit = null, limits = []], job) {
+export function recall([asked = [], minimum = null, rung = null, kinds = [], bits = 0, languages = [], limit = null, limits = []], job) {
   const skills = [], groups = [];
   let group;
   asked.forEach((number, position) => {

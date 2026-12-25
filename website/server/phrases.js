@@ -14,6 +14,8 @@ const cue = /\b(?:experienced?(?: working)? (?:with|in|using|of)|knowledge (?:of
 const around = new Set(("a an the and or of to in on with for as at by from our your their its this that these those any all other some similar related relevant various multiple including such like etc using use both either " +
   "strong excellent good great solid deep basic advanced proven prior previous general new high large more most own work working experience knowledge skills skill ability understanding years year plus preferred required " +
   "is are be will can must have has highly well very one two first best key within across between into through over about how what when who which not no").split(" "));
+// These can still open a skill: "general ledger", "first aid", "high voltage", "new product introduction".
+const opening = new Set(["general", "first", "high", "new", "key"]);
 const employers = 4, longest = 3;
 // How many of the employers who write it name it as a skill. A word seen everywhere needs a better case than a rare one.
 const convincing = (named, by, share) => share <= .16 && named / by >= (share > .05 ? .45 : .3);
@@ -41,7 +43,7 @@ export function minePhrases(jobs) {
     const asked = new Map();
     for (const [, list] of line.matchAll(cue)) for (const part of list.split(/\b(?:and|or|to|with|for|in|of|while|that|which|as|on|from|within|across|using|through|by|at)\b|[–—]/i))
       for (const { words, from, to, name } of phrasesIn(part))
-        if (!around.has(words[from].word) && !around.has(words[to].word) && /^\p{L}.|^\p{N}.*\s/u.test(name) && !stock.has(name)) asked.set(name, asked.get(name) || words.slice(from, to + 1).every(token => token.proper));
+        if ((!around.has(words[from].word) || from < to && opening.has(words[from].word)) && !around.has(words[to].word) && /^\p{L}.|^\p{N}.*\s/u.test(name) && !stock.has(name)) asked.set(name, asked.get(name) || words.slice(from, to + 1).every(token => token.proper));
     if (asked.size) for (const company of new Set(at.map(n => jobs[n].company))) for (const [name, proper] of asked) {
       add(named, name, company);
       if (proper) add(names, name, company);
@@ -65,7 +67,7 @@ export function minePhrases(jobs) {
   const found = {};
   for (const [name, { named, asking }] of skills) {
     const steps = asking.sort((a, b) => a - b).filter((step, i) => Math.floor(step / 3) !== Math.floor(asking[i + 1] / 3)), by = new Set(steps.map(step => jobs[Math.floor(step / 3)].company));
-    if (!convincing(named, by.size, steps.length / jobs.length)) continue;
+    if (!steps.length || !convincing(named, by.size, steps.length / jobs.length)) continue;
     let last = -1;
     found[name] = steps.map(step => { const n = Math.floor(step / 3), next = (n - last) * 3 + step % 3; last = n; return next; }).join(" ");
   }

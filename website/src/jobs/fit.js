@@ -244,17 +244,17 @@ export function openIndex(jobs, now = Date.now()) {
   function rank(profile, graph = profileGraph(profile), { extra = [], phrases } = {}) {
     const skills = graph.nodes.filter(node => node.kind === "skill"), vocabulary = vocabularyFor(skills.map(node => node.label));
     // Words only this candidate uses, looked up in the postings.
-    const lookup = (name, brand) => {
+    const lookup = name => {
       const regex = pattern([name]), listed = jobsNaming(phrases, name);
       return entry => {
-        const weight = listed.get(entry.job.n), employer = brand && entry.job.company && (entry.text !== undefined || weight) && appears(entry.job.company, regex);
+        const weight = listed.get(entry.job.n), employer = entry.job.company && (entry.text !== undefined || weight) && appears(entry.job.company, regex);
         if (entry.text === undefined) return weight && !employer ? { weight } : undefined;
         let best;
         for (const spot of mentions(entry.text, regex)) best = better(best, entry.text, spot, employer);
         return best;
       };
     };
-    const others = vocabulary.filter(term => !term.stock).map(({ name }) => ({ name, find:lookup(name, true) }));
+    const others = vocabulary.filter(term => !term.stock).map(({ name }) => ({ name, find:lookup(name) }));
     const known = new Set(skills.map(node => node.label)), assumed = implied(known);
     // The lines of the profile that show each skill. One about their own work counts for more than a course.
     const units = graph.nodes.filter(node => sections[node.kind]).flatMap(node => node.units.map(unit => ({ ...unit, depth:(node.kind === "experience" || node.kind === "projects" ? 1 : 0.65) * (unit.heading ? 0.8 : 1) })));
@@ -271,7 +271,7 @@ export function openIndex(jobs, now = Date.now()) {
     const credit = creditFor(has), intent = searchIntent(profile, new Date(now)), { person } = intent, empty = !person.aims.length && !has.size && !person.wantsIntern;
     // Preferences influence ordering only. They are never evidence of a skill.
     const priorities = [...new Set((profile.priorities || "").split(",").map(s => s.trim()).filter(Boolean))].slice(0, 5).map(name => {
-      const stock = vocabulary.findIndex(term => term.stock && term.name.toLowerCase() === name.toLowerCase() || spellings.get(name.toLowerCase()) === term.name), find = lookup(name, false);
+      const stock = vocabulary.findIndex(term => term.stock && term.name.toLowerCase() === name.toLowerCase() || spellings.get(name.toLowerCase()) === term.name), find = lookup(name);
       return { name, asked:entry => entry.text === undefined && stock >= 0 ? entry.skills.some(skill => skill.id === stock) : find(entry) };
     });
     return [...entries, ...extra.map(read)].map(entry => {

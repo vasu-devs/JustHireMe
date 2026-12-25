@@ -56,7 +56,7 @@ const includes = { TypeScript:["JavaScript"], "Next.js":["React", "JavaScript", 
   PyTorch:["machine learning"], TensorFlow:["machine learning"], "deep learning":["machine learning"], "retrieval augmented generation":["LLMs"], "usability testing":["user research"],
   ".NET":["C#"], "Ruby on Rails":["Ruby"], "React Native":["React", "JavaScript"], "reinforcement learning":["machine learning"], MLOps:["machine learning"], SolidWorks:["CAD software"], AutoCAD:["CAD software"], CATIA:["CAD software"], Revit:["CAD software"],
   Photoshop:["Adobe Creative Suite"], "Premiere Pro":["Adobe Creative Suite", "video editing"], "After Effects":["Adobe Creative Suite", "motion design"], BigQuery:["SQL"], Redshift:["SQL"], "SaaS sales":["prospecting"], litigation:["law degree"], PowerPoint:["Microsoft Office"] };
-export const implied = skills => new Set([...skills].flatMap(name => includes[standard(name)] || []));
+export const implied = skills => new Set([...skills].flatMap(name => Object.hasOwn(includes, standard(name)) ? includes[standard(name)] : []));
 // "Postgres" is "PostgreSQL" here, however someone writes it.
 export const spellings = new Map(vocabulary.flatMap(terms => terms.map(term => [term.toLowerCase(), terms[0]])));
 export const standard = name => spellings.get(name.toLowerCase()) || name;

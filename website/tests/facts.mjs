@@ -77,10 +77,13 @@ test("an open job shows the lines behind its match, and says the same as its car
 
 test("skills our own list doesn't know come from what several employers call one", () => {
   const firms = ["Oak", "Elm", "Ash", "Fir", "Yew", "Bay", "Box"], filler = [...Array(40)].map((_, i) => post("Clerk " + i, "Answer the phone and open the post.", { company:"Firm " + i }));
+  const more = ["general ledger", "first aid", "high voltage"].flatMap(name => firms.slice(0, 5).map(company => post(name + " " + company, "Requirements\nExperience with " + name + ".\nGeneral and first impressions count.", { company })));
+  assert.deepEqual(["general ledger", "first aid", "high voltage"].map(name => jobsNaming(minePhrases([...more, ...filler, ...filler.map((job, i) => ({ ...job, company:"Shop " + i }))]), name).size), [5, 5, 5]);
   const jobs = [...firms.map((company, i) => post("Accountant " + i, i < 4 ? "Requirements\nExperience with month-end close and GST." : "Month-end close happens here." + (i < 6 ? "\nNice to have\nExperience with LedgerKit" : ""), { company })), ...filler];
   const words = minePhrases(jobs);
   assert.deepEqual([...jobsNaming(words, "Month-End Close")], [[0, 1.5], [1, 1.5], [2, 1.5], [3, 1.5], [4, 1], [5, 1], [6, 1]]);
   assert.deepEqual([...jobsNaming(words, "ledgerkit")], [[4, .35], [5, .35]], "a name needs only two employers");
+  assert.ok(Object.values(words).every(Boolean), "a skill nobody asks for isn't sent");
   for (const name of ["phone", "Excel", "constructor", "", "nobody asks for this"]) assert.equal(jobsNaming(words, name).size, 0, name);
   assert.equal(jobsNaming(undefined, "gst").size, 0);
 
@@ -105,4 +108,26 @@ test("the copy that ships with a release ranks as fast as a fresh list", async (
     assert.deepEqual(JSON.parse(brotliDecompressSync(await copy.part("skills", copy.meta.revision))), { revision:copy.meta.revision, phrases });
     assert.equal(await copy.part("skills", "another day"), undefined);
   } finally { await rm(folder, { recursive:true }); }
+});
+
+test("a list with a skill this page doesn't know keeps the others apart", async () => {
+  const { jobs, fine } = await sent([tricky[0]], list => { list.facts.skills = list.facts.skills.map(name => name === "Angular" ? "Something newer" : name); return list; });
+  assert.ok(fine);
+  assert.deepEqual(asks(jobs[0]).needs, ["React or Vue", "Python", "Go"]);
+  const bare = { ...jobs[0], facts:[] };
+  assert.deepEqual([asks(bare).needs, openIndex([bare], now).rank(people[0]).length], [[], 1], "a posting that says nothing is still a job");
+});
+
+test("someone's own skills are looked up on data saver too, and never named in an address", async t => {
+  const asked = [], revision = "a".repeat(36), graph = profileGraph({ ...people[2], skills:"React, triage" }), id = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { configurable:true, value:{ connection:{ saveData:true } } });
+  t.after(() => Object.defineProperty(globalThis, "navigator", id));
+  t.mock.method(globalThis, "fetch", async address => { asked.push(address); return new Response(JSON.stringify({ revision, phrases:{ triage:"2" } })); });
+  const { phrasesFor, prepare } = await import("../src/jobs/phrases.js");
+  prepare(revision);
+  assert.equal(phrasesFor(revision, { graph:profileGraph({ ...people[2], skills:"React" }), profile:{} }), undefined);
+  assert.deepEqual(asked, [], "nothing is fetched ahead, or for someone whose skills we know");
+  assert.deepEqual(await phrasesFor(revision, { graph, profile:{} }), { triage:"2" });
+  await phrasesFor(revision, { graph, profile:{} });
+  assert.deepEqual(asked, ["/api/openings?part=skills&revision=" + revision]);
 });
