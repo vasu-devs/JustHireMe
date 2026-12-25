@@ -9,10 +9,12 @@ import { arrange, figureIn, lineBox, nameOf, openSpace, paint, postersOf, typese
 const folder = new URL("./resumes/", import.meta.url);
 const people = readdirSync(folder).filter(name => name.endsWith(".txt")).map(name => [name, readFileSync(new URL(name, folder), "utf8")]);
 const flat = text => text.replace(/[\s·,;()|–—-]+/g, " ").toLowerCase();
+// "06/2019" reads as "Jun 2019". The résumé still said it.
+const named = text => text.replace(/(?<!\d)(0?[1-9]|1[0-2])\/((?:19|20)\d{2})/g, (all, month, year) => all + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[month - 1] + " " + year);
 
 test("every poster says what the résumé says, and every line gets one", () => {
   for (const [name, text] of people) {
-    const graph = profileGraph(profileFromText(text)), list = postersOf(graph), written = flat(text);
+    const graph = profileGraph(profileFromText(text)), list = postersOf(graph), written = flat(text + " " + named(text));
     assert.ok(list.length > 4, name);
     assert.equal(new Set(list.map(item => item.id)).size, list.length, name + " has no poster twice");
     assert.equal(list.filter(item => item.look === "blank").length, 1, name + " leaves one space");
