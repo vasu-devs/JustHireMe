@@ -55,7 +55,7 @@ function Why({ role, profile, mine, wanted, waiting, save, applied, pass }) {
     {have.length > 0 && <p><b>You have</b> {within(have, 34)}</p>}
     {want.length > 0 ? <p><b>{have.length ? "They also want" : "They want"}</b> {within(want, 60)}</p> : have.length > 0 && <p>That’s everything they name</p>}
     {!want.length && watch[0] && <p><b>Heads up</b> {watch[0]}</p>}
-    {waiting && !job.description && <p>Reading the posting…</p>}
+    {waiting && !job.description && !job.facts && <p>Reading the posting…</p>}
     <div className="card-foot">
       {kept.url && <Apply job={kept} applied={applied}>Apply</Apply>}
       <button className="pill soft" aria-pressed={!!kept.saved} aria-label={(kept.saved ? "Unsave " : "Save ") + named} onClick={() => save(kept)}><span className="either"><i>Save</i><i>Saved</i></span></button>

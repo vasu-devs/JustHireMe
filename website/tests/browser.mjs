@@ -1218,6 +1218,14 @@ test("the front page fits a narrow phone, and no button on a card is cut off", a
   }
 });
 
+test("a card says what the list knows, and never that it is still reading", async t => {
+  if (!server) return t.skip("needs the made-up list");
+  const me = await visitor(t, { front:true, serviceWorkers:"block", start:context => context.route(/part=\d/, () => {}) }), open = me.page.locator(".front .card[data-on]");
+  await open.filter({ hasText:"They want" }).first().waitFor();
+  assert.equal(await open.filter({ hasText:"Reading the posting" }).count(), 0);
+  assert.deepEqual(me.wrong, []);
+});
+
 test("their own rows can be slow, and everyone's jobs don't wait for them", async t => {
   if (!server) return t.skip("needs the made-up board");
   const me = await visitor(t, { front:true }), { page, context } = me;
