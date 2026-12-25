@@ -33,6 +33,8 @@ const headed = line => !line.marked && !sentence(line) && !(saysAction(line.text
 function dated(line, kind) {
   if (line.marked) return false;
   const { found, rest, range } = takeDates(line.text), left = trim(rest);
+  // "No accidents since 2023" is something they did.
+  if (range && left && line.cells.length < 2 && /^(?:since|depuis|seit|desde|dal|sinds)\b/i.test(found) && !hasRole(left) && !orgWord.test(left)) return false;
   if (!found || sentence(line) && left.length > 90) return false;
   if (range) return left.length <= 130 && !(saysAction(line.text) && line.cells.length < 2);
   if (onlyDates(line.text) || line.cells.some(cell => onlyDates(cell.text))) return true;
@@ -102,7 +104,7 @@ function belongs(entry, line, kind, body, marked) {
   const text = line.text;
   if (labelled(text)) return true;
   if (lastingOnly.test(text) || onlyDates(text)) return true;
-  if (/^[^:]{2,40}:\s/.test(text)) return false;
+  if (/^[^:]{2,40}:\s/.test(text) && !(kind === "experience" && hasRole(text.split(":")[0]) && entry.head.every(line => onlyDates(line.text)))) return false;
   if (kind === "projects") return link.test(text) && text.replace(link, "").trim().length < 12;
   if (kind === "education") {
     if (extra.test(text)) return false;
@@ -149,7 +151,9 @@ function partsOf(head, kind, anchor = 0, dashes = /\s+[–—-]\s+/) {
 }
 const joined = (runs, text) => runs.length > 1 && runs.length < 6 && clean(runs.map(run => run.text).join("")).replaceAll(" ", "") === clean(text).replaceAll(" ", "") && runs.every(run => clean(run.text).length > 1);
 
-const score = (text, kind) => kind === "education" ? (degreeWord.test(text) ? 1 : 0) - (schoolWord.test(text) ? 1 : 0) : (namesJob(text) ? 1 : 0) - (orgWord.test(text) ? .8 : 0);
+// "Office Junior" ends on the job. The office is only where it is done.
+const endsOnJob = text => { const last = text.split(/,|\(/)[0].trim().split(/[\s/]+/).at(-1); return hasRole(last) && namesJob(text) && !orgWord.test(last); };
+const score = (text, kind) => kind === "education" ? (degreeWord.test(text) ? 1 : 0) - (schoolWord.test(text) ? 1 : 0) : endsOnJob(text) ? 1 : (namesJob(text) ? 1 : 0) - (orgWord.test(text) ? .8 : 0);
 export function entriesOf(lines, kind = "experience") {
   lines = lines.filter(line => !lastingOnly.test(line.text) || kind === "projects").map(line => line.cells ? line : { ...line, cells:line.text.split("\t").map(text => ({ text, runs:[] })) });
   if (!lines.length) return [];
@@ -183,7 +187,7 @@ export function entriesOf(lines, kind = "experience") {
   for (const [n, block] of blocks.entries()) {
     const { head, parts } = block, [below] = block.points;
     // A town we don't know, alone under the heading and above the first point.
-    if (kind !== "education" && below && !below.marked && !below.plain && block.points[1]?.marked && /^\p{Lu}[\p{L} .'’-]{2,28}$/u.test(below.text) && below.text.split(" ").length < 4 && !hasRole(below.text) && !orgWord.test(below.text) && !parts.some(part => part.place)) { parts.push({ text:clean(below.text), slot:"below", line:head.length, place:true }); block.points.shift(); }
+    if (kind !== "education" && below && !below.marked && !below.plain && block.points[1] && (block.points[1].marked || looks(block.points[1]) !== looks(below)) && /^\p{Lu}[\p{L} .'’-]{2,28}$/u.test(below.text) && below.text.split(" ").length < 4 && !hasRole(below.text) && !orgWord.test(below.text) && !parts.some(part => part.place)) { parts.push({ text:clean(below.text), slot:"below", line:head.length, place:true }); block.points.shift(); }
     const points = pointsOf(block.points);
     const dates = head.map(line => takeDates(line.text)).sort((a, b) => b.range - a.range).find(({ found }) => found)?.dates || "";
     let named = parts.filter(part => !part.place && !part.other || part.is === "org" || part.is === "title");
@@ -202,6 +206,7 @@ export function entriesOf(lines, kind = "experience") {
       for (const a of free) for (const b of free) if (a !== b) { const worth = vote(a) - vote(b) + (free.indexOf(a) < free.indexOf(b) ? .2 : 0) - .05 * (free.indexOf(a) + free.indexOf(b)); if (worth > best) { best = worth; title = a; org = b; } }
     } else if (!title && free.length) title = org || vote(free[0]) > -.4 || kind === "education" ? free[0] : (org = free[0], undefined);
     else if (!org) org = free.find(part => part !== title);
+    if (kind === "experience" && title && !org) org = parts.find(part => part.other && /^\W*(?:self[- ]employed|freelance|selbstst[äa]ndig|autónom[oa]|autônom[oa]|indépendante?)\W*$/iu.test(part.text));
     // "B.Tech" in one column and "Computer Science" in the next.
     if (kind === "education" && title && degreeWord.test(title.text)) for (const part of named.filter(part => part !== title && part !== org && part.line === title.line && !part.is && named.indexOf(part) === named.indexOf(title) + 1 && !schoolWord.test(part.text) && (!org || org.line !== part.line || named.indexOf(org) > named.indexOf(part)))) { title = { ...title, text:title.text + ", " + part.text }; named = named.filter(other => other !== part).map(other => other.slot === title.slot && other.line === title.line ? title : other); }
     // A town we don't know, right after the employer.
@@ -259,10 +264,22 @@ function apart(part, kind, usual = 0) {
 // Points as written. A line that carries on the one above it was joined by its layout.
 const pointsOf = lines => lines.map(line => clean(unmark(line.text).replace(/\s*\t\s*/g, " · "))).filter(text => /[\p{L}\d]/u.test(text));
 
+// In a narrow column one certificate can need two lines: "Basic Life Support" above "Refresher, 2026".
+function narrow(lines, many) {
+  const ends = line => hasDates(line.text.slice(-12));
+  if (many || !lines.every(line => line.stream) || lines.filter(ends).length < 2) return lines;
+  return lines.reduce((all, line) => {
+    const last = all.at(-1);
+    if (last && !ends(last) && ends(line) && line.gap < 1.3 && looks(last) === looks(line) && last.cells.length + line.cells.length < 3) all[all.length - 1] = { ...line, gap:last.gap, text:last.text + " " + line.text, cells:[{ ...line.cells[0], text:last.text + " " + line.text }] };
+    else all.push(line);
+    return all;
+  }, []);
+}
+
 // One qualification or prize to a line.
 function listed(lines) {
   const entries = [], many = lines.filter(line => line.marked).length;
-  for (const line of lines) {
+  for (const line of narrow(lines, many)) {
     const text = unmark(line.text).replace(/(\d{4})\.$/, "$1"), last = entries.at(-1);
     if (last && (onlyDates(text) || /^(?:issued|issuer|expires|credential|valid|awarded|ausgestellt|id\b)/i.test(text) || many && !line.marked && !line.plain && line.gap < 1.3 && line.x > lines.find(item => item.marked).x + 3 || !many && !line.plain && looks(line) !== looks(lines[0]) && looks(line) !== last.looks && line.gap < 1.4)) {
       if (last.done && !onlyDates(text)) last.points.push(clean(text.replace(/\t/g, " · "))); else last.parts.push(text);
@@ -292,7 +309,7 @@ function projectsOf(lines) {
   for (const line of lines) {
     const under = entry && !line.marked && !entry.points.length && (onlyDates(line.text) || line.text.replace(link, "").replace(/^[\p{L} ]{2,12}:/u, "").trim().length < 4 && link.test(line.text));
     if (under || entry && !entry.points.length && entry.head.every(line => onlyDates(line.text)) && !line.marked) { entry.head.push(line); continue; }
-    const start = !line.marked && !inner(line) && looks(said(line)) === style && !sentence(line) && (!entry || entry.points.length > 0 || line.gap > 1.3 || !line.plain && looks(line) !== looks(entry.head[0]) ? true : !all.length && !saysAction(line.text) && line.cells.length > 1);
+    const start = !line.marked && !inner(line) && looks(said(line)) === style && !sentence(line) && (!entry || entry.points.length > 0 || line.gap > 1.3 || hasDates(line.text) && hasDates(entry.head[0].text) || !line.plain && looks(line) !== looks(entry.head[0]) ? true : !all.length && !saysAction(line.text) && line.cells.length > 1);
     if (!entry || start && !(entry.points.length && saysAction(line.text) && line.text.split(" ").length > 6)) entries.push(entry = { head:[line], points:[] });
     else entry.points.push(line);
   }

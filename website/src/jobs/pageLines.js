@@ -13,7 +13,7 @@ const median = list => [...list].sort((a, b) => a - b)[list.length >> 1] || 0;
 const words = text => text.replace(/[^\S\t]+/g, " ").trim();
 
 // Some fonts swap a dash, a plus or a bracket for a glyph with no meaning of its own. What stands around it says which it was.
-const lost = "[\\ue000-\\uf8ff]", odd = new RegExp(lost, "u"), mends = [[new RegExp(lost + "(\\d{2,5})" + lost + "(?=\\s?\\d)", "gu"), "($1)"], [new RegExp("(?<=(?<!\\d)(?:19|20)\\d{2}\\s?)" + lost + "+(?=\\s?[\\p{L}\\d])", "gu"), "–"], [new RegExp("(?<![\\p{L}\\d])" + lost + "(?=\\s?\\d{1,3}\\s?(?:" + lost + "|[(-]?\\d))", "gu"), "+"],
+const lost = "[\\ue000-\\uf8ff]", odd = new RegExp(lost, "u"), mends = [[new RegExp("(?<=(?<!\\p{L})C)(" + lost + ")\\1", "gu"), "++"], [new RegExp(lost + "(\\d{2,5})" + lost + "(?=\\s?\\d)", "gu"), "($1)"], [new RegExp("(?<=(?<!\\d)(?:19|20)\\d{2}\\s?)" + lost + "+(?=\\s?[\\p{L}\\d])", "gu"), "–"], [new RegExp("(?<![\\p{L}\\d])" + lost + "(?=\\s?\\d{1,3}\\s?(?:" + lost + "|[(-]?\\d))", "gu"), "+"],
   [new RegExp(lost + "([^\\ue000-\\uf8ff]{1,60})" + lost, "gu"), "($1)"], [new RegExp("(?<=\\d)\\s?" + lost + "\\s?(?=\\d)", "gu"), "-"]];
 const mend = text => mends.reduce((all, [from, to]) => all.replace(from, to), text);
 function faceOf(name = "") {
@@ -163,7 +163,7 @@ function linesOf(segments, page, zone = 0) {
   let row;
   for (const line of lines.filter(line => !line.gone)) {
     const cells = line.cells.map(cell => row?.cells.find(other => Math.abs(other.x - cell.x) < 2 || other.cells?.includes(cell)));
-    if (row && row.cells.length > 2 && !line.cells.some((cell, i) => headingOf(cell.text) || /:$/.test(cell.text) || heavy(cell) && cells[i] && !heavy(cells[i])) && line.cells.length < row.cells.length && row.last - line.y < line.size * 1.7 && cells.every(Boolean) && !line.cells.some(cell => hasDates(cell.text) || isMarked(cell.text)) && row.cells.some(cell => hasDates(cell.text))) {
+    if (row && row.cells.length > 2 && !line.cells.some((cell, i) => headingOf(cell.text) || /:$/.test(cell.text) || heavy(cell) && cells[i] && !heavy(cells[i])) && line.cells.length < row.cells.length && row.last - line.y < line.size * 1.7 && cells.every(Boolean) && !line.cells.some((cell, i) => hasDates(cell.text) && !/(?:[–-]|\p{L})$/u.test(hasDates(cells[i].text) ? cells[i].text : "") || isMarked(cell.text)) && row.cells.some(cell => hasDates(cell.text))) {
       line.cells.forEach((cell, i) => { cells[i].text += " " + cell.text; cells[i].runs.push(...cell.runs.map((run, at) => at ? run : { ...run, text:" " + run.text })); });
       line.gone = true;
       row.last = line.y;
@@ -252,7 +252,7 @@ function finish(line) {
 }
 
 // "name@exampl" and "e.com", or "linkedin.com/in/first-" and "last", are one address over two lines.
-const cutShort = (line, next) => /^\S*@[\w-]*$/.test(line.text) && /^[\w-]*\.[\w.-]+$/.test(next.text) || /^\S*\w\.[a-z]{2,}\/\S*[-/_]$/.test(line.text) && /^[a-z\d][\w/-]*$/.test(next.text);
+const cutShort = (line, next) => /^[\w.]+[-._]$/.test(line.text) && /^[\w.-]*@[\w-]+\.\S+$/.test(next.text) || /^\S*@[\w-]*$/.test(line.text) && /^[\w-]*\.[\w.-]+$/.test(next.text) || /^\S*\w\.[a-z]{2,}\/\S*[-/_]$/.test(line.text) && /^[a-z\d][\w/-]*$/.test(next.text);
 const runsOn = (line, next, edge) => cutShort(line, next) || line.cells.length === 1 && /^\S*(?:@|\w\.\w{2,}\/|^(?:www|linkedin|github)\.)\S*$/.test(line.text) && /^[\w./-]{1,40}$/.test(next.text) && next.text === next.text.toLowerCase() && !/@|^(?:www\.|(?:linkedin|github)\.)|\w\.[a-z]{2,}\//.test(next.text) && line.end > edge - line.size * 2.2 &&
   (/[-./_@]$/.test(line.text) || /^[-./_]/.test(next.text) || !/\.(?:com|org|net|de|fr|uk|in|io|dev|br|es|it|nl|edu|co\.\w\w)$/.test(line.text) && !/^(?:[\w-]+\.)+[a-z]{2,}$/.test(next.text) || /^[a-z]{1,2}$/.test(next.text));
 function joinWraps(streams) {
@@ -278,6 +278,8 @@ function joinWraps(streams) {
       }
     }
     function follows(line, next) {
+      // "(March 2016" with "– July 2021)" under it: a dash there is no bullet.
+      if (line.page === next.page && !next.starts && /\([^()]*\d{4}$/.test(line.text) && /^[–-][^()]{4,20}\)/.test(next.text)) return true;
       if (next.marked || next.starts || next.cells.length > 1 || line.foot !== next.foot) return false;
       const cell = line.cells.at(-1), start = line.cells.length > 1 ? cell.x : line.inner, low = /^\p{Ll}/u.test(next.text);
       if (line.page !== next.page) return low && !/[.!?:;]$/.test(line.text) && Math.abs(next.x - start) < 6 && line.cells.length === 1;
@@ -288,12 +290,14 @@ function joinWraps(streams) {
       // A date, a new weight or a heading begins something else.
       // "… (Jan 2012 – Jan 2015)" is finished, however far it ran.
       if (/\)$/.test(line.text) && !line.marked && hasRange(line.text.slice(line.text.lastIndexOf("("))) && !low) return false;
+      // "BTS Bâtiment ·" with its dates under it, and a line that ended on its year.
+      if (/·$/.test(line.text) && !line.marked && onlyDates(next.text)) return true;
+      if (/,\s(?:19|20)\d{2}$/.test(line.text) && !line.marked && /^\p{Lu}/u.test(next.text)) return false;
       // Two lines with dates of their own are two entries.
       if (!low && hasRange(line.text) && hasRange(next.text) && !/[(–-]$/.test(line.text)) return false;
       if (line.text.length > 30 && /\s[—–]$/.test(line.text) && line.cells.length === 1) return true;
       if (/^(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?$/.test(next.text) && !runsOn(line, next, line.end) && !line.marked && line.text.length < 60) return false;
       if (/\((?:\p{L}{3,9}\.?)?$|\([^()]*[–-]$/u.test(line.text) && /^[^()]{4,30}\)/.test(next.text)) return true;
-      if (/\([^()]*\d{4}$/.test(line.text) && /^[–-][^()]{4,20}\)/.test(next.text)) return true;
       if (onlyDates(next.text) || line.cells.length === 1 && (onlyDates(line.text) || headingOf(line.text)) || headingOf(next.text) && (drop > usual * 1.1 || line.text.length < 30)) return false;
       const before = cell.runs.at(-1), after = next.cells[0].runs[0];
       if (!low && before && after && (before.bold !== after.bold || before.italic !== after.italic)) return false;
