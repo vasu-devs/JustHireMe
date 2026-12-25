@@ -1112,6 +1112,20 @@ test("someone's skills narrow their list, and the best jobs still come first", a
   await button("All", skills).click();
   await page.waitForFunction(said => document.querySelector(".narrowing p").innerText === said, all[0]);
   assert.deepEqual(await read(), all);
+  // However few jobs a row ends with, the open one shows its reasons and all three buttons.
+  const sizes = new Set();
+  for (const width of [1440, 1280, 1000]) {
+    await page.setViewportSize({ width, height:811 });
+    for (const skill of await skills.getByRole("button").allInnerTexts()) {
+      await skills.getByRole("button", { name:skill, exact:true }).click();
+      await page.waitForTimeout(700);
+      for (const [cards, buttons, room] of await page.locator(".rows.mine .lane").evaluateAll(rows => rows.map(row => {
+        const card = row.querySelector(".card[data-on]"), edge = card.getBoundingClientRect(), pills = [...card.querySelectorAll(".card-foot > *")].map(pill => pill.getBoundingClientRect());
+        return [row.querySelectorAll(".card").length, pills.length, Math.min(...pills.flatMap(pill => [edge.right - pill.right, edge.bottom - pill.bottom, pill.left - edge.left]))];
+      }))) { sizes.add(cards); assert.ok(buttons === 3 && room >= 8, `${skill} at ${width}: ${cards} in the row, ${buttons} buttons, ${room}px to the edge`); }
+    }
+  }
+  assert.ok(sizes.size > 1, "rows of more than one length were seen: " + [...sizes]);
   assert.deepEqual(me.wrong, []);
 });
 

@@ -6,7 +6,7 @@ import { asking, isStretch, linesOf, markUp, seat, shortList, skillsIn } from ".
 import { stretch } from "./stretch.js";
 
 const colours = ["#43b0ff", "#46dd86", "#ff9238", "#a48dff", "#ff82c6"];
-const gap = 10, leaning = 16, opening = 680, step = { wide:5, phone:1 };
+const gap = 10, reasons = 320, leaning = 16, opening = 680, step = { wide:5, phone:1 };
 
 // One card in a row stands open and the rest share what is left, so a row is always full and always as tall.
 // Under a finger every card stands open: their own one under another, best first, and everyone's going sideways.
@@ -14,8 +14,11 @@ export function shares(width, jobs, mine) {
   if (width < 700) return { count:mine ? jobs : Math.min(jobs, 12), phone:true };
   const open = width < 1100 ? 500 : 540, count = Math.min(jobs, 6, Math.max(2, Math.floor((width - open) / (170 + gap)) + 1));
   if (width < 900 && count === 2) return { count, open:width - 190 - gap, closed:190 };
-  const closed = count > 1 ? Math.min(420, (width - open - gap * (count - 1)) / (count - 1)) : open;
-  return { count, open, closed };
+  const closed = (width - open - gap * (count - 1)) / (count - 1);
+  // A short row has wider names, never less room for the reasons and the buttons beside them.
+  if (count > 1 && open - closed >= reasons) return { count, open, closed };
+  const name = Math.min(330, (width - reasons - gap * (count - 1)) / count);
+  return { count, open:name + reasons, closed:name };
 }
 
 // The question and what the page answers stay together at the top. When the sheet above them goes, they move up rather than jump.
