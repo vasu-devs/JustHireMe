@@ -334,7 +334,7 @@ function profileSnapshot(record, unavailable = false) {
   return {
     live: true, profileOnly: true, personal, unavailable,
     stored: personal || Boolean(record.revision), revision: record.revision,
-    original: personal ? record.original : undefined,
+    original: personal ? asFile(record.original) : undefined,
     profile: personal ? record.profile : emptyProfile,
   };
 }
@@ -389,7 +389,7 @@ function run(board, session, name, data) {
       }
       if (live) for (const { id, title, company } of board.documents?.values() || []) if (!tracker.has(id)) tracker.set(id, { id, title, company, stage:"Interested", kept:true });
       return {
-        live, profile, graph: session.graph, embedding: catalog?.state, provisional: catalog?.provisional, personal: Boolean(board.personal), original: board.original,
+        live, profile, graph: session.graph, embedding: catalog?.state, provisional: catalog?.provisional, personal: Boolean(board.personal), original: asFile(board.original),
         revision: board.revision, stored: Boolean(board.personal || board.revision),
         unavailable: session.unavailable, saved: live ? tracker.size : jobs.filter(item => saved.has(item.id)).length, drafts: drafts.size,
         applications: applications.size, searches: searches.size, roles,
@@ -583,6 +583,9 @@ export async function completeSaved(filled) {
   };
 }
 
+// Safari keeps no files in a private window, only their bytes.
+const asFile = kept => kept && !(kept instanceof Blob) ? new File([kept.bytes], kept.name, { type:kept.type }) : kept;
+
 export async function demoRequest(session, name, data, signal) {
   if (name === "jobs") data = {...data, signal};
   if (!session.device) return run(temporary, session, name, data);
@@ -596,8 +599,9 @@ export async function demoRequest(session, name, data, signal) {
     const tx = db.transaction("notebook", writing ? "readwrite" : "readonly");
     const store = tx.objectStore("notebook");
     const read = store.get("local");
-    let result;
-    tx.onabort = () => reject(new Error("Couldn’t update this browser’s storage. Check available space and retry."));
+    let result, refused;
+    tx.onabort = () => !refused && data.original instanceof Blob ? resolve(data.original.arrayBuffer().then(bytes =>
+      demoRequest(session, name, { ...data, original:{ name:data.original.name, type:data.original.type, bytes } }))) : reject(new Error("Couldn’t update this browser’s storage. Check available space and retry."));
     tx.oncomplete = () => {
       if (!writing) return resolve(readBoard(read.result ?? temporary, session, name, data));
       if (name === "erase" || name === "setprofile") forgetRanking(name === "erase");
@@ -630,6 +634,7 @@ export async function demoRequest(session, name, data, signal) {
         if (session.live && name === "setprofile") result = profileSnapshot(board);
         store.put(board, "local");
       } catch (error) {
+        refused = true;
         reject(error);
         tx.abort();
       }

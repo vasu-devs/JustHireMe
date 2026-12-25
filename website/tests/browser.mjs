@@ -1015,6 +1015,22 @@ test("the front page asks for a résumé, then opens it into the jobs that fit, 
   assert.deepEqual(me.wrong, []);
 });
 
+test("a browser that keeps no files still keeps a résumé, whole", async t => {
+  // Safari does this in a private window.
+  const me = await visitor(t, { front:true, start:context => context.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function(value, key) { const request = put.call(this, value, key); if (value?.original instanceof Blob) this.transaction.abort(); return request; };
+  }) }), { page, button } = me, file = join(root, "tests/resumes/classic.pdf");
+  await page.locator(".front .card").first().waitFor();
+  await addResume(me, file);
+  await page.locator(".rows.mine .card").first().waitFor({ timeout:60000 });
+  await page.reload();
+  await me.go("profile");
+  const [copy] = await Promise.all([page.waitForEvent("download"), button(/^Download original/).first().click()]);
+  assert.deepEqual(await readFile(await copy.path()), await readFile(file));
+  assert.deepEqual(me.wrong, []);
+});
+
 test("someone's skills narrow their list, and the best jobs still come first", async t => {
   if (!server) return t.skip("needs the made-up board");
   const me = await visitor(t, { front:true }), { page, button } = me, skills = page.locator(".skills");
