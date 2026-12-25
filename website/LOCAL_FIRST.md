@@ -87,15 +87,26 @@ One worker ranks the jobs on the device. It reads only those the person could ta
 
 1. The 96 likeliest titles are ranked first and shown.
 2. The rest are read and ranked.
-3. MiniLM compares the top 40 with the résumé by meaning. Without the model, or with Data Saver on, the second ranking stands.
+3. MiniLM reads the top 40 to pick the résumé lines that support each match, and settles ties. It adds almost nothing to the order: judged with and without it, the lists scored the same. Without the model, or with Data Saver on, the second ranking stands.
 
 The ranking is kept on the device and reused until the jobs, profile or build change.
 
-What counts, roughly in order: the occupation and title, skills shown in real work, skills only listed, similar wording, then priorities the person typed under **Adjust match**. A job drops when it is in another place or country, is the wrong level, asks for more years, asks for a language the profile does not list, or has a different working arrangement. Older postings lose a little.
+Each job is placed on a step, and the best chance comes first within a step (`chance.js`):
 
+1. **At level.** The person's kind of work, at their rung, somewhere they can work.
+2. **Close by.** A neighbouring kind of work at their rung.
+3. **Stretch.** Their own kind of work that asks for more years than they have. At most ten are shown, last, and marked.
+
+Anything else is not shown on **For you**, which holds at most 50 jobs. It can still be found under **All jobs**.
+
+The chance is a weighted answer to five questions: kind of work, rung, skills, place and age of the posting. The weights were fitted on pairs of invented people and real jobs that AI judges had graded, with each person left out in turn. They have not been checked against real hiring.
+
+- **Kinds** (`kinds.js`) reads about 46 kinds of work from a title. Licensed work, such as nursing, never counts as close to anything else.
+- **Closeness** (`closeness.js`) is a map of which kinds are neighbours and which skills go together. `node scripts/learn-closeness.mjs [feed.br]` learns it from public postings in about five minutes. Run it again when the mix of jobs changes a lot.
+- **The person** (`person.js`) is their years, whether they are still studying, and what their work, projects and goal say they do. A headline counts, but no longer decides alone.
 - **Places** (`places.js`) reads the many ways employers write a city, state, country or region. An unknown place is left unknown.
 - **Languages** (`languages.js`) come from the title and required lines, never from “nice to have”. If a résumé lists no language at all, the local one is assumed.
-- **Occupations** (`occupation.js`) keep a sales engineer apart from a software engineer.
+- **Occupations** (`occupation.js`) are the groups in the filters. Ranking does not use them.
 - **Labels.** *Role match*, *Check details*, *Other role* and *Outside preferences*. A strong similarity cannot cancel a conflict of place or experience.
 
 A match is a suggestion. It is not a prediction of an interview. Visa rules and degree requirements are shown for the person to check, not decided.

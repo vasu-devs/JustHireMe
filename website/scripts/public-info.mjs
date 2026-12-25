@@ -1,6 +1,5 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { page, escape, base } from "../server/discovery.js";
-import { semanticLimit } from "../src/jobs/fit.js";
 
 function publish(folder, title, description, html, data){
   const dir = new URL("../public/"+folder+"/",import.meta.url);
@@ -18,11 +17,12 @@ publish("about","About JustHireMe and Vasudev Siddh","Meet the creator of JustHi
   '<h2>Questions or corrections?</h2><p>Send the job link and any correction to <a href="mailto:pls@justhireme.ai">pls@justhireme.ai</a>. Please leave out private candidate details.</p>'+
   '<div class="actions"><a class="action" href="/">Find jobs</a><a href="/desktop/">Download the desktop app</a></div>',
   {"@type":"AboutPage",author:person,about:{"@type":"SoftwareApplication",name:"JustHireMe",applicationCategory:"BusinessApplication",operatingSystem:"Web",creator:person,url:base+"/"}});
-publish("how-it-works","How résumé matching and application drafts work","Learn how the profile graph, local MiniLM embeddings, skill evidence and job preferences shape your matches and five application drafts.",
+publish("how-it-works","How résumé matching and application drafts work","Learn how your kind of work, level, skills, place and preferences shape your matches, and how five application drafts are written.",
   '<h1>How job matching works</h1><p>JustHireMe compares job requirements with the work you’ve done. Your browser calculates your matches. You can check the evidence and edit each draft before you apply.</p>'+
   '<h2>Where do the jobs come from?</h2><p>We check public employer career pages every day, including Ashby, Greenhouse, Lever, Recruitee, SmartRecruiters and Workday. Everyone downloads the same <a href="/openings">public job list</a>. We use a 7–30 day window and remove closed roles when the source confirms the change. An employer can close a role between checks.</p>'+
   '<h2>What is the profile graph?</h2><p>Open <a href="/#profile">My profile</a> and import a résumé or enter your details. Each work example, project and qualification becomes a separate entry. A project that mentions SQL connects to that skill. Inspect those connections in your <a href="/#graph">profile graph</a>.</p>'+
-  '<h2>Why did this job appear?</h2><p>We compare titles, skills, work examples, location, work arrangements, seniority and your preferences. A skill shown in your work carries more weight than a skill on a list. A local MiniLM model compares the meaning of your experience with the top '+semanticLimit+' public roles and jobs you add. If the model can’t load, the graph and text ranking still work.</p>'+
+  '<h2>Why did this job appear?</h2><p>For each job we ask five things. Is it your kind of work, or close to it? Is it your level? Do your skills cover it, counting ones that usually go together? Can you work where it is? Is the opening recent? The jobs you could take now come first, best chance at the top. Then come jobs in work close to yours. A few in your own line that ask for more experience than you have come last, marked as a stretch.</p>'+
+  '<p>A skill shown in your work counts for more than one on a list. We learned which kinds of work and which skills sit close together by reading thousands of public job posts, never anyone’s résumé. A small MiniLM model in your browser then finds the lines of your résumé that support each match and settles ties. If it can’t load, the order hardly changes.</p>'+
   '<p>Open <strong>Match overview</strong> to check the supporting examples and gaps. A missing skill means we didn’t find it in your profile. A match is not a hiring probability.</p>'+
   '<h2>What can I generate for each job?</h2><p>A targeted résumé, full CV, cover letter, cold email and X direct message. Preview and edit each draft. Download a résumé, CV or cover letter as a PDF or Word file, or copy a message and its subject separately. The default writer selects and orders your examples using local rules. Optional AI rewrites require your API key and approval for each request. <a href="/web-privacy/">See what leaves your device</a>.</p>'+
   '<h2>How do I apply?</h2><p>Review the draft, copy it or export your documents. Follow the employer’s link and submit the application yourself. Track it in <a href="/#pipeline">Pipeline</a>.</p>'+

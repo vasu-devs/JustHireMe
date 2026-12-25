@@ -164,8 +164,8 @@ export function FeatureGuide({ close, live }) {
     <strong>The same openings for everyone</strong>
     <p>We collect public listings daily from employer boards including Greenhouse, Ashby, SmartRecruiters and Lever. Some listings may close between checks.</p>
     <strong>Your device ranks the jobs</strong>
-    <p>We compare every opening with your target role, work examples and preferences. A skill you’ve used in a project counts more than a skill on a list. We flag differences in seniority, experience, location and workplace.</p>
-    <p>MiniLM runs in this browser. It compares your work with duties and qualifications for your top {semanticLimit} openings and jobs you add yourself. The first ranking still works if the model can’t load.</p>
+    <p>We ask whether each opening is your kind of work, your level, covered by your skills and somewhere you can work. The ones you could take now come first, then work close to yours, then a few that ask for more experience than you have, marked as a stretch. A skill you’ve used counts more than a skill on a list.</p>
+    <p>MiniLM runs in this browser. It finds the lines of your résumé that support each match, for your top {semanticLimit} openings and jobs you add yourself, and settles ties. The ranking works without it.</p>
     <p>These are clues. Check the posting for eligibility, location and required qualifications.</p>
     <strong>You decide what to share</strong>
     <p>Local drafts and matching run in this browser. Optional AI rewrites send the text you approve directly to your provider. Opening a job takes you to the employer’s site. You submit the application yourself.</p>
