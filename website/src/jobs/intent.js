@@ -64,12 +64,18 @@ const isRemote = (job, mode = readPlaces(job.location).mode) => job.workplace ==
 // has read it already, so the page knows before the posting arrives.
 export const remoteOnly = job => !isRemote(job) ? undefined : job.only !== undefined ? job.only : restriction(job.title + "\n" + (job.description || "")) || null;
 
+// "Remote, APAC" titled "Engineer (Japan, Singapore)" is open in those two countries, not in all of Asia.
+function listedAt(job) {
+  const listed = job.location === "Not listed" ? "" : job.location || "", named = /\(([^()]+)\)\s*$/.exec(job.title || "")?.[1].split(/\s*(?:[,/&]|\band\b|\bor\b)\s*/);
+  const only = named?.map(name => readPlaces(name).places).every(at => at.length === 1 && at[0].country && !at[0].city && !at[0].area);
+  return only && readPlaces(listed).places.every(place => place.region) ? named.join("; ") : listed;
+}
+
 // local: where they asked. remote: open to their country. global: open to all.
 // check: may be open to them. different: another city. unclear: a place we can't read. abroad: another country.
 function compareLocation(job, wanted, limit) {
   if (!wanted.length) return { kind:"unknown" };
-  const { places, mode } = readPlaces(job.location === "Not listed" ? "" : job.location);
-  const remote = isRemote(job, mode);
+  const listed = listedAt(job), { places } = readPlaces(listed), remote = isRemote(job);
   const placed = wanted.every(want => want.country || want.region);
   const home = place => wanted.some(want => want.region ? covers(want.region, place) : want.country && want.country === place.country);
   if (remote) {
@@ -77,7 +83,7 @@ function compareLocation(job, wanted, limit) {
     if (country && placed && !home({ country })) return { kind:"restricted", country };
   }
   if (!places.length) return { kind:"unknown" };
-  if (places.some(place => wanted.some(want => samePlace(place, want, job.location)))) return { kind:"local" };
+  if (places.some(place => wanted.some(want => samePlace(place, want, listed)))) return { kind:"local" };
   const open = place => place.region && wanted.some(want => want.region ? want.region === place.region : want.country && regionCovers(place.region, want.country));
   if (places.some(place => place.region === "global")) return { kind:remote ? "global" : "check" };
   // Another town in the same state may be a short drive away.
@@ -136,7 +142,7 @@ export function compareIntent(intent, job, facts = postingFacts(job)) {
   const town = (where === "remote" || where === "global") && territory.exec(job.title)?.[1];
   if (town && compareLocation({ location:town }, intent.places, null).kind !== "local") where = "check";
   if (where === "restricted") concerns.push("Remote work restricted to " + placeName({ country }).replace("United States", "US").replace("United Kingdom", "UK"));
-  else if (["different","check","unclear","abroad"].includes(where)) concerns.push("Location listed as " + (placeLabel(job.location) || job.location));
+  else if (["different","check","unclear","abroad"].includes(where)) concerns.push("Location listed as " + (placeLabel(listedAt(job)) || job.location));
   const workplace = intent.workplace && intent.workplace === job.workplace, elsewhere = Boolean(intent.workplace && !workplace && job.workplace && job.workplace !== "Not listed");
   if (elsewhere) concerns.push("Workplace is " + job.workplace.toLowerCase());
   const foreign = facts.languages.find(any => !any.some(language => intent.languages.has(language)));

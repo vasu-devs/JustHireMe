@@ -107,6 +107,15 @@ test("a place is ruled out only when all of it was read", () => {
   assert.equal(at("Berlin, Germany", "NYC-Annexe"), "unclear");
 });
 
+test("countries named in the title narrow a job listed for a whole region", () => {
+  const at = (region, title, location = "Remote, APAC") => compareIntent(searchIntent({ region, goal:"AI Engineer" }, now), job(title, "", { location, workplace:"Remote" }));
+  assert.deepEqual([at("Pune, India", "AI Engineer (Japan, Singapore)").where, at("Pune, India", "AI Engineer (Japan, Singapore)").blocked], ["abroad", true]);
+  assert.deepEqual(at("Pune, India", "AI Engineer (New Zealand/Australia)").concerns, ["Location listed as New Zealand · Australia"]);
+  assert.equal(at("Singapore", "AI Engineer (Japan, Singapore)").where, "remote");
+  for (const title of ["AI Engineer", "AI Engineer (APAC)", "AI Engineer (Python, India)", "AI Engineer (Agents)"]) assert.equal(at("Pune, India", title).where, "remote", title);
+  assert.equal(at("Toronto, Canada", "AI Engineer, Public Sector (US)", "United States · Canada").where, "remote");
+});
+
 test("another city is a move for a desk job and out of reach for work done in person", () => {
   const nurse = { goal:"Registered Nurse", region:"Chicago, IL", years:"5", skills:"patient care, triage", experience:"Registered Nurse · Sample Hospital · 2021 – Present\n• Triage and patient care on a busy ward" };
   const post = location => job("Registered Nurse", "Patient care is required.\nTriage is required.", { location, workplace:"On-site" });
