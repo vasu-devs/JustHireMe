@@ -143,8 +143,13 @@ test("one year short of the asking is said, not hidden", () => {
   assert.equal(near.band, "review");
   assert.ok(near.concerns.includes("Posting mentions 7 years of experience"));
   assert.ok(near.score > other.score);
-  assert.equal(fit({ description:seven }, { ...person, years:"4" }).band, "conflict");
-  assert.equal(fit({ description:"Must have\n1+ years of experience in backend development." }, { ...person, years:"0" }).band, "conflict");
+  // Three years short is a stretch, and it stands after everything they could take now. Seven short isn't shown.
+  const step = (description, years) => Math.floor(fit({ description }, { ...person, years }).score);
+  assert.deepEqual(["6", "4", "0"].map(years => step(seven, years)), [4, 2, 0]);
+  // A first job that asks for a year is still worth a try.
+  const first = fit({ description:"Must have\n1+ years of experience in backend development.\nGo and Python are required." }, { ...person, years:"0" });
+  assert.equal(Math.floor(first.score), 4);
+  assert.deepEqual([first.band, first.concerns[0]], ["review", "Posting mentions 1 year of experience"]);
 });
 
 test("a company's history and a deadline after joining are not experience asked for", () => {

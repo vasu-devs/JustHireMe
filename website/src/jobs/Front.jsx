@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { flushSync } from "react-dom";
 import { Apply, Over, Pay, Where, calm, lead } from "./Board.jsx";
 import { gist, headline, inWords, listing, read } from "./gist.js";
-import { asking, linesOf, markUp, seat, skillsIn } from "./rows.js";
+import { asking, isStretch, linesOf, markUp, seat, shortList, skillsIn } from "./rows.js";
 import { stretch } from "./stretch.js";
 
 const colours = ["#43b0ff", "#46dd86", "#ff9238", "#a48dff", "#ff82c6"];
@@ -166,7 +166,7 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
     <ul className="cards" ref={list} data-closing={!!gone || undefined} onPointerDown={sink} onPointerMove={move} onPointerLeave={away} onClick={press}
       onFocus={event => { if (event.target.matches(".card-face:focus-visible")) choose(event.target.closest(".card").dataset.role); }}>
       {shown.map((role, i) => <Card key={role.id} role={role} on={phone || role === on} gone={role === gone?.role} late={!there.current.has(role.id)} side={!phone && sides.current.has(role.id)} colour={hue(at, i)}
-        tab={role === on} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)} Mark={Mark} shared={shared} pass={() => drop(role)} />)}
+        tab={role === on} stage={role.openings.map(item => stages.get(item.id)).find(Boolean) || mine && isStretch(role) && "Stretch"} Mark={Mark} shared={shared} pass={() => drop(role)} />)}
     </ul>
   </section>;
 }
@@ -202,7 +202,7 @@ function glide(change) {
 // every job keeps its place and only what the cards say is brought up to date.
 function useSeats(best, passed, wanted, size, deep, held) {
   const kept = useRef(null), [, again] = useState(0), order = useMemo(() => best?.map(role => role.id).join("\n"), [best]);
-  const left = useMemo(() => (best || []).filter(role => !passed?.has(role.id)), [best, passed]), roles = useMemo(() => asking(left, wanted), [left, wanted]);
+  const left = useMemo(() => shortList((best || []).filter(role => !passed?.has(role.id))), [best, passed]), roles = useMemo(() => asking(left, wanted), [left, wanted]);
   const ask = [size, ...wanted].join("\n"), gone = passed?.size || 0, last = kept.current;
   const stay = last?.ask === ask && last.gone <= gone && (last.order === order || held.current);
   const lanes = seat(roles, stay ? last.lanes : [], size, deep), here = new Map(roles.map(role => [role.id, role]));
@@ -213,7 +213,7 @@ function useSeats(best, passed, wanted, size, deep, held) {
 export function Front({ best, home, everyone, total, passed, profile, tracker, waiting, need, Mark, open, choose, close, save, applied, pass, all, every, arrival, children }) {
   const box = useRef(null), held = useRef(false), origin = useRef(null), [width, setWidth] = useState(() => Math.min(innerWidth < 1700 ? 1320 : 1652, document.documentElement.clientWidth - (innerWidth > 760 ? 40 : 32)));
   const [chosen, setChosen] = useState([]), phone = width < 700, pace = phone ? step.phone : step.wide, [deep, setDeep] = useState(pace);
-  const skills = useMemo(() => best ? skillsIn(best) : [], [best]), wanted = useMemo(() => chosen.filter(skill => skills.includes(skill)), [chosen, skills]);
+  const skills = useMemo(() => best ? skillsIn(shortList(best)) : [], [best]), wanted = useMemo(() => chosen.filter(skill => skills.includes(skill)), [chosen, skills]);
   const { left, roles, lanes, letGo } = useSeats(best, passed, wanted, phone ? 8 : shares(width, 6).count, deep, held);
   const near = home?.here ? roles.filter(role => home.here.has(role.id)).length : 0, counted = roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs");
   const narrow = next => glide(() => { setChosen(next); setDeep(pace); });

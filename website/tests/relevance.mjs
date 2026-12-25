@@ -117,7 +117,7 @@ test("when exact roles are scarce, job duties outweigh one generic tool", () => 
     {title:"Campaign Manager",description:"Excel"});
   compare(profile, {title:"Finance Associate",description:"Accounting, Excel and payroll."},
     {title:"Senior Accountant",description:"Accounting. 3 years of experience."});
-  const intent = searchIntent(profile);
-  const senior = {...base,title:"Senior Accountant"};
-  assert.ok(compareIntent(intent,{...senior,description:"3 years of experience"}).factor <= compareIntent(intent,senior).factor);
+  // Naming a minimum never moves a senior job up.
+  const [silent, asks] = buildIndex(["", "3 years of experience"].map(description => ({...base,title:"Senior Accountant",description})))(profile);
+  assert.ok(asks.fit.score <= silent.fit.score);
 });

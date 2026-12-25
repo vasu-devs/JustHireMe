@@ -107,5 +107,5 @@ test("inside a band, the job that asks for more of what someone has shown comes 
 });
 test("how far the colour reaches still tells one close job from the next", () => {
   // The spread real résumés gave on 25 December 2026.
-  for (const [low, high] of [[2.12, 2.34], [3.18, 3.47], [4.39, 4.61]]) assert.ok(reach({ score:high }) - reach({ score:low }) >= 10 && reach({ score:high }) < 100, String(low));
+  for (const [low, high] of [[2.04, 2.44], [3.16, 3.34], [4.38, 4.7]]) assert.ok(reach({ score:high }) - reach({ score:low }) >= 10 && reach({ score:high }) < 100, String(low));
 });

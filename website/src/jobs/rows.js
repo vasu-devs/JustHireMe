@@ -6,8 +6,11 @@ import { asksYears } from "./questions.js";
 import { remoteLocationMatcher } from "./intent.js";
 import { payLabel } from "./pay.js";
 
-// Below this a job is only loosely related.
-const close = 2, few = 3, page = 24;
+// The matcher's steps: 4 they could take it now, 3 it's close to what they do, 2 it's their own work but it asks for more than they have.
+// Below that a job is only loosely related.
+const close = 2, few = 3, page = 24, most = 50, reaching = 10;
+const stepOf = role => Math.min(4, Math.floor(role.job.fit?.score || 0));
+export const isStretch = role => stepOf(role) === 2;
 
 // Someone with nothing to aim at and next to nothing found is better asked than shown a guess.
 export const enoughFor = (best, goal) => best.length >= (goal ? 1 : few);
@@ -19,10 +22,16 @@ const openTo = place => { const open = remoteLocationMatcher(place); return role
 export function bestFor(roles, place) {
   const fits = roles.filter(({ job }) => job.is_open !== false && job.fit && !job.fit.unread && job.fit.score >= close).sort((a, b) => b.job.fit.score - a.job.fit.score);
   // Making room for other employers never lifts a job over one the matcher puts a whole step closer.
-  const inTurn = roles => [4, 3, 2].flatMap(step => takeTurns(roles.filter(role => Math.min(4, Math.floor(role.job.fit.score)) === step)));
+  const inTurn = roles => [4, 3, 2].flatMap(step => takeTurns(roles.filter(role => stepOf(role) === step)));
   if (!place) return { best:inTurn(fits), place:"", here:null };
   const open = openTo(place), here = new Set(fits.filter(open));
   return { best:[...inTurn([...here]), ...inTurn(fits.filter(role => !here.has(role)))], place, here:new Set([...here].map(role => role.id)) };
+}
+
+// The page is a short list, not everything that could fit. The last few places go to the next rung of their own work.
+export function shortList(roles) {
+  const above = roles.filter(isStretch).slice(0, reaching), rest = roles.filter(role => !isStretch(role)).slice(0, most - above.length), kept = new Set([...rest, ...above]);
+  return roles.filter(role => kept.has(role));
 }
 
 // An employer's fourth waits for the next page, so one of them can't fill the first.

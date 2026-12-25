@@ -1,5 +1,4 @@
-// Identify the primary function before rewarding shared tools. Unknown titles
-// fall back to the general term matcher. Never infer a career from a name.
+// The field a title belongs to, for the search filters. kinds.js decides what someone could do next.
 const families = [
   ["program", /\b(?:(?:program|programme|project) (?:manager|management))\b/],
   ["engineering-management", /\b(?:engineering manager|manager (?:of )?(?:software )?engineering|head of engineering)\b/],
@@ -46,23 +45,4 @@ const families = [
 export function occupation(title) {
   const text = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
   return families.find(([,re])=>re.test(text))?.[0];
-}
-
-const related = [["marketing","content","product-marketing"], ["support","solutions"], ["finance","financial-analysis","audit"], ["analytics","financial-analysis"],
-  ["analytics","data-engineering","ml"], ["platform","software","backend"], ["quality","software"], ["nursing","care-assistant"], ["hospitality","retail"], ["hospitality","kitchen"]];
-const branches = new Set(["frontend","backend","fullstack","mobile","software"]);
-export function discipline(wanted, title, duties) {
-  if (!wanted) return null;
-  let actual = occupation(title);
-  // A generic SDE title can still specify a concrete team in the duties.
-  if (actual === "software") {
-    const text = duties.slice(0,1400);
-    if (/\b(?:backend (?:engineers?|services?|systems?|engineering)|server.side|building (?:reliable |scalable )?(?:APIs|microservices)|REST(?:ful)? APIs)\b/i.test(text)) actual="backend";
-    else if (/\b(?:front.end (?:engineering|engineers?|development)|frontend|web interfaces|React components)\b/i.test(text)) actual="frontend";
-  }
-  if (!actual) return null;
-  if (wanted===actual || wanted==="software" && branches.has(actual)) return "same";
-  if (branches.has(wanted) && branches.has(actual) && (actual==="software" || actual==="fullstack" || wanted==="fullstack")) return "near";
-  for (const group of related) if (group.includes(wanted) && group.includes(actual)) return "near";
-  return "other";
 }

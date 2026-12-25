@@ -59,7 +59,7 @@ const known = new Map();
 
 // Use separate role and qualification views. Share identical public passages
 // across jobs.
-function passage(title, body) {
+export function passage(title, body) {
   const parts = body.split(/\n+/).map(line=>line.replace(/^[•* -]+/,"").trim()).filter(Boolean);
   const text = parts.length < 3 ? parts.join(" ") :
     [parts[0],parts[Math.floor(parts.length/2)],parts.at(-1)].map(s=>s.slice(0,110)).join(". ");

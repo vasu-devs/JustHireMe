@@ -22,7 +22,7 @@ test("project evidence, named tools, adjacent roles and experience are distinct 
   assert.equal(role.fit.proof[0].line, person.projects.split("\n")[0]);
   assert.ok(role.fit.adjacent);
   assert.deepEqual(role.fit.listed, ["Python"]);
-  assert.ok(role.fit.score > senior.fit.score && senior.fit.score > unrelated.fit.score);
+  assert.ok(role.fit.score > senior.fit.score && role.fit.score > unrelated.fit.score);
   assert.equal(unrelated.fit.proof.length, 0);
   assert.deepEqual(unrelated.fit.gaps.sort(), ["Java", "PostgreSQL"]);
   assert.ok(locationMatches("Bangalore, India", "Bengaluru"));

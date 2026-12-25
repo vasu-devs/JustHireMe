@@ -1,8 +1,10 @@
 import { languagesNeeded, languagesOf } from "./languages.js";
 import { experienceRequirement, languageRequirement } from "./requirements.js";
-import { discipline, occupation } from "./occupation.js";
+import { placed, reachable } from "./chance.js";
+import { personOf } from "./person.js";
 import { placeLabel, placeName, readPlaces, regionCovers, sameName } from "./places.js";
 export { experienceMinimum } from "./requirements.js";
+export { level } from "./kinds.js";
 
 // Preferences describe the work someone wants. They are never inferred from a
 // person's name, age, school, citizenship or the address of a previous employer.
@@ -87,7 +89,6 @@ function compareLocation(job, wanted, limit) {
 }
 
 const levelWords = /\b(?:internships?|interns?|jr|sr|junior|senior|staff|principal|lead|director|head|graduate|entry level|new grad|trainee|apprentice|fresher|remote|hybrid|on site|full time|part time|contract|level|the|of|and|for|with|in|to|ii|iii|iv)\b/g;
-const broad = new Set(["engineer","manager","specialist","associate","coordinator","executive","analyst","software","officer","assistant","consultant","product","data"]);
 function roleTerms(title) {
   const text = title.toLowerCase().replace(/[-_/–—]+/g," ")
     .replace(/\b(front|back)\s*end\b/g, "$1end")
@@ -110,125 +111,45 @@ function roleTerms(title) {
   return new Set(text.match(/[\p{L}][\p{L}\p{N}+#]*/gu)?.filter(w => w.length > 1) || []);
 }
 
-export function level(title, commitment) {
-  if (commitment === "Internship" || /\b(interns?|internships?|apprentice)\b/i.test(title)) return "intern";
-  if (/\b(?:junior(?! school)|jr|new grad(?:uate)?|entry[- ]level|fresher|trainee|graduate)\b/i.test(title)) return "junior";
-  if (/\b(?:director|vp|head of|vice president|chief .+ officer)\b/i.test(title)) return "director";
-  if (/\b(?:principal|tech lead)\b/i.test(title) || /(?<!chief of |technical )\bstaff\b(?! accountant| nurse)/i.test(title) &&
-    /\b(?:engineer|scientist|designer|researcher|manager|analyst|architect|developer|product|software)\b/i.test(title)) return "staff";
-  if (/\b(?:sr|senior(?! (?:care|living|school|services))|lead(?! generation))\b/i.test(title)) return "senior";
-  return "";
+// What a posting says regardless of who reads it. Ranking works it out once. Without its text, the title still says a lot.
+export function postingFacts(job, read = true) {
+  const requirement = read ? experienceRequirement(job.title + "\n" + job.description) : null;
+  return { requirement, limit:read ? remoteOnly(job) || null : null, languages:read ? languageRequirement(job) : languagesNeeded(job.title),
+    standing:placed(read ? job : { ...job, description:"" }, requirement?.minimum ?? null) };
 }
 
-// Could someone in these places take the job, going by its listed location?
-export const reachable = (job, places) => !["different","abroad"].includes(compareLocation(job, places, null).kind);
-
-// What a posting says regardless of who reads it. Ranking works it out once.
-export const postingFacts = job => ({ requirement:experienceRequirement(job.title + "\n" + job.description), limit:remoteOnly(job) || null, languages:languageRequirement(job) });
-
-export function searchIntent(profile) {
-  const years = String(profile.years ?? "").trim(), places = preferences(profile.region);
-  return { family: occupation(profile.goal || ""), terms: roleTerms(profile.goal || ""), level: level(profile.goal || ""),
-    years: years && Number.isFinite(+years) && +years >= 0 ? +years : null,
-    places, languages: languagesOf(profile, places), workplace: profile.workplace };
+export function searchIntent(profile, now) {
+  const places = preferences(profile.region);
+  return { person:personOf(profile, now), terms:roleTerms(profile.goal || ""), places, languages:languagesOf(profile, places), workplace:profile.workplace };
 }
 
-function matchTitle(wanted, title) {
-  const shared = [...wanted].filter(t => title.has(t));
-  if (!wanted.size) return { role:0, shared };
-  const weight = term => broad.has(term) ? 0.55 : 1;
-  let total = 0, matched = 0;
-  for (const term of wanted) {
-    total += weight(term);
-    if (title.has(term)) matched += weight(term);
-    else if (title.has("fullstack") && ["frontend","backend"].includes(term)) matched += 0.55;
-    else if (term === "software" && title.has("engineer") &&
-      ["frontend","backend","fullstack","mobile"].some(t=>title.has(t))) matched += weight(term);
-  }
-  // Sharing a modifier alone ("product" or "data") is weak evidence.
-  let role = matched / total;
-  if (role < 1 && shared.every(t=>broad.has(t)) && !title.has("fullstack")) role *= 0.5;
-  if (wanted.has("analyst") && !title.has("analyst") && !title.has("analytics")) role *= 0.2;
-  if (wanted.has("engineer") && !title.has("engineer") && !title.has("software")) role *= 0.35;
-  if (wanted.has("design") && title.has("manager") && !wanted.has("manager")) role *= 0.45;
-  return { role, shared };
-}
+// A remote job can still be one city's: "Account Executive - Dallas, TX".
+const territory = /[-–—(,]\s*([A-Z][\w.' ]+, (?:A[LKZR]|C[AOT]|D[CE]|FL|GA|HI|I[DLNA]|K[SY]|LA|M[EDAINSOT]|N[EVHJMYCD]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[TA]|W[AVIY]))\b/;
 
-export function compareIntent(intent, job, posting, facts = {}) {
-  const title = roleTerms(job.title);
-  const { role: overlap, shared } = matchTitle(intent.terms, title);
-  const family = discipline(intent.family,job.title,posting?.role || job.description);
-  const role = family === "same" ? Math.max(overlap,0.78) : family === "other" ? overlap * 0.16 :
-    family === "near" ? Math.max(0.42,overlap * 0.7) : overlap;
-  const levelWanted = intent.level;
-  const postedLevel = level(job.title, job.commitment);
-  const requirement = facts.requirement === undefined ? experienceRequirement(job.title + "\n" + job.description) : facts.requirement;
-  const minimum = intent.years !== null ? requirement?.minimum ?? null : null;
-  const gap = minimum === null ? 0 : minimum - intent.years;
-  const concerns = [];
-  let factor = 1;
-  const { kind:location, country } = compareLocation(job, intent.places, facts.limit);
-  const local = location === "local" || location === "remote";
-  if (location === "restricted") {
-    concerns.push("Remote work restricted to " + placeName({ country }).replace("United States", "US").replace("United Kingdom", "UK"));
-    factor *= 0.15;
-  } else if (["different","check","abroad"].includes(location)) {
-    concerns.push("Location listed as " + (placeLabel(job.location) || job.location));
-    factor *= location === "abroad" ? 0.12 : location === "different" ? 0.32 : 0.77;
+// Where the job is, which rung it stands on, and what about it someone should know before they apply.
+// `blocked` means they can't take it as things are, whatever they have done.
+export function compareIntent(intent, job, facts = postingFacts(job)) {
+  const { person } = intent, { requirement, standing } = facts, concerns = [];
+  let { kind:where, country } = compareLocation(job, intent.places, facts.limit);
+  const town = (where === "remote" || where === "global") && territory.exec(job.title)?.[1];
+  if (town && compareLocation({ location:town }, intent.places, null).kind !== "local") where = "check";
+  if (where === "restricted") concerns.push("Remote work restricted to " + placeName({ country }).replace("United States", "US").replace("United Kingdom", "UK"));
+  else if (["different","check","abroad"].includes(where)) concerns.push("Location listed as " + (placeLabel(job.location) || job.location));
+  const workplace = intent.workplace && intent.workplace === job.workplace, elsewhere = Boolean(intent.workplace && !workplace && job.workplace && job.workplace !== "Not listed");
+  if (elsewhere) concerns.push("Workplace is " + job.workplace.toLowerCase());
+  const foreign = facts.languages.find(any => !any.some(language => intent.languages.has(language)));
+  if (foreign) concerns.push("Posting asks for " + foreign.slice(0, 3).join(" or "));
+  // Years are counted from dates, so a month or two either way says nothing.
+  const { minimum, rung } = standing, short = minimum !== null && person.years !== null && minimum - person.years >= 0.5, fits = reachable(person, standing);
+  if (short) concerns.push("Posting mentions " + minimum + (minimum === 1 ? " year" : " years") + " of experience");
+  if (person.wantsIntern && rung > 0) concerns.push(rung > 1.2 ? "Not listed as an internship" : "An entry-level job, not an internship");
+  else if (person.stage !== null && fits < 0.5) {
+    if (rung === 0) concerns.push("This is an internship");
+    else if (rung < person.stage) concerns.push("This is an early-career opening");
+    else if (!short) concerns.push("Check the seniority of this position");
   }
-  const workplace = intent.workplace && intent.workplace === job.workplace;
-  if (intent.workplace && !workplace && job.workplace && job.workplace !== "Not listed") {
-    concerns.push("Workplace is " + job.workplace.toLowerCase());
-    factor *= 0.52;
-  }
-  // Before a posting is read, its title still says "Swedish Speaking".
-  const languages = facts.languages || (facts.requirement === undefined ? languageRequirement(job) : languagesNeeded(job.title));
-  const foreign = languages.find(any => !any.some(language => intent.languages.has(language)));
-  if (foreign) {
-    concerns.push("Posting asks for " + foreign.slice(0, 3).join(" or "));
-    factor *= 0.25;
-  }
-  // An internship is no match for someone with a career behind them.
-  const tooEarly = postedLevel === "intern" && levelWanted !== "intern" && (levelWanted && levelWanted !== "junior" || intent.years >= 2);
-  let experienceFactor = 1;
-  if (gap > 0) {
-    concerns.push("Posting mentions " + minimum + (minimum === 1 ? " year" : " years") + " of experience");
-    experienceFactor = gap <= 1 ? 0.82 : gap <= 2 ? 0.58 : 0.28;
-  }
-  // Someone after an internship can still apply for a first job.
-  const pastEntry = levelWanted === "intern" && !["intern", "junior"].includes(postedLevel);
-  if (levelWanted === "intern" && postedLevel !== "intern") {
-    concerns.push(pastEntry ? "Not listed as an internship" : "An entry-level job, not an internship");
-    factor *= pastEntry ? 0.23 : 0.6;
-  } else if (tooEarly) {
-    concerns.push("This is an internship");
-    factor *= 0.4;
-  } else if (["director","staff","senior"].includes(postedLevel) && postedLevel !== levelWanted &&
-             !["director","staff"].includes(levelWanted)) {
-    const early = levelWanted === "junior" || levelWanted === "intern" || intent.years !== null && intent.years < 3;
-    if (early || postedLevel === "director" || postedLevel === "staff" && intent.years !== null && intent.years < 6) {
-      if (gap <= 0) concerns.push("Check the seniority of this position");
-      // A senior role must not move *up* when it also names a minimum.
-      experienceFactor = Math.min(experienceFactor, early ? 0.32 : 0.56);
-    }
-  } else if (postedLevel === "junior" && (["senior","director","staff"].includes(levelWanted) || !levelWanted && intent.years >= 4)) {
-    concerns.push("This is an early-career opening");
-    factor *= 0.55;
-  }
-  // A domain word alone ("data engineer" vs "data analyst"), or a shared
-  // tool in a different occupation, makes a weaker transfer.
-  if (intent.terms.has("analyst") && title.has("engineer") && !title.has("analyst")) factor *= 0.6;
-  if (intent.terms.has("engineer") && !intent.terms.has("devrel") && title.has("devrel")) factor *= 0.55;
-  factor *= experienceFactor;
-  if (job.stale) factor *= 0.65;
-  // Six years against "7+ years" is worth saying, not a reason to hide the job.
-  const oneShort = gap > 0 && gap <= 1 && intent.years >= 2;
-  const conflict = gap > 0 && !oneShort || Boolean(foreign) || tooEarly || ["restricted","abroad","different"].includes(location) ||
-    pastEntry || Boolean(intent.workplace && !workplace && job.workplace && job.workplace !== "Not listed");
-  const check = concerns.length > 0 || location === "check" || experienceFactor < 1 || Boolean(job.stale) ||
-    Boolean(intent.places.length && location === "unknown") || Boolean(intent.workplace && !workplace);
-  return { role, shared, local, workplace, factor, concerns, family, conflict, check, requirement,
-    nearbyLevel: gap > 0 && gap <= 1 && (local || ["global","check","unknown"].includes(location)) &&
-      levelWanted !== "intern" && (!intent.workplace || workplace),
-    yearsUnknown: !!requirement && intent.years === null, sameLevel: Boolean(levelWanted && levelWanted === postedLevel) };
+  const title = roleTerms(job.title), blocked = ["restricted","abroad"].includes(where) || Boolean(foreign) || elsewhere;
+  return { where:intent.places.length ? where : "anywhere", local:where === "local" || where === "remote", workplace:!!workplace, blocked, concerns, requirement,
+    shared:[...intent.terms].filter(term => title.has(term)), check:concerns.length > 0 || Boolean(job.stale) || Boolean(intent.places.length && where === "unknown") || Boolean(intent.workplace && !workplace),
+    yearsUnknown:!!requirement && person.years === null };
 }

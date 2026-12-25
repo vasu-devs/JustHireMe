@@ -1,0 +1,137 @@
+// Who someone is, which jobs are theirs to take, and in what order. Everyone here is invented.
+import assert from "node:assert/strict";
+import test from "node:test";
+import learned from "../src/jobs/closeness.js";
+import { placed, reachable } from "../src/jobs/chance.js";
+import { buildIndex, openIndex, profileGraph, promising, skillNames } from "../src/jobs/fit.js";
+import { closeness, kin, kindNames, kindsOf } from "../src/jobs/kinds.js";
+import { personOf } from "../src/jobs/person.js";
+import { profileFromText } from "../src/jobs/resume.js";
+import { isStretch, shortList } from "../src/jobs/rows.js";
+
+const now = new Date("2026-12-25T10:00:00Z");
+const student = { goal:"AI Engineer", region:"Bengaluru, India", years:"", skills:"Python, FastAPI, LLMs, RAG, AI agents, PostgreSQL, Docker", introduction:"", projects:"",
+  experience:"AI Engineering Intern · Sample Labs · Aug 2026 – Present\n• Built retrieval over support tickets with Python, LLMs and PostgreSQL\n• Served AI agents with FastAPI and Docker",
+  education:"B.Tech Computer Science · Sample Institute of Technology · 2023 – 2027" };
+const job = (title, asks = "Python, LLMs and FastAPI are required.", more = {}) => ({ id:title, title, company:"Acme", location:"Bengaluru, India", workplace:"Hybrid", posted:"2026-12-20T00:00:00Z", is_open:true, description:"Requirements\n" + asks, ...more });
+const ranked = (jobs, profile = student) => buildIndex(jobs, now.getTime())(profile);
+const steps = (jobs, profile) => ranked(jobs, profile).map(row => Math.floor(row.fit.score));
+
+test("the map only names kinds and skills the page knows, and reads the same both ways", () => {
+  assert.deepEqual(learned.kinds.map(([name]) => name), kindNames, "run scripts/learn-closeness.mjs again");
+  const names = new Set(skillNames.map(([name]) => name));
+  for (const [name, rare, beside] of learned.skills) {
+    assert.ok(names.has(name) && rare > 0, name);
+    for (let i = 0; i < beside.length; i += 2) assert.ok(learned.skills[beside[i]] && beside[i + 1] >= 45 && beside[i + 1] <= 100, name);
+  }
+  assert.ok(learned.skills.length > 280, "most of the vocabulary turns up in real postings");
+  for (const a of kindNames) assert.equal(closeness(a, a), 1);
+  assert.equal(closeness("ai", "software"), closeness("software", "ai"));
+  assert.ok(closeness("backend", "software") > closeness("backend", "platform") && closeness("backend", "platform") > closeness("backend", "marketing"));
+  assert.ok(kin("PyTorch", "TensorFlow") > .5 && kin("PyTorch", "TensorFlow") === kin("TensorFlow", "PyTorch") && kin("PyTorch", "payroll") === 0);
+});
+
+test("a title is what the person is first, and what they work on second", () => {
+  for (const [title, ...expected] of [["Quality Engineer (AI Agents Specialist)", "quality", "ai"], ["Senior Software Engineer, Payments", "software", ""], ["AI Engineer", "ai", ""], ["Forward Deployed Engineer - L3", "forward-deployed", ""],
+    ["Manager I, Engineering", "eng-management", ""], ["Physical Therapist", "rehabilitation", ""], ["Registered Nurse-ICU", "nursing", ""], ["Chief Happiness Person", "", ""]]) assert.deepEqual(kindsOf(title), expected, title);
+});
+
+test("a licence belongs to one kind of work", () => {
+  assert.equal(closeness("nursing", "physician"), 0);
+  assert.equal(closeness("support", "nursing"), 0);
+  assert.equal(closeness("nursing", "care-assistant"), .2);
+});
+
+test("someone still at university stands before their first job, whatever the empty years box says", () => {
+  const person = personOf(student, now);
+  assert.deepEqual([person.studying, person.stage, person.finished], [true, .7, 2027]);
+  assert.ok(person.years > 0 && person.years < 1, "a few months of an internship: " + person.years);
+  assert.deepEqual(person.field, ["ai"]);
+  // The same résumé read a year and a half later.
+  const later = personOf({ ...student, experience:student.experience.replace("Aug 2026 – Present", "Aug 2026 – Jun 2027") }, new Date("2028-06-01"));
+  assert.deepEqual([later.studying, later.stage], [false, 1]);
+});
+
+test("years come from the dates, half for an internship and a fifth for another trade, unless someone says otherwise", () => {
+  const work = lines => personOf({ goal:"Data Analyst", years:"", experience:lines.join("\n\n") }, now);
+  assert.equal(Math.round(work(["Data Analyst · Acme · Jan 2023 – Dec 2024"]).years * 10) / 10, 2);
+  assert.equal(Math.round(work(["Data Analyst Intern · Acme · Jan 2023 – Dec 2024"]).years * 10) / 10, 1);
+  assert.ok(work(["Barista · Corner Cafe · Jan 2015 – Dec 2024"]).years <= 2);
+  assert.equal(personOf({ goal:"Data Analyst", years:"6", experience:"Data Analyst · Acme · Jan 2023 – Dec 2024" }, now).years, 6);
+  assert.deepEqual([personOf({ goal:"Data Analyst" }, now).years, personOf({ goal:"Data Analyst" }, now).stage], [null, null], "nothing said is not zero");
+  assert.equal(personOf({ goal:"Senior Data Analyst" }, now).stage, 3);
+});
+
+test("what a job asks for sets its rung, and a silent posting is a few years in", () => {
+  const rung = (title, minimum = null, description = "") => placed({ title, description }, minimum).rung;
+  assert.deepEqual([rung("AI Engineer"), rung("AI Engineer Intern"), rung("Senior AI Engineer"), rung("Principal Engineer"), rung("Engineering Manager")], [2, 0, 3, 4, 4]);
+  assert.ok(rung("Software Engineer", 7) > 3 && rung("Software Engineer", 1) === 1 && rung("Software Engineer II") === 2);
+  assert.equal(rung("Software Engineer", null, "We welcome new grads."), 1);
+  assert.equal(rung("Senior Software Engineer", null, "We welcome new grads."), 3);
+});
+
+test("a student sees first jobs in their field, then nearby software, then their own work a rung up, and nothing senior", () => {
+  const jobs = [job("Senior AI Engineer"), job("Principal AI Engineer"), job("AI Engineer", "3+ years of experience.\nPython and LLMs are required."), job("Junior AI Engineer"), job("Software Engineer I", "Python and Docker are required."),
+    job("Software Engineer II", "3+ years of experience.\nPython, FastAPI and Docker are required."), job("Staff Product Engineer"), job("Marketing Manager", "SEO is required."), job("AI Engineer - Hyderabad", "1+ years of experience.\nPython, LLMs and FastAPI are required.", { location:"Hyderabad, India" })];
+  const rows = ranked(jobs), step = Object.fromEntries(rows.map(row => [row.title, Math.floor(row.fit.score)]));
+  assert.deepEqual(step, { "Senior AI Engineer":0, "Principal AI Engineer":0, "AI Engineer":2, "Junior AI Engineer":4, "Software Engineer I":4, "Software Engineer II":3, "Staff Product Engineer":0, "Marketing Manager":0, "AI Engineer - Hyderabad":4 });
+  assert.equal(rows.sort((a, b) => b.fit.score - a.fit.score)[0].title, "Junior AI Engineer");
+});
+
+test("another city is a move for a desk job and out of reach for work done in person", () => {
+  const nurse = { goal:"Registered Nurse", region:"Chicago, IL", years:"5", skills:"patient care, triage", experience:"Registered Nurse · Sample Hospital · 2021 – Present\n• Triage and patient care on a busy ward" };
+  const post = location => job("Registered Nurse", "Patient care is required.\nTriage is required.", { location, workplace:"On-site" });
+  assert.deepEqual(steps([post("Chicago, IL, USA"), post("Miami, FL, USA")], nurse), [4, 1]);
+  const [away] = ranked([job("AI Engineer I", undefined, { location:"Mumbai, India" })]);
+  assert.equal(Math.floor(away.fit.score), 4);
+  assert.deepEqual([away.fit.band, away.fit.concerns], ["review", ["Location listed as Mumbai, India"]]);
+  assert.ok(ranked([job("AI Engineer I", undefined, { location:"Berlin, Germany" })])[0].fit.score < 1);
+});
+
+test("what a job page says about a match never contradicts where the job stands", () => {
+  const titles = ["AI Engineer", "Senior AI Engineer", "AI Engineering Intern", "Graduate Software Engineer", "Backend Engineer", "Platform Engineer", "Head of AI", "Data Analyst", "Nurse", "Office Manager"];
+  const asks = ["", "Python and LLMs are required.", "5+ years of experience.\nPython is required.", "Rust and Java are required."], places = ["Bengaluru, India", "Pune, India", "Berlin, Germany", "Remote"];
+  const people = [student, { ...student, goal:"Backend Engineer", years:"6", education:"" }, { goal:"Data Analyst", years:"2", region:"London", skills:"SQL, Excel" }, { goal:"Office Manager", region:"India", workplace:"Remote" }];
+  for (const person of people) for (const { title, fit } of ranked(titles.flatMap(title => asks.flatMap(ask => places.map(location => job(title, ask, { location, workplace:location === "Remote" ? "Remote" : "Hybrid" })))), person)) {
+    const step = Math.floor(fit.score), said = title + " " + JSON.stringify([step, fit.band, fit.concerns]);
+    assert.ok(step < 5 && fit.score >= 0, said);
+    assert.equal(step >= 2, ["direct", "review"].includes(fit.band), said);
+    if (fit.band === "direct") assert.ok(step === 4 && fit.roleMatch, said);
+    if (step === 2) assert.ok(fit.concerns.some(text => /years? of experience|seniority/.test(text)), said);
+  }
+});
+
+test("a job's place depends on the person and the job, never on the jobs around it", () => {
+  const jobs = [job("Software Engineer"), job("AI Engineer"), job("Data Engineer", "Kafka and Python are required.")], together = ranked(jobs);
+  jobs.forEach((one, i) => assert.deepEqual(ranked([one])[0].fit, together[i].fit));
+  // Written "Postgres" or "PostgreSQL", it is the same skill.
+  const [a, b] = ["Postgres", "PostgreSQL"].map(name => ranked([job("AI Engineer", "PostgreSQL and SQL are required.")], { ...student, skills:name, experience:"" })[0].fit);
+  assert.equal(a.score, b.score);
+  assert.deepEqual(a.missing, []);
+});
+
+test("jobs of their own kind are read wherever they are in the country", () => {
+  const jobs = [...Array(400)].map((_, i) => job("Sales Manager " + i, "Selling.", { location:"Berlin, Germany" }));
+  jobs[7] = job("AI Engineer", undefined, { location:"Hyderabad, India" });
+  jobs[9] = job("Office Manager", undefined, { location:"Hyderabad, India" });
+  const scope = promising(jobs, student), index = openIndex(jobs, now.getTime());
+  assert.equal(scope[0], 7);
+  assert.equal(scope.length, 201);
+  scope.forEach(index.read);
+  assert.equal(index.rank(student, profileGraph(student), undefined, undefined, [], scope)[7].fit.unread, undefined);
+});
+
+test("the front page is fifty jobs at most, and ten of them at most are a stretch", () => {
+  const role = (id, score) => ({ id, job:{ fit:{ score } } }), many = (name, count, score) => [...Array(count)].map((_, i) => role(name + i, score - i / 1000));
+  const long = shortList([...many("now", 70, 4.6), ...many("near", 30, 3.5), ...many("up", 25, 2.2)]);
+  assert.deepEqual([long.length, long.filter(isStretch).length, long.at(-1).id], [50, 10, "up9"]);
+  assert.deepEqual(shortList([...many("now", 3, 4.6), ...many("up", 25, 2.2)]).length, 13, "a short list stays short");
+  assert.equal(shortList(many("near", 60, 3.5)).length, 50);
+});
+
+test("a résumé read from a file gives the same person", () => {
+  const profile = profileFromText(["Asha Sample", "Data Analyst", "Leeds, United Kingdom", "", "Skills", "SQL, Excel, Tableau", "", "Experience", "Data Analyst · Sample Travel, Leeds · Sep 2024 – Present", "• Built Tableau dashboards on SQL models", "", "Education", "BSc Mathematics · Sample University · 2021 – 2024"].join("\n"));
+  const person = personOf(profile, now);
+  assert.deepEqual([person.studying, person.stage, person.field], [false, 2, ["analytics"]]);
+  assert.ok(reachable(person, placed({ title:"Data Analyst" }, 2)) > .9 && reachable(person, placed({ title:"Head of Data" })) < .07);
+});

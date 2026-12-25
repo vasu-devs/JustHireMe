@@ -1,0 +1,119 @@
+// How likely a job is to be worth someone's time. Five questions, each answered from 0 to 1 and then multiplied, so a job that
+// fails one badly can't buy its way back with the others: is it their kind of work, is it their rung, can they do what it asks,
+// can they take it from where they are, and is it still fresh.
+import { closeness, inPerson, kin, kindsOf, level, plain, rarity, technical } from "./kinds.js";
+
+const numbered = { i:1, ii:2, iii:2.7, iv:3.5, v:4, 1:1, 2:2, 3:2.7, 4:3.5, 5:4, l1:1, l2:2, l3:2.7, l4:3.4, l5:4 };
+const byYears = years => years <= 1 ? 1 : years <= 2 ? 1.6 : years <= 3 ? 2 : years <= 4 ? 2.4 : years <= 5 ? 2.8 : years <= 7 ? 3.1 : years <= 9 ? 3.6 : 4.2;
+const seasoned = /\bextensive (?:years|(?:\w+ ){0,3}experience)|\b(?:proven|demonstrated|strong) track record|\bdeep (?:\w+[ ,]+){0,3}(?:experience|expertise)|\bseasoned\b|\bmentor(?:ing)? (?:junior|other|engineers)/i;
+const starting = /\bnew[- ]grad|\brecent(?:ly)? graduat|\buniversity grad|\bfresh(?:ers?\b| graduate)|\bentry[- ]level (?:role|position|job|engineer|opportunity)|\bno prior (?:professional |work )?experience|\b0\s*(?:-|–|to)\s*[12]\s*\+?\s*(?:years|yrs)|\b(?:class|batch) of 20\d\d\b/i;
+
+// The rung a title names, or null. An engineering manager is never a junior, whatever number follows the name.
+function titled(title, kind, commitment) {
+  const text = plain(title), named = { intern:0, junior:1, senior:3, staff:4, director:5 }[level(title.replaceAll("_", " "), commitment)] ?? null;
+  const number = /\b(?:engineer|developer|analyst|scientist|designer|sde|swe|associate|specialist|manager|technician|staff|administrator)(?: (?:level|l))? (i{1,3}|iv|v|[1-5]|l[1-5])\b/.exec(text)?.[1] || /\bsde ?([1-4])\b/.exec(text)?.[1];
+  let rung = /\bassociate staff\b/.test(text) ? 3 : /\bsenior staff|senior principal|distinguished\b/.test(text) ? 4.6 : named;
+  if (rung === 3 && /\blead\b/.test(text) || /\bteam lead(?:er)?\b/.test(text)) rung = 3.3;
+  if (rung === null && number) rung = numbered[number];
+  if (kind === "eng-management") return Math.max(rung ?? 4, 3.5);
+  if (rung !== null) return rung < 3 && /\bmanager (?:i{1,3}|[1-3])\b/.test(text) ? 2.7 : rung;
+  if (/\barchitect\b/.test(text)) return 3.2;
+  if (/\bmanager\b/.test(text) && ["product", "program"].includes(kind)) return 2.5;
+  if (/^associate\b/.test(text)) return 1.4;
+  if (/^(?:\w+ ){0,2}manager\b|\bmanager$/.test(text) && !/\b(?:account|project|program|product|community|case|office|store|shop|night|duty|success|growth|social media)\b/.test(text)) return technical.has(kind) || !kind ? 3.5 : 2.7;
+  return /\bsupervisor\b/.test(text) ? 2.3 : null;
+}
+
+// What a job is, whoever reads it. Before its posting is read, the title alone says.
+export function placed(job, minimum = null) {
+  const kinds = kindsOf(job.title), title = titled(job.title, kinds[0], job.commitment), text = job.description || "";
+  const open = (title ?? 2) < 3 && (minimum ?? 0) < 3 && starting.test(job.title + "\n" + text), asked = minimum === null ? null : byYears(minimum);
+  const rung = title === null ? asked === null ? open ? 1 : seasoned.test(text) ? 2.6 : 2 : open ? Math.min(asked, 1.2) : asked :
+    asked === null ? title : title <= 1.4 ? Math.max(title, (title + asked) / 2) : Math.max(title, asked);
+  return { kinds, rung, open, minimum, first:!inPerson.has(kinds[0]) && /\b(?:new grad(?:uate)?|graduate|trainee|apprentice|fresher)\b/i.test(job.title) };
+}
+
+const falling = (x, steep, middle) => 1 / (1 + Math.exp(steep * (x - middle)));
+// Is it their rung? Reaching up gets hard quickly. Stepping down is possible, and people rarely want to.
+export function reachable(person, { kinds, rung, open, minimum, first }) {
+  if (person.stage === null) return rung >= 3 ? .35 : rung === 0 ? .7 : .85;
+  const up = rung - person.stage;
+  let fits = up >= 0 ? falling(up, 3.2, 1.1) / falling(0, 3.2, 1.1) : rung === 0 ? person.studying || person.wantsIntern ? 1 : .06 : Math.max(.08, 1 - (inPerson.has(kinds[0]) ? .12 : .32) * Math.max(0, -up - .4) ** 1.2);
+  if (person.wantsIntern && rung > .2 && !open) fits *= .8;
+  // A desk job for new graduates is closed to someone well past that.
+  if (first && person.stage >= 2) fits = Math.min(fits, .3);
+  const gap = minimum === null || person.years === null ? 0 : Math.max(0, minimum - person.years);
+  // Half as much again as they have is always a reach, however long they have worked.
+  if (gap >= 2.5 && minimum >= person.years * 1.5) fits = Math.min(fits, .49);
+  // Three years short matters more to someone with one than to someone with ten.
+  const short = gap && gap / (1 + person.years * .25);
+  return short > .5 ? Math.min(fits, falling(short, 1.35, 1.4) / falling(.5, 1.35, 1.4)) : fits;
+}
+
+const dull = new Set("senior sr junior jr staff principal lead i ii iii iv the of and for in to a remote hybrid intern internship graduate associate manager engineer developer specialist".split(" "));
+const words = title => plain(title).split(" ").filter(word => word.length > 1);
+function alike(wanted, title) {
+  const has = new Set(words(title));
+  let shared = 0, all = 0;
+  for (const word of words(wanted)) { const weight = dull.has(word) ? .4 : 1; all += weight; if (has.has(word)) shared += weight; }
+  return all ? shared / all : 0;
+}
+// Is it their kind of work? The closest of the things they point at.
+function ofKind(person, title, [head, tail]) {
+  if (!person.aims.length) return .5;
+  return Math.max(...person.aims.map(({ title:wanted, kind, weight }) => {
+    const near = kind && head ? closeness(kind, head) : 0;
+    if (kind && head && !near) return 0;
+    const same = kind && head ? .8 * (tail ? .68 * near + .32 * closeness(kind, tail) : near) + .2 * alike(wanted, title) : .75 * alike(wanted, title);
+    return same * (.7 + .3 * weight);
+  }));
+}
+
+// How far what someone knows covers one skill. A skill beside one of theirs is worth a little.
+export function creditFor(has) {
+  const kept = new Map();
+  return name => {
+    if (!kept.has(name)) kept.set(name, has.get(name) ?? .92 * Math.max(0, Math.max(0, ...[...has].map(([own, sure]) => sure * kin(own, name))) - .35));
+    return kept.get(name);
+  };
+}
+// Can they do what it asks? Rare skills say more than common ones, and a tool in the title is the job itself.
+function able(asked, credit) {
+  let all = 0, got = 0, lacks = false;
+  for (const { name, weight, titled } of asked) {
+    if (!weight) continue;
+    const value = weight * (.5 + Math.min(5, rarity(name)) / 5), known = credit(name);
+    all += value;
+    got += value * known;
+    if (titled && known < .35) lacks = true;
+  }
+  return (got + .48) / (all + 1.2) * (lacks ? .55 : 1);
+}
+
+// Can they take it from where they are? Another city in the same country is a move, and for work done in person a long commute.
+const settings = { local:1, remote:1, global:.97, check:.8, different:.86, unknown:.6, restricted:0, abroad:0 };
+function takeable(person, kinds, where) {
+  const local = inPerson.has(kinds[0]) || inPerson.has(person.aims[0]?.kind);
+  return where === "anywhere" ? 1 : where === "check" && local ? .7 : where === "different" && local ? .25 : settings[where];
+}
+
+// Weights learned from 479 jobs that were graded one by one for twelve invented people, tested each time on a person left out.
+const weights = [1.62, 1.18, 1.53, 2.28, .31], cut = -1.95;
+export function chanceOf(person, job, standing, { asked = [], credit, where = "anywhere", age = NaN, blocked = false }) {
+  const { kinds } = standing, kind = ofKind(person, job.title, kinds), level = reachable(person, standing), place = takeable(person, kinds, where);
+  const answers = [kind, level, able(asked, credit), place || .1, Number.isFinite(age) ? .82 + .18 * Math.exp(-age / 45) : .9];
+  // The last time we looked, a stale job's own site didn't answer. It may be gone.
+  const chance = (job.stale ? .85 : 1) / (1 + Math.exp(cut - answers.reduce((sum, answer, i) => sum + weights[i] * Math.log(Math.max(.03, answer)), 0)));
+  return { chance, kind, level, step:blocked ? 0 : stepOf(person, standing, { chance, kind, level, place }) };
+}
+
+// 4 they could take it now, 3 it's close to what they do, 2 it's their own work a rung above them, 1 it shares something, 0 it isn't for them.
+function stepOf(person, { kinds, rung }, { chance, kind, level, place }) {
+  if (kind < .25 || level < .03) return 0;
+  // Too far to travel, or a rung they have left behind.
+  if (place < .5 || level < .5 && rung < person.stage) return 1;
+  if (chance >= .35 && level >= .5 && kind >= .45) return 4;
+  // Two whole rungs up is somebody else's job.
+  if (level < .5 && level >= .07 && kind >= .6 && person.field.some(own => closeness(own, kinds[0]) >= .7)) return 2;
+  return chance >= .15 && kind >= .45 ? 3 : 1;
+}
