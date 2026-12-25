@@ -137,8 +137,7 @@ function stepOf(person, { kinds, rung }, { chance, kind, level, place }) {
   // The longer someone has done one thing, the less another counts as theirs, and a rung they'd be giving up never does.
   const own = person.stage < 3 || !kinds[0] || !person.field.length || person.field.some(own => kinds.some(kind => closeness(own, kind) >= .75));
   if (chance >= .35 && level >= (rung < person.stage ? .75 : .5) && kind >= .45 && own) return 4;
-  // More than a rung and a half up is somebody else's job.
-  if (level < .5 && level >= .2 && kind >= .6 && person.field.some(own => closeness(own, kinds[0]) >= .7)) return 2;
-  // Of 70 graded picks whose chance was under .3, four were any good.
-  return chance >= .25 && kind >= .45 ? 3 : 1;
+  // Two whole rungs up is somebody else's job.
+  if (level < .5 && level >= .07 && kind >= .6 && person.field.some(own => closeness(own, kinds[0]) >= .7)) return 2;
+  return chance >= .15 && kind >= .45 ? 3 : 1;
 }

@@ -76,3 +76,12 @@ test("an employer named before the title is not the job", () => {
   assert.ok(person.years > 3, "all of it counts: " + person.years);
   assert.equal(personOf({ goal:"Designation: Test Engineer" }, now).aims[0].title, "Test Engineer");
 });
+
+// Vasu picked these on his own list on 25 December: nearby software after the jobs at someone's level, then AI jobs that ask for more, marked.
+test("a student aiming at AI keeps software close by, and AI jobs a rung or two up as a stretch", () => {
+  const student = { goal:"AI Engineer", years:"1", region:"Bengaluru, India", skills:"Python, RAG, FastAPI, Docker, PostgreSQL", education:"BTech Computer Science, expected 2027", experience:"AI Engineering Intern · Acme · Jun 2026 – Aug 2026" };
+  const step = (title, asks) => steps([job(title, "Bengaluru, India", asks)], student)[0];
+  assert.equal(step("AI Engineer", "4+ years of experience\nPython"), 2);
+  assert.equal(step("Backend Engineer", "3+ years of experience\nPython, PostgreSQL, Kafka"), 3);
+  assert.equal(step("Software Engineer", "2+ years of experience\nGo, Kubernetes"), 3);
+});
