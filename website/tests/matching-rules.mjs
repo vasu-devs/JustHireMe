@@ -6,7 +6,7 @@ import { experienceMinimum, level, locationMatches, remoteLocationMatcher } from
 import { occupation } from "../src/jobs/occupation.js";
 import { jobCategory } from "../src/jobs/facets.js";
 import { parseQuestion } from "../src/jobs/questions.js";
-import { hurdles } from "../src/jobs/requirements.js";
+import { analyzePosting, hurdles } from "../src/jobs/requirements.js";
 
 const person = { full_name:"Test Person", goal:"Backend Engineer", region:"India", years:"4", skills:"Go, R, C, Excel, React, Python",
   experience:"Backend Engineer, Contoso Logistics, 2020 – Present\n• Built payment services in Go and Python\n• Wrote reports in R and Excel", projects:"" };
@@ -155,8 +155,19 @@ test("a company's history and a deadline after joining are not experience asked 
   for (const line of ["At Acme, we believe in great work. After 20 years of creating software that empowers teams, we've learned a lot.",
     "Acme Corporation is the non-profit company that has shaped the internet for the better over the last 25 years.",
     "With over 40 years of experience in financial services, our stores serve everyone.", "- Sabbatical: 3 paid months after 5 years of employment.",
-    "• Must be at least 18 years of age.", "Before joining, I spent 15 years in recruiting.", "• 10 years to exercise your options", "• Comfort working with patients (ages 13 years+)"])
+    "• Must be at least 18 years of age.", "Before joining, I spent 15 years in recruiting.", "• 10 years to exercise your options", "• Must be 18 years or older", "• Over two years, you’ll complete four rotations.", "• Comfort working with patients (ages 13 years+)"])
     assert.equal(experienceMinimum(line), null, line);
+});
+
+test("what a posting asks for is found under whatever its employer calls it", () => {
+  const wants = text => analyzePosting({ title:"Engineer", description:text }).qualifications;
+  for (const heading of ["Who you are", "WHAT YOU BRING:", "You might thrive in this role if you:", "What we look for", "Must-have pantry staples (Minimum Qualifications)", "Experience & Skills", "You have...", "What you’ll bring.",
+    "We’d love to hear from you if you have:", "Knowledge, Skills, and Abilities:", "Dein Profil", "To be successful in this role:", "Desired Candidate Profile :-", "Desirable Skills, Knowledge, and Experience"])
+    assert.equal(wants("The role\n• Build things\n" + heading + "\n• Python"), "• Python", heading);
+  for (const heading of ["Nice to have", "Bonus points if you:", "What will help you stand out", "You may also have:", "Benefits & Perks", "Why join us?", "What’s in it for you", "Our interview process", "In this role, you will:", "What you’ll be doing", "A day in the life"])
+    assert.equal(wants("Requirements\n• SQL\n" + heading + "\n• Python"), "• SQL", heading);
+  // These say something themselves.
+  assert.equal(wants("Requirements\nExperience with Python\nHotel experience is a plus\nExperience: 5 years\nSQL"), "Experience with Python\nHotel experience is a plus\nExperience: 5 years\nSQL");
 });
 
 test("a visa, a citizenship or a clearance is only a warning when the posting insists on it", () => {
