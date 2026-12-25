@@ -194,6 +194,17 @@ test("years asked for are read however they are written", () => {
     ["• Significant experience (10+ years) in either audit or advisory", 10], ["• 5+ years closing complex deals", 5], ["• 5+ years of program management", 5], ["• At least 1 year preferably 2 years.", 1],
     ["• 12+ years of audit experience (or 8+ years with an advanced degree)", 8], ["You've spent 8+ years in internal communications.", 8], ["• 0-2 years of sales experience", 0], ["• 6+ years of product experience (8+ years for the Principal level)", 6]])
     assert.equal(experienceMinimum(line), years, line);
+  // On a line of its own, a range is an answer. A bare number of years could be anything.
+  assert.equal(experienceMinimum("Qualifications\nBE/BTech/MTech\n\nAdditional Information\n4-12 years"), 4);
+  assert.equal(experienceMinimum("Contract length\n3 years"), null);
+});
+
+test("what a posting asks for is found under the headings employers write themselves", () => {
+  for (const heading of ["OUR IDEAL SENIOR SOFTWARE ENGINEER WILL HAVE:", "YOU’LL BRING THESE QUALIFICATIONS AS ELECTRICAL ENGINEER II – RE:", "This might be for you if you have some of the following:", "Superpowers/ Skills that will help you succeed in this role:",
+    "YOU ARE IN THE RIGHT PLACE IF: ⭐", "Ideally, you'd have:", "What skills do I need?", "Things That Should Be In Your Background:", "IDEAL CANDIDATE CREDENTIALS", "We’re seeking someone with experience including:", "You are the right fit if you:"])
+    assert.match(analyzePosting({ title:"Engineer", description:"About the role\nYou will build things.\n\n" + heading + "\n• Python and SQL" }).qualifications, /Python and SQL/, heading);
+  for (const heading of ["You might not enjoy the role if:", "As part of this role, you will:", "YOUR MISSION (IF YOU ACCEPT IT): 🥇"])
+    assert.equal(analyzePosting({ title:"Engineer", description:heading + "\n• Python and SQL" }).qualifications, "", heading);
 });
 
 test("React is not a gap in HTML and CSS, and hiring boilerplate is never one", () => {
