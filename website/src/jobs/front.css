@@ -104,7 +104,7 @@
     :is(.card-foot, .skills) .pill { position:relative } :is(.card-foot, .skills) .pill::after { content:""; position:absolute; inset:-4px -2px }
     /* Small words look the same and answer a wider press. */
     :is(.head > button.plain, .head .action-list > button.plain, .lane-head > button.plain, .sheet button.plain, button.skill, .over-link, .posting-switch button.plain) { position:relative }
-    :is(.head > button.plain, .head .action-list > button.plain, .open-source, .lane-head > button.plain, .sheet button.plain, button.skill, .over-link, .posting-switch button.plain)::after { content:""; position:absolute; inset:-6px 0 }
+    :where(.head > button.plain, .head .action-list > button.plain, .open-source, .lane-head > button.plain, .sheet button.plain, button.skill, .over-link, .posting-switch button.plain)::after { content:""; position:absolute; inset:-6px 0 }
     .head > button.plain::after { inset:-3px -6px } .head .action-list > button.plain::after { inset:-3px -14px -3px -9px } .open-source::after { inset:-1px 0 -7px }
     .lane-head > button.plain::after { inset:-9px -8px } .sheet button.plain::after { inset:-12px -8px } button.skill::after, .posting-switch button.plain::after { inset:-5px -2px }
     dialog details > summary { padding-block:10px; margin-block:-5px } .sheet > div > span i { display:none }
