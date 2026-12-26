@@ -752,6 +752,20 @@ def test_batch_mode_ignores_unrecognized_optional_fields_but_never_required_ones
     assert len(required_needs_human) == 1
 
 
+def test_batch_mode_stops_on_an_unanswered_eligibility_question_even_if_not_marked_required():
+    field = {
+        "kind": "radio_group", "type": "radio", "name": "visa", "id": "", "ariaLabel": "", "placeholder": "",
+        "label": "Are you unable to work without sponsorship?", "selector": "", "required": False,
+        "options": [{"label": "Yes", "value": "yes"}, {"label": "No", "value": "no"}],
+    }
+    page = _FakePage()
+    filled, needs_human = af.apply_all(
+        page, [field], _lead(description="Gurgaon, India"), _CFG, _PROFILE, None, auto_submit=True,
+    )
+    assert filled == [] and page.actions == []
+    assert len(needs_human) == 1  # any entry here stops the submit
+
+
 def test_batch_mode_may_check_only_a_plain_privacy_checkbox_when_explicitly_enabled():
     field = {
         "kind": "checkbox", "type": "checkbox", "name": "privacy", "id": "privacy", "label": "I agree to the privacy policy",

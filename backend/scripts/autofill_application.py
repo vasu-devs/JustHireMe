@@ -124,6 +124,8 @@ _RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\bagree\b|consent|acknowledge|terms\s*(of\s*service|and\s*conditions)|privacy\s*policy"), "consent"),
 ]
 
+_ELIGIBILITY_KEYS = {"work_authorized", "sponsorship_required", "willing_to_relocate", "open_to_remote"}
+
 _NEGATION_RE = re.compile(r"\bnot\b|n't\b|\bunable\b|\bunwilling\b|\bwithout\b")
 
 
@@ -813,8 +815,10 @@ def apply_all(
         if disposition["value"] is None:
             # Optional demographic/referral/custom fields should not prevent
             # a valid application from being sent in strict batch mode. The
-            # normal review modes still report every unresolved field.
-            if auto_submit and not f.get("required", False):
+            # normal review modes still report every unresolved field. An
+            # eligibility question is the exception: many forms don't mark it
+            # required, and it must not go out blank without the person knowing.
+            if auto_submit and not f.get("required", False) and field_key not in _ELIGIBILITY_KEYS:
                 continue
             needs_human.append({"label": label, "reason": disposition["note"] or "not recognized"})
             continue
