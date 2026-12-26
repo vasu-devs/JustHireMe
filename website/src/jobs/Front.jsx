@@ -1,8 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Apply, Over, Pay, Where, calm, lead } from "./Board.jsx";
+import { examples, waiting as unread } from "./examples.js";
 import { gist, headline, inWords, listing, read } from "./gist.js";
+import { homeCountry } from "./places.js";
 import { asking, isStretch, linesOf, markUp, seat, shortList, skillsIn } from "./rows.js";
+import { SponsorCard } from "./Sponsors.jsx";
 import { stretch } from "./stretch.js";
 
 const colours = ["#43b0ff", "#46dd86", "#ff9238", "#a48dff", "#ff82c6"];
@@ -304,7 +307,7 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
     close();
     pass(role);
   }
-  const more = roles.length - lanes.flat().length, group = (rows, mine) => rows.map((row, i) => <Row key={row.id} {...{ row, width, mine, stages, Mark, pass, all }} at={i} shared={{ ...shared, mine }} />);
+  const more = roles.length - lanes.flat().length, group = (rows, mine, from = 0) => rows.map((row, i) => <Row key={row.id} {...{ row, width, mine, stages, Mark, pass, all }} at={from + i} shared={{ ...shared, mine }} />);
   return <div className="front" ref={box} tabIndex={-1} onKeyDown={arrows} onPointerEnter={event => { held.current = event.pointerType === "touch" ? "touch" : true; }}
     onPointerLeave={event => { if (event.pointerType !== "touch") { held.current = false; letGo(); } }}>
     {best?.length > 0 && <div className="rows mine">
@@ -322,7 +325,7 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
         {passed?.size > 0 && <button className="pill soft back" onClick={() => glide(() => pass())}>Bring back {passed.size === 1 ? "the one" : "the " + passed.size} you passed on</button>}
       </div>}
     </div>}
-    {!best && <><div className="rows all">{group(everyone, false)}</div>
+    {!best && <><div className="rows all">{group(everyone.slice(0, 2), false)}<SponsorCard />{group(everyone.slice(2), false, 2)}</div>
       <button className="pill soft every" onClick={every}>See all {total.toLocaleString()} jobs</button></>}
     <Over open={!!open} from={from} colour={origin.current?.colour || colours[0]} close={close}>
       {open && children([...best || [], ...everyone.flatMap(row => row.roles)].find(role => role.openings.some(item => item.id === open.id)) || { id:open.id, job:open, openings:[open] }, null, phone && best && setAside)}
@@ -330,8 +333,39 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
   </div>;
 }
 
+// What a résumé does here, shown before anyone is asked for theirs: words get marked, and the jobs that want them come out.
+const turn = 5600, leaving = 260;
+function Magic({ roles, Mark, choose }) {
+  const box = useRef(null), people = useMemo(() => roles?.length ? examples(roles, homeCountry()) : [], [roles]);
+  const [at, setAt] = useState(0), [going, setGoing] = useState(false), person = people[at % people.length] || unread(homeCountry());
+  // It waits while someone points at it or tabs through it, or has it out of sight, and rests after everyone has been round twice.
+  useEffect(() => {
+    if (people.length < 2 || calm() || at >= people.length * 2) return;
+    let left;
+    const timer = setInterval(() => {
+      const { bottom } = box.current.getBoundingClientRect();
+      if (left || document.hidden || bottom < 60 || box.current.matches(":hover, :focus-within")) return;
+      setGoing(true);
+      left = setTimeout(() => { setGoing(false); setAt(at + 1); }, leaving);
+    }, turn);
+    return () => { clearInterval(timer); clearTimeout(left); setGoing(false); };
+  }, [people, at]);
+  let order = 0;
+  return <div className="magic" ref={box} data-going={going || undefined}>
+    <div className="example" key={person.id + !!people.length} aria-hidden="true">
+      <h2>{person.name}</h2><p>{person.place}</p>
+      {person.lines.map(([where, ...lines], i) => <div key={i}><h3>{where.map(part => part.text).join("")}</h3>{lines.map((parts, j) => <p key={j}>{parts.map((part, k) =>
+        part.on === undefined ? part.text : <mark key={k} style={{ "--k":colours[part.on], "--d":300 + order++ * 170 + "ms" }}>{part.text}</mark>)}</p>)}</div>)}
+    </div>
+    <div className="finds" key={person.id}>{person.jobs.map(({ role, have }, i) => <button className="find-card" key={role.id} style={{ "--k":colours[i], "--d":620 + i * 300 + "ms" }} onClick={() => choose(lead(role))}>
+      <Mark company={role.job.company} /><span><b>{headline(role.job)}</b><span>{role.job.company}, <Where role={role} /></span><span><strong>You have</strong> {listing(have, 3)}</span></span><Pay job={role.job} />
+    </button>)}</div>
+    <small>A made-up résumé{person.jobs.length > 0 && <span>, with jobs that are open today</span>}</small>
+  </div>;
+}
+
 // A sheet of paper. It asks for a résumé, then becomes it.
-export function Welcome({ state, graph, profile, words, busy, upload, take, type, aim, opened }) {
+export function Welcome({ state, graph, profile, words, busy, roles, Mark, choose, upload, take, type, aim, opened }) {
   const box = useRef(null), sheet = useRef(null), [over, setOver] = useState(false), since = useRef(0);
   const reading = state === "read", marking = reading && !!words;
   const lines = useMemo(() => !reading ? [] : [profile?.goal, ...graph ? linesOf(graph).slice(0, 5).map(unit => unit.text.replace(/\s*·\s*/g, ", ")) : [], profile?.skills].filter(Boolean), [reading, graph, profile]);
@@ -352,7 +386,16 @@ export function Welcome({ state, graph, profile, words, busy, upload, take, type
   const bring = event => { event.preventDefault(); setOver(false); if (event.dataTransfer.files[0]) take(event.dataTransfer.files[0]); };
   return <section className="welcome" ref={box} data-state={state} data-over={over || undefined} data-marking={marking || undefined}
     {...(state === "ask" && { onDragOver:event => { event.preventDefault(); setOver(true); }, onDragLeave:event => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }, onDrop:bring })}>
-    <div className="sheet" ref={sheet}>
+    {state === "ask" && <>
+      <div className="say">
+        <h1>Job hunting is hard enough.</h1>
+        <p>Add your résumé. We’ll read {roles?.length ? <span className="count">{roles.length.toLocaleString()} open jobs</span> : "every open job"} and show you the ones that want what you’ve already done.</p>
+        <div><button className="pill black add-resume" onClick={upload}>Add your résumé</button><span>or <button className="plain" onClick={type}>type it in</button></span></div>
+        <p className="safe">Free, with no sign-up. Your résumé never leaves this {machine}.</p>
+      </div>
+      <Magic {...{ roles, Mark, choose }} />
+    </>}
+    <div className="sheet" ref={sheet} aria-hidden={state === "ask" && !over || undefined}>
       {reading ? <div className="page-lines" role="status" aria-label="Reading your résumé">
         <p><b>{profile?.full_name}</b></p>
         {page.map((parts, i) => <p key={i}>{parts.map((part, j) => { const at = marks.indexOf(part); return at < 0 ? part.text : <mark key={j} style={{ "--k":colours[at % 5], "--d":at * pace + "ms" }}>{part.text}</mark>; })}</p>)}
@@ -360,11 +403,7 @@ export function Welcome({ state, graph, profile, words, busy, upload, take, type
         <h1>{profile?.goal ? "Nothing close to " + profile.goal + " today." : "What work are you after?"}</h1>
         <p>{profile?.goal ? "New jobs arrive every day. You can also try something near it." : "We read your résumé, but no line in it matches a job here yet. Name the work and we’ll look again."}</p>
         <div><input name="goal" aria-label="The work you want" autoComplete="off" maxLength={80} defaultValue={profile?.goal} placeholder="Barista, shop assistant, driver" /><button className="pill black" disabled={busy}>{busy ? "Looking…" : "Look again"}</button></div>
-      </form> : <>
-        <h1>Start with your résumé.</h1>
-        <p>We’ll show you who’s hiring for what you’ve already done. It’s free, and your résumé never leaves this {machine}.</p>
-        <div><button className="pill black add-resume" onClick={upload}>Add your résumé</button><span><i>or drop it here, </i>or <button className="plain" onClick={type}>type it in</button></span></div>
-      </>}
+      </form> : <h1>Let go to add it.</h1>}
     </div>
   </section>;
 }

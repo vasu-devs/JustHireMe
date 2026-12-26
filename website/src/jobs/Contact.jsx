@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon.jsx";
 import { PageTop } from "./PageTop.jsx";
 import { Sheet } from "./Forms.jsx";
+import { merge } from "./gist.js";
+import { SponsorPage } from "./SponsorPage.jsx";
 import "./contact.css";
 
 export function DesktopLink() {
@@ -14,11 +16,18 @@ export function Coffee() {
   </a>;
 }
 
-export function Contact({ back, sponsor }) {
+export function Contact({ back, sponsor, jobs }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
-  const heading = useRef(null);
+  const heading = useRef(null), form = useRef(null), [idea, setIdea] = useState("");
+  const facts = useMemo(() => sponsor && jobs?.length ? { jobs:merge(jobs).length, employers:new Set(jobs.map(job => job.company)).size } : null, [sponsor, jobs]);
+  // The place they pressed is the start of their message.
+  function ask(place) {
+    if (place) setIdea(text => !text.trim() || text === place + ". " || /^[^.]{3,40}\. $/.test(text) ? place + ". " : text);
+    form.current?.scrollIntoView({ behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start" });
+    form.current?.querySelector("input").focus({ preventScroll:true });
+  }
   const title = sponsor ? "Sponsor JustHireMe" : "Post a job";
   useEffect(() => {
     const previous = document.title;
@@ -43,52 +52,48 @@ export function Contact({ back, sponsor }) {
     } finally { setBusy(false); }
   }
 
+  const receiptOr = receipt ? <div className="receipt" role="status">
+    <p>{sponsor ? "We’ll read it and answer at your work email." : "We’ll review the opening before it appears on the board."} Keep this reference for any questions.</p>
+    <code>{receipt}</code>
+    <button onClick={() => { setReceipt(""); setIdea(""); }}>{sponsor ? "Send another inquiry" : "Submit another job"}</button>
+  </div> : <form onSubmit={submit} ref={form}>
+    <div className="pair">
+      <label>Company<input name="company" required maxLength={100} autoComplete="organization" /></label>
+      <label>Work email<input name="email" required type="email" maxLength={200} autoComplete="email" /></label>
+    </div>
+    {sponsor ? <>
+      <label>Your name<input name="name" required maxLength={100} autoComplete="name" /></label>
+      <label>What do you have in mind?<textarea spellCheck name="message" rows={4} maxLength={1200} required value={idea} onChange={event => setIdea(event.target.value)}
+        placeholder="What you make, which place you’d like, and from when." /></label>
+    </> : <>
+      <label>Job title<input name="title" maxLength={140} required placeholder="e.g. Product analyst" /></label>
+      <label>Location<input name="location" maxLength={160} required placeholder="e.g. Bengaluru, hybrid or remote in India" /></label>
+      <label>Link to the opening<input type="url" required pattern="https://.+" title="Use the full HTTPS link to this specific job"
+        name="url" maxLength={1200} placeholder="https://…" /></label>
+    </>}
+    <input type="hidden" name="website" value="" />
+    <label className="permission"><input type="checkbox" name="authorized" value="yes" required />
+      {sponsor ? "You can contact me about this sponsorship." : "I’m authorised to submit this opening for the company."}</label>
+    <p className="form-note">{sponsor ? "Asking costs nothing." : "We review each job before publishing."} We keep submissions for up to 30 days. Your email stays private.</p>
+    {error && <p role="alert">{error}</p>}
+    <button className="primary" disabled={busy}>{busy ? "Submitting…" : sponsor ? "Send" : "Submit for review"}<Icon name="arrow" /></button>
+  </form>;
+  if (sponsor) return <SponsorPage {...{ facts, ask, heading, back }}>{receiptOr}</SponsorPage>;
   return <main className="page contact-page">
-    <PageTop title={receipt ? sponsor ? "Inquiry received" : "Submission received" : title} heading={heading} leave={back} />
+    <PageTop title={receipt ? "Submission received" : title} heading={heading} leave={back} />
     <div className="contact-layout">
       <section>
-        {receipt ? <div className="receipt" role="status">
-          <p>{sponsor ? "We’ll review your idea and use your work email to follow up." : "We’ll review the opening before it appears on the board."} Keep this reference for any questions.</p>
-          <code>{receipt}</code>
-          <button onClick={() => setReceipt("")}>{sponsor ? "Send another inquiry" : "Submit another job"}</button>
-        </div> : <>
-          <p>{sponsor ? "Help keep the job board free for everyone. Tell us who you’d like to reach and what you have in mind." :
-            "List a job for free. Share the opening from your careers page so candidates can apply directly with you."}</p>
-          <form onSubmit={submit}>
-            <div className="pair">
-              <label>Company<input name="company" required maxLength={100} autoComplete="organization" /></label>
-              <label>Work email<input name="email" required type="email" maxLength={200} autoComplete="email" /></label>
-            </div>
-            {sponsor ? <>
-              <label>Your name<input name="name" required maxLength={100} autoComplete="name" /></label>
-              <label>What would you like to sponsor?<textarea spellCheck name="message" rows={4} maxLength={1200} required
-                placeholder="Tell us about your idea, audience and preferred dates." /></label>
-            </> : <>
-              <label>Job title<input name="title" maxLength={140} required placeholder="e.g. Product analyst" /></label>
-              <label>Location<input name="location" maxLength={160} required placeholder="e.g. Bengaluru, hybrid or remote in India" /></label>
-              <label>Link to the opening<input type="url" required pattern="https://.+" title="Use the full HTTPS link to this specific job"
-                name="url" maxLength={1200} placeholder="https://…" /></label>
-            </>}
-            <input type="hidden" name="website" value="" />
-            <label className="permission"><input type="checkbox" name="authorized" value="yes" required />
-              {sponsor ? "You can contact me about this sponsorship." : "I’m authorised to submit this opening for the company."}</label>
-            <p className="form-note">{sponsor ? "There’s no charge to inquire." : "We review each job before publishing."} We keep submissions for up to 30 days. Your email stays private.</p>
-            {error && <p role="alert">{error}</p>}
-            <button className="primary" disabled={busy}>{busy ? "Submitting…" : sponsor ? "Send inquiry" : "Submit for review"}<Icon name="arrow" /></button>
-          </form>
-        </>}
+        {!receipt && <p>List a job for free. Share the opening from your careers page so candidates can apply directly with you.</p>}
+        {receiptOr}
       </section>
       <aside>
-        <h2>{sponsor ? "How sponsorship works" : "Contact us"}</h2>
-        <p>{sponsor ? "We’ll discuss the format and cost by email. Sponsors can’t see candidate profiles or influence job matches." :
-          "Questions, corrections or a role that’s already filled? Send us the job link and we’ll take a look."}</p>
+        <h2>Contact us</h2>
+        <p>Questions, corrections or a role that’s already filled? Send us the job link and we’ll take a look.</p>
         <a id="contact-email" href="mailto:pls@justhireme.ai"><Icon name="mail" />pls@justhireme.ai</a>
-        <h2>{sponsor ? "Hiring instead?" : "Support JustHireMe"}</h2>
-        <p>{sponsor ? "You can list a role for free on the job board." : "Help fund the board as a company or leave a personal tip."}</p>
-        <a className="other-form" href={sponsor ? "#post-job" : "#sponsor"}>
-          <Icon name={sponsor ? "plus" : "sponsor"} />{sponsor ? "Post a job" : "Sponsor JustHireMe"}<Icon name="arrow" />
-        </a>
-        {!sponsor && <Coffee />}
+        <h2>Support JustHireMe</h2>
+        <p>Help fund the board as a company or leave a personal tip.</p>
+        <a className="other-form" href="#sponsor"><Icon name="sponsor" />Sponsor JustHireMe<Icon name="arrow" /></a>
+        <Coffee />
       </aside>
     </div>
   </main>;

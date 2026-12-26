@@ -1066,6 +1066,14 @@ test("posting a job and sponsoring ask for what's missing and never claim a fals
     assert.ok(await me.page.locator("form :invalid").count(), key + " needs its fields");
     assert.equal(await me.page.locator(".receipt").count(), 0);
   }
+  // A place someone presses is the start of their message, and what they have written stays.
+  const message = me.page.getByLabel("What do you have in mind?");
+  await me.page.locator(".ways button").nth(1).click();
+  assert.equal(await message.inputValue(), "Supporter. ");
+  await message.fill("Supporter. We make a résumé course.");
+  await me.page.locator(".ways button").first().click();
+  assert.equal(await message.inputValue(), "Supporter. We make a résumé course.");
+  await me.page.getByText("Nobody yet.").waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
@@ -1191,9 +1199,30 @@ test("a dropped line is never blamed on someone's file, and one dropped download
   assert.deepEqual(me.wrong, []);
 });
 
+test("nobody is told there are no jobs while the jobs are on their way", async t => {
+  const me = await visitor(t, { front:true, start:context => context.addInitScript(() => {
+    window.said = false;
+    new MutationObserver(() => { window.said ||= /No open roles yet/.test(document.body?.innerText || ""); }).observe(document, { subtree:true, childList:true, characterData:true });
+  }) });
+  await me.page.locator(".front .card[data-role]").first().waitFor();
+  assert.equal(await me.page.evaluate(() => window.said), false);
+  assert.deepEqual(me.wrong, []);
+});
+
 test("the front page asks for a résumé, then opens it into the jobs that fit, best first", async t => {
   const me = await visitor(t, { front:true }), { page, button, search } = me, lane = page.locator(".rows.mine .lane").first();
-  await page.getByRole("heading", { name:"Start with your résumé." }).waitFor();
+  await page.getByRole("heading", { name:"Job hunting is hard enough." }).waitFor();
+  // What it does is shown with open jobs before anyone is asked for anything, and one press opens one.
+  const found = page.locator(".find-card");
+  await found.nth(2).waitFor();
+  assert.match(await found.first().innerText(), /You have \w/);
+  assert.ok(await page.locator(".example mark").count(), "the words those jobs ask for are marked");
+  await page.getByText("A made-up résumé, with jobs that are open today").waitFor();
+  const title = await found.first().locator("b").first().innerText();
+  await found.first().click();
+  await me.paper.getByRole("heading", { name:title }).waitFor();
+  await button("Close this job").click();
+  await me.paper.waitFor({ state:"detached" });
   await page.locator(".front .card").nth(3).waitFor();
   assert.equal(await page.locator(".rows.mine").count(), 0);
   assert.equal(await button(/isn’t for me$/).count(), 0, "nobody has said yet what is for them");

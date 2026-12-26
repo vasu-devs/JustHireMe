@@ -43,6 +43,7 @@ import "./pages.css";
 import "./find.css";
 import "./front.css";
 import "./my-jobs.css";
+import { SponsorStrip } from "./Sponsors.jsx";
 
 // An iPhone zooms the page whenever letters under 16px are typed into. This stops that, and two fingers still zoom.
 if (/iP(hone|od)/.test(navigator.userAgent)) document.querySelector("meta[name=viewport]").content += ", maximum-scale=1";
@@ -177,7 +178,7 @@ function Navigation({ view, session, busy, action, open, board, home, browse, br
   const services = live && <>
     <button className="plain" onClick={() => open("demo")}><Icon name="lock" />How it works</button>
     <button className="plain" aria-current={view === "contact" || view === "post-job" ? "page" : undefined} onClick={() => action("post-job")}><Icon name="plus" />Post a job</button>
-    <button className="plain" aria-current={view === "sponsor" ? "page" : undefined} onClick={() => action("sponsor")}><Icon name="sponsor" />Sponsor JustHireMe</button>
+    <button className="plain sponsor-item" aria-current={view === "sponsor" ? "page" : undefined} onClick={() => action("sponsor")}><Icon name="sponsor" />Sponsor JustHireMe</button>
     <DesktopLink />
     <Coffee />
   </>;
@@ -192,6 +193,7 @@ function Navigation({ view, session, busy, action, open, board, home, browse, br
     {mine && <button className="plain" aria-current={view === "find" && browsing ? "page" : undefined} disabled={busy} onClick={browse}>All jobs</button>}
     <button className="plain" aria-current={view === "saved" ? "page" : undefined} disabled={busy} onClick={() => action("saved")}>My jobs{board?.saved > 0 && <>{" "}<b>{board.saved}</b></>}</button>
     <button className="plain profile-link" aria-current={["profile", "graph", "skills"].includes(view) ? "page" : undefined} aria-label="My profile" disabled={busy} onClick={() => action("profile")}>Profile</button>
+    <button className="plain sponsor-link" aria-current={view === "sponsor" ? "page" : undefined} onClick={() => action("sponsor")}>Sponsor</button>
     <OpenSource />
     <ActionList label="More" compact>
       {refresh && <button className="plain" onClick={refresh}><Icon name="refresh" />Check for new jobs</button>}
@@ -653,7 +655,7 @@ function Notebook() {
   const stepping = useRef(0);
   const [filtering, setFiltering] = useState(false);
   const [start, setStart] = useState(arrival?.start || 0);
-  const [jobs, setJobs] = useState(null);
+  const [jobs, setJobs] = useState(null), answeredFrom = useRef(null);
   const [excluded, setExcluded] = useState([]);
   const [mentioned, setMentioned] = useState(0);
   // How the words in the search were read: a corrected spelling, a job that is only open elsewhere.
@@ -899,6 +901,7 @@ function Notebook() {
   useEffect(() => {
     const controller = new AbortController();
     if (contact || device && Object.hasOwn(deskPages, view)) return;
+    const list = session?.catalog?.checked;
     const timer = setTimeout(async () => {
       try {
         const response = await rpc(session, "jobs", {
@@ -916,6 +919,7 @@ function Notebook() {
           setSense(response.read || null);
           setAsked(JSON.stringify({ ...filters, signal:undefined, sharedId:undefined }));
           setFiltering(false);
+          answeredFrom.current = list;
           setJobs(result);
           const page = onWall ? result : result.slice(0, pageSize);
           const step = stepping.current;
@@ -1621,7 +1625,8 @@ function Notebook() {
     silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
   const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this " + machine + "." : near ? "The more colour, the better it fits. Your résumé never leaves this " + machine + "." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
-  const arrived = roles?.length || jobs && (checked || session.catalog.failed);
+  // "No jobs" only counts once it is said about the list that is here, not about the moment before it came.
+  const arrived = roles?.length || jobs && (checked && (answeredFrom.current === checked || error) || session.catalog.failed);
   const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
   const roleMenu = <ActionList label="More job actions" compact>
     {!keeping && <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>}
@@ -1634,8 +1639,9 @@ function Notebook() {
   const openedJob = (role, progress, pass) => <Opened key={role.id} role={role} job={job} progress={progress} pass={pass} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
     addResume={() => action("match")} allFrom={!keeping && filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />;
   const findScreen = () => <main className="find" aria-busy={filtering || undefined}>
-    {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} words={shown} busy={!!aiming}
+    {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} words={shown} busy={!!aiming} roles={everyone} Mark={Mark} choose={openRole}
       upload={() => action("match")} take={importResume} type={() => { setTarget(null); setSheet("profile"); }} aim={aim} opened={from => { unfolding.current = from; setFresh(null); }} />}
+    {welcome === "ask" && <SponsorStrip ask={() => action("sponsor")} />}
     <Seek title={heading || "\u00a0"} second={!!welcome && welcome !== "read"}>
       {!own && <Search filters={filters} change={filterBy} find questions tell={setNotice} compare={compareResults} filtered={filtered} action={action} busy={busy}
         loading={filtering || !jobs} pool={session.catalog.jobs} defaultYears={years} enter={() => { setEntered(true); if (checked && !session.catalog.preview) prepareSearch(session.catalog.jobs); }} count={counted}>
@@ -1670,6 +1676,7 @@ function Notebook() {
       {roles?.length > 0 && others}
       {session.catalog.partial && <span>Some employers’ sites didn’t answer today.</span>}
     </div>
+    {welcome !== "ask" && <SponsorStrip quiet ask={() => action("sponsor")} />}
     {credits}
   </main>;
   return <WritingSession.Provider value={{config:writingKey,change:setWritingKey}}>
@@ -1696,7 +1703,7 @@ function Notebook() {
       <button type="button" onClick={() => { setTarget(null); setSheet("profile"); }}>Type it in instead</button>
     </Sheet>}
     {overview?.unavailable && <p className="wrap" role="alert">Browser storage is unavailable. You can browse jobs, but changes won’t be saved.</p>}
-    {contact ? <Contact key={view} sponsor={view === "sponsor"} back={() => visit("find")} /> : keeping ? myScreen() : device && Object.hasOwn(deskPages, view) ? overview ?
+    {contact ? <Contact key={view} sponsor={view === "sponsor"} jobs={session.catalog.jobs} back={() => visit("find")} /> : keeping ? myScreen() : device && Object.hasOwn(deskPages, view) ? overview ?
         <DeskView view={view} board={overview} catalog={storedRevision && session.catalog.revision === storedRevision ?
           {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={editProfile} fix={fixProfile} leave={visit}
         erase={() => setSheet("erase")} help={() => setSheet("demo")} go={openFromProfile} searches={() => setSheet("searches")}
