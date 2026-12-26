@@ -1131,6 +1131,23 @@ test("a file that a patchy line drops never takes away what someone is doing, an
   assert.deepEqual(me.wrong, []);
 });
 
+test("a dropped line is never blamed on someone's file, and one dropped download goes unnoticed", async t => {
+  const drops = { pdf:0, worker:0 };
+  const me = await visitor(t, { path:"#profile", serviceWorkers:"block", start:async context => {
+    for (const [name, at] of [["pdf", /\/assets\/pdf-/], ["worker", /\/assets\/pdf\.worker/]]) await context.route(at, route => drops[name]-- > 0 ? route.abort("connectionreset") : route.continue());
+  } });
+  const choose = () => me.page.locator("input[type=file]").first().setInputFiles(join(root, "tests/resumes/classic.pdf")), check = me.sheet.getByText("Check your résumé");
+  await me.button("Add your résumé").waitFor();
+  drops.worker = 9;
+  await choose();
+  await me.sheet.getByText("The connection dropped before we could read your résumé. The file is fine. Choose it again.").waitFor();
+  drops.worker = 1;
+  await choose();
+  await check.waitFor();
+  assert.ok(drops.worker < 1, "the dropped download was asked for again");
+  assert.deepEqual(me.wrong, []);
+});
+
 test("the front page asks for a résumé, then opens it into the jobs that fit, best first", async t => {
   const me = await visitor(t, { front:true }), { page, button, search } = me, lane = page.locator(".rows.mine .lane").first();
   await page.getByRole("heading", { name:"Start with your résumé." }).waitFor();

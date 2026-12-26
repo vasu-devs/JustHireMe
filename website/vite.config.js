@@ -11,6 +11,8 @@ export default defineConfig({
     localApi(),
   ],
   build: {
+    // Safari never asks again for a script it failed to preload, so a part fetched on demand asks for its own scripts.
+    modulePreload: { resolveDependencies: (_, files, { hostType }) => hostType === "js" ? files.filter(file => file.endsWith(".css")) : files },
     rollupOptions: {
       input: {
         jobs: resolve(import.meta.dirname, 'jobs/index.html'),

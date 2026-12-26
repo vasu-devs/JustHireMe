@@ -4,6 +4,7 @@ import { placeName, readPlaces } from "./places.js";
 import { hasDates, hasRange, hasRole, headingParts, isMarked, onlyDates, readEntries, readRange, saysAction, tidyHeading, unmark, writeEntries, yearsOf } from "./entries.js";
 import { closeUp, fold, headingOf } from "./headings.js";
 import { degreeWord, entriesOf, orgWord, schoolWord } from "./history.js";
+import { twice } from "./twice.js";
 
 export const skillLimit = 60, skillsLength = 1300;
 const clean = value => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
@@ -542,10 +543,16 @@ export async function readFile(file) {
       throw new Error("Choose a JSON Résumé or JustHireMe profile with a name.");
     }
   } else {
-    let lines, links;
+    let lines, links, reader;
     try {
-      if (ext === "pdf") ({ lines, links } = await (await import("./pdf.js")).pdfLines(bytes));
-      else if (ext === "docx") ({ lines, links } = (await import("./docx.js")).docxLines(bytes));
+      if (ext === "pdf") reader = await twice(async () => { const part = await import("./pdf.js"); await part.pdfReady(); return part; });
+      else if (ext === "docx") reader = await twice(() => import("./docx.js"));
+    } catch {
+      throw new Error("The connection dropped before we could read your résumé. The file is fine. Choose it again.");
+    }
+    try {
+      if (ext === "pdf") ({ lines, links } = await reader.pdfLines(bytes));
+      else if (ext === "docx") ({ lines, links } = reader.docxLines(bytes));
       else lines = textLines(decodeText(bytes).slice(0, 120000));
     } catch (error) {
       if (error.name === "PasswordException") throw new Error("This PDF is locked. Choose an unlocked copy.");
