@@ -211,6 +211,9 @@ test("an opening published several times is shown once, under the ID people alre
   const stale = { ...copies[0], posted:new Date(start - 90 * day).toISOString() };
   const mixed = await collect(null, start, async () => [stale, copies[1]], board);
   assert.deepEqual(mixed.jobs.map(job => job.id), ["greenhouse:b"]);
+  // One published again while the run is going keeps its place and its age.
+  const again = await collect(first, start + day, async () => [{ ...copies[1], posted:new Date(start + day + 60000).toISOString() }], board);
+  assert.deepEqual(again.jobs.map(job => [job.id, job.posted]), [["greenhouse:b", copies[1].posted]]);
 });
 
 test("titles and plain-text descriptions read cleanly", () => {

@@ -58,7 +58,7 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
       const prior = last?.verified;
       const verified = failed ? prior || null : checked;
       // Half of what some employers list is older than we show. Let go of it now: the run has only so much memory.
-      if (rows) rows = freshJobs(rows, boardDays, now);
+      if (rows) rows = rows.filter(job => now < expiresAt(job, boardDays));
       if (failed) rows = verified && now - Date.parse(verified) < 2 * DAY
         ? cached : [];
       results[i] = { rows, board: { key, company, verified, failed, attempts, windowDays:boardDays, ...stats, ...(failed ? {reason} : {}), count: rows.length } };
