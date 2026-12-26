@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { layOut } from "../src/jobs/pageLines.js";
-import { profileFromLines, profileFromText, readFile } from "../src/jobs/resume.js";
+import { profileFromLines, profileFromText, readFile, readSkills } from "../src/jobs/resume.js";
 import { readEntries } from "../src/jobs/entries.js";
 
 // A page as a PDF gives it: words, and where each one stands. `[x, y from the top, words, look]`.
@@ -91,4 +91,37 @@ test("a student who heads their education 'Study' keeps it, and it never becomes
   const read = profileFromText("Dana Whitcomb\ndana@example.com\n\nSTUDY\nBachelor of Biomedical Science, Deakin University\n2025 - 2027\n\nWORK\nPharmacy Assistant, Harbour Pharmacy\nJan 2024 - Present\n- Served customers");
   assert.match(read.education, /^Bachelor of Biomedical Science · Deakin University/);
   assert.equal(read.goal, "Pharmacy Assistant");
+});
+
+// Headings of jobs held one after another, as the profile keeps them.
+const jobs = (...headings) => profileFromText("Mara Quill\nmara@example.com\n\nExperience\n" + headings.map((heading, i) => heading + " | " + ["Jun 2024 - Present", "Jun 2022 - May 2024", "Jan 2020 - May 2022"][i] + "\n• Looked after the evening service").join("\n"))
+  .experience.split("\n").filter(line => line && !line.startsWith("•")).map(line => line.replace(/ · [^·]*$/, ""));
+test("a slash between a job and its employer sets them apart", () => {
+  assert.deepEqual(jobs("Platform Engineer / tallyfern.ai", "Data Engineer (Contract) / Private client (consumer app, UK)", "Web Developer (Freelance) / Private clients"),
+    ["Platform Engineer · tallyfern.ai", "Data Engineer (Contract) · Private client (consumer app, UK)", "Web Developer (Freelance) · Private clients"]);
+  assert.deepEqual(jobs("Barista / Copper Kettle, Leeds"), ["Barista · Copper Kettle, Leeds"]);
+  assert.deepEqual(jobs("Engineer / Tallyfern", "UX / UI Designer / Orrin", "Developer / Copper Kettle, Leeds"), ["Engineer · Tallyfern", "UX / UI Designer · Orrin", "Developer · Copper Kettle, Leeds"]);
+});
+test("a slash that belongs to the title stays in it", () => {
+  assert.deepEqual(jobs("UX / UI Designer, Orrin, Leeds", "UX / UI Designer, Tallyfern, Leeds"), ["UX / UI Designer · Orrin, Leeds", "UX / UI Designer · Tallyfern, Leeds"]);
+  assert.deepEqual(jobs("Nurse / Midwife", "Nurse / Carer"), ["Nurse / Midwife", "Nurse / Carer"]);
+  assert.deepEqual(jobs("Barista / Bookseller | Copper Kettle", "Working Foreman / Joinery | Orrin Ltd"), ["Barista / Bookseller · Copper Kettle", "Working Foreman / Joinery · Orrin Ltd"]);
+  assert.deepEqual(jobs("Sales / Marketing Manager at Orrin", "Sales / Marketing Executive at Tallyfern"), ["Sales / Marketing Manager · Orrin", "Sales / Marketing Executive · Tallyfern"]);
+  assert.deepEqual(jobs("Barista / Bookseller"), ["Barista / Bookseller"]);
+});
+test("a school, its dates and a grade between slashes are one entry", () => {
+  const read = text => profileFromText("Mara Quill\nmara@example.com\n\nEducation\n" + text).education;
+  assert.equal(read("Bachelor of Science (B.Sc), Physics & Maths\nHarrowmere University, Leeds / 2023 - 2027 (expected) / CGPA: 8.1\n• Won the Harrow prize"),
+    "Bachelor of Science (B.Sc), Physics & Maths · Harrowmere University, Leeds · 2023 – 2027\n• CGPA: 8.1\n• Won the Harrow prize");
+  assert.equal(read("BSc Physics\nHarrowmere University\nExpected May 2027"), "BSc Physics · Harrowmere University · May 2027");
+});
+test("projects that all name what they were keep the name apart", () => {
+  const read = text => profileFromText("Mara Quill\nmara@example.com\n\nProjects\n" + text).projects;
+  assert.equal(read("Pondwatch / Creator / Open source | Rust\n• Built a map of ponds\nLanternbox / Solo build | Go\n• Built a lamp timer"),
+    "Pondwatch · Creator · Open source · Rust\n• Built a map of ponds\n\nLanternbox · Solo build · Go\n• Built a lamp timer");
+  assert.match(read("Check-in / check-out app | Rust\n• Built a desk for a hostel"), /^Check-in \/ check-out app · Rust/);
+});
+test("a skill that ends like a level keeps its whole name", () => {
+  assert.deepEqual(readSkills(["machine learning, React Native, Visual Basic, Palo Alto, e-learning, Kotlin native, Excel basics, Python advanced, Rust - learning, Spanish: native"]),
+    ["machine learning", "React Native", "Visual Basic", "Palo Alto", "e-learning", "Kotlin", "Excel", "Python", "Rust", "Spanish"]);
 });
