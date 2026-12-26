@@ -243,7 +243,7 @@ export function DeskView({ view, board, catalog, go, track, filter, setFilter, e
       <div><button className="primary" onClick={upload}>Upload résumé</button></div></div>
   </main>;
   if (view === "profile") return <Profile {...{board, market, edit, upload, erase, searches, notice, dropResume, Mark}} visit={go} />;
-  return <main className={board.live ? "page desk-page" : "wrap desk-page"}>
+  return <main className={board.live ? "page desk-page" : "wrap desk-page"} data-view={view}>
     {notice && <p role="status">{notice}</p>}
     {view === "pipeline" && <Pipeline {...{board, track, filter, setFilter, Mark, prepare, go}} />}
     {view === "documents" && <Documents {...{board, write, remove, initial, choose, edit, upload, track, hiring, need}} />}

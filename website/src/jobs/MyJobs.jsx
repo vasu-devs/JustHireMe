@@ -56,7 +56,7 @@ function Progress({ item, save, remove }) {
     <div className="stages" role="group" aria-label="Where this stands">{stages.map(([key, name]) =>
       <button key={key} aria-pressed={now.stage === key} onClick={() => now.stage === key || change({ stage:key })}>{name}</button>)}</div>
     <label>Follow up on<input type="date" value={now.deadline} onChange={event => change({ deadline:event.target.value })} /></label>
-    <label>Notes<textarea value={now.note} rows={4} maxLength={2500} placeholder="Who you spoke to, what to ask, what’s next"
+    <label>Notes<textarea spellCheck value={now.note} rows={4} maxLength={2500} placeholder="Who you spoke to, what to ask, what’s next"
       onChange={event => change({ note:event.target.value }, true)} onBlur={() => store.current()} /></label>
     <div className="progress-foot">
       <button className="plain" onClick={remove}>Remove from My jobs</button>
