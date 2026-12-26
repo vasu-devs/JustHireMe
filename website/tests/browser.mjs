@@ -975,6 +975,22 @@ test("an unavailable server keeps the last board, and a first visit says what to
   down = true;
   await me.page.reload();
   await me.cards.first().waitFor();
+  // Each new try leaves the page as it is, and what someone has open.
+  await me.cards.nth(2).click();
+  await me.button("The whole posting", me.paper).click();
+  await me.paper.locator(".posting").waitFor();
+  await me.page.getByRole("alert").filter({ hasText:"This is a saved copy" }).waitFor();
+  const reading = await text(me.paper);
+  await me.page.evaluate(() => {
+    window.first = document.querySelector(".job"); window.moved = [];
+    new MutationObserver(list => moved.push(...list.map(change => change.target.className))).observe(document.querySelector(".jobs"), { subtree:true, childList:true });
+  });
+  let tries = 0;
+  me.page.on("response", response => { if (/api\/openings$/.test(response.url())) tries++; });
+  while (tries < 2) await me.page.waitForTimeout(250);
+  await me.page.waitForTimeout(500);
+  assert.deepEqual(await me.page.evaluate(() => [first.isConnected, moved]), [true, []]);
+  assert.equal(await text(me.paper), reading);
   const early = await visitor(t, { path:"#profile" });
   await early.button("Upload résumé").waitFor();
   await addResume(early, join(root, "tests/resumes/developer.txt"));
@@ -1017,6 +1033,11 @@ test("a file that a patchy line drops never takes away what someone is doing, an
   await choose();
   await me.page.waitForFunction(() => window.untouched !== true);
   await me.page.locator(".front .card").first().waitFor();
+
+  // The visitor count can hang for as long as it likes. The page doesn't wait for it.
+  await me.context.route("**/pageviews.js", () => {});
+  await me.page.goto(url, { waitUntil:"commit" });
+  await me.page.locator(".front .card-face").first().waitFor({ timeout:5000 });
   assert.deepEqual(me.wrong, []);
 });
 

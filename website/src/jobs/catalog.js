@@ -232,7 +232,7 @@ export async function loadCatalog(signal, { show, stored, kept:done } = {}) {
       if (!prior?.revision || prior.tag !== tag || !recentCatalog(prior.checked)) return words(response, heard);
       response.body.cancel().catch(() => {});
     });
-    if (body === undefined) catalog = pruneCatalog({ ...prior, failed:false });
+    if (body === undefined) catalog = pruneCatalog({ ...prior, failed:false, stuck:undefined });
     else {
       catalog = accept(JSON.parse(body));
       if (!catalog.facts) show?.({ ...catalog, preview:true });

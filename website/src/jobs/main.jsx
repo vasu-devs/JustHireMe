@@ -513,7 +513,8 @@ function Notebook() {
     let active = true, settled = false;
     const online = navigator.onLine !== false;
     setChecking(online);
-    const stored = offlineCatalog().catch(() => null);
+    // Trying again after a failure starts from the list on the page. Reading the saved copy each time costs a phone half a second.
+    const here = catalogNow.current, stored = here?.failed && here.tag && !here.erased ? Promise.resolve(here) : offlineCatalog().catch(() => null);
     if (online && !feedRevision) stored.then(cached => {
       if (!active || settled || !cached?.checked) return;
       setSession(current => ({ ...current, catalog: { ...cached, failed:false } }));
@@ -539,9 +540,12 @@ function Notebook() {
       settled = true;
       const cached = await stored;
       if (!active) return;
-      setSession(current => ({ ...current, catalog: !current.catalog.preview && recentCatalog(current.catalog.checked) &&
-        (!cached || current.catalog.checked > cached.checked) ? pruneCatalog({ ...current.catalog, failed:true }) :
-        cached ? pruneCatalog(cached) : {jobs:[],failed:true} }));
+      setSession(current => {
+        const shown = current.catalog;
+        if (!shown.preview && recentCatalog(shown.checked) && !(cached?.checked > shown.checked))
+          return shown.failed ? current : { ...current, catalog:pruneCatalog({ ...shown, failed:true }) };
+        return { ...current, catalog:cached ? pruneCatalog({ ...cached, failed:true }) : {jobs:[],failed:true} };
+      });
       setNotice(words => words === lookingWords ? "" : words);
     }).finally(() => {
       if (!active) return;
