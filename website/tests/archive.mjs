@@ -148,6 +148,6 @@ test("someone who took the last list still gets its descriptions, and a list fro
   // The first release with parts finds a collection in the old shape.
   const { sizes, previous, ...old } = three;
   forget();
-  held.kept.set("catalog.facts",{...old,slices:3});
+  held.kept.set("catalog.kinds",{...old,slices:3});
   assert.equal(await readArchive(c=>c.shipped,{spare:async()=>({meta:snapshot,shipped:true})}),true);
 });
