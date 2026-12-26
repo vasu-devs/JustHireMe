@@ -1,0 +1,224 @@
+{
+ "id": "f-de-elektro-01",
+ "about": "German electrician moving into solar, Ausbildung, Meister part-time overlapping work, military service",
+ "lang": "de",
+ "name": "Jannik Großmann",
+ "headline": "Elektroniker für Energie- und Gebäudetechnik",
+ "email": "jannik.grossmann@example.net",
+ "phone": "0171 00004826",
+ "place": {
+  "city": "Münster",
+  "country": "Germany",
+  "printed": "Wolbecker Straße 0, 48155 Münster",
+  "also": [
+   "Muenster",
+   "Munster"
+  ]
+ },
+ "links": [],
+ "summary": "",
+ "experience": [
+  {
+   "title": "Teamleiter PV-Montage",
+   "employer": "SonnenWerk Westfalen GmbH",
+   "place": "Münster",
+   "start": "2024-05",
+   "end": "present",
+   "bullets": [
+    "Führung von 2 Montagetrupps (6 Mann)",
+    "Planung und Abnahme von PV-Anlagen bis 750 kWp inkl. Speicher und Wallbox",
+    "Kundenberatung vor Ort"
+   ]
+  },
+  {
+   "title": "Elektroinstallateur",
+   "employer": "Elektro Brinkschulte e.K.",
+   "place": "Greven",
+   "start": "2019-02",
+   "end": "2024-04",
+   "bullets": [
+    "Neubau und Sanierung, Zählerschränke, KNX",
+    "Notdienst alle 4 Wochen",
+    "E-Check nach DIN VDE 0100-600"
+   ]
+  },
+  {
+   "title": "Soldat auf Zeit (Instandsetzung)",
+   "employer": "Bundeswehr",
+   "place": "Augustdorf",
+   "start": "2017-01",
+   "end": "2018-12",
+   "bullets": [
+    "Wartung von Stromerzeugeraggregaten"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Elektrotechnikermeister (berufsbegleitend)",
+   "school": "Handwerkskammer Münster",
+   "place": "Münster",
+   "start": "2022-09",
+   "end": "2024-07",
+   "note": "Note: 2,1"
+  },
+  {
+   "degree": "Gesellenprüfung Elektroniker",
+   "school": "Elektro Lütke-Wissing GmbH / Hans-Sachs-Berufskolleg",
+   "place": "Emsdetten",
+   "start": "2013-08",
+   "end": "2017-01",
+   "note": "verkürzt, Note gut"
+  },
+  {
+   "degree": "Realschulabschluss",
+   "school": "Emsauen-Realschule",
+   "place": "Emsdetten",
+   "start": "2007",
+   "end": "2013",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Technik",
+   "items": [
+    "KNX/ETS6",
+    "PV-Sol",
+    "Wechselrichter (SMA, Fronius)",
+    "Messtechnik",
+    "Schaltschrankbau"
+   ]
+  },
+  {
+   "label": "EDV",
+   "items": [
+    "MS Office",
+    "ToolTime",
+    "AutoCAD Electrical (Grundlagen)"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Deutsch",
+   "level": "Muttersprache"
+  },
+  {
+   "name": "Englisch",
+   "level": "B1"
+  },
+  {
+   "name": "Niederländisch",
+   "level": "A2"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Führerschein Klasse BE",
+   "issuer": "Straßenverkehrsamt Steinfurt",
+   "date": "2018"
+  },
+  {
+   "name": "Schaltberechtigung bis 30 kV",
+   "issuer": "TÜV-Akademie",
+   "date": "2023-03"
+  },
+  {
+   "name": "Arbeiten unter Spannung",
+   "issuer": "BG ETEM",
+   "date": "2025-10"
+  }
+ ],
+ "awards": [],
+ "volunteering": [
+  {
+   "title": "Gerätewart",
+   "employer": "Freiwillige Feuerwehr Greven",
+   "place": "Greven",
+   "start": "2019",
+   "end": "present",
+   "bullets": [
+    "Prüfung der elektrischen Betriebsmittel"
+   ]
+  }
+ ],
+ "interests": [
+  "Rennrad",
+  "Imkerei"
+ ],
+ "personal": [
+  [
+   "Geburtsdatum",
+   "22.09.1996"
+  ],
+  [
+   "Geburtsort",
+   "Rheine"
+  ],
+  [
+   "Familienstand",
+   "ledig"
+  ],
+  [
+   "Staatsangehörigkeit",
+   "deutsch"
+  ]
+ ],
+ "references": "",
+ "words": {
+  "summary": "Kurzprofil",
+  "experience": "Berufspraxis",
+  "education": "Ausbildung & Weiterbildung",
+  "projects": "Projekte",
+  "skills": "Fachliche Stärken",
+  "languages": "Sprachen",
+  "certificates": "Scheine und Zertifikate",
+  "awards": "Auszeichnungen",
+  "volunteering": "Ehrenamt",
+  "interests": "Freizeit",
+  "contact": "Kontakt",
+  "personal": "Persönliche Angaben",
+  "references": "Referenzen",
+  "present": "heute",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mär",
+   "Apr",
+   "Mai",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Okt",
+   "Nov",
+   "Dez"
+  ],
+  "monthsLong": [
+   "Januar",
+   "Februar",
+   "März",
+   "April",
+   "Mai",
+   "Juni",
+   "Juli",
+   "August",
+   "September",
+   "Oktober",
+   "November",
+   "Dezember"
+  ]
+ },
+ "order": [
+  "experience",
+  "education",
+  "certificates",
+  "skills",
+  "languages",
+  "volunteering",
+  "interests",
+  "personal"
+ ]
+}

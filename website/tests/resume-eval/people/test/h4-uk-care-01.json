@@ -1,0 +1,191 @@
+{
+ "id": "h4-uk-care-01",
+ "about": "Care assistant in Sunderland returning after a five-year gap, with volunteering during the gap and a lunchtime job overlapping an earlier care job",
+ "lang": "en",
+ "name": "Bernadette Okonjo",
+ "headline": "Care Assistant",
+ "email": "b.okonjo@example.org",
+ "phone": "07700 900482",
+ "place": {
+  "city": "Sunderland",
+  "country": "United Kingdom",
+  "printed": "Sunderland, Tyne and Wear",
+  "also": [
+   "Washington"
+  ]
+ },
+ "links": [],
+ "summary": "I am a caring and patient person who has returned to care work after 5 years at home looking after my mother, who had vascular dementia. Before that I had 8 years in residential and home care. My DBS is on the update service.",
+ "experience": [
+  {
+   "title": "Care Assistant (Nights)",
+   "employer": "Wearside Lodge Care Home",
+   "place": "Sunderland",
+   "start": "2025-11",
+   "end": "present",
+   "bullets": [
+    "Night checks for 32 residents, repositioning every 2 hours where the care plan asks for it.",
+    "Recording on a tablet system (learnt this from scratch, its all paper when I left).",
+    "Moving and handling with hoist and stand aid."
+   ]
+  },
+  {
+   "title": "Senior Care Worker",
+   "employer": "Harbour View Home Care Ltd.",
+   "place": "South Shields",
+   "start": "2016-04",
+   "end": "2020-09",
+   "bullets": [
+    "Domiciliary visits, up to 14 a day.",
+    "Medication prompts and MAR charts: audited the charts for a team of 9.",
+    "Shadowed new starters for their first 2 weeks.",
+    "Stayed on through the 2020 lockdown.",
+    "End of life care alongside district nurses."
+   ]
+  },
+  {
+   "title": "Care Assistant",
+   "employer": "St. Aidan’s House",
+   "place": "Sunderland",
+   "start": "2012-09",
+   "end": "2016-03",
+   "bullets": [
+    "Personal care, meals, activities.",
+    "Key worker for 4 residents."
+   ]
+  },
+  {
+   "title": "Lunchtime Supervisor",
+   "employer": "Summit Education Trust",
+   "place": "Sunderland",
+   "start": "2013-01",
+   "end": "2015-07",
+   "bullets": [
+    "Playground and dinner hall duty."
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "NVQ Level 3 in Health and Social Care",
+   "school": "Wearmouth Adult College",
+   "place": "Sunderland",
+   "start": "2017",
+   "end": "2018",
+   "note": ""
+  },
+  {
+   "degree": "5 GCSEs including English and Maths",
+   "school": "Town End Comprehensive",
+   "place": "Sunderland",
+   "start": "",
+   "end": "2001",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Person-centred care",
+    "Dignity and respect",
+    "Catheter care",
+    "PEG feeding (observed, not signed off)",
+    "Full UK driving licence"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Care Certificate",
+   "issuer": "",
+   "date": "2016"
+  },
+  {
+   "name": "Medication Awareness (Level 2)",
+   "issuer": "North East Care Skills",
+   "date": "2025-12"
+  },
+  {
+   "name": "Moving and Handling Refresher",
+   "issuer": "",
+   "date": "2025-11"
+  },
+  {
+   "name": "Dementia Friends",
+   "issuer": "",
+   "date": "2022"
+  }
+ ],
+ "awards": [],
+ "volunteering": [
+  {
+   "title": "Befriender",
+   "employer": "Memory Café, Hetton",
+   "place": "Hetton-le-Hole",
+   "start": "2022-03",
+   "end": "2025-06",
+   "bullets": [
+    "Ran the Friday singing hour."
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [],
+ "references": "References available from Wearside Lodge and Harbour View.",
+ "words": {
+  "experience": "Employment History",
+  "education": "Qualifications",
+  "projects": "Projects",
+  "skills": "Skills",
+  "languages": "Languages",
+  "certificates": "Training",
+  "awards": "Awards",
+  "volunteering": "During my career break",
+  "interests": "Interests",
+  "summary": "Personal Statement",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sept",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "volunteering",
+  "certificates",
+  "education",
+  "skills",
+  "references"
+ ]
+}

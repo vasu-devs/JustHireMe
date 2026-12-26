@@ -1,0 +1,211 @@
+{
+ "id": "h3-br-marketing-01",
+ "about": "Brazilian marketing analyst: employers 'University Press Café' and 'Lead Works', promotion, internship with zero bullets, ENEM note, CNH, volunteering, typo in a bullet",
+ "lang": "pt",
+ "name": "Luana Ferreira Cavalcanti",
+ "headline": "Analista de Marketing Digital | Conteúdo e Performance",
+ "email": "luana.fcavalcanti@example.org",
+ "phone": "(81) 99999-0364",
+ "place": {
+  "city": "Recife",
+  "country": "Brasil",
+  "printed": "Boa Viagem, Recife/PE",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/luanacavalcanti-example",
+  "luanafc.example.dev"
+ ],
+ "summary": "Publicitária com cinco anos de experiência em mídia paga, CRM e redes sociais. Busco uma vaga em que os números e o texto andem juntos.",
+ "experience": [
+  {
+   "title": "Analista de Marketing Pleno",
+   "employer": "Lead Works Marketing Ltda",
+   "place": "Recife",
+   "start": "2024-06",
+   "end": "present",
+   "bullets": [
+    "Gestão de verba de mídia de R$ 120 mil/mês (Google Ads e Meta Ads)",
+    "CAC reduzido em 27% em um ano",
+    "Calendário editorial para 4 clientes dos segmentos: saúde, educação, moda e alimentação",
+    "Relatórios semanais no Looker Studio",
+    "Briefing e acompanhamento de designers freelancers",
+    "Testes A/B em landing pages – a melhor versão converteu 2,3x mais que a original e virou o padrão da agência"
+   ]
+  },
+  {
+   "title": "Analista de Marketing Júnior",
+   "employer": "Lead Works Marketing Ltda",
+   "place": "Recife",
+   "start": "2023-01",
+   "end": "2024-05",
+   "bullets": [
+    "Fluxos de e-mail no RD Station",
+    "Atendimento ao ciente e apoio ao comercial"
+   ]
+  },
+  {
+   "title": "Social Media",
+   "employer": "University Press Café",
+   "place": "Olinda",
+   "start": "2021-08",
+   "end": "2022-12",
+   "bullets": [
+    "Fotos, legendas e respostas a comentários; o perfil passou de 3 mil para 19 mil seguidores"
+   ]
+  },
+  {
+   "title": "Estagiária de Comunicação",
+   "employer": "Instituto Maré Alta",
+   "place": "Recife",
+   "start": "2020-02",
+   "end": "2021-07",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "Bacharelado em Comunicação Social, habilitação em Publicidade e Propaganda",
+   "school": "Universidade Federal de Pernambuco",
+   "place": "Recife",
+   "start": "2017",
+   "end": "2021",
+   "note": ""
+  },
+  {
+   "degree": "Ensino Médio",
+   "school": "Colégio Arrecifes",
+   "place": "Jaboatão dos Guararapes",
+   "start": "2014",
+   "end": "2016",
+   "note": "ENEM 2016: 920 na redação"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Google Ads",
+    "Meta Ads",
+    "SEO",
+    "RD Station",
+    "Looker Studio",
+    "Canva",
+    "Pacote Adobe (Photoshop, Premiere)",
+    "Copywriting",
+    "HTML básico"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Português",
+   "level": "Nativo"
+  },
+  {
+   "name": "Inglês",
+   "level": "Intermediário (B2)"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Certificação em Inbound Marketing",
+   "issuer": "RD University",
+   "date": "2022"
+  },
+  {
+   "name": "Google Analytics",
+   "issuer": "Google Skillshop",
+   "date": "2025-09"
+  }
+ ],
+ "awards": [],
+ "volunteering": [
+  {
+   "title": "Voluntária de comunicação",
+   "employer": "ONG Mangue Vivo",
+   "place": "Recife",
+   "start": "2022",
+   "end": "present",
+   "bullets": [
+    "Organizo a divulgação dos mutirões de limpeza.",
+    "Em 2025: 14 mutirões, mais de 600 inscritos."
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [
+  [
+   "Data de nascimento",
+   "02/09/1998"
+  ],
+  [
+   "Estado civil",
+   "Solteira"
+  ],
+  [
+   "CNH",
+   "Categoria B"
+  ],
+  [
+   "Disponibilidade",
+   "Imediata para regime híbrido"
+  ]
+ ],
+ "references": "",
+ "words": {
+  "experience": "Experiências",
+  "education": "Escolaridade",
+  "projects": "Projetos",
+  "skills": "Habilidades",
+  "languages": "Idiomas",
+  "certificates": "Cursos e Certificados",
+  "awards": "Premiações",
+  "volunteering": "Trabalho Voluntário",
+  "interests": "Interesses",
+  "summary": "Objetivo",
+  "contact": "Contato",
+  "personal": "Informações Pessoais",
+  "references": "Referências",
+  "present": "atual",
+  "months": [
+   "jan",
+   "fev",
+   "mar",
+   "abr",
+   "mai",
+   "jun",
+   "jul",
+   "ago",
+   "set",
+   "out",
+   "nov",
+   "dez"
+  ],
+  "monthsLong": [
+   "janeiro",
+   "fevereiro",
+   "março",
+   "abril",
+   "maio",
+   "junho",
+   "julho",
+   "agosto",
+   "setembro",
+   "outubro",
+   "novembro",
+   "dezembro"
+  ]
+ },
+ "order": [
+  "personal",
+  "summary",
+  "experience",
+  "education",
+  "certificates",
+  "skills",
+  "languages",
+  "volunteering"
+ ]
+}

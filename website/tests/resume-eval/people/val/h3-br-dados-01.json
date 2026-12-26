@@ -1,0 +1,209 @@
+{
+ "id": "h3-br-dados-01",
+ "about": "Brazilian data engineer: current job says 'o momento', overlapping teaching job, C++/Node.js/CI/CD, skill with commas inside brackets, degree with commas",
+ "lang": "pt",
+ "name": "Rodrigo Amaral Bittencourt",
+ "headline": "Engenheiro de Dados Sênior",
+ "email": "rodrigo.bittencourt@example.com",
+ "phone": "+55 (51) 98888-4172",
+ "place": {
+  "city": "Porto Alegre",
+  "country": "Brasil",
+  "printed": "Porto Alegre – RS",
+  "also": [
+   "POA"
+  ]
+ },
+ "links": [
+  "linkedin.com/in/rbittencourt-example",
+  "github.com/rbitt-example"
+ ],
+ "summary": "Mais de 8 anos trabalhando com back-end e dados, principalmente em varejo e crédito. Gosto de pipeline que não acorda ninguém de madrugada.",
+ "experience": [
+  {
+   "title": "Engenheiro de Dados Sênior",
+   "employer": "Coxilha Crédito S.A.",
+   "place": "Porto Alegre",
+   "start": "2022-09",
+   "end": "present",
+   "bullets": [
+    "Migração de 140 jobs de um cron caseiro para Airflow, com alertas no Slack; falhas silenciosas caíram praticamente a zero.",
+    "Modelagem em camadas no BigQuery usando dbt.",
+    "Redução de custo de consulta: de R$ 38 mil para R$ 14 mil por mês (2023 a 2024).",
+    "Code review e mentoria de 3 pessoas.",
+    "CI/CD com GitHub Actions para todos os repositórios do time."
+   ]
+  },
+  {
+   "title": "Professor convidado (noturno)",
+   "employer": "Faculdade Guaíba de Tecnologia",
+   "place": "Porto Alegre",
+   "start": "2023-03",
+   "end": "2024-12",
+   "bullets": [
+    "Disciplina de Banco de Dados II, 2 turmas por semestre."
+   ]
+  },
+  {
+   "title": "Desenvolvedor Back-end Pleno/Sênior",
+   "employer": "Lojas Vento Sul",
+   "place": "Canoas",
+   "start": "2019-11",
+   "end": "2022-08",
+   "bullets": [
+    "APIs de estoque em Node.js e PostgreSQL",
+    "Serviço de precificação reescrito em C++ para aguentar a Black Friday",
+    "Kafka"
+   ]
+  },
+  {
+   "title": "Desenvolvedor Júnior",
+   "employer": "Mandacaru Sistemas Ltda.",
+   "place": "São Leopoldo",
+   "start": "2018-03",
+   "end": "2019-10",
+   "bullets": [
+    "Manutenção de ERP em Java",
+    "Suporte a clientes por telefone quando necessário"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Bacharelado em Ciência da Computação",
+   "school": "Universidade Federal do Rio Grande do Sul (UFRGS)",
+   "place": "Porto Alegre",
+   "start": "2014",
+   "end": "2019",
+   "note": ""
+  },
+  {
+   "degree": "Especialização em Engenharia de Dados, Big Data e Analytics",
+   "school": "PUCRS",
+   "place": "Porto Alegre",
+   "start": "2021",
+   "end": "2022",
+   "note": "TCC: detecção de anomalias em cargas diárias"
+  }
+ ],
+ "projects": [
+  {
+   "name": "chimarrão-etl",
+   "link": "github.com/rbitt-example/chimarrao-etl",
+   "date": "2024-05",
+   "bullets": [
+    "Biblioteca em Python para validar arquivos CNAB antes da carga",
+    "~200 estrelas no GitHub"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Linguagens",
+   "items": [
+    "Python",
+    "SQL",
+    "Java",
+    "C++",
+    "Node.js"
+   ]
+  },
+  {
+   "label": "Dados",
+   "items": [
+    "Airflow",
+    "dbt",
+    "Spark",
+    "Kafka",
+    "GCP (BigQuery, Dataflow, Pub/Sub)"
+   ]
+  },
+  {
+   "label": "DevOps",
+   "items": [
+    "Docker",
+    "Terraform",
+    "CI/CD"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Português",
+   "level": "nativo"
+  },
+  {
+   "name": "Inglês",
+   "level": "avançado"
+  },
+  {
+   "name": "Espanhol",
+   "level": "intermediário"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Google Cloud Professional Data Engineer",
+   "issuer": "Google Cloud",
+   "date": "2024-02"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Experiência Profissional",
+  "education": "Formação Acadêmica",
+  "projects": "Projetos pessoais",
+  "skills": "Competências Técnicas",
+  "languages": "Idiomas",
+  "certificates": "Certificações",
+  "awards": "Prêmios",
+  "volunteering": "Voluntariado",
+  "interests": "Interesses",
+  "summary": "Resumo",
+  "contact": "Contato",
+  "personal": "Dados Pessoais",
+  "references": "Referências",
+  "present": "o momento",
+  "months": [
+   "jan",
+   "fev",
+   "mar",
+   "abr",
+   "mai",
+   "jun",
+   "jul",
+   "ago",
+   "set",
+   "out",
+   "nov",
+   "dez"
+  ],
+  "monthsLong": [
+   "janeiro",
+   "fevereiro",
+   "março",
+   "abril",
+   "maio",
+   "junho",
+   "julho",
+   "agosto",
+   "setembro",
+   "outubro",
+   "novembro",
+   "dezembro"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "skills",
+  "projects",
+  "education",
+  "certificates",
+  "languages"
+ ]
+}

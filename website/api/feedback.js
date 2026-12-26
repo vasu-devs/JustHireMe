@@ -1,4 +1,5 @@
-import { json, send } from "./_counter.js";
+import { caller, fromThisSite, json, send } from "./_counter.js";
+import { store as database } from "../server/store.js";
 
 const DEFAULT_REPO = "vasu-devs/JustHireMe";
 const VALID_KINDS = new Set(["feedback", "review"]);
@@ -21,6 +22,14 @@ export function redactPublicText(value, limit) {
     .replace(PHONE_RE, "[REDACTED_PHONE]");
 }
 
+// Inside a fence GitHub neither notifies @names nor links addresses. Make the
+// fence longer than any run of backticks in the message, so it cannot end early.
+function fenced(message) {
+  const longest = Math.max(2, ...[...message.matchAll(/`+/g)].map(match => match[0].length));
+  const fence = "`".repeat(longest + 1);
+  return fence + "text\n" + message + "\n" + fence;
+}
+
 function issueTitle(kind, rating) {
   const prefix = kind === "review" ? "Website review" : "Website feedback";
   const score = kind === "review" && rating ? ` (${rating}/5)` : "";
@@ -35,7 +44,7 @@ function buildBody({ kind, nameProvided, emailProvided, rating, message, path })
     kind === "review" && rating ? `Rating: ${rating}/5` : null,
     path ? `Page: ${path}` : null,
     "",
-    message,
+    fenced(message),
   ].filter((line) => line !== null);
 
   return lines.join("\n");
@@ -93,9 +102,12 @@ async function createGitHubIssue(payload) {
   return { provider: "github", url: issue.html_url, labeled };
 }
 
-export default async function handler(request, response) {
+export default async function handler(request, response, { store = database } = {}) {
   if (request.method !== "POST") {
     return send(response, json({ error: "Method not allowed" }, 405));
+  }
+  if (!fromThisSite(request) || request.headers["content-type"]?.split(";")[0] !== "application/json") {
+    return send(response, json({ error: "Use the feedback form on JustHireMe." }, 403));
   }
 
   try {
@@ -119,8 +131,15 @@ export default async function handler(request, response) {
       emailProvided: Boolean(cleanText(body.email, 160)),
       rating: kind === "review" ? rating : null,
       message,
-      path: cleanText(body.path, 220),
+      path: /^\/[\w/.-]*$/.test(body.path) ? body.path.slice(0, 220) : "",
     };
+
+    // Issues are public. Without a working limit, send nothing.
+    if (!store.ready) return send(response, json({ delivered: false, deliveries: [], configured: false }, 202));
+    // Three messages an hour from one address, twenty from everyone together.
+    if (!await store.call("admit", { names:["feedback:" + caller(request), "feedback"], limits:[3, 20], seconds:3600 })) {
+      return send(response, json({ error: "Thank you. We have had a lot of messages, so please try again in an hour." }, 429));
+    }
 
     const issue = await createGitHubIssue(payload);
 
@@ -138,10 +157,7 @@ export default async function handler(request, response) {
       configured: true,
     }));
   } catch (error) {
-    if (error.message?.startsWith("GitHub issue creation failed")) {
-      return send(response, json({ error: "Feedback delivery is unavailable right now." }, 500));
-    }
-
+    console.error("FEEDBACK_FAILED", { message: error.message });
     return send(response, json({ error: "Feedback delivery is unavailable right now." }, 500));
   }
 }

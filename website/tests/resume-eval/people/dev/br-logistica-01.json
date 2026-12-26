@@ -1,0 +1,20 @@
+{"id":"br-logistica-01","about":"Brazilian logistics analyst in Portuguese: accents, comma decimals, internship, technical course beside degree, ENEM","lang":"pt","name":"Thaís Nogueira Vasconcelos","headline":"Analista de Logística Pleno","email":"thais.nvasconcelos@example.com","phone":"(41) 90000-5821",
+"place":{"city":"Curitiba","country":"Brazil","printed":"Curitiba - PR","also":[]},"links":["linkedin.com/in/thais-nogueira-vasconcelos-example"],
+"summary":"Profissional de logística com 5 anos de experiência em transporte rodoviário, gestão de estoque e indicadores. Gosto de resolver problema no chão do armazém, não só na planilha.",
+"experience":[
+{"title":"Analista de Logística Pleno","employer":"Araucária Alimentos S.A.","place":"São José dos Pinhais","start":"2024-02","end":"present","bullets":["Gestão de 12 transportadoras e negociação de fretes; redução de 9,5% no custo por tonelada","Acompanhamento diário de OTIF (saiu de 81% para 93%)","Painéis em Power BI para a diretoria","Implantação de agendamento de docas, fila de caminhões caiu de 4h para 1h20"]},
+{"title":"Assistente de Logística","employer":"Araucária Alimentos S.A.","place":"São José dos Pinhais","start":"2022-03","end":"2024-01","bullets":["Emissão de CT-e e MDF-e","Inventário rotativo","Atendimento a clientes sobre atrasos e avarias"]},
+{"title":"Estagiária de Suprimentos","employer":"Grupo Pinheiral & Filhos","place":"Curitiba","start":"2021-01","end":"2022-02","bullets":["Cotações e cadastro de fornecedores no TOTVS","Conferência de notas fiscais"]}],
+"education":[
+{"degree":"Tecnólogo em Logística","school":"Universidade Federal do Paraná","place":"Curitiba","start":"2019","end":"2022","note":""},
+{"degree":"Técnico em Administração","school":"Colégio Vila das Palmeiras","place":"Curitiba","start":"2017","end":"2018","note":""},
+{"degree":"Ensino Médio","school":"Colégio Estadual Bento Sampaio","place":"Ponta Grossa","start":"2014","end":"2016","note":"ENEM: 684 pontos"}],
+"projects":[{"name":"TCC: Roteirização de entregas urbanas","link":"","date":"2022","bullets":["Estudo de caso com uma distribuidora de bebidas; proposta reduziu 17% da quilometragem"]}],
+"skills":[{"label":"Sistemas","items":["TOTVS Protheus","SAP (módulos MM e SD)","WMS","TMS"]},{"label":"Ferramentas","items":["Excel avançado","Power BI","SQL básico"]}],
+"languages":[{"name":"Português","level":"Nativo"},{"name":"Inglês","level":"Intermediário"},{"name":"Espanhol","level":"Básico"}],
+"certificates":[{"name":"Lean Six Sigma - Green Belt","issuer":"Instituto Paranaense da Qualidade Aplicada","date":"2025-06"},{"name":"NR-11 Movimentação de Cargas","issuer":"SENAI","date":"2022"}],
+"awards":[],
+"volunteering":[{"title":"Voluntária","employer":"Banco de Alimentos Boa Mesa","place":"Curitiba","start":"2023","end":"present","bullets":["Organização das rotas de coleta aos sábados"]}],
+"interests":[],"personal":[["CNH","Categoria B"],["Disponibilidade","para viagens"]],"references":"",
+"words":{"experience":"Experiência Profissional","education":"Formação Acadêmica","projects":"Projeto de Conclusão","skills":"Competências","languages":"Idiomas","certificates":"Cursos e Certificações","awards":"Prêmios","volunteering":"Trabalho Voluntário","interests":"Interesses","summary":"Resumo","contact":"Contato","personal":"Informações Adicionais","references":"Referências","present":"atual","months":["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],"monthsLong":["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"]},
+"order":["summary","experience","education","projects","certificates","skills","languages","volunteering","personal"]}

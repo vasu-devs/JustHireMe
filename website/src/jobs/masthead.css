@@ -1,0 +1,53 @@
+/* The lettering of street signs: plain for reading, narrow and bold for titles.
+   Both files carry a lower baseline than the originals, which seats the text level with
+   the icons beside it. It is in the files because Safari ignores ascent-override before 27.3. */
+@font-face { font-family:"Sofia Sans"; src:url("/fonts/sofia-sans.woff2") format("woff2"); font-weight:1 1000; font-display:swap }
+@font-face { font-family:"Sofia Sans Condensed"; src:url("/fonts/sofia-sans-condensed.woff2") format("woff2"); font-weight:1 1000; font-display:swap }
+.job-board button:not(.listing) { font-weight:600 }
+
+/* The street fades into the same paper as the sticky header. */
+header:has(> .bar) { border:0 }
+main .street:has(h1) {
+  margin-top:0;
+}
+.bar .brand {
+  position:relative; right:clamp(8px, 3vw - 6px, 50px);
+  color:var(--ink); text-decoration:none; white-space:nowrap;
+  font-size:26px; line-height:1; letter-spacing:-.005em; font-weight:820;
+}
+.bar nav button.plain, .bar .action-list > button.plain, .bar .demo {
+  font-size:17px; font-weight:640; white-space:nowrap;
+}
+.bar nav button.plain, .bar nav button.plain[aria-current] { background:none }
+.bar nav button.plain[aria-current] { color:var(--accent) }
+@media(hover:hover) { .bar nav button.plain:hover { color:var(--accent) } }
+.bar .account-actions .demo {
+  border:0; background:none; color:var(--ink); padding-inline:0; gap:7px;
+}
+.bar .account-actions .demo:hover { color:var(--accent) }
+.bar .demo svg { display:block; stroke-width:2 }
+@media(min-width:761px) {
+  .wrap.bar { grid-template-columns:1fr auto 1fr; gap:16px }
+  .bar nav { gap:clamp(18px,2.6vw,40px) }
+  .bar nav button.plain, .bar .action-list > button.plain { padding-inline:0 }
+  .bar nav button:last-child svg { display:none }
+  .bar .account-actions { gap:clamp(16px,2vw,30px) }
+}
+@media(min-width:761px) and (max-width:960px) {
+  .wrap.bar { grid-template-columns:auto 1fr auto }
+  .bar nav { gap:15px; justify-content:center }
+  .bar .brand { font-size:22px }
+  .bar .demo svg { display:none }
+}
+@media(max-width:760px) {
+  .bar .brand { font-size:clamp(18px,5.6vw,24px) }
+  .bar .account-actions { gap:8px }
+  .bar .action-list > button.plain, .bar .account-actions .demo { font-size:15px }
+  .bar nav button.plain { font-size:clamp(12.5px,3.6vw,14.5px) }
+  .bar nav { border-top:0; box-shadow:0 -6px 18px #20365a0b }
+}
+@media(max-width:375px) {
+  .bar .action-list > button.plain svg, .bar .demo svg { display:none }
+  .bar .account-actions { gap:4px }
+}
+.bar .brand img.brand-mark { width:6.45em; height:auto }

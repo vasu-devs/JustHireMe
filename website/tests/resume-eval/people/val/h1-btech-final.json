@@ -1,0 +1,186 @@
+{
+ "id": "h1-btech-final",
+ "about": "Final-year B.Tech student, mostly projects and one short internship; degree has commas, grad year in future",
+ "lang": "en",
+ "name": "Kunal Bhattacharjee",
+ "headline": "",
+ "email": "kunal.bhattacharjee@example.com",
+ "phone": "+91 90000 41827",
+ "place": {
+  "city": "Durgapur",
+  "country": "India",
+  "printed": "Durgapur, West Bengal",
+  "also": []
+ },
+ "links": [
+  "github.com/kunalb-example",
+  "leetcode.com/kunalb_example"
+ ],
+ "summary": "",
+ "experience": [
+  {
+   "title": "Software Developer Intern (Backend)",
+   "employer": "Bluekite Labs Pvt. Ltd.",
+   "place": "Kolkata",
+   "start": "2026-05",
+   "end": "2026-07",
+   "bullets": [
+    "Wrote 14 REST endpoints in Express for the vendor onboarding module",
+    "Query on orders table was taking 4.2s, added composite index, now 180ms",
+    "Fixed flaky tests in CI/CD pipeline (GitHub Actions)"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech, Computer Science and Engineering (Artificial Intelligence, Data Science)",
+   "school": "Ajoy Valley Institute of Technology",
+   "place": "Durgapur",
+   "start": "2023",
+   "end": "2027",
+   "note": "CGPA 7.92/10 (upto 6th sem)"
+  },
+  {
+   "degree": "Higher Secondary (Science)",
+   "school": "Raniganj Model School",
+   "place": "Raniganj",
+   "start": "2021",
+   "end": "2023",
+   "note": "81.4%"
+  }
+ ],
+ "projects": [
+  {
+   "name": "MessMate",
+   "link": "github.com/kunalb-example/messmate",
+   "date": "2025",
+   "bullets": [
+    "Android app for our hostel mess: students mark skips before 9 PM and the cook gets a headcount",
+    "Stack: Kotlin, Firebase, a tiny Node.js cron job",
+    "Around 230 users in Hostel 3 and food wastage went down (warden's estimate was 18%).",
+    "2 bugs still open lol, offline mode mainly"
+   ]
+  },
+  {
+   "name": "Chess move generator",
+   "link": "github.com/kunalb-example/bitboard",
+   "date": "2025-01",
+   "bullets": [
+    "Bitboard based, written in C++; passes perft to depth 6"
+   ]
+  },
+  {
+   "name": "Traffic sign classifier",
+   "link": "",
+   "date": "2024",
+   "bullets": [
+    "CNN trained on 39,000 images, 96.1% test accuracy",
+    "Tried ResNet18 and a smaller custom net: the small one was 4x faster on my laptop and only 0.8 points worse, so I kept it for the demo."
+   ]
+  },
+  {
+   "name": "Portfolio site",
+   "link": "kunalb.example.dev",
+   "date": "",
+   "bullets": []
+  }
+ ],
+ "skills": [
+  {
+   "label": "Languages",
+   "items": [
+    "C++",
+    "Python",
+    "Kotlin",
+    "JavaScript",
+    "SQL"
+   ]
+  },
+  {
+   "label": "Web & Mobile",
+   "items": [
+    "Node.js",
+    "Express",
+    "Android (Jetpack Compose, Room)"
+   ]
+  },
+  {
+   "label": "Other",
+   "items": [
+    "Git",
+    "CI/CD",
+    "Linux",
+    "Firebase",
+    "OOPs",
+    "DBMS"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Programming, Data Structures and Algorithms using Python",
+   "issuer": "NPTEL",
+   "date": "2024"
+  },
+  {
+   "name": "Cloud Foundations",
+   "issuer": "AWS Academy",
+   "date": "2025"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [
+  "Cricket (off spin)",
+  "chess, 1540 rapid",
+  "cooking Maggi in 11 ways"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "education": "Academics",
+  "projects": "Things I've Built",
+  "experience": "Internship",
+  "skills": "Tech Stack",
+  "certificates": "Online Courses",
+  "interests": "Outside Code",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "education",
+  "projects",
+  "experience",
+  "skills",
+  "certificates",
+  "interests"
+ ]
+}

@@ -1,0 +1,178 @@
+{
+ "id": "h4-us-trucker-01",
+ "about": "US Class A truck driver: endorsements with letters, owner-operator stint overlapping a company job, numbers and ranges in bullets",
+ "lang": "en",
+ "name": "Marvin T. Holloway",
+ "headline": "CDL-A Driver (Tanker/Hazmat)",
+ "email": "mtholloway@example.net",
+ "phone": "(417) 555-0168",
+ "place": {
+  "city": "Springfield",
+  "country": "United States",
+  "printed": "Springfield, MO 65807",
+  "also": []
+ },
+ "links": [],
+ "summary": "14 years OTR and regional, 1.4 million miles, no preventable accidents since 2015. Looking for home-weekends tanker work.",
+ "experience": [
+  {
+   "title": "Regional Tanker Driver",
+   "employer": "Ozark Liquid Carriers, Inc.",
+   "place": "Springfield, MO",
+   "start": "2021-03",
+   "end": "present",
+   "bullets": [
+    "Food grade and Class 3 loads across MO, AR, OK, KS",
+    "Avg. 2,300 mi/week",
+    "Clean DOT inspections: 11 of 11",
+    "Mentor for new tanker hires - 8 so far, 7 still with the company"
+   ]
+  },
+  {
+   "title": "Owner Operator",
+   "employer": "Holloway Hauling LLC",
+   "place": "Nixa, MO",
+   "start": "2019-05",
+   "end": "2021-08",
+   "bullets": [
+    "Leased on to a flatbed carrier, then went independent for 2020-2021",
+    "Did my own IFTA, maintenance logs, and invoicing"
+   ]
+  },
+  {
+   "title": "OTR Driver, Dry Van",
+   "employer": "Great Plains Freight Lines",
+   "place": "Joplin, MO",
+   "start": "2015-01",
+   "end": "2019-04",
+   "bullets": [
+    "48 states. Averaged 2,800 miles a week",
+    "On-time delivery 98.6% (2017)",
+    "Switched to ELDs early and helped other drivers set them up"
+   ]
+  },
+  {
+   "title": "Company Driver",
+   "employer": "B-Line Express",
+   "place": "Tulsa",
+   "start": "2012-08",
+   "end": "2014-12",
+   "bullets": [
+    "Reefer. Lumper receipts, night docks, the usual."
+   ]
+  },
+  {
+   "title": "Yard Jockey / Dock Hand",
+   "employer": "B-Line Express",
+   "place": "Tulsa",
+   "start": "2011-06",
+   "end": "2012-07",
+   "bullets": []
+  }
+ ],
+ "education": [],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Tractors",
+   "items": [
+    "Freightliner Cascadia",
+    "Peterbilt 579",
+    "Manual 10-speed and automated"
+   ]
+  },
+  {
+   "label": "Other",
+   "items": [
+    "Pumps and hoses (air, product)",
+    "Samsara ELD",
+    "Tarping, chains, straps"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Commercial Driver License, Class A",
+   "issuer": "State of Missouri",
+   "date": "2012"
+  },
+  {
+   "name": "Endorsements: N, H, X, T",
+   "issuer": "",
+   "date": ""
+  },
+  {
+   "name": "TWIC Card",
+   "issuer": "TSA",
+   "date": "2024"
+  },
+  {
+   "name": "DOT Medical Card (exp. 2027)",
+   "issuer": "",
+   "date": "2025"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Million Mile Safe Driver",
+   "issuer": "Ozark Liquid Carriers",
+   "date": "2024"
+  }
+ ],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Driving History",
+  "education": "Education",
+  "projects": "Projects",
+  "skills": "Equipment",
+  "languages": "Languages",
+  "certificates": "CDL & Endorsements",
+  "awards": "Safety Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "Summary",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "certificates",
+  "experience",
+  "awards",
+  "skills"
+ ]
+}

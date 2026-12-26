@@ -1,0 +1,186 @@
+{
+ "id": "f-au-student-01",
+ "about": "Australian student: one casual job, high school still recent, degree ends in future, volunteering longer than work",
+ "lang": "en",
+ "name": "Minh-Anh Tran",
+ "headline": "",
+ "email": "minhanh.tran@example.com",
+ "phone": "0491 570 156",
+ "place": {
+  "city": "Geelong",
+  "country": "Australia",
+  "printed": "Geelong VIC 3220",
+  "also": []
+ },
+ "links": [],
+ "summary": "",
+ "experience": [
+  {
+   "title": "Pharmacy Assistant (casual)",
+   "employer": "Waurn Hill Discount Pharmacy",
+   "place": "Geelong",
+   "start": "2024-11",
+   "end": "present",
+   "bullets": [
+    "Serve customers, scan in scripts",
+    "Restock & date check",
+    "Translate for Vietnamese-speaking customers when pharmacist asks"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Bachelor of Biomedical Science (2nd year)",
+   "school": "Deakin University",
+   "place": "Geelong",
+   "start": "2025",
+   "end": "2027",
+   "note": "WAM 78"
+  },
+  {
+   "degree": "VCE",
+   "school": "Corio Bay Secondary College",
+   "place": "Geelong",
+   "start": "2019",
+   "end": "2024",
+   "note": "ATAR 91.35"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Antibiotic resistance in backyard soil",
+   "link": "",
+   "date": "2026-05",
+   "bullets": [
+    "Plated 24 samples, ran disc diffusion, presented poster to the cohort"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Lab",
+   "items": [
+    "pipetting",
+    "aseptic technique",
+    "light microscopy"
+   ]
+  },
+  {
+   "label": "Computer",
+   "items": [
+    "Excel",
+    "GraphPad Prism",
+    "Canva"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "English",
+   "level": "fluent"
+  },
+  {
+   "name": "Vietnamese",
+   "level": "fluent (spoken), basic writing"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Working with Children Check",
+   "issuer": "Victorian Government",
+   "date": "2025"
+  },
+  {
+   "name": "HLTAID011 First Aid",
+   "issuer": "Surf Coast Training",
+   "date": "2025-09"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Year 12 Biology Prize",
+   "issuer": "Corio Bay Secondary College",
+   "date": "2024-12"
+  }
+ ],
+ "volunteering": [
+  {
+   "title": "Youth leader",
+   "employer": "Sunday Vietnamese Language School",
+   "place": "Norlane",
+   "start": "2023-02",
+   "end": "present",
+   "bullets": [
+    "Teach the 6-8 yr olds"
+   ]
+  },
+  {
+   "title": "Volunteer",
+   "employer": "Bellarine Food Relief",
+   "place": "Geelong",
+   "start": "2022",
+   "end": "2024",
+   "bullets": [
+    "Packing hampers"
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [],
+ "references": "Two referees available upon request",
+ "words": {
+  "summary": "Summary",
+  "experience": "Work experience",
+  "education": "Study",
+  "projects": "Uni projects",
+  "skills": "Skills",
+  "languages": "Languages",
+  "certificates": "Certificates",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "contact": "Contact",
+  "personal": "Personal",
+  "references": "Referees",
+  "present": "current",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "education",
+  "projects",
+  "experience",
+  "volunteering",
+  "skills",
+  "certificates",
+  "awards",
+  "languages",
+  "references"
+ ]
+}

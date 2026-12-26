@@ -1,0 +1,190 @@
+{
+ "id": "h2-us-paralegal-01",
+ "about": "Paralegal: firm name with commas and '&', title with slash, bullets starting with nouns and containing colons/date ranges",
+ "lang": "en",
+ "name": "Yolanda Ibarra-Castillo",
+ "headline": "Certified Paralegal",
+ "email": "yibarra@example.com",
+ "phone": "602-555-0183",
+ "place": {
+  "city": "Phoenix",
+  "country": "United States",
+  "printed": "Phoenix, Arizona",
+  "also": []
+ },
+ "links": [],
+ "summary": "",
+ "experience": [
+  {
+   "title": "Senior Litigation Paralegal",
+   "employer": "Harrow, Quist & Delgado LLP",
+   "place": "Phoenix",
+   "start": "2021-02",
+   "end": "present",
+   "bullets": [
+    "Caseload of 45-60 active personal injury and employment matters for two partners.",
+    "Trial preparation: exhibit lists, witness binders and demonstratives for 7 jury trials.",
+    "E-filing in Maricopa County Superior Court and the District of Arizona.",
+    "Deposition summaries, usually within 48 hours.",
+    "Calendar audit of 2022-2024 files turned up 3 limitation dates that had been docketed wrong; all caught in time.",
+    "Supervision of one legal assistant and a summer intern."
+   ]
+  },
+  {
+   "title": "Paralegal / Notary Public",
+   "employer": "Sandoval Family Law, P.C.",
+   "place": "Tempe",
+   "start": "2017-06",
+   "end": "2021-01",
+   "bullets": [
+    "Drafted petitions, parenting plans and QDROs",
+    "Client intake in English and Spanish: about 15 a week",
+    "Moved 9 years of paper files into Clio"
+   ]
+  },
+  {
+   "title": "Legal Assistant",
+   "employer": "Desert-Sky Title & Escrow",
+   "place": "Mesa",
+   "start": "2015-08",
+   "end": "2017-05",
+   "bullets": [
+    "Phones, scheduling, mail, and recording deeds at the county"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "A.A.S., Paralegal Studies",
+   "school": "Sonoran Valley College",
+   "place": "Mesa",
+   "start": "2013",
+   "end": "2015",
+   "note": "GPA 3.8, ABA-approved program"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Software",
+   "items": [
+    "Westlaw",
+    "Lexis+",
+    "Relativity",
+    "Clio",
+    "MS Office (Word, Excel, Outlook)"
+   ]
+  },
+  {
+   "label": "Practice",
+   "items": [
+    "Discovery",
+    "Legal research",
+    "Bates stamping",
+    "Medical record chronologies"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Spanish",
+   "level": "Native"
+  },
+  {
+   "name": "English",
+   "level": "Native"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Certified Paralegal (CP)",
+   "issuer": "NALA",
+   "date": "2019"
+  },
+  {
+   "name": "Arizona Notary Public commission",
+   "issuer": "Arizona Secretary of State",
+   "date": "2022"
+  },
+  {
+   "name": "Relativity Certified User",
+   "issuer": "Relativity",
+   "date": "2023-10"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Staff Member of the Year",
+   "issuer": "Harrow, Quist & Delgado LLP",
+   "date": "2023"
+  }
+ ],
+ "volunteering": [
+  {
+   "title": "Intake volunteer",
+   "employer": "South Mountain Legal Aid Clinic",
+   "place": "Phoenix",
+   "start": "2019-03",
+   "end": "present",
+   "bullets": [
+    "Monthly expungement clinic, help people fill out the petition"
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "PROFESSIONAL EXPERIENCE",
+  "education": "EDUCATION",
+  "projects": "Projects",
+  "skills": "SKILLS",
+  "languages": "LANGUAGES",
+  "certificates": "CREDENTIALS",
+  "awards": "RECOGNITION",
+  "volunteering": "PRO BONO & VOLUNTEER WORK",
+  "interests": "Interests",
+  "summary": "Summary",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Current",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "experience",
+  "education",
+  "certificates",
+  "skills",
+  "languages",
+  "volunteering",
+  "awards"
+ ]
+}

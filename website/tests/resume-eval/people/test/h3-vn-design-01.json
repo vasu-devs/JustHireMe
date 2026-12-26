@@ -1,0 +1,217 @@
+{
+ "id": "h3-vn-design-01",
+ "about": "Vietnamese product designer: family-name-first name with diacritics, overlapping freelance, title with slash, hyphen and & in employers, project without link",
+ "lang": "en",
+ "name": "Đặng Thị Hồng Nhung",
+ "headline": "Product Designer / UX Researcher",
+ "email": "nhung.dang@example.org",
+ "phone": "+84 90 555 0182",
+ "place": {
+  "city": "Đà Nẵng",
+  "country": "Vietnam",
+  "printed": "Hải Châu District, Đà Nẵng, Vietnam",
+  "also": [
+   "Da Nang",
+   "Danang"
+  ]
+ },
+ "links": [
+  "nhungdang.example.dev",
+  "behance.net/nhungdang-example",
+  "linkedin.com/in/nhung-dang-example"
+ ],
+ "summary": "Designer with 7 years across fintech and logistics apps. I research first, draw second.",
+ "experience": [
+  {
+   "title": "Lead Product Designer",
+   "employer": "Sông Hàn Digital JSC",
+   "place": "Đà Nẵng",
+   "start": "2023-10",
+   "end": "present",
+   "bullets": [
+    "Redesigned driver onboarding: completion up from 46% to 71%",
+    "Run fortnightly usability tests with drivers, mostly over Zalo video",
+    "Grew the design team from 1 to 4",
+    "Design tokens shared by iOS, Android and web"
+   ]
+  },
+  {
+   "title": "Freelance UI/UX Designer",
+   "employer": "Self-employed",
+   "place": "Remote",
+   "start": "2022-01",
+   "end": "present",
+   "bullets": [
+    "13 landing pages and 2 mobile apps for clients in Vietnam, Japan and Australia"
+   ]
+  },
+  {
+   "title": "Product Designer",
+   "employer": "Lotus-Bridge Fintech",
+   "place": "Ho Chi Minh City",
+   "start": "2021-02",
+   "end": "2023-09",
+   "bullets": [
+    "Owned the bill-splitting flow from interview notes to release",
+    "Accessibility pass on 60+ screens",
+    "Wrote the Vietnamese microcopy guide, still in use"
+   ]
+  },
+  {
+   "title": "Junior Graphic Designer",
+   "employer": "Mekong & Co. Creative",
+   "place": "Ho Chi Minh City",
+   "start": "2019-06",
+   "end": "2021-01",
+   "bullets": [
+    "Posters, packaging, booth graphics"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Bachelor of Arts in Graphic Design",
+   "school": "University of Architecture Ho Chi Minh City",
+   "place": "Ho Chi Minh City",
+   "start": "2015",
+   "end": "2019",
+   "note": "GPA 3.4/4.0"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Chợ Gần",
+   "link": "nhungdang.example.dev/cho-gan",
+   "date": "2025-03",
+   "bullets": [
+    "Concept app for wet-market pre-orders: 18 vendor interviews, 2 rounds of prototypes",
+    "Shortlisted at a local design week"
+   ]
+  },
+  {
+   "name": "Telex practice game",
+   "link": "",
+   "date": "2022",
+   "bullets": [
+    "A tiny typing game for Vietnamese diacritics, built with p5.js"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Design",
+   "items": [
+    "Figma",
+    "FigJam",
+    "After Effects",
+    "Illustrator"
+   ]
+  },
+  {
+   "label": "Research",
+   "items": [
+    "Interviews",
+    "Usability testing",
+    "Surveys (Google Forms, Maze)"
+   ]
+  },
+  {
+   "label": "Code",
+   "items": [
+    "HTML/CSS",
+    "a bit of JavaScript"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Vietnamese",
+   "level": "Native"
+  },
+  {
+   "name": "English",
+   "level": "IELTS 7.0"
+  },
+  {
+   "name": "Japanese",
+   "level": "JLPT N4"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Google UX Design Professional Certificate",
+   "issuer": "Coursera",
+   "date": "2021"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Young Creative Prize, Packaging",
+   "issuer": "Saigon Print Guild",
+   "date": "2020"
+  }
+ ],
+ "volunteering": [],
+ "interests": [
+  "film photography",
+  "bouldering",
+  "bún chả crawls"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Where I've worked",
+  "education": "Education",
+  "projects": "Selected Projects",
+  "skills": "Toolbox",
+  "languages": "Languages",
+  "certificates": "Courses",
+  "awards": "Recognition",
+  "volunteering": "Volunteering",
+  "interests": "Outside work",
+  "summary": "About me",
+  "contact": "Say hello",
+  "personal": "Details",
+  "references": "References",
+  "present": "now",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "projects",
+  "skills",
+  "education",
+  "certificates",
+  "awards",
+  "languages",
+  "interests"
+ ]
+}

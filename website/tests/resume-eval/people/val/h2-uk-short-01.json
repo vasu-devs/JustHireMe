@@ -1,0 +1,117 @@
+{
+ "id": "h2-uk-short-01",
+ "about": "Very short CV, under 120 words: no summary, headline or links, a job with no bullets, slash title, year-only dates",
+ "lang": "en",
+ "name": "Kieran Moss",
+ "headline": "",
+ "email": "k.moss@example.com",
+ "phone": "07700 900457",
+ "place": {
+  "city": "Hull",
+  "country": "United Kingdom",
+  "printed": "Hull",
+  "also": [
+   "Kingston upon Hull"
+  ]
+ },
+ "links": [],
+ "summary": "",
+ "experience": [
+  {
+   "title": "HR/Payroll Administrator",
+   "employer": "Wolds & Humber Haulage",
+   "place": "Hull",
+   "start": "2023",
+   "end": "present",
+   "bullets": [
+    "Payroll for 85 drivers",
+    "Holiday, sickness, right-to-work checks"
+   ]
+  },
+  {
+   "title": "Office Junior",
+   "employer": "Pier Street Dental",
+   "place": "Hull",
+   "start": "2021",
+   "end": "2023",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "A-levels: Maths, Business",
+   "school": "Newland Road Sixth Form",
+   "place": "",
+   "start": "2019",
+   "end": "2021",
+   "note": "B, C"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Sage 50",
+    "Excel",
+    "Typing 70wpm"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Jobs",
+  "education": "School",
+  "projects": "Projects",
+  "skills": "Can do",
+  "languages": "Languages",
+  "certificates": "Certifications",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "Summary",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "experience",
+  "skills",
+  "education"
+ ]
+}

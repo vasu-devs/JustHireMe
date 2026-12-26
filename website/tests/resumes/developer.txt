@@ -1,0 +1,57 @@
+RIYA SHARMA
+Senior Frontend Engineer
+Bengaluru, Karnataka | +91 98765 43210 | riya.sharma@example.org | linkedin.com/in/riyasharma | github.com/riyasharma | riya.example.dev
+
+PROFESSIONAL SUMMARY
+Frontend engineer with 6+ years of experience building accessible web products for payments and logistics.
+
+TECHNICAL SKILLS
+Languages: JavaScript, TypeScript, Python
+Frameworks: React, Next.js, Node.js (Express, Fastify)
+Tools: AWS (S3, Lambda), Docker, Jest, Playwright
+
+WORK EXPERIENCE
+Senior Frontend Engineer
+Northwind Payments, Bengaluru
+Mar 2022 - Present
+Key Responsibilities:
+• Led the rebuild of the checkout in React and TypeScript, raising completed payments by 14%.
+• Cut the main bundle from 1.8 MB to 620 KB by splitting routes and removing three charting
+libraries.
+• Mentored four engineers.
+Tech stack: React, TypeScript, Vite
+Frontend Engineer
+Contoso Logistics
+Jul 2019 - Feb 2022
+• Built a shipment tracking map used by 40,000 drivers a day.
+• Introduced Playwright tests that caught 60 regressions before release.
+Software Engineering Intern | Fabrikam | Jan 2019 - Jun 2019
+• Wrote internal dashboards in Vue.
+
+PROJECTS
+Open Transit Map (github.com/riyasharma/transit)
+Built an offline bus map with Leaflet and service workers.
+Bookshop checkout
+Tested the payment flow with Playwright.
+
+EDUCATION
+B.Tech, Computer Science
+Indian Institute of Technology, Roorkee
+2015 - 2019
+Class XII, CBSE
+Delhi Public School
+2015
+
+CERTIFICATIONS
+AWS Certified Developer – Associate, 2023
+
+ACHIEVEMENTS
+Winner, Smart India Hackathon 2018
+
+PERSONAL DETAILS
+Father's Name: Rakesh Sharma
+Date of Birth: 12/04/1997
+Languages known: English, Hindi
+DECLARATION
+I hereby declare that the above information is true.
+Place: Bengaluru

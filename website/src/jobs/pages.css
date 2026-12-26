@@ -1,0 +1,162 @@
+/* Every page beside the wall: white, the same lettering, and the companies' colours for colour. */
+:root[data-live] {
+  --bar-height:0px; --dock-height:0px; --control-radius:11px; --panel-radius:18px; --card:#fff; --mint:#eef1ff; --rule:var(--edge); --field:#f0f2f6;
+  background:var(--paper);
+
+  button:not(.plain,.tile,.primary,.face), .doc-export button { border-color:transparent }
+  button:not(.plain,.primary,.tile,.face,.leave,.picker,[aria-pressed]):hover:not(:disabled) { border-color:transparent }
+  button.primary { background:var(--ink) }
+  button.primary:hover:not(:disabled) { background:#2b3040 }
+  :is(input:not([type=checkbox],[type=search]), textarea, form .picker) { background-color:var(--field); border:1.5px solid transparent; font-weight:500; transition:background-color .15s, border-color .15s }
+  :is(input:not([type=checkbox],[type=search]), textarea):focus { background-color:#fff; border-color:var(--accent); outline:0 }
+  :is(input, textarea)::placeholder { color:#626979; opacity:1 }
+  [role=alert] { color:#b3261e }
+  [role=status] { color:inherit }
+
+  .page { padding-block:8px 60px; min-height:calc(100svh - 160px); font-size:15px; line-height:1.4 }
+  .page h1 { font:400 30px/1.15 var(--inky); letter-spacing:-.018em; outline:0 }
+  .page h2:not(.inside h2) { font:400 20px/1.3 var(--inky); letter-spacing:-.018em }
+  .page-top { display:flex; align-items:center; justify-content:space-between; gap:12px 24px; min-height:70px; padding:8px 0 10px }
+  .page-top p { font-size:15px; line-height:1.4; color:var(--copy); margin-top:4px; max-width:62ch }
+  .page-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:10px; flex:none }
+  .page-actions > button, .leave { background:var(--rest); border:0; border-radius:20px; height:40px; min-height:40px; padding:0 18px; font:560 15px/1 var(--body); white-space:nowrap; flex:none }
+  .leave { padding-right:14px }
+  .page-actions > button:hover:not(:disabled), .leave:hover:not(:disabled) { background:#e2e6ee; color:var(--ink) }
+
+  /* My jobs */
+  .page-top[data-quiet] { display:none }
+  .page > p.empty { min-height:60vh }
+  .nothing { border-radius:30px; background:#a48dff; padding:44px }
+  .page .nothing h2:not(.inside h2) { font-size:34px; line-height:1.1; margin:0 }
+  .nothing p { font-size:16.5px; color:#000; margin:11px 0 24px; max-width:33em }
+  .nothing > div { display:flex; flex-wrap:wrap; gap:10px }
+  .nothing button { min-height:48px; border-radius:24px; padding:0 24px; font-size:16px; font-weight:560 }
+  .nothing button:not(.primary) { background:var(--field) } .nothing button:not(.primary):hover { background:#e2e6ee }
+
+  .progress { display:grid; gap:18px }
+  .stages { display:grid; gap:4px }
+  .stages button { justify-content:flex-start; border:0; border-radius:9px; min-height:46px; padding:0 13px; background:color-mix(in srgb,var(--text) 11%,transparent); color:inherit; font-size:17px; font-weight:640; transition:background-color .18s, color .18s }
+  .stages button:hover:not(:disabled) { background:color-mix(in srgb,var(--text) 20%,transparent) }
+  .stages button[aria-pressed=true] { background:#fff; color:var(--ink) }
+  .progress label { display:grid; gap:6px; font-size:15px; font-weight:640 }
+  .progress :is(input, textarea) { background:color-mix(in srgb,var(--text) 11%,transparent); color:inherit; border:1.5px solid transparent; font-size:17px; font-weight:500; width:100%; border-radius:9px; resize:none }
+  .progress textarea { field-sizing:content; min-height:5.6em; max-height:16em; line-height:1.45; scrollbar-width:none }
+  .progress textarea::placeholder { color:inherit; opacity:.74 }
+  .progress :is(input, textarea):focus { background:#fff; color:var(--ink); border-color:transparent }
+  .progress input::-webkit-calendar-picker-indicator { filter:var(--picker-tone, none) }
+  .progress-foot { display:flex; align-items:center; justify-content:space-between; min-height:36px; font-size:15px }
+  .progress-foot button.plain { color:inherit; font-size:15px; font-weight:560; padding:0; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px }
+  .progress-foot button.plain:hover { color:inherit; text-decoration-thickness:2px }
+  .progress-foot [role=status] { margin:0 }
+
+  /* How a job compares opens where it's asked. */
+  .fit-notes summary { padding:14px 18px; color:var(--ink); font-weight:500; list-style:none; cursor:pointer; display:flex; gap:10px; align-items:baseline; border-radius:12px }
+  .fit-notes summary::-webkit-details-marker { display:none }
+  .fit-notes summary::after { content:""; width:8px; height:8px; margin:0 2px 0 auto; border:solid; border-width:0 2px 2px 0; transform:translateY(-3px) rotate(45deg); flex:none; transition:transform .2s }
+  .fit-notes[open] summary::after { transform:translateY(1px) rotate(225deg) }
+  .fit-notes summary span, .fit-notes summary[data-review=true] span { color:#12734c; margin:0; font-weight:720; white-space:nowrap }
+  .fit-notes summary[data-review=true] { color:var(--ink) } .fit-notes summary[data-review=true] span { color:var(--accent) }
+  .fit-notes summary:hover { background:#e9edf3 }
+  .match-overview { padding:2px 18px 18px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:8px clamp(22px,3vw,48px) }
+  .match-overview .kit-heading { grid-column:1/-1; min-height:0 } .match-overview .kit-heading h2 { display:none }
+  .match-overview .kit-heading .plain { padding:0; min-height:30px }
+  .match-overview :is(.reading, .checks) { margin:0; padding:0; border:0 }
+  .match-overview h3 { font:400 20px/1.3 var(--inky); margin-bottom:4px }
+  .match-overview p { font-size:16px; line-height:1.5; margin:7px 0 0; color:var(--copy) }
+  .match-overview p strong { color:var(--ink) }
+  .match-overview .proven { color:#12734c }
+  .match-overview small { font-size:14px; color:var(--copy) }
+  .match-overview .evidence-pair { border:0; padding:0; margin-top:12px }
+  .match-overview blockquote { border:0; padding:0; margin:3px 0 11px; font-size:16px; line-height:1.5; color:var(--ink) }
+  .match-overview .plain { color:var(--accent); font-size:16px; font-weight:640; padding-inline:0; margin:6px 0 0 }
+  .match-overview details summary { color:var(--accent) }
+  .match-overview details summary:hover { background:none }
+
+  .left-out { position:relative; color:var(--copy) }
+  .left-out summary { cursor:pointer; padding:5px 4px; list-style:none; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px }
+  .left-out summary::-webkit-details-marker { display:none }
+  .left-out > div { position:absolute; z-index:5; top:calc(100% + 6px); left:0; width:min(420px,88vw); background:#fff; border-radius:14px; padding:14px 18px; box-shadow:0 18px 50px -12px #10131a40, 0 0 0 1px #10131a12; display:grid; gap:9px }
+  .left-out p { font-size:15.5px; line-height:1.4 } .left-out b { color:var(--ink) } .left-out small { display:block; font-size:14px }
+
+  /* Sheets */
+  dialog { border:0; border-radius:20px; box-shadow:0 30px 90px -20px #10131a66; scrollbar-width:none }
+  dialog::-webkit-scrollbar { display:none }
+  dialog::backdrop { background:#10131a73 }
+  dialog h3, .page h3 { font:400 18px/1.3 var(--inky); letter-spacing:-.018em }
+  dialog button:not(.plain,.primary,.picker,.copy,[aria-pressed=true]) { background:var(--field) }
+  dialog button:not(.plain,.primary,.picker,[aria-pressed=true]):hover:not(:disabled) { background:#e2e6ee; color:var(--ink) }
+  dialog .copy { background:var(--field); border:0 }
+  dialog .close { font-size:30px }
+  .sheet-actions button { min-height:52px; font-size:17px; border-radius:12px }
+  .check input { background:var(--field) } .check input:checked { background:var(--accent) }
+  .writing-mode { background:var(--rest); color:#000; padding:16px 18px; border-radius:18px } .writing-mode :is(.plain, summary) { color:#000; font-weight:560; text-decoration:underline; text-underline-offset:4px }
+  .writing-mode button:not(.plain,.picker,.primary) { background:#fff } .writing-mode button:not(.plain,.picker) { border-radius:20px; padding-inline:16px } .writing-mode :is(input, .picker, textarea) { background-color:#fff }
+  .writer .channels, .comparison thead { background:var(--mist) }
+  .writer .draft-preview { border-color:var(--edge); border-radius:18px } .writer .doc-export button { border-radius:22px; min-height:44px; font-weight:560 }
+  .draft-preview .line-heading { color:var(--ink) }
+  .model-results button[aria-pressed=true] { background:var(--ink) }
+  .danger { color:#b3261e }
+  .toast { background:var(--ink); color:#fff; border-radius:12px; font-size:16px; bottom:max(24px, env(safe-area-inset-bottom)) }
+  .skyline i { background:var(--field); mask:none; border-radius:4px } .skyline i b { background:var(--accent); height:10px; border-radius:4px }
+  .skyline button:is(:hover,:focus-visible,[aria-pressed=true]) b { background:var(--ink) }
+
+  /* Settings, skill gaps, history */
+  .desk-page .block { background:none; border:0; --inset:0px }
+  .desk-page .settings-row { border:0; border-radius:24px; background:var(--rest); padding:22px 24px 24px; margin-bottom:10px }
+  .settings-row > h2 { font-size:20px }
+  .settings-row p { font-size:15px; max-width:62ch }
+  .desk-page .settings-row :is(button:not(.plain,.picker,.primary), .doc-export button) { border-radius:20px; min-height:40px; padding:0 18px; font:560 15px/1 var(--body); background:#fff } .desk-page .settings-row .primary { border-radius:20px; min-height:40px; padding:0 18px; font:560 15px/1 var(--body) } .desk-page .settings-row button:not(.plain,.picker,.primary):hover { background:#e6e6ee; color:#000 }
+  .settings-row .writing-mode { background:none; padding:0; border-radius:0; color:#000 } .settings-row .writing-mode :is(input, .picker, textarea) { border-radius:16px; font-size:16px }
+  .desk-page .settings-row .danger, .desk-page .settings-row .danger:hover { color:#b3261e }
+  .desk-page .desk-search { height:40px; min-height:40px; width:min(100%,260px); border:0; border-radius:20px; padding:0 18px; background:var(--rest); font:440 15px/1 var(--body) }
+  .desk-page .desk-search:focus { background:#fff; outline:0; box-shadow:0 0 0 2px #000 }
+  .skill-columns { gap:26px 10px; align-items:start } .desk-search + .skill-columns { margin-top:22px }
+  .desk-page .skill-columns details { border:0; border-radius:18px; background:var(--rest); padding:0 18px; margin-top:6px }
+  .desk-page .skill-columns summary { padding:13px 0; font-size:15.5px; font-weight:640; list-style:none }
+  .desk-page .skill-columns summary::-webkit-details-marker { display:none }
+  .skill-columns summary span { font-weight:440; font-size:15px }
+  .skill-columns button.plain { font-size:15px; color:#000 } .skill-columns button.plain:hover { color:#000; text-decoration:underline }
+  .desk-page .event-day { font:400 20px/1.3 var(--inky); color:#000; margin:0 0 9px } .desk-page .event-line + .event-day { margin-top:26px }
+  .event-line { border:0; border-radius:18px; background:var(--rest); padding:12px 18px 13px; margin-bottom:6px; font:640 15.5px/1.35 var(--body) } .event-line svg { display:none }
+  .event-line :is(small, time) { font:440 15px/1.4 var(--body); color:#000 }
+
+  /* Graph */
+  .network { border:0; background:var(--mist); border-radius:18px }
+  .network-details { background:#fff; border-left:0; box-shadow:-1px 0 0 var(--edge) }
+  .network-mode { border:0; background:var(--field) } .network-mode button[aria-pressed=true] { background:#fff; color:var(--ink) }
+  .page-actions .network-mode button { min-height:38px; white-space:nowrap }
+  .network-guide { color:var(--copy) }
+
+  /* Post a job, sponsor */
+  .contact-page { padding-block:8px 60px }
+  .contact-layout { grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr); gap:10px; justify-content:stretch }
+  .contact-page section > p { font-size:16px; line-height:1.45 }
+  .contact-page :is(input:not([type=checkbox]), textarea) { border-radius:16px; min-height:48px; padding:12px 16px; font:440 16px/1.45 var(--body); background:var(--rest) } .contact-page :is(input:not([type=checkbox]), textarea):focus { background:#fff; border-color:#000 }
+  .contact-page label { font-size:15px }
+  .contact-page aside { background:#ff9238; border:0; padding:26px 28px 30px; border-radius:24px }
+  .contact-page h2 { margin:0 0 4px } .contact-page aside h2:last-of-type { border:0; padding:0; margin-top:30px }
+  .contact-page aside p { color:#000; font-size:15px } .contact-page aside .support-link { background:none; padding:0 }
+  .contact-page aside a { color:#000; font-size:15px; font-weight:560; margin-top:8px }
+  .contact-page .primary { min-height:48px; border-radius:24px; font-size:16px; font-weight:560; padding:0 24px }
+  .contact-page .permission input { background:var(--rest); border:0 } .contact-page .permission input:checked { background:#000 }
+
+  .board-links { border-top:1.5px solid var(--edge); justify-content:flex-start; padding-top:20px } .board-links .creator { text-align:left }
+
+  @media(max-width:760px) {
+    .page { font-size:14px } .page-top { min-height:0; padding:4px 0 9px } .page-top p { font-size:13.5px } .page h1 { font-size:21px } .page h2:not(.inside h2) { font-size:17px }
+    .page-actions > button, .leave, .desk-page .settings-row :is(button:not(.plain,.picker,.primary), .doc-export button, .primary) { height:36px; min-height:36px; padding:0 15px; font-size:14px }
+    .settings-row > h2 { font-size:17px } .settings-row p, .skill-columns summary span, .skill-columns button.plain, .event-line :is(small, time), .contact-page :is(aside p, aside a, label) { font-size:13.5px } .desk-page .skill-columns summary, .event-line { font-size:14px } .desk-page .event-day { font-size:17px }
+    .event-line { padding:10px 14px 11px; border-radius:16px } .desk-page .skill-columns details { padding:0 14px } .nothing p { font-size:14px; margin:8px 0 16px } .nothing button { min-height:42px; border-radius:21px; padding:0 18px; font-size:14.5px } .contact-page section > p { font-size:14px }
+    .leave { width:36px; padding:0; justify-content:center } .leave span { display:none }
+    .page-actions > button:not(.leave) span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+    .page-actions > button:not(.leave) { width:36px; padding:0; border-radius:50% }
+    .page-actions { flex-wrap:nowrap; gap:8px; margin:0 }
+    .stages { grid-template-columns:repeat(6,1fr) } .stages button { justify-content:center; padding:0 4px; font-size:15.5px; grid-column:span 2 } .stages button:nth-child(n+4) { grid-column:span 3 }
+    .fit-notes summary { flex-wrap:wrap; gap:0 8px; position:relative; padding-right:40px } .fit-notes summary::after { position:absolute; right:18px; top:21px }
+    .contact-layout { grid-template-columns:minmax(0,1fr); gap:26px } .contact-page aside { padding:18px 16px 20px; border-radius:20px }
+    .nothing { border-radius:24px; padding:22px 20px 24px } .page .nothing h2:not(.inside h2) { font-size:24px } .desk-page .settings-row { padding:15px 16px 17px; border-radius:20px; margin-bottom:8px }
+    .page-actions .desk-search { display:none }
+    .page-top:has(.network-mode) { display:grid } .page-actions:has(.network-mode) { justify-content:flex-start } .page-actions:has(.network-mode) .leave { margin-left:auto }
+  }
+  @media(prefers-reduced-motion:reduce) { .stages button, .fit-notes summary::after { transition:none } }
+}

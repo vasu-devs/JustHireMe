@@ -1,0 +1,42 @@
+/* My jobs: the same cards, colours and lettering as the jobs themselves, one row for each stage. */
+:root[data-live] {
+  .kept-top { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:70px; padding:8px 0 10px }
+  .kept .pill.soft { background:var(--rest); border:0 } @media(hover:hover) { .kept .pill.soft:hover { background:#e6e6ee } }
+  .kept .pill svg { width:16px; height:16px; stroke-width:2.4 } .kept .pill i { font-style:normal }
+  .page .kept .lane > .lane-head h2:not(.inside h2) { font:400 20px/1.3 var(--inky) }
+
+  .kept-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,262px),1fr)); gap:10px; margin:0; padding:0; list-style:none }
+  .kept-cards .card { width:auto } .kept-cards .card-face { inset:0; width:100%; padding-right:17px }
+  @media(hover:hover) { .kept-cards .card { transition:scale .32s var(--spring) } .kept-cards .card:hover { scale:1.015 } } .kept-cards .card:active { scale:.975 }
+  .kept-foot { position:absolute; right:14px; bottom:13px; display:flex; align-items:center; gap:10px; pointer-events:none } .kept-foot a { pointer-events:auto }
+  .kept-foot em { position:absolute; right:0; bottom:128px; white-space:nowrap; font-style:normal; font-weight:600; font-size:14.5px; line-height:1.3 } .kept-foot em[data-late] { background:#fff; padding:2px 9px 3px; clip-path:polygon(2% 0,100% 5%,96% 100%,0 92%) }
+  .kept-cards .card-face:has(+ .kept-foot a) > span:not(.mark) { max-width:calc(100% - 92px) }
+  .kept-cards .card-face:focus-visible { outline:0 } .kept-cards .card:has(.card-face:focus-visible)::after { content:""; position:absolute; inset:4px; border-radius:20px; border:2.5px solid #000; pointer-events:none }
+  .kept .kept-past { margin-top:28px }
+
+  .kept-none { border-radius:30px; background:#a48dff; padding:44px 44px 46px } .page .kept .kept-none h2:not(.inside h2) { font:400 34px/1.1 var(--inky); letter-spacing:-.018em; margin:0 }
+  .kept-none p { font-size:16.5px; max-width:33em; margin:11px 0 24px } .kept-none > div { display:flex; flex-wrap:wrap; gap:8px } .kept .kept-none .pill { height:48px; border-radius:24px; padding:0 24px; font-size:16px } .kept .kept-none .pill.soft { background:rgba(255,255,255,.42) }
+
+  /* Your side of it, on the job's own colour. */
+  .over .progress { display:grid; grid-template-columns:minmax(0,1fr); gap:14px }
+  .over .stages { display:flex; flex-wrap:wrap; gap:6px }
+  .over .stages button { min-height:40px; height:40px; border:0; border-radius:20px; padding:0 16px; background:rgba(255,255,255,.42); color:#000; font:560 14.5px/1 var(--body); transition:transform .2s var(--spring), background-color .12s }
+  .over .stages button:active { transform:scale(.95) } .over .stages button[aria-pressed=true] { background:#000; color:#fff } .over .stages button:focus-visible { outline:2.5px solid #000; outline-offset:2px }
+  .over .progress label { display:grid; gap:7px; font:640 15px/1.4 var(--body) }
+  .over .progress :is(input, textarea) { width:100%; min-height:48px; border:0; border-radius:18px; padding:12px 16px; background:rgba(255,255,255,.42); color:#000; font:440 16px/1.45 var(--body) } .over .progress input { max-width:260px }
+  .over .progress textarea { min-height:96px } .over .progress textarea::placeholder { color:#000; opacity:.62 } .over .progress :is(input, textarea):focus { background:#fff; outline:0; box-shadow:0 0 0 2px #000 }
+  .over .progress-foot { min-height:32px; font-size:15px } .over .progress-foot button.plain { min-height:40px; font:560 15px/1.3 var(--body); text-decoration-thickness:1.5px }
+
+  @media(max-width:760px) {
+    .kept-top { min-height:0; padding:4px 0 9px } .kept h1 { font-size:21px } .page .kept .lane > .lane-head h2:not(.inside h2) { font-size:17px } .kept-top .pill i { display:none }
+    .kept-cards { gap:8px } .kept-cards .card { height:auto; border-radius:20px; contain:none; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center }
+    .kept-cards .card-face { position:static; display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto auto; align-content:start; gap:1px 10px; padding:12px 14px; font-size:13.5px } .kept-cards .card-face:has(+ .kept-foot em) { padding-bottom:0 }
+    .kept-cards .mark { grid-row:1 / 3; width:34px; height:34px; border-radius:10px; font-size:14px } .kept-cards .card-face > b { margin:0; font-size:15.5px } .kept-cards .card-face > span:not(.mark) { margin:0; max-width:100% !important }
+    .kept-foot { display:contents } .kept-foot em { position:static; grid-area:2 / 1; justify-self:start; margin:2px 0 12px 58px; font-size:13.5px } .kept-foot em[data-late] { margin-left:52px }
+    .kept-foot .pill { grid-area:1 / 2 / 3; height:32px; margin:0 14px 0 0; padding:0 14px; font-size:13px }
+    .over .stages { gap:4px; flex-wrap:nowrap } .over .stages button { flex:1 1 auto; height:36px; min-height:36px; padding:0 5px; font-size:clamp(12.5px,3.4vw,13.5px) }
+    .kept-none { border-radius:24px; padding:22px 20px 24px } .page .kept .kept-none h2:not(.inside h2) { font-size:24px } .kept-none p { font-size:14px; margin:8px 0 16px } .kept .kept-none .pill { height:42px; border-radius:21px; padding:0 18px; font-size:14.5px }
+    .over .progress { gap:12px } .over .progress label, .over .progress-foot, .over .progress-foot button.plain { font-size:14px } .over .progress :is(input, textarea) { min-height:44px; padding:10px 14px; border-radius:16px }
+  }
+  @media(prefers-reduced-motion:reduce) { .kept-cards .card, .over .stages button { transition-duration:.01s } }
+}

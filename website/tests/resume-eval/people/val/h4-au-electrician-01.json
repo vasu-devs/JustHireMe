@@ -1,0 +1,168 @@
+{
+ "id": "h4-au-electrician-01",
+ "about": "Electrician in Geelong with licences and tickets, no degree; licences carry numbers and the trade cert sits under Training",
+ "lang": "en",
+ "name": "Shane Kowalczyk",
+ "headline": "A Grade Electrician",
+ "email": "shane.kowalczyk@example.com",
+ "phone": "0491 570 156",
+ "place": {
+  "city": "Geelong",
+  "country": "Australia",
+  "printed": "Geelong VIC 3220",
+  "also": [
+   "North Geelong"
+  ]
+ },
+ "links": [],
+ "summary": "Sparky, licensed since 2018. Mostly commercial fitouts and switchboard upgrades, some solar. I turn up on time and I leave the ceiling space cleaner than I found it.",
+ "experience": [
+  {
+   "title": "A-Grade Electrician / Leading Hand",
+   "employer": "Corio Bay Electrical Pty Ltd",
+   "place": "Geelong",
+   "start": "2022-07",
+   "end": "present",
+   "bullets": [
+    "Run a crew of 3 (two apprentices) on commercial fitouts - childcare centres, a vet clinic, two medical suites",
+    "Switchboard upgrades: isolation, RCD/RCBO retrofits, labelling and test sheets",
+    "Sole electrician on a 99kW rooftop solar install at a cold store in 2024",
+    "Fault finding on 3 phase motors, pumps and roller doors",
+    "Do the quotes for jobs under $8k"
+   ]
+  },
+  {
+   "title": "Electrician",
+   "employer": "Lead Works Pty Ltd",
+   "place": "Torquay",
+   "start": "2018-03",
+   "end": "2022-06",
+   "bullets": [
+    "Domestic rewires and new builds, roughly 60 houses",
+    "Data cabling (Cat6) and smoke alarm compliance checks",
+    "After hours call outs on a 1 in 4 roster"
+   ]
+  },
+  {
+   "title": "Apprentice Electrician",
+   "employer": "Hartigan & Sons Electrical",
+   "place": "Geelong",
+   "start": "2014-02",
+   "end": "2018-02",
+   "bullets": [
+    "Cable trays, rough-ins, fit offs. Lots of digging trenches"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Certificate III, Electrotechnology (Electrician)",
+   "school": "South West Trades Institute",
+   "place": "Geelong",
+   "start": "2014",
+   "end": "2017",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Switchboards",
+    "Solar PV (grid connect)",
+    "Testing and tagging",
+    "PLC basics",
+    "Conduit bending",
+    "AS/NZS 3000",
+    "ServiceM8",
+    "Manual licence, own ute"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Unrestricted Electrician’s Licence (A Grade) No. A000000",
+   "issuer": "Energy Safe Victoria",
+   "date": "2018"
+  },
+  {
+   "name": "Construction Induction (White Card)",
+   "issuer": "",
+   "date": "2014"
+  },
+  {
+   "name": "Working at Heights & EWP (WP, over 11m)",
+   "issuer": "Barwon Safety Training",
+   "date": "2024-03"
+  },
+  {
+   "name": "Open Cabler Registration",
+   "issuer": "",
+   "date": "2021"
+  },
+  {
+   "name": "LVR and CPR",
+   "issuer": "Barwon Safety Training",
+   "date": "2026-02"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "Two site supervisors happy to be called, ask me for numbers.",
+ "words": {
+  "experience": "Work History",
+  "education": "Trade Training",
+  "projects": "Projects",
+  "skills": "What I can do",
+  "languages": "Languages",
+  "certificates": "Licences & Tickets",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "About me",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "Referees",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "certificates",
+  "experience",
+  "skills",
+  "education",
+  "references"
+ ]
+}
