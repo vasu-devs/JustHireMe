@@ -111,12 +111,15 @@ function wordsOf(jobs, key) {
   if (!spellings.has(key)) spellings.set(key, vocabulary(jobs.map(job => job.title + " " + job.company + " " + job.location)));
   return spellings.get(key);
 }
-// Reading every description takes a moment. Start when someone enters the search
-// box, a few at a time, so a search for a skill doesn't wait for it.
+// Warm the search when someone enters the box. Leave time for typing and paint
+// without paying a nested timer delay for every fixed batch of descriptions.
 export async function prepareSearch(jobs) {
-  for (let i = 0; i < jobs.length; i += 150) {
-    jobs.slice(i, i + 150).forEach(job => textOf(job).text);
-    await pause();
+  for (let i = 0, since = performance.now(); i < jobs.length; i++) {
+    void textOf(jobs[i]).text;
+    if ((i + 1) % 16 === 0 && i + 1 < jobs.length && performance.now() - since >= 4) {
+      await pause();
+      since = performance.now();
+    }
   }
 }
 const pause = () => new Promise(done => setTimeout(done));

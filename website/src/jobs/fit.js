@@ -277,6 +277,7 @@ export function openIndex(jobs, now = Date.now()) {
     const intent = searchIntent(profile, new Date(now)), { person } = intent;
     // A product manager who never writes "product management" has done it all the same.
     for (const name of fields) if (!has.has(name) && person.done.has(kindOf(name))) { has.set(name, 0.7); assumed.add(name); }
+    const aims = new Map();
     const credit = creditFor(has), empty = !person.aims.length && !has.size && !person.wantsIntern;
     // Preferences influence ordering only. They are never evidence of a skill.
     const priorities = [...new Set((profile.priorities || "").split(",").map(s => s.trim()).filter(Boolean))].slice(0, 5).map(name => {
@@ -306,7 +307,7 @@ export function openIndex(jobs, now = Date.now()) {
         else if (known.has(term.name)) listed.push(term.name);
         else if (term.weight > 0 && !term.passing && !assumed.has(term.name)) gaps.push(term.name);
       }
-      const { chance, kind, level, step } = chanceOf(person, job, facts.standing, { asked:relevant.map(({ name, weight, titled }) => ({ name:standard(name), weight, titled, soft:soft(name) })), credit, where, age, blocked });
+      const { chance, kind, level, step } = chanceOf(person, job, facts.standing, { aims, asked:relevant.map(({ name, weight, titled }) => ({ name:standard(name), weight, titled, soft:soft(name) })), credit, where, age, blocked });
       // Preferences say what someone would like more of, among the jobs that already fit.
       const focus = priorities.filter(term => term.asked(entry)).map(term => term.name), wish = focus.length / Math.max(1, priorities.length);
       const roleMatch = kind >= 0.7, sameLevel = person.stage !== null && level >= 0.9;
