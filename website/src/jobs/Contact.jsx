@@ -34,7 +34,12 @@ export function Contact({ back, sponsor, jobs }) {
     document.title = sponsor ? title : "JustHireMe · " + title;
     return () => { document.title = previous; };
   }, [title, sponsor]);
-  useEffect(() => { heading.current?.focus(); }, [receipt]);
+  // Once a sponsor's message is in, the thank-you is what they should see. Everywhere else a page starts at its name.
+  useEffect(() => {
+    const thanks = sponsor && receipt && document.querySelector(".receipt");
+    heading.current?.focus({ preventScroll:!!thanks });
+    if (thanks) thanks.scrollIntoView({ block:"center" });
+  }, [receipt]);
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
@@ -53,6 +58,7 @@ export function Contact({ back, sponsor, jobs }) {
   }
 
   const receiptOr = receipt ? <div className="receipt" role="status">
+    {sponsor && <h3>Thank you. We have it.</h3>}
     <p>{sponsor ? "We’ll read it and answer at your work email." : "We’ll review the opening before it appears on the board."} Keep this reference for any questions.</p>
     <code>{receipt}</code>
     <button onClick={() => { setReceipt(""); setIdea(""); }}>{sponsor ? "Send another inquiry" : "Submit another job"}</button>

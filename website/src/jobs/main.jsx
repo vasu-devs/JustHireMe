@@ -513,7 +513,7 @@ function Notebook() {
   const [view, setView] = useState(() => device ? locationView() : "find");
   const contact = live && isContactView(view);
   // Neither a direct profile visit nor an employer submission needs the job feed.
-  const [feedStarted, setFeedStarted] = useState(view !== "profile" && !contact);
+  const [feedStarted, setFeedStarted] = useState(view !== "profile" && (!contact || view === "sponsor"));
   const [checking, setChecking] = useState(false);
   const [storedRevision, setStoredRevision] = useState(null);
   useEffect(() => {
@@ -521,7 +521,8 @@ function Notebook() {
     prepareOffline();
   }, [feedStarted]);
   useEffect(() => {
-    if (view !== "profile" && !contact) setFeedStarted(true);
+    // The sponsor page says how many jobs are open, also to someone who came straight to it.
+    if (view !== "profile" && (!contact || view === "sponsor")) setFeedStarted(true);
   }, [view]);
   useEffect(() => {
     if (!live || !feedStarted) return;

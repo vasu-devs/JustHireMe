@@ -47,10 +47,17 @@
     </script>
   </head>
   <body>
+    <!-- For anyone whose browser never runs the page. Everyone else would only see it flash by, so it waits four seconds. -->
+    <style>
+      @keyframes late { from { visibility:hidden } }
+      .plain-page { max-width:46rem; margin:0 auto; padding:14px 20px; font:17px/1.55 "Instrument Sans",system-ui,sans-serif; color:#000; animation:late 4s step-end }
+      .plain-page h1 { font:400 44px/1.1 "Young Serif",Georgia,serif; margin:44px 0 14px } .plain-page p { margin:0 0 14px } .plain-page a { color:#000 }
+    </style>
+    <noscript><style>.plain-page { animation:none }</style></noscript>
     <div id="root">
-      <main style="max-width:50rem;margin:6vh auto;padding:1rem;font:18px/1.55 sans-serif;color:#1e2635">
-        <img src="/justhireme.svg" alt="JustHireMe" width="180" height="40"/>
-        <h1>Find jobs that fit your experience</h1>
+      <main class="plain-page">
+        <img src="/shortlist.svg" alt="JustHireMe" width="208" height="50"/>
+        <h1>Job hunting is hard enough.</h1>
         <p>Browse daily openings from employer career pages. Match your résumé, check skill gaps and prepare a résumé, CV, cover letter, cold email or X message for each job. Search and local writing are free.</p>
         <p><a href="/openings">Browse current job openings</a> · <a href="/how-it-works/">How matching works</a> · <a href="/web-privacy/">Web privacy</a></p>
         <p>Built by <a href="https://www.siddhvasudev.com/">Vasudev Siddh</a>. <a href="/about/">About JustHireMe</a> · <a href="/desktop/">Desktop app</a></p>

@@ -36,7 +36,9 @@ export function Seek({ title, second, children }) {
     const top = box.current.offsetTop, before = stood.current;
     stood.current = top;
     if (before === null || Math.abs(before - top) < 40 || scrollY > 40 || calm()) return;
-    box.current.animate({ transform:[`translateY(${before - top}px)`, "none"] }, { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" });
+    // While the sheet stays, only smaller, everything under it moves up as one. When it opens into jobs, those find their own way.
+    const parts = document.querySelector(".welcome") ? [...box.current.parentElement.children].slice([...box.current.parentElement.children].indexOf(box.current)) : [box.current];
+    for (const part of parts) part.animate({ transform:[`translateY(${before - top}px)`, "none"] }, { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" });
   });
   return <div className="seek" ref={box}><div className="seek-title" ref={head}><Title>{title}</Title></div>{children}</div>;
 }

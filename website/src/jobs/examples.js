@@ -42,7 +42,7 @@ function jobsFor(person, roles) {
   const has = skillsOf(person), found = [];
   for (const role of roles) {
     const { job } = role;
-    if (job.is_open === false || job.title.length > 46 || beyond.test(job.title) || !person.title.test(job.title) || !readPlaces(job.location).places.some(place => place.country === person.country)) continue;
+    if (job.is_open === false || job.title.length > 46 || beyond.test(job.title) || job.location.includes(job.company) || !person.title.test(job.title) || !readPlaces(job.location).places.some(place => place.country === person.country)) continue;
     const have = gist(job).want.filter(name => has.has(name.toLowerCase()));
     if (have.length && (read(job)?.requirement?.minimum || 0) <= person.years) found.push({ role, have:have.sort((a, b) => has.get(b.toLowerCase()) - has.get(a.toLowerCase())), worth:have.reduce((sum, name) => sum + has.get(name.toLowerCase()), 0) });
   }

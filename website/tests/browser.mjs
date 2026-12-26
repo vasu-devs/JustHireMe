@@ -1066,6 +1066,24 @@ test("posting a job and sponsoring ask for what's missing and never claim a fals
     assert.ok(await me.page.locator("form :invalid").count(), key + " needs its fields");
     assert.equal(await me.page.locator(".receipt").count(), 0);
   }
+  // What goes off is what was written, and the answer is on the screen.
+  const kind = await visitor(t, { path:"#sponsor", allow:request => /\/api\/sponsor/.test(request.url()) });
+  let sent;
+  await kind.page.route("**/api/sponsor", route => { sent = route.request().postDataJSON(); return route.fulfill({ status:201, contentType:"application/json", body:'{"id":"SP-1"}' }); });
+  await kind.page.locator(".ways button").first().click();
+  for (const [label, text] of [["Company", "North"], ["Work email", "ann@north.example"], ["Your name", "Ann"]]) await kind.page.getByLabel(label).fill(text);
+  await kind.page.locator(".permission input").check();
+  await kind.button("Send").click();
+  await kind.page.getByText("Thank you. We have it.").waitFor();
+  const thanks = await kind.page.locator(".receipt").boundingBox();
+  assert.ok(thanks.y >= 0 && thanks.y + thanks.height <= 900, "the thank-you is at " + thanks.y);
+  assert.deepEqual([sent.company, sent.email, sent.name, sent.message], ["North", "ann@north.example", "Ann", "Main sponsor. "]);
+  assert.deepEqual(kind.wrong, []);
+  // Someone who came straight here sees how much there is.
+  const straight = await visitor(t, { path:"#sponsor" });
+  await straight.page.locator(".sponsor-top dl[data-ready]").waitFor();
+  assert.match(await straight.page.locator(".sponsor-top dd").first().innerText(), /^[1-9]/);
+  assert.deepEqual(straight.wrong, []);
   // A place someone presses is the start of their message, and what they have written stays.
   const message = me.page.getByLabel("What do you have in mind?");
   await me.page.locator(".ways button").nth(1).click();
