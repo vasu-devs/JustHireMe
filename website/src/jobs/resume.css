@@ -42,6 +42,8 @@
   .cv .chip small { padding-right:14px; color:var(--soft); font-size:13.5px; font-weight:440; white-space:nowrap; animation:show .3s }
   .cv .chip > button { position:absolute; right:3px; top:3px; width:27px; height:27px; min-height:0; padding:0; border:0; border-radius:50%; background:#000; color:#fff; opacity:0; pointer-events:none; transition:opacity .12s } .cv .chip > button svg { width:13px; stroke-width:3 }
   .cv .chip:focus-within > button { opacity:1; pointer-events:auto }
+  /* The button to remove a skill stands beside the word being typed, never on it. */
+  .cv .chip .line::after, .cv .chip .line textarea { transition:padding .14s } .cv .chip:not(.new, :has(small)):focus-within .line::after, .cv .chip:not(.new, :has(small)):focus-within .line textarea { padding-right:38px }
   .cv .chip.new { background:none; box-shadow:inset 0 0 0 1.5px #dcdce4 } .cv .chip.new .line { min-width:112px }
   .cv .more-parts { margin-top:30px } .cv .more-parts .pill { height:36px; padding:0 15px 0 12px; font-weight:500 } .cv .more-parts svg { width:16px; height:16px }
 

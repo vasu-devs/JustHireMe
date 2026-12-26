@@ -879,6 +879,17 @@ test("a finger never lands on a button it can't see, and Return never saves a rÃ
     return [.1, .5, .9].some(part => document.elementFromPoint(left + width / 2, top + height * part) === button);
   }).length);
   assert.equal(hidden, 0);
+  const covered = await page.locator(".cv .chip:not(.new) textarea").evaluateAll(async list => {
+    const found = [];
+    for (const box of list) {
+      box.focus();
+      await new Promise(done => setTimeout(done, 220));
+      const chip = box.closest(".chip"), button = chip.querySelector("button").getBoundingClientRect(), look = getComputedStyle(box);
+      if (box.getBoundingClientRect().right - parseFloat(look.paddingRight) > button.left + 1 || box.scrollHeight > box.clientHeight + 1) found.push(box.value);
+    }
+    return found;
+  });
+  assert.deepEqual(covered, [], "a skill's own button covers it");
   await page.getByRole("textbox", { name:"Job title" }).first().tap();
   const remove = page.locator(".cv article:focus-within").getByRole("button", { name:/^Remove / });
   await remove.tap();
