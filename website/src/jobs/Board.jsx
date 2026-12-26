@@ -56,8 +56,8 @@ function More({ role, profile, waiting, live, save, applied }) {
   </div>;
 }
 
-const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, stage, Mark, shared }) {
-  const { job } = role, kept = lead(role).saved, [seen, setSeen] = useState(false);
+const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, stage, short, Mark, shared }) {
+  const { job } = role, { saved:kept, url } = lead(role), [seen, setSeen] = useState(false), mark = (stage || kept) && <small>{stage || <Icon name="saved" filled />}</small>;
   // Once read, the words stay in the tile, so closing it doesn't blank it.
   if (hot && !seen) setSeen(true);
   return <div className="job" data-at={at} data-lit={hot ? "" : undefined} data-on={hot?.on ? "" : undefined}
@@ -65,10 +65,11 @@ const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, st
     <div className="job-card">
       <button className="job-top" tabIndex={tab ? 0 : -1} aria-label={[job.title + " at " + job.company, shortPay(job.pay), stage || kept && "Saved"].filter(Boolean).join(", ")}>
         <Mark company={job.company} />
-        <span className="job-name"><b data-long={long || undefined}>{headline(job)}</b><span><span>{job.company}</span><Pay job={job} /></span></span>
-        {(stage || kept) && <small>{stage || <Icon name="saved" filled />}</small>}
+        <span className="job-name"><b data-long={long || undefined}>{headline(job)}</b><span><span>{job.company}</span><Pay job={job} />{short && mark}</span>{short && <em><Where role={role} /></em>}</span>
+        {!short && mark}
       </button>
-      {(hot || seen) && <More role={role} live={!!hot?.on} {...shared} />}
+      {short && url && <Apply job={lead(role)} applied={shared.applied}>Apply</Apply>}
+      {!short && (hot || seen) && <More role={role} live={!!hot?.on} {...shared} />}
     </div>
   </div>;
 });
@@ -189,7 +190,8 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
   const [moved, setMoved] = useState(0), { roles, late } = useOrder(rows, turn, held, moved), all = useRef(roles);
   all.current = roles;
   const roleOf = node => all.current[+node.dataset.at]?.id;
-  const across = fitting(width), step = tall + gap, wide = (width - gap * (across - 1)) / across - 88;
+  // On a phone a tile already says all it has to, and a press opens the job.
+  const phone = width < 700, across = fitting(width), step = tall + gap, wide = (width - gap * (across - 1)) / across - 88;
   const stages = useMemo(() => new Map((tracker || []).filter(item => item.stage && item.stage !== "Interested").map(item => [item.id, item.stage === "Applied" ? "Sent" : item.stage])), [tracker]);
 
   useLayoutEffect(() => {
@@ -315,7 +317,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
   }
   // The card opens the moment the pointer slows on a tile. A quick pass over the wall only leaves colour behind.
   function move(event) {
-    if (event.pointerType === "touch" || open) return;
+    if (event.pointerType === "touch" || open || phone) return;
     touch.current = false;
     // While tiles are on their way to a new place, no card opens. The one the pointer ends on does.
     const wait = glides.current - performance.now(), { clientX, clientY } = event;
@@ -350,7 +352,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
     const node = event.target.closest(".job");
     if (!node || event.target.closest("button:not(.job-top), a") || getSelection().toString()) return;
     const at = +node.dataset.at;
-    if (touch.current && !(now.current?.on && now.current.id === roles[at].id)) return show(node, { event, tap:true });
+    if (touch.current && !phone && !(now.current?.on && now.current.id === roles[at].id)) return show(node, { event, tap:true });
     setTab(at);
     origin.current = null;
     choose(lead(roles[at]));
@@ -396,7 +398,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
         if (!event.target.matches(".job-top:focus-visible")) return;
         const node = event.target.closest(".job");
         setTab(+node.dataset.at);
-        show(node, { byKey:true });
+        if (!phone) show(node, { byKey:true });
       }}
       onBlur={event => {
         if (!now.current?.byKey || event.currentTarget.contains(event.relatedTarget)) return;
@@ -405,7 +407,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
       }}>
       {visible.map((role, i) => {
         const at = first * across + i, by = aside(at);
-        return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : up?.id === role.id ? up : null} by={by} wait={by && Math.min(6, Math.max(0, Math.abs(at - spot) / across - 1)) * 8} tab={tabbed === at} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
+        return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : up?.id === role.id ? up : null} by={by} wait={by && Math.min(6, Math.max(0, Math.abs(at - spot) / across - 1)) * 8} tab={tabbed === at} short={phone} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
           long={lettered && measure(headline(role.job)) > wide * 1.84} Mark={Mark} shared={shared} />;
       })}
     </section>

@@ -143,15 +143,18 @@
   .board-links { border-top:1.5px solid var(--edge); justify-content:flex-start; padding-top:20px } .board-links .creator { text-align:left }
 
   @media(max-width:760px) {
-    .page-top { min-height:0; padding:8px 0 12px } .page h1 { font-size:25px }
-    .leave { width:40px; padding:0; justify-content:center } .leave span { display:none }
+    .page { font-size:14px } .page-top { min-height:0; padding:4px 0 9px } .page-top p { font-size:13.5px } .page h1 { font-size:21px } .page h2:not(.inside h2) { font-size:17px }
+    .page-actions > button, .leave, .desk-page .settings-row :is(button:not(.plain,.picker,.primary), .doc-export button, .primary) { height:36px; min-height:36px; padding:0 15px; font-size:14px }
+    .settings-row > h2 { font-size:17px } .settings-row p, .skill-columns summary span, .skill-columns button.plain, .event-line :is(small, time), .contact-page :is(aside p, aside a, label) { font-size:13.5px } .desk-page .skill-columns summary, .event-line { font-size:14px } .desk-page .event-day { font-size:17px }
+    .event-line { padding:10px 14px 11px; border-radius:16px } .desk-page .skill-columns details { padding:0 14px } .nothing p { font-size:14px; margin:8px 0 16px } .nothing button { min-height:42px; border-radius:21px; padding:0 18px; font-size:14.5px } .contact-page section > p { font-size:14px }
+    .leave { width:36px; padding:0; justify-content:center } .leave span { display:none }
     .page-actions > button:not(.leave) span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-    .page-actions > button:not(.leave) { width:44px; padding:0; border-radius:50% }
+    .page-actions > button:not(.leave) { width:36px; padding:0; border-radius:50% }
     .page-actions { flex-wrap:nowrap; gap:8px; margin:0 }
     .stages { grid-template-columns:repeat(6,1fr) } .stages button { justify-content:center; padding:0 4px; font-size:15.5px; grid-column:span 2 } .stages button:nth-child(n+4) { grid-column:span 3 }
     .fit-notes summary { flex-wrap:wrap; gap:0 8px; position:relative; padding-right:40px } .fit-notes summary::after { position:absolute; right:18px; top:21px }
-    .contact-layout { grid-template-columns:minmax(0,1fr); gap:26px } .contact-page aside { padding:22px 20px 24px }
-    .nothing { border-radius:26px; padding:28px 22px 30px } .page .nothing h2:not(.inside h2) { font-size:29px } .desk-page .settings-row { padding:18px 18px 20px }
+    .contact-layout { grid-template-columns:minmax(0,1fr); gap:26px } .contact-page aside { padding:18px 16px 20px; border-radius:20px }
+    .nothing { border-radius:24px; padding:22px 20px 24px } .page .nothing h2:not(.inside h2) { font-size:24px } .desk-page .settings-row { padding:15px 16px 17px; border-radius:20px; margin-bottom:8px }
     .page-actions .desk-search { display:none }
     .page-top:has(.network-mode) { display:grid } .page-actions:has(.network-mode) { justify-content:flex-start } .page-actions:has(.network-mode) .leave { margin-left:auto }
   }

@@ -39,4 +39,4 @@ footer{padding:0 0 40px}
 main>a:first-child{display:inline-block;margin-bottom:14px}
 p+.action{margin-top:20px}
 code{display:block;padding:16px;border-radius:16px;background:#f3f3f7;user-select:all;margin:14px 0}
-@media(max-width:480px){header{flex-wrap:nowrap;min-height:68px;padding:12px 0;gap:8px}header nav{flex-wrap:nowrap;gap:12px}header img{width:132px;height:auto}header .action{min-height:40px;padding:0 15px}header a{white-space:nowrap}.jobs a{display:block}.jobs :is(span,time){display:block;margin-top:4px}}
+@media(max-width:480px){body{font-size:14.5px}h1{font-size:25px;margin-bottom:14px}h2{font-size:18px;margin-top:26px}main{margin-top:16px}.jobs strong{font-size:15.5px}.jobs a{padding:12px 14px 13px;border-radius:20px}.jobs :is(span,time),header,footer,.end,.pager{font-size:13.5px}header{flex-wrap:nowrap;min-height:56px;padding:12px 0;gap:8px}header nav{flex-wrap:nowrap;gap:12px}header img{width:112px;height:auto}header .action{min-height:36px;padding:0 14px;font-size:14px}header a{white-space:nowrap}.jobs a{display:block}.jobs :is(span,time){display:block;margin-top:4px}}

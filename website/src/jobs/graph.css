@@ -38,10 +38,10 @@ button.graph-toggle { display: none }
 .entry-skills span svg { width: 16px; height: 16px; flex: none }
 .graph-empty { padding: 28px 0 }
 @media (max-width: 760px) {
-  .graph-title button { padding: 8px 10px; font-size: 15px }
+  .graph-title button { padding: 7px 10px; font-size: 14px }
   .relationship { border-top: 1px solid var(--line); padding-top: 22px; display: block }
   .graph-index { background: var(--paper); top: var(--bar-height); padding: 8px 0; z-index: 2; margin: -8px 0 12px }
-  button.graph-toggle { display: flex; width: 100%; font-size: 17px; justify-content: start; min-height: 46px }
+  button.graph-toggle { display: flex; width: 100%; font-size: 14.5px; justify-content: start; min-height: 42px }
   .graph-toggle svg:last-child { margin-left: auto }
   .graph-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg) }
   #skill-index { padding: 10px 0 0 }
@@ -49,19 +49,18 @@ button.graph-toggle { display: none }
   .graph-options { max-height: min(44dvh, 320px) }
   .graph-focus, .graph-entry { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px }
   .graph-focus { grid-template-columns: 36px minmax(0, auto) max-content }
-  .desk-page .graph-focus h2 { font-size: 30px }
-  .graph-focus > span:last-child { font-size: 16px }
+  .desk-page .graph-focus h2 { font-size: 20px }
+  .graph-focus > span:last-child, .entry-kind, .graph-options button { font-size: 13.5px }
   .graph-entry { padding-top: 22px }
   .branch-symbol, .entry-symbol { width: 36px; height: 36px }
   .graph-entry::before { left: 17px }
-  .graph-entry p { font-size: 18px }
-  .entry-skills span, .entry-skills button { min-height: 42px }
+  .desk-page .graph-entry h3 { font-size: 16px } .graph-entry p { font-size: 13.5px }
+  .entry-skills span, .entry-skills button { min-height: 38px; font-size: 13.5px }
 }
 
 @media (max-width: 374px) {
   .graph-title button { padding-inline: 8px }
   .graph-title button svg { display: none }
-  .desk-page .graph-title h1 { font-size: 37px }
   .graph-focus { grid-template-columns: 36px minmax(0, 1fr); row-gap: 2px }
   .branch-symbol { grid-row: span 2; align-self: end }
 }

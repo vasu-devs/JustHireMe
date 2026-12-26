@@ -62,7 +62,7 @@
   .front > .pill.every { margin-top:28px; background:#000; color:#fff }
   /* Narrowing by a skill moves the cards that stay to their new places. */
   &::view-transition { pointer-events:none } &::view-transition-group(*) { animation-duration:.42s; animation-timing-function:cubic-bezier(.16,.84,.24,1) }
-  &::view-transition-group(.card) { border-radius:24px; overflow:clip } &::view-transition-old(.card), &::view-transition-new(.card) { width:100%; height:100%; object-fit:none; object-position:0 0 }
+  &::view-transition-group(.card) { border-radius:24px; overflow:clip } @media(max-width:760px) { &::view-transition-group(.card) { border-radius:20px } } &::view-transition-old(.card), &::view-transition-new(.card) { width:100%; height:100%; object-fit:none; object-position:0 0 }
   &::view-transition-old(*), &::view-transition-new(*) { animation-duration:.24s }
   .narrowed .back svg { width:15px; height:15px }
   .lane.blank .card { background:color-mix(in oklab,var(--k) 26%,#fff); --closed:calc((100% - 580px) / 4); --open:540px; cursor:default }
@@ -71,26 +71,29 @@
   @media(max-width:1099px) { .find .seek :is(h1, h2) { -webkit-line-clamp:3 } .lane.blank .card { --open:500px; --closed:180px } }
   @media(max-width:430px) { .head[data-mine] .lettering { display:none } }
   @media(max-width:760px) {
-    .seek { min-height:0; &, &:has(.asking) { grid-template-columns:minmax(0,1fr) } &:not(:has(.asking)) { position:static } top:calc(-1 * var(--lift,0px)); gap:0; margin:0 calc(-1 * var(--side)); padding-inline:var(--side) } .seek-title { padding-bottom:9px } .find .seek :is(h1, h2) { font-size:25px }
-    .welcome { height:352px; border-radius:26px; transition:height .4s var(--make) } .welcome[data-state=ask] { height:296px } .sheet { width:calc(100% - 28px); padding:26px 22px; height:380px; top:22px } .find .sheet h1 { font-size:29px } .sheet > p, .sheet form > p { font-size:16px; margin:10px 0 20px }
+    .seek { min-height:0; &, &:has(.asking) { grid-template-columns:minmax(0,1fr) } &:not(:has(.asking)) { position:static } top:calc(-1 * var(--lift,0px)); gap:0; margin:0 calc(-1 * var(--side)); padding-inline:var(--side) } .seek-title { padding-bottom:7px } .find .seek :is(h1, h2) { font-size:21px }
+    .seek { padding-block:4px 6px } .seek .asking { height:44px } .front { padding-top:0 } .seek:has(.asking) { padding-bottom:12px } .narrowing { gap:7px 16px; margin-bottom:10px } .narrowing p { font-size:13.5px } .skills .pill { height:31px; padding:0 13px; font-size:13px } .lane + .lane { margin-top:18px } .rows.mine .lane + .lane { margin-top:8px }
+    .lane > .lane-head { min-height:22px; margin-bottom:7px } .lane > .lane-head h2 { font-size:17px } .lane > .lane-head :is(small, button.plain) { font-size:13px }
+    .welcome { height:316px; border-radius:24px; transition:height .4s var(--make) } .welcome[data-state=ask] { height:248px } .sheet { width:calc(100% - 28px); padding:22px 20px; height:340px; top:22px } .find .sheet h1 { font-size:24px } .sheet > p, .sheet form > p { font-size:14px; margin:8px 0 16px } .sheet .pill { height:42px; border-radius:21px; padding:0 20px; font-size:15px } .sheet > div:not(.page-lines), .sheet form > div { font-size:14px } .sheet button.plain { font-size:14px } .sheet input { height:42px; font-size:16px }
     .welcome:not([data-state=ask]) .sheet, .welcome:is(:hover, :focus-within) .sheet { top:18px } .welcome[data-state=read] .sheet { width:calc(100% - 28px); padding:18px 20px } .sheet > div:not(.page-lines), .sheet form > div { flex-wrap:wrap } .sheet > div > span i { display:none }
-    .page-lines { line-height:27px; font-size:14.5px }
+    .lane.blank :is(.cards, .card) { height:78px; border-radius:20px } .lane.blank .card { --open:330px; --closed:330px }
+    .page-lines { line-height:25px; font-size:13.5px } .page-lines b { font-size:15px }
   }
   /* Under a finger every card stands open, and the row goes sideways. */
   .lane[data-phone] {
     > .lane-head { white-space:normal; gap:3px 12px; flex-wrap:wrap } > .lane-head h2 { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; flex-basis:100% }
-    .cards { height:auto; overflow:auto hidden; margin:0 calc(-1 * var(--side)); padding:0 var(--side); border-radius:0; scroll-snap-type:x mandatory; scroll-padding:0 var(--side); scrollbar-width:none; overscroll-behavior-x:contain }
-    /* A row is as tall as its fullest card, so no card has a hole in the middle. */
-    .card { width:min(330px,84vw); height:auto; min-height:176px; contain:content; display:flex; flex-direction:column; scroll-snap-align:start }
-    .card-face { position:static; width:100%; height:auto; display:grid; grid-template-columns:42px minmax(0,1fr); grid-template-rows:auto auto; align-content:start; gap:3px 12px; padding:16px 16px 0 }
-    .card-face:has(> small) { grid-template-columns:42px minmax(0,1fr) auto } .card-face > small { position:static; grid-area:1 / 3; margin-top:2px }
-    .card-face .mark { grid-row:1 / 3 } .card-face > b { margin:0; -webkit-line-clamp:3 } .card-face > span:not(.mark) { margin:0 }
-    .card-why p { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
-    .card-why { position:static; flex:1; width:100%; padding:12px 16px 14px; translate:0 } .card-foot { gap:5px; padding-top:9px } .card-foot .pill { padding:0 14px; font-size:14.5px }
+    .cards { height:auto; overflow:auto hidden; margin:0 calc(-1 * var(--side)); padding:0 var(--side); border-radius:0; scroll-snap-type:x mandatory; scroll-padding:0 var(--side); scrollbar-width:none; overscroll-behavior-x:contain; gap:8px }
+    /* Only what tells one job from the next, with Apply beside it. The rest is a press away. */
+    .card { width:min(330px,84vw); height:auto; border-radius:20px; contain:content; display:grid; grid-template-columns:minmax(0,1fr) auto; align-content:center; align-items:center; scroll-snap-align:start }
+    .card-face { position:static; width:100%; height:auto; display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto auto; align-content:start; gap:1px 10px; padding:12px 0 0 14px; font-size:13.5px }
+    .card .mark { grid-row:1 / 3; width:34px; height:34px; border-radius:10px; font-size:14px } .card-face > b { margin:0; font-size:15.5px; -webkit-line-clamp:3 } .card-face > span:not(.mark) { margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px }
+    .card-face > span > small { flex:none; font-weight:560; font-size:13px } .card-face > span > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis }
+    .card-why { display:contents } .card-why > p { grid-area:2 / 1; padding:1px 0 12px 58px; font-size:13.5px; line-height:18px; display:block; overflow-wrap:anywhere } .card-why > p::first-letter { text-transform:uppercase }
+    .card-foot { grid-area:1 / 2 / 3; margin:0; padding:0 14px 0 10px; flex-direction:column } .card-foot .pill { height:32px; padding:0 14px; font-size:13px }
   }
   /* Their own jobs go down the page, so each card is as tall as what it says. */
   .rows.mine .lane[data-phone] {
-    .cards { flex-direction:column; overflow:visible; margin:0; padding:0 } .card { width:100%; min-height:0; contain:none }
+    .cards { flex-direction:column; overflow:visible; margin:0; padding:0 } .card { width:100%; contain:none }
   }
   @media(max-width:1099px) {
     .narrowing { flex-flow:column nowrap; align-items:stretch } .narrowing .skills { margin:0 calc(-1 * var(--side)); padding:3px var(--side); overflow:auto hidden; scrollbar-width:none; overscroll-behavior-x:contain }
@@ -101,7 +104,7 @@
   &[data-touch] :is(button, a, summary, [tabindex]):focus-visible { outline:0 !important } &[data-touch] .pill.black:focus-visible { box-shadow:none }
   @media(pointer:coarse) {
     .card, .card-face, .front .pill { touch-action:manipulation } .card[data-press] { transition-delay:.04s }
-    :is(.card-foot, .skills) .pill { position:relative } :is(.card-foot, .skills) .pill::after { content:""; position:absolute; inset:-4px -2px }
+    :where(.pill, .leave, .tag, .over .stages button) { position:relative } :is(.pill, .leave, .tag, .over .stages button)::after { content:""; position:absolute; inset:-4px -2px }
     /* Small words look the same and answer a wider press. */
     :is(.head > button.plain, .head .action-list > button.plain, .lane-head > button.plain, .sheet button.plain, button.skill, .over-link, .posting-switch button.plain) { position:relative }
     :where(.head > button.plain, .head .action-list > button.plain, .open-source, .lane-head > button.plain, .sheet button.plain, button.skill, .over-link, .posting-switch button.plain)::after { content:""; position:absolute; inset:-6px 0 }

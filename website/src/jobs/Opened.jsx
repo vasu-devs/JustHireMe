@@ -23,7 +23,7 @@ export function Places({ job, openings, choose }) {
 }
 
 // A job someone pressed: what overlaps, what doesn't, what to know, then apply. The posting itself waits until it's wanted.
-export function Opened({ role, job, board, Mark, busy, close, choose, save, applied, write, more, addResume, allFrom, waiting, progress }) {
+export function Opened({ role, job, board, Mark, busy, close, choose, save, applied, write, more, addResume, allFrom, waiting, progress, pass }) {
   const [proof, setProof] = useState(null), [reading, setReading] = useState(!!progress && !job.is_open), personal = !!board?.personal;
   // Once it has been sent, applying is no longer the thing to do.
   const sent = !!progress && !!job.track?.stage && job.track.stage !== "Interested";
@@ -64,6 +64,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
       {sent && job.is_open && job.url && <a className="pill soft" href={job.url} target="_blank" rel="noopener noreferrer">{"See it at " + job.company}</a>}
       {!sent && job.is_open && job.url && <Apply job={job} applied={applied}>Apply<span className="at">{" at " + job.company}</span></Apply>}
       {!progress && <button className="pill soft save-job" disabled={busy} aria-pressed={!!job.saved} onClick={() => save(job)}><Icon name="saved" filled={job.saved} /><span>{job.saved ? "Saved" : "Save"}</span></button>}
+      {pass && <button className="pill soft" onClick={() => pass(role)}>Not for me</button>}
       {more}
     </div>
     <section aria-label="Write for this job">

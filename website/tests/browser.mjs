@@ -504,17 +504,14 @@ test("someone in India reads what is open to them, and the rest of the world whe
   assert.equal(me.parts.length, 1, "only one country is downloaded, not " + me.parts);
   await everyJob(page);
   await cards.nth(5).waitFor();
-  await cards.first().hover();
-  await page.locator(".job[data-on] .job-more").getByText("They want").waitFor();
-  assert.match(await text(page.locator(".job[data-on] .job-more")), /India|Bengaluru|Mumbai/);
+  assert.match(await text(page.locator('.job[data-at="0"] em')), /India|Bengaluru|Mumbai/);
   assert.match(await text(page.locator(".find .sub")), /The ones you can take from India come first/);
   // Further down are jobs somewhere else. The list says what they ask for, and the posting comes when one is opened.
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await settle(page);
-  await cards.last().hover();
-  await page.locator(".job[data-on] .job-more").getByText("They want").waitFor();
   assert.equal(me.parts.length, 1, "looking at a job abroad downloads nothing");
   await cards.last().click();
+  await paper.getByText("They want").waitFor();
   await me.button("The whole posting", paper).click();
   await paper.getByText("We build things people use every day.").waitFor();
   assert.equal(me.parts.length, 2);
@@ -1330,13 +1327,18 @@ test("a phone takes a double tap, Return and Back for what they mean", async t =
   await save.tap();
   await cards.first().waitFor({ timeout:60000 });
   await page.waitForTimeout(3500);
-  const count = await cards.count(), pass = cards.first().getByRole("button", { name:/for me$/ });
-  await pass.scrollIntoViewIfNeeded();
+  // On a phone the choice is inside the job, and the job goes away with it.
+  const count = await cards.count(), pass = me.paper.getByRole("button", { name:"Not for me" });
+  assert.equal(await cards.first().locator("button, a").count(), 2, "a card has its own press and Apply");
+  await cards.first().locator(".card-face").tap();
+  await pass.waitFor();
+  await page.waitForTimeout(400);
   const { x, y, width, height } = await pass.boundingBox(), at = [x + width / 2, y + height / 2];
   await page.touchscreen.tap(...at);
   await page.waitForTimeout(120);
   await page.touchscreen.tap(...at);
   await page.getByRole("button", { name:"Bring back the one you passed on" }).waitFor();
+  await me.paper.waitFor({ state:"detached" });
   assert.equal(await cards.count(), count - 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   await page.evaluate(() => scrollTo(0, 0));
@@ -1448,8 +1450,8 @@ test("the front page fits a narrow phone, and no button on a card is cut off", a
   for (const width of [390, 320]) {
     const me = await visitor(t, { front:true, width, height:780, hasTouch:true, isMobile:true }), { page } = me;
     const fits = () => page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll(".card .pill")].filter(item => {
-      const card = item.closest(".card").getBoundingClientRect(), box = item.getBoundingClientRect(), last = item.closest(".card-foot").previousElementSibling?.getBoundingClientRect();
-      return box.right > card.right || box.bottom > card.bottom || last && last.bottom > box.top;
+      const card = item.closest(".card").getBoundingClientRect(), box = item.getBoundingClientRect(), words = [...item.closest(".card").querySelectorAll("b, p, .card-face > span")].map(part => part.getBoundingClientRect());
+      return box.right > card.right || box.bottom > card.bottom || words.some(part => part.right > box.left && part.bottom > box.top && part.top < box.bottom);
     }).map(item => item.closest(".card").innerText)]);
     await page.locator(".front .card").nth(3).waitFor();
     assert.deepEqual(await fits(), [0]);
@@ -1496,13 +1498,12 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await addResume(me);
     await ranked(me);
     await fits("matches");
-    // One touch shows what matters, in place. The next one opens it.
+    // A tile has the place and Apply on it, and one touch opens the rest.
+    const tile = me.page.locator('.job[data-at="1"]'), apart = await tile.evaluate(node => node.querySelector(".job-name").getBoundingClientRect().right <= node.querySelector(".pill").getBoundingClientRect().left);
+    assert.ok(apart, "Apply covers the words at " + width);
+    assert.match(await tile.locator("em").innerText(), /\w/);
     await me.cards.nth(1).tap();
-    await me.page.locator(".job[data-on] .job-more").getByText("You have").waitFor();
-    assert.equal(await me.paper.count(), 0);
-    await fits("job in place");
-    await me.cards.nth(1).tap();
-    await me.paper.waitFor();
+    await me.paper.getByText("You have", { exact:false }).first().waitFor();
     await fits("job");
     await me.button("Résumé", me.paper).tap();
     await me.page.locator(".writer").waitFor();

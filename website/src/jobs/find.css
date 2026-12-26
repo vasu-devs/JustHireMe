@@ -155,24 +155,32 @@
 
   .page { padding-inline:var(--side) }
   @media(max-width:760px) {
-    --side:16px; header.head { min-height:68px; gap:15px } .bird { width:42px } .lettering { width:112px } .head .brand { gap:9px }
-    .find h1 { font-size:clamp(19px,6.3vw,25px) } .asking { padding-left:16px; gap:4px } .asking .refine { width:40px; padding:0; position:relative } .asking .refine span { display:none }
-    .asking .refine b { position:absolute; top:-4px; right:-3px } .asking .add-resume { padding:0 15px; font-size:14.5px } .asking .add-resume i { display:none }
-    .over-room { padding:0; align-items:end } .over-card { border-radius:34px 34px 0 0; width:100%; overflow:clip }
+    --side:16px; header.head { min-height:56px; gap:15px } .bird { width:34px } .lettering { width:92px } .head .brand { gap:8px } .head > button.plain, .head .action-list > button.plain { font-size:14px } .head .action-list > button.plain > svg { width:20px; height:20px }
+    .pill { height:36px; padding:0 16px; font-size:14px } .pill.round { width:36px; padding:0 } .find, .narrowed, .did-you, .toast { font-size:13.5px }
+    .find h1 { font-size:clamp(18px,5.4vw,21px) } .seek .asking { height:44px; border-radius:22px; padding:0 4px 0 15px; gap:4px } .asking > svg { width:18px; height:18px } .asking .refine { width:36px; padding:0; position:relative } .asking .refine span { display:none }
+    .asking .refine b { position:absolute; top:-4px; right:-3px } .asking .add-resume { padding:0 13px; font-size:13.5px } .asking .add-resume i { display:none }
+    /* A tile in a list says what the cards say, with Apply in the same place. */
+    .jobs { gap:10px } .jobs:not([data-fits]) .job-card { background:var(--k) } .job-card, .job-top { border-radius:20px } .job-top { gap:10px; padding:0 86px 0 14px } .job .mark { width:34px; height:34px; border-radius:10px; font-size:14px }
+    .job-name { font-size:13.5px; line-height:18px } .job-name > b { font-size:15.5px !important; -webkit-line-clamp:2 !important } .job-name > span { margin-top:1px; gap:8px } .job-name small { flex:none; font-weight:560; font-size:13px } .job-name small svg { display:block; width:14px; height:14px }
+    .job-name > em { display:block; font-style:normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .job-name > em::first-letter { text-transform:uppercase } .job-card > .pill { position:absolute; right:14px; top:26px; height:32px; padding:0 14px; font-size:13px }
+    .over-room { padding:0; align-items:end } .over-card { border-radius:28px 28px 0 0; width:100%; overflow:clip }
     /* However far someone reads, the way out stays under their thumb. */
-    .over-head { position:sticky; top:0; z-index:1; margin:-20px -20px 0; padding:20px 20px 10px; background:var(--k) } .over .paper > .over-head + * { margin-top:-10px } .over .paper { padding:20px 20px max(20px, env(safe-area-inset-bottom)) } .over .paper h2 { font-size:23px }
-    .over-posting > div { margin-inline:-8px; padding:18px 18px } .over-do .pill { padding:0 19px } .over-do .pill.black { flex:1; text-align:center } .over-do .at { display:none }
+    .over-head { position:sticky; top:0; z-index:1; margin:-16px -16px 0; padding:16px 16px 9px; gap:10px; background:var(--k) } .over .paper > .over-head + * { margin-top:-9px } .over .paper { padding:16px 16px max(16px, env(safe-area-inset-bottom)); gap:13px; font-size:14px } .over .paper h2 { font-size:20px }
+    .over .mark { width:36px; height:36px; border-radius:11px; font-size:14px } .over-head p, .over-facts, .over h3, .over button.over-link, .over .over-proof { font-size:14px } .over h3 { margin-bottom:6px } .over .pay-scrap { font-size:14px; padding:3px 11px 4px }
+    .skills-row { gap:5px } .skill { min-height:29px; padding:4px 11px; font-size:13.5px } .over .picker { min-height:34px; height:34px; font-size:13.5px } .over .posting { font-size:14.5px } .over .posting h3 { font-size:17px } .over .posting-switch button.plain { font-size:13.5px }
+    .over-posting > div { margin-inline:-6px; padding:16px 16px; border-radius:20px } .over-do { gap:6px } .over-do .pill, .over-do .save-job { height:42px; border-radius:21px; padding:0 15px; font-size:14.5px } .over-do .save-job svg { display:none } .over-do .pill.black { flex:1; text-align:center; line-height:42px } .over-do .action-list > button.plain { width:42px; height:42px; min-height:42px } .over-do .at { display:none }
     /* And so does applying. */
-    .over { scroll-padding:90px 0 96px } .over .paper { padding-bottom:0 } .over-do { order:1; position:sticky; bottom:0; z-index:1; margin:0 -20px; padding:10px 20px max(16px, env(safe-area-inset-bottom)); background:var(--k) }
+    .over { scroll-padding:90px 0 96px } .over .paper { padding-bottom:0 } .over-do { order:1; position:sticky; bottom:0; z-index:1; margin:0 -16px; padding:9px 16px max(14px, env(safe-area-inset-bottom)); background:var(--k) }
     .over h3 span { display:block; margin:1px 0 0 } .toast { bottom:max(24px, env(safe-area-inset-bottom)) } .did-you { width:max-content }
     /* What the page has to say waits above the buttons at the foot of an open job. */
     body:has(.over-do) :is(.toast, .did-you) { bottom:92px } body:has(.over-do):has(.did-you) .toast { bottom:164px }
-    dialog { padding:22px 20px }
+    dialog { border-radius:28px; padding:18px 16px; font-size:14px } dialog h2 { font-size:21px } dialog :is(label, p, .picker, strong, .draft-preview), .writing-mode, .writing-mode button { font-size:14px } dialog .picker { min-height:42px } dialog :is(input:not([type=checkbox]), textarea) { font-size:16px } dialog .doc-export button { min-height:40px; font-size:14px } .sheet-actions button { min-height:44px; font-size:15px }
+    .find .board-links :is(a, button.plain, span) { font-size:13.5px } .action-options :is(button.plain, a) { font-size:14.5px; min-height:40px; padding-block:8px }
   }
   @media(max-width:860px) { .open-source { display:none } }
   @media(min-width:1700px) { --side:calc(50vw - 826px) }
-  @media(max-width:430px) { header.head { gap:clamp(8px,3.6vw,15px) } .lettering { width:88px } }
-  @media(max-width:375px) { .head > button.plain { font-size:14.5px } .lettering { width:74px } }
-  @media(max-width:345px) { header.head { gap:7px } .head > button.plain { font-size:13.5px; letter-spacing:-.01em } .lettering { display:none } .bird { width:36px } }
+  @media(max-width:430px) { header.head { gap:clamp(8px,3.6vw,15px) } .lettering { width:80px } }
+  @media(max-width:375px) { .head > button.plain { font-size:13.5px } .lettering { width:70px } }
+  @media(max-width:345px) { header.head { gap:7px } .head > button.plain { font-size:13px } .lettering { display:none } .over-do { gap:5px } .over-do .pill, .over-do .save-job { padding:0 11px; font-size:14px } }
   @media(prefers-reduced-motion:reduce) { .job, .after, .board-links, .job-card, .job-card::before, .job-top::before, .pill, .skill, .application, .job-more, .did-you, .over-proof, .over-posting > div, .action-options { transition-duration:.01s !important; animation:none !important } }
 }

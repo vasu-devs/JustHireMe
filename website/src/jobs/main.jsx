@@ -43,6 +43,9 @@ import "./find.css";
 import "./front.css";
 import "./my-jobs.css";
 
+// An iPhone zooms the page whenever letters under 16px are typed into. This stops that, and two fingers still zoom.
+if (/iP(hone|od)/.test(navigator.userAgent)) document.querySelector("meta[name=viewport]").content += ", maximum-scale=1";
+
 const device = document.documentElement.hasAttribute("data-demo");
 const demo = device || new URLSearchParams(location.search).get("demo") === "1";
 const live = device && location.protocol !== "file:" && new URLSearchParams(location.search).get("demo") !== "1";
@@ -1627,7 +1630,7 @@ function Notebook() {
     {personal && <button className="plain" onClick={() => editProfile("goal")}><Icon name="tools" />Adjust my match</button>}
     {job?.is_open && !job.stale && !job.outside && <CopyLink job={job} tell={setNotice} />}
   </ActionList>;
-  const openedJob = (role, progress) => <Opened key={role.id} role={role} job={job} progress={progress} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
+  const openedJob = (role, progress, pass) => <Opened key={role.id} role={role} job={job} progress={progress} pass={pass} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
     addResume={() => action("match")} allFrom={!keeping && filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />;
   const findScreen = () => <main className="find" aria-busy={filtering || undefined}>
     {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} words={shown} busy={!!aiming}
