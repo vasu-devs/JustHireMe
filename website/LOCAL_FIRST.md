@@ -27,21 +27,22 @@ Three checks need extra setup. `tests/analytics-browser.mjs` takes a saved copy 
 
 `vercel.json` runs `/api/collect` at 00:00 UTC (05:30 IST) and `/api/collect-retry` at 04:00 UTC (09:30 IST). The second run does nothing after a complete day. Otherwise it retries only the employers that didn’t answer. One whose board no longer exists is not retried. The database allows one attempt per run per day, and no request can name a URL or force another. With `CRON_SECRET` set, only the scheduler can call either address.
 
-Ten workers share 200 seconds of the function’s 300. `npm run collect` allows 15 minutes and does the same work without the database.
+Ten workers share 120 seconds of the function’s 300. Reading the postings and storing them takes the rest. `npm run collect` allows 15 minutes and does the same work without the database.
 
-`server/boards.js` lists the employers: 357 on Ashby, Greenhouse, Lever, SmartRecruiters, Recruitee and Workday. A few rules keep the list useful.
+The function has 2 GB of memory, and Node may take about half of that before it gives up. A run on 18,000 jobs still finishes with 700 MB. To keep it there, `collect` lets go of old postings as each employer is read, `runCollection` lets go of the last collection before it packs the new one, and `phrases.js` reads one employer at a time.
+
+`server/boards.js` lists the employers: 466 on Ashby, Greenhouse, Lever, Recruitee and Workday. A few rules keep the list useful.
 
 - **Window.** 60 days by default. Employers that post hundreds of jobs a month keep 30, so none fills the board.
-- **Country.** SmartRecruiters is read one country at a time. India unless `countries` in `boards.js` says otherwise.
-- **Newest first.** SmartRecruiters and Workday need one request per job, so each employer is limited to its newest 150. Jobs already known are not requested again.
+- **Newest first.** Workday needs one request per job, so an employer there is limited to its newest 150. Jobs already known are not requested again.
 - **Duplicates.** Postings with the same employer, title, place and text appear once.
 - **Links.** Every job must open on its employer’s registered address (`src/jobs/openingLinks.js`, `src/jobs/employerLinks.js`).
 
-Most Workday sites refuse automated readers. Leave those out. Do not work around the block.
+Most Workday sites refuse automated readers, and SmartRecruiters lets only LinkedIn read its site. Leave those out. Do not work around the block. A job someone saved from SmartRecruiters still opens.
 
 `server/listingFacts.js` fills in pay, workplace and hours only from explicit text. If a posting contradicts itself, the field stays empty.
 
-**Adding an employer.** Find its board on one of the six platforms, confirm on the company’s own site that the board belongs to it, add it to `boards.js`, then run `npm run collect` and `npm test`. `server/careers.js` looks for board links on some company career pages and reports them under `runs[].discovery` in `/api/collection-status`. It never adds one by itself.
+**Adding an employer.** Find its board on one of the five platforms, confirm on the company’s own site that the board belongs to it (its careers page links to the board or loads its jobs from there), add it to `boards.js`, then run `npm run collect` and `npm test`. `server/careers.js` looks for board links on some company career pages and reports them under `runs[].discovery` in `/api/collection-status`. It never adds one by itself.
 
 ### How long a job stays
 

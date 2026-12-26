@@ -56,7 +56,10 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     report.failed = snapshot.boards.filter(board => board.failed).map(board => board.key);
     report.sources = snapshot.boards.length;
     if (report.failed.length === report.sources) throw new Error("All boards failed");
-    if (expansion && (!previous || snapshot.boards.every(board=>existing.has(board.key) || board.failed)))
+    const alone = !previous;
+    // The run has only so much memory, and packing the new list needs the room.
+    previous = null;
+    if (expansion && (alone || snapshot.boards.every(board=>existing.has(board.key) || board.failed)))
       throw new Error("Expansion unavailable");
     step = "publish";
     const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store, prior,

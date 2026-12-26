@@ -488,6 +488,8 @@ test("the board is usable before every description has arrived", async t => {
   await page.reload();
   await cards.first().click();
   await page.getByText(/Here is the copy you saved/).waitFor();
+  // We only know that it left our list, so the way to the employer's own page stays.
+  assert.match(await page.getByRole("link", { name:/^Check it at/ }).getAttribute("href"), /^https:\/\//);
   await page.getByText("We build things people use every day.").waitFor();
   assert.deepEqual(me.wrong, []);
 });

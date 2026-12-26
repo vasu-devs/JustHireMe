@@ -4,6 +4,7 @@ import { Apply, Pay, Where, posted } from "./Board.jsx";
 import { withEvidence } from "./fit.js";
 import { gist, headline, howMany } from "./gist.js";
 import { Icon } from "./Icon.jsx";
+import { postingKey } from "./openingLinks.js";
 import { Picker } from "./Picker.jsx";
 import { placeLabel } from "./places.js";
 import { Posting } from "./Posting.jsx";
@@ -40,11 +41,11 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     <h2>{headline(job)}</h2>
     <div className="over-facts">
       <Pay job={job} />
-      {(job.posted || !job.is_open) && <span>{job.is_open ? posted(job.posted) : "Closed"}</span>}
+      {job.posted && <span>{posted(job.posted)}</span>}
       {role.openings.length > 1 && <span className="over-places">{howMany(role.openings)} <Places {...{ job, choose }} openings={role.openings} /></span>}
     </div>
     {progress}
-    {progress && !job.is_open && <p>{job.description ? job.company + " has taken this down. Here is the copy you saved." : "This job is no longer listed."}</p>}
+    {progress && !job.is_open && <p>{"This job has left our list, and " + job.company + " may still be hiring for it." + (job.description ? " Here is the copy you saved." : "")}</p>}
     {progress && job.outside && !job.description && <p>Add the description under Edit details, and your résumé is compared with it.</p>}
     {job.guidance?.map(({ label, proof }) => <p key={label}><b>{label}</b>{proof && proof !== job.location && " " + proof.replace(/^[-•]\s*/, "")}</p>)}
     {have.length > 0 && <section>
@@ -61,7 +62,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     {notes.length > 0 && <section><h3>Heads up</h3>{notes.map(note => <p key={note}>{note}.</p>)}</section>}
     {!personal && board && <button className="over-link" onClick={addResume}>{want.length ? "Add your résumé to see which of this you have" : "Add your résumé to see how it fits you"}</button>}
     <div className="over-do">
-      {sent && job.is_open && job.url && <a className="pill soft" href={job.url} target="_blank" rel="noopener noreferrer">{"See it at " + job.company}</a>}
+      {(sent && job.is_open || !job.is_open && postingKey(job.url)) && job.url && <a className="pill soft" href={job.url} target="_blank" rel="noopener noreferrer">{(job.is_open ? "See it at " : "Check it at ") + job.company}</a>}
       {!sent && job.is_open && job.url && <Apply job={job} applied={applied}>Apply<span className="at">{" at " + job.company}</span></Apply>}
       {!progress && <button className="pill soft save-job" disabled={busy} aria-pressed={!!job.saved} onClick={() => save(job)}><Icon name="saved" filled={job.saved} /><span>{job.saved ? "Saved" : "Save"}</span></button>}
       {pass && <button className="pill soft" onClick={() => pass(role)}>Not for me</button>}

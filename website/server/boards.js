@@ -2,14 +2,11 @@ import { workdaySites } from "../src/jobs/employerLinks.js";
 // These employers publish hundreds of roles a month. Keep their last month, so
 // that no single one fills the board. Everyone else's stay for two (see catalog.js).
 const busy = 30, busiest = new Set((
-    "BoschGroup DrReddysLaboratoriesLimited AECOM2 NielsenIQ Eurofins SopraSteria1 EgisGroup SyngentaGroup Experian Sutherland " +
-    "TurnerTownsend SikaAG Ubisoft2 IQEQ Cielo2 AccorHotel NorthwesternMedicine Equinox KIPP Entain lucidmotors " +
-    "openai snowflake anthropic elastic roblox rocketlab nebius scaleai reddit pinterest gopuff weloglobal spotify wpp charliehealth " +
-    "sierra epicgames scopely ogilvy riotgames grafanalabs Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments purestorage doordashusa okx").split(" "));
-// SmartRecruiters lists one country at a time. India unless named here.
-const countries = { AccorHotel:["in","gb"], AECOM2:["in","gb"], Experian:["in","gb"], Wise:["in","gb"], Entain:["gb","in"], Primark:["gb","in"],
-  NorthwesternMedicine:["us"], Equinox:["us"], KIPP:["us"],
-  sutterhealth:["us"], nyp:["us"], labcorp:["us"], ochsner:["us"], mckesson:["us"], target:["us","in"], postman:null };
+    "lucidmotors openai snowflake anthropic elastic roblox rocketlab nebius scaleai reddit pinterest gopuff weloglobal spotify wpp charliehealth " +
+    "sierra epicgames scopely ogilvy riotgames grafanalabs airwallex hellofresh formlabs robinhood brex paytmpayments purestorage doordashusa okx " +
+    "capco wppmedia nice coupang spacexglobal veeamsoftware fivetran cognition icapitalnetwork").split(" "));
+// A large Workday employer's list is cut to India and the UK unless named here. Null means all of it.
+const countries = { sutterhealth:["us"], nyp:["us"], labcorp:["us"], ochsner:["us"], mckesson:["us"], target:["us","in"], postman:null };
 // Employers whose every job is in one country, and who only name the town.
 const homes = { tcs:"United Kingdom", autotrader:"United Kingdom" };
 // Public postings only. A submission cannot add a target to this list.
@@ -33,7 +30,11 @@ const boards = {
     preply:"Preply", socure:"Socure", formenergy:"Form Energy", "grow-therapy":"Grow Therapy", bravehealth:"Brave Health", sondermind:"SonderMind",
     "hinge-health":"Hinge Health", oyster:"Oyster", paddle:"Paddle", supercell:"Supercell", sardine:"Sardine",
     virtahealth:"Virta Health", nash:"Nash", amplify:"Amplify", babbel:"Babbel", classdojo:"ClassDojo", industrious:"Industrious",
-    lemfi:"LemFi", "thought-machine":"Thought Machine", snyk:"Snyk", poshmark:"Poshmark", owkin:"Owkin" },
+    lemfi:"LemFi", "thought-machine":"Thought Machine", snyk:"Snyk", poshmark:"Poshmark", owkin:"Owkin",
+    // Hiring in India, added 26 December 2026
+    opengov:"OpenGov", sophos:"Sophos", tekion:"Tekion", certifyos:"CertifyOS", uipath:"UiPath", span:"SPAN", g2:"G2", ddn:"DDN", cognition:"Cognition",
+    qlub:"qlub", "3y-health":"3Y Health", diagrid:"Diagrid", "bidgely-inc":"Bidgely", nivoda:"Nivoda", niural:"Niural", coderabbit:"CodeRabbit",
+    "liveramp-inc":"LiveRamp", beyondsoft:"Beyondsoft", "interview-kickstart":"Interview Kickstart", junipersquare:"Juniper Square" },
   greenhouse: { purestorage:"Everpure", graphcore:"Graphcore", sigmoid:"Sigmoid", okx:"OKX", taketwo:"Take-Two", autotrader:"Auto Trader",
     tcs:"Thornbury Community Services", acumen:"Acumen", oneacrefund:"One Acre Fund", axios:"Axios", jumia:"Jumia", doordashusa:"DoorDash",
     twistbioscience:"Twist Bioscience", chargepoint:"ChargePoint", seatgeek:"SeatGeek", coalition:"Coalition",
@@ -73,22 +74,39 @@ const boards = {
     twitch:"Twitch", twochairs:"Two Chairs", uberfreight:"Uber Freight", upstart:"Upstart", vercel:"Vercel", wpp:"WPP", ziprecruiter:"ZipRecruiter",
     zuora:"Zuora", shipmonk:"ShipMonk", isomorphiclabs:"Isomorphic Labs", cloudbeds:"Cloudbeds", instawork:"Instawork",
     cloudsek:"CloudSEK", generalassembly:"General Assembly", yipitdatajobs:"YipitData", givedirectly:"GiveDirectly", aclu:"ACLU",
-    guidepointsecurity:"GuidePoint Security", highradius:"HighRadius", turing:"Turing", truecaller:"Truecaller", druva:"Druva" },
+    guidepointsecurity:"GuidePoint Security", highradius:"HighRadius", turing:"Turing", truecaller:"Truecaller", druva:"Druva",
+    // Hiring in India, added 26 December 2026
+    capco:"Capco", wppmedia:"WPP Media", nice:"NICE", ensono:"Ensono", oliverseapac:"OLIVER", coupang:"Coupang", ethoslife:"Ethos", karya:"Karya",
+    connectwise:"ConnectWise", valtech:"Valtech", smartsheet:"Smartsheet", anaplan:"Anaplan", point72:"Point72", deepintent:"DeepIntent",
+    spacexglobal:"SpaceX", veeamsoftware:"Veeam Software", coherehealth:"Cohere Health", gomotive:"Motive", roboyo:"Roboyo", addepar1:"Addepar",
+    fictiv:"Fictiv", thirdbridge:"Third Bridge", syndigo:"Syndigo", bluevineindia:"Bluevine", guidepoint:"Guidepoint", zoomrx:"ZoomRx",
+    redwoodsoftware:"Redwood Software", freshprints:"Fresh Prints", couchbaseinc:"Couchbase", globalhealthcareexchangeinc:"GHX", konovo:"Konovo",
+    tripactions:"Navan", five9:"Five9", workatbackbase:"Backbase", axicorpfinancialservicesptyltd:"Axi", fivetran:"Fivetran", gruve:"Gruve", rzr:"RZR",
+    blinkhealth:"Blink Health", invoicecloud:"InvoiceCloud", sitimecorporation:"SiTime", zetaglobal:"Zeta Global", galaxydigitalservices:"Galaxy Digital",
+    emergenceai:"Emergence AI", alphasense:"AlphaSense", arcesiumllc:"Arcesium", "66degrees":"66degrees", cannondesign:"CannonDesign",
+    highmetric:"NewRocket", brandtechplus:"Brandtech+", cordance:"Cordance", woolpert:"Woolpert", legion:"Legion", zoominfo:"ZoomInfo", zinnia:"Zinnia",
+    commerceiq:"CommerceIQ", eclinicalsolutions:"eClinical Solutions", gleanwork:"Glean", reltio:"Reltio", knowbe4:"KnowBe4", asteralabs:"Astera Labs",
+    neuraflash:"NeuraFlash", icapitalnetwork:"iCapital", falconx:"FalconX", insurityindia:"Insurity", bottomlinetechnologies:"Bottomline",
+    definitivehcindia:"Definitive Healthcare", abacusinsights:"Abacus Insights", mitratech:"Mitratech", blackduck:"Black Duck", armorcode:"ArmorCode",
+    codalinc:"Codal", airtrunk:"AirTrunk", twinhealth:"Twin Health", conga:"Conga", wizinc:"Wiz", recordedfuture:"Recorded Future", dunnhumby:"dunnhumby",
+    zinnov:"Zinnov", truveta:"Truveta", zyngacareers:"Zynga", taboola:"Taboola", teachforall:"Teach For All", plume:"Plume", dragos:"Dragos",
+    astspacemobile:"AST SpaceMobile", prodigal:"Prodigal", aidashinc:"AiDASH", logicmonitor:"LogicMonitor", jamf:"Jamf",
+    towerresearchcapital:"Tower Research Capital", yugabyte:"YugabyteDB", boomilp:"Boomi", suki:"Suki", modulrfinance:"Modulr", rtbhouse:"RTB House",
+    convera:"Convera", inizio:"Inizio", neweratech:"New Era Technology" },
   lever: { dozee:"Dozee", zopa:"Zopa", loadsmart:"Loadsmart", merklescience: "Merkle Science", wealthfront: "Wealthfront", paytm: "Paytm",
     hevodata: "Hevo Data", porter: "Porter", netomi: "Netomi", zeta: "Zeta", mindtickle: "Mindtickle",
     portcast: "Portcast", drivetrain: "Drivetrain", mactores: "Mactores",
     meesho:"Meesho", cred:"CRED", saviynt:"Saviynt", neuron7:"Neuron7", doxel:"Doxel",
     paytmpayments:"Paytm Payments", veeva:"Veeva", zoox:"Zoox", lyrahealth:"Lyra Health", aledade:"Aledade", nium:"Nium", palantir:"Palantir",
     spotify:"Spotify", gopuff:"Gopuff", lalamove:"Lalamove", ninjavan:"Ninja Van", includedhealth:"Included Health",
-    superside:"Superside", weloglobal:"Welo Global", angellist:"AngelList", kogan:"Kogan", toptal:"Toptal", workwave:"WorkWave", matchgroup:"Match Group", ro:"Ro", houzz:"Houzz", rover:"Rover", fampay:"FamPay" },
+    superside:"Superside", weloglobal:"Welo Global", angellist:"AngelList", kogan:"Kogan", toptal:"Toptal", workwave:"WorkWave", matchgroup:"Match Group", ro:"Ro", houzz:"Houzz", rover:"Rover", fampay:"FamPay",
+    // Hiring in India, added 26 December 2026
+    thinkahead:"AHEAD", gohighlevel:"HighLevel", jumpcloud:"JumpCloud", entrata:"Entrata", wmg:"Warner Music Group", pditechnologies:"PDI Technologies",
+    aeratechnology:"Aera Technology", bpmcpa:"BPM", vendavo:"Vendavo", egen:"Egen", perforce:"Perforce", floqast:"FloQast", shyftlabs:"ShyftLabs",
+    protolabs:"Protolabs", achievers:"Achievers", everbridge:"Everbridge", uei:"Universal Electronics", z1tech:"Z1 Tech", fireworkhq:"Firework",
+    parallelwireless:"Parallel Wireless", turvo:"Turvo", modeln:"Model N" },
   workday: {postman:"Postman"},
   recruitee: { bunq:"bunq", channable:"Channable" },
-  smartrecruiters: { BoschGroup:"Bosch Group", DrReddysLaboratoriesLimited:"Dr. Reddy's Laboratories",
-    AECOM2:"AECOM", NielsenIQ:"NielsenIQ", Eurofins:"Eurofins", SopraSteria1:"Sopra Steria", EgisGroup:"Egis Group",
-    SyngentaGroup:"Syngenta Group", Experian:"Experian", Sutherland:"Sutherland", TurnerTownsend:"Turner & Townsend", SikaAG:"Sika",
-    Ubisoft2:"Ubisoft", IQEQ:"IQ-EQ", Cielo2:"Cielo", Freshworks:"Freshworks", Wise:"Wise", Endava:"Endava", WesternDigital:"Western Digital",
-    AccorHotel:"Accor", NorthwesternMedicine:"Northwestern Medicine", KIPP:"KIPP", Equinox:"Equinox", Entain:"Entain", Primark:"Primark",
-    SWIGGY:"Swiggy", Ramboll3:"Ramboll", AbbVie:"AbbVie", Intuitive:"Intuitive", Nagarro1:"Nagarro", SGS:"SGS", AveryDennison:"Avery Dennison" },
 };
 
 // A source has no configurable host, scheme, path or query. Only the offline
@@ -106,11 +124,9 @@ export function sourceFor(provider, slug, company) {
     greenhouse: "https://boards-api.greenhouse.io/v1/boards/" + slug + "/jobs?content=true&pay_transparency=true",
     lever: "https://api.lever.co/v0/postings/" + slug + "?mode=json",
     recruitee: "https://" + slug + ".recruitee.com/api/offers/",
-    smartrecruiters: "https://api.smartrecruiters.com/v1/companies/" + slug + "/postings",
   }[provider];
   if (typeof url !== "string") throw Error("Unsupported provider");
-  return { provider, slug, company, url, ...(busiest.has(slug) ? { windowDays:busy } : {}), ...(homes[slug] ? { home:homes[slug] } : {}),
-    ...(provider === "smartrecruiters" ? { countries:countries[slug] || ["in"] } : {}) };
+  return { provider, slug, company, url, ...(busiest.has(slug) ? { windowDays:busy } : {}), ...(homes[slug] ? { home:homes[slug] } : {}) };
 }
 
 export const sources = Object.entries(boards).flatMap(([provider, employers]) =>

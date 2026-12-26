@@ -3,6 +3,7 @@ import { OpenSource, repository } from "./OpenSource.jsx";
 import { setAside, unkept, watchNotebook } from "./storage.js";
 import { forgetRanking, prepareRanking } from "./ranking.js";
 import { arriving, loadCatalog, loadText, nearby, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, frugal, withText } from "./catalog.js";
+import { postingKey } from "./openingLinks.js";
 import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
 import { Writer, HiringEditor } from "./Writer.jsx";
 import { JobDrafts, Overview } from "./Application.jsx";
@@ -396,7 +397,7 @@ function Detail({ job, session, view, back, from = "All jobs", action, busy, com
       {listed(job.workplace) && <div><dt>Workplace</dt><dd>{job.workplace}</dd></div>}
       {listed(job.commitment) && <div><dt>Type</dt><dd>{job.commitment}</dd></div>}
       {listed(job.pay) && <div><dt>Pay</dt><dd>{job.pay}</dd></div>}
-      {job.posted && <div><dt>Posted</dt><dd>{job.is_open ? <time dateTime={job.posted} title={date(job.posted)}>{age(job.posted, true)}</time> : "Closed"}</dd></div>}
+      {job.posted && <div><dt>Posted</dt><dd>{live || job.is_open ? <time dateTime={job.posted} title={date(job.posted)}>{age(job.posted, true)}</time> : "Closed"}</dd></div>}
     </dl>
     </> : <>
     <div className="letterhead">
@@ -435,9 +436,9 @@ function Detail({ job, session, view, back, from = "All jobs", action, busy, com
           <button disabled={busy} onClick={() => action("edit")}>Edit job</button>}
         {view !== "hiring" && <button className="primary" onClick={() => action("hiring")}>View hiring</button>}
       </> : <>
-        {live ? (job.is_open && job.url && <a className="employer-link" href={job.url} target="_blank" rel="noopener noreferrer"
+        {live ? (job.url && (job.is_open || postingKey(job.url)) && <a className="employer-link" href={job.url} target="_blank" rel="noopener noreferrer"
           title={"Opens " + job.company + "’s hiring page in a new tab. Nothing is sent automatically."}>
-          {"Apply at " + job.company} <Icon name="outward" /></a>) :
+          {(job.is_open ? "Apply at " : "Check it at ") + job.company} <Icon name="outward" /></a>) :
           job.stage ? <span className="status">{job.stage === "Applied" ? "" : job.stage + " · "}Applied {date(job.submitted)}</span> :
           job.is_open && <button className="primary" disabled={busy} onClick={() => action("apply")}>{job.draft ? "Resume draft" : "Apply for free"}<Icon name="arrow" /></button>}
         {(job.is_open || job.saved) && <button className="save-job" disabled={busy} aria-pressed={job.saved}
@@ -472,7 +473,7 @@ function Detail({ job, session, view, back, from = "All jobs", action, busy, com
     </details>}
     {view === "hiring" && <Applicants job={job} session={session} />}
     <section className="description">
-      {live && !job.is_open && <p className="source-line">{job.description ? job.company + " has taken this down. Here is the copy you saved." : "This job is no longer listed."}</p>}
+      {live && !job.is_open && <p className="source-line">{"This job has left our list, and " + job.company + " may still be hiring for it." + (job.description ? " Here is the copy you saved." : "")}</p>}
       {job.outside && !job.description && <p className="source-line">Add the description under Edit details, and your résumé is compared with it.</p>}
       {live && !job.description && job.is_open ? <p role="status">{session.catalog.stuck ? "The description didn’t load. It’s on " + job.company + "’s own page." : "Loading the description…"}</p> :
         live ? <Posting text={job.description} /> : <><h3>About the role</h3><p className="prose">{job.description}</p></>}

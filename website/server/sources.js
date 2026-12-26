@@ -54,7 +54,7 @@ const workplaces = { onsite: "On-site", remote: "Remote", hybrid: "Hybrid" };
 const types = { fulltime: "Full-time", parttime: "Part-time", intern: "Internship", internship: "Internship", contract: "Contract", temporary: "Temporary" };
 const token = text => String(text || "").toLowerCase().replace(/[\s-]/g, "");
 
-export function normalize({ provider, slug, company, countries, home }, job, now) {
+export function normalize({ provider, slug, company, home }, job, now) {
   let expires, title = job.title, url, description, published, places, workplace, commitment, pay;
   if (provider === "ashby") {
     if (job.isListed !== true) return;
@@ -86,25 +86,6 @@ export function normalize({ provider, slug, company, countries, home }, job, now
       places = [places[0] + ", " + job.country.descriptor];
     commitment = job.timeType;
     workplace = placeMode(job.location);
-  } else if (provider === "smartrecruiters") {
-    if (job.visibility !== "PUBLIC" || job.company?.identifier !== slug || !(countries || ["in"]).includes(job.location?.country)) return;
-    title = job.name;
-    url = job.postingUrl;
-    published = job.releasedDate;
-    const sections = job.jobAd?.sections;
-    // Some employers publish the entire role under qualifications. A
-    // company blurb or application instructions alone are not a job.
-    const sectionText = section => {
-      const body = plain(section?.text || "");
-      return body ? [section.title,body].filter(Boolean).join("\n") : "";
-    };
-    const role = sectionText(sections?.jobDescription);
-    const requirements = sectionText(sections?.qualifications);
-    if (!role && plain(sections?.qualifications?.text || "").length < 120) return;
-    description = [role, requirements, sectionText(sections.additionalInformation)].filter(Boolean).join("\n\n");
-    places = [job.location.fullLocation?.replace(/,\s*,/g,",") || job.location.city || "India"];
-    workplace = job.location.hybrid ? "hybrid" : job.location.remote ? "remote" : "";
-    commitment = job.typeOfEmployment?.label;
   } else if (provider === "recruitee") {
     if (job.status !== "published") return;
     url = job.careers_url;
@@ -182,7 +163,7 @@ async function details(rows, known, signal, stats, read) {
   async function lane() {
     for (const row of queue) {
       const prior = known?.get(row.uid);
-      if (prior && (!row.posted || prior.posted === row.posted)) {
+      if (prior) {
         found.push({ row, prior });
         continue;
       }
@@ -202,37 +183,6 @@ async function details(rows, known, signal, stats, read) {
   }
   await Promise.all(Array.from({ length:3 }, lane));
   return found.sort((a, b) => rows.indexOf(a.row) - rows.indexOf(b.row)).map(({ prior, job }) => prior ? { prior } : job);
-}
-
-// Never follow 'ref' or 'applyUrl' from a listing. Verify company, job and
-// publication again on the detail response. Deleted jobs may race the list.
-async function smartRows(source, now, signal, days, stats, known) {
-  const recent = new Map(), oldest = now - days * 86400000;
-  for (const country of source.countries || ["in"]) {
-    let offset = 0, total, current = true;
-    // Newest first, so stop at the first page that reaches past the window.
-    do {
-      const page = await json(source.url + "?limit=100&country=" + country + "&offset=" + offset,signal);
-      if (!Array.isArray(page.content) || !Number.isInteger(page.totalFound) || page.totalFound < 0 ||
-          (!page.content.length && offset < page.totalFound)) throw failure("incomplete-list");
-      total = page.totalFound;
-      for (const row of page.content) {
-        if (row.visibility !== "PUBLIC" || row.location?.country !== country) continue;
-        const time = Date.parse(row.releasedDate);
-        if (!/^\d+$/.test(row.id) || row.company?.identifier !== source.slug || !Number.isFinite(time)) throw failure("invalid-listing");
-        if (time > oldest) recent.set(row.id, { id:row.id, time, posted:new Date(time).toISOString(), uid:publicId({ ...source, id:row.id }) });
-        else current = false;
-      }
-      offset += page.content.length;
-    } while (current && offset < total && offset < 1000);
-  }
-  const rows = [...recent.values()].sort((a, b) => b.time - a.time);
-  if (rows.length > newest) stats.limited = true;
-  return details(rows.slice(0, newest), known, signal, stats, async ({ id }) => {
-    const detail = await json(source.url + "/" + id,signal);
-    if (detail.id !== id || detail.company?.identifier !== source.slug) throw failure("invalid-detail");
-    return detail.visibility === "PUBLIC" && detail;
-  });
 }
 
 // A large employer's list can be cut to our countries. Some name the country
@@ -294,7 +244,6 @@ async function workdayRows(source, signal, days, stats, known) {
 export async function readBoard(source, now, signal, stats = {}, days = 30, known) {
   let raw;
   if (source.provider === "workday") raw = await workdayRows(source,signal,days,stats,known);
-  else if (source.provider === "smartrecruiters") raw = await smartRows(source,now,signal,days,stats,known);
   else {
     const result = await json(source.url,signal);
     raw = source.provider === "lever" ? result : source.provider === "recruitee" ? result.offers : result.jobs;
@@ -315,7 +264,7 @@ export async function readBoard(source, now, signal, stats = {}, days = 30, know
     let job;
     try { if (row) job = normalize(source,row,now); } catch { /* isolate a malformed posting */ }
     if (!job) { rejected++; continue; }
-    if (/\b(?:talent (?:community|pool|network)|general application|open application|join our talent|expression of interest|future opportunities)\b/i.test(job.title)) continue;
+    if (/\b(?:talent (?:community|pool|network)|general application|open application|join our talent|expression of interest|future opportunit(?:y|ies)|job template)\b/i.test(job.title)) continue;
     jobs.push(job);
   }
   stats.rejected = rejected;

@@ -207,6 +207,10 @@ test("an opening published several times is shown once, under the ID people alre
   const next = await collect(first, start + day, async () => [...copies, elsewhere], board);
   assert.deepEqual(next.jobs.map(job => job.id).sort(), ["greenhouse:b", "greenhouse:d"]);
   assert.deepEqual(next.changes, { added:0, removed:0, expired:0, carried:0 });
+  // A copy too old to show doesn't take the fresh one with it.
+  const stale = { ...copies[0], posted:new Date(start - 90 * day).toISOString() };
+  const mixed = await collect(null, start, async () => [stale, copies[1]], board);
+  assert.deepEqual(mixed.jobs.map(job => job.id), ["greenhouse:b"]);
 });
 
 test("titles and plain-text descriptions read cleanly", () => {
