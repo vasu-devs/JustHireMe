@@ -21,8 +21,9 @@ import { store as database } from "./store.js";
 // and looks in Vercel's cache first. If every crawler visit reached the database,
 // it would never sleep, and Neon's free plan counts the hours it is awake.
 const slice = 1200000, shelves = 256, hour = 3600;
-// Vercel's cache outlives a release. A new name makes one look for a list with facts instead of meeting last week's without.
-const live = "catalog.facts";
+// Vercel's cache outlives a release. When one reads the jobs differently, give this a new name, and publish the list again
+// before it goes live: the release then looks for the new list instead of being handed the one before it.
+const live = "catalog.kinds";
 // What visitors may read from the database itself. 140 MB a day stays inside
 // the free 5 GB a month.
 const dailyKilobytes = 140000;

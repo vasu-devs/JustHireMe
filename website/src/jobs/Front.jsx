@@ -322,7 +322,7 @@ export function Welcome({ state, graph, profile, words, busy, upload, take, type
   const box = useRef(null), sheet = useRef(null), [over, setOver] = useState(false), since = useRef(0);
   const reading = state === "read", marking = reading && !!words;
   const lines = useMemo(() => !reading ? [] : [profile?.goal, ...graph ? linesOf(graph).slice(0, 5).map(unit => unit.text.replace(/\s*·\s*/g, ", ")) : [], profile?.skills].filter(Boolean), [reading, graph, profile]);
-  const page = useMemo(() => markUp(lines, words || []), [lines, words]), marks = page.flat().filter(part => part.on), pace = Math.min(90, 900 / marks.length);
+  const page = useMemo(() => markUp(lines, words || []), [lines, words]), marks = page.flat().filter(part => part.on), pace = Math.min(45, 360 / marks.length);
   useEffect(() => { if (reading) since.current = performance.now(); }, [reading]);
   useEffect(() => {
     if (!marking) return;
@@ -333,7 +333,7 @@ export function Welcome({ state, graph, profile, words, busy, upload, take, type
       page.style.cssText = `position:absolute;margin:0;left:${left + scrollX}px;top:${top + scrollY}px;width:${width}px;height:${height}px`;
       page.dataset.still = "";
       opened({ marks:found, page });
-    }, Math.max(0, 900 - (performance.now() - since.current)) + marks.length * pace + 620);
+    }, Math.max(0, 500 - (performance.now() - since.current)) + marks.length * pace + 360);
     return () => clearTimeout(timer);
   }, [marking]);
   const bring = event => { event.preventDefault(); setOver(false); if (event.dataTransfer.files[0]) take(event.dataTransfer.files[0]); };
