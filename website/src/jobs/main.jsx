@@ -117,7 +117,7 @@ function openInView(menu) {
   if (!menu) return;
   const dock = document.querySelector(".bar nav");
   const floor = dock && getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
-  if (menu.getBoundingClientRect().bottom > floor && menu.parentElement.getBoundingClientRect().top - menu.offsetHeight > 80) menu.dataset.above = "";
+  if (menu.getBoundingClientRect().bottom > floor && menu.parentElement.getBoundingClientRect().top - menu.offsetHeight > 8) menu.dataset.above = "";
 }
 
 function ActionList({ label, children, compact }) {

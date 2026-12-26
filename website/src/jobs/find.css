@@ -165,6 +165,8 @@
     /* And so does applying. */
     .over { scroll-padding:90px 0 96px } .over .paper { padding-bottom:0 } .over-do { order:1; position:sticky; bottom:0; z-index:1; margin:0 -20px; padding:10px 20px max(16px, env(safe-area-inset-bottom)); background:var(--k) }
     .over h3 span { display:block; margin:1px 0 0 } .toast { bottom:max(24px, env(safe-area-inset-bottom)) } .did-you { width:max-content }
+    /* What the page has to say waits above the buttons at the foot of an open job. */
+    body:has(.over-do) :is(.toast, .did-you) { bottom:92px } body:has(.over-do):has(.did-you) .toast { bottom:164px }
     dialog { padding:22px 20px }
   }
   /* No room beside his name: it takes its own line underneath. */
