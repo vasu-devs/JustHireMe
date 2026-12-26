@@ -196,6 +196,7 @@ function SkillList({ value = "", asked, save, refuse, children }) {
 export function Resume({ profile, change, draft, aim, aiming, wants:form, asked = new Map(), actions, underSkills, children }) {
   const [mine, setMine] = useState(profile), held = useRef(profile), waiting = useRef(0), failed = useRef({});
   const [said, setSaid] = useState(null), [opened, setOpened] = useState([]);
+  const kept = useRef(null), byKey = useRef(false);
   // An answer to an older edit never replaces a newer one still on its way.
   useEffect(() => {
     if (waiting.current || Object.keys(failed.current).length) return;
@@ -204,8 +205,10 @@ export function Resume({ profile, change, draft, aim, aiming, wants:form, asked 
   }, [profile]);
   useEffect(() => {
     if (!said || said.wrong) return;
-    const timer = setTimeout(() => setSaid(null), 6000);
-    return () => clearTimeout(timer);
+    // Removing something by keyboard leaves nothing in hand, so hand over Undo. It stays for as long as it is held.
+    if (said.before && byKey.current && document.activeElement === document.body) kept.current.querySelector("button").focus();
+    const timer = setInterval(() => kept.current.contains(document.activeElement) || setSaid(null), 6000);
+    return () => clearInterval(timer);
   }, [said]);
   async function keep(patch, words) {
     const before = Object.fromEntries(Object.keys(patch).map(key => [key, held.current[key] || ""])), all = { ...failed.current, ...patch };
@@ -230,7 +233,7 @@ export function Resume({ profile, change, draft, aim, aiming, wants:form, asked 
   }
   const years = String(mine.years ?? "").trim(), has = kind => mine[kind]?.trim() || opened.includes(kind);
   const wants = [mine.goal, years && years + (Number(years) === 1 ? " year" : " years"), mine.region, mine.workplace].filter(Boolean).join(", ");
-  return <div className="cv">
+  return <div className="cv" onClickCapture={event => { byKey.current = !event.detail; }}>
     <div className="cv-top">
       <h1><Line value={mine.full_name} label="Your name" required max={100} save={save("full_name")} /></h1>
       {actions}
@@ -250,7 +253,7 @@ export function Resume({ profile, change, draft, aim, aiming, wants:form, asked 
       {kinds.filter(kind => !has(kind)).map(kind => <button type="button" className="pill" key={kind} onClick={() => setOpened(list => [...list, kind])}><Icon name="plus" />{parts[kind].add}</button>)}
     </div>}
     {children}
-    <div className="kept" role={said?.wrong ? "alert" : "status"}>
+    <div className="kept" ref={kept} role={said?.wrong ? "alert" : "status"}>
       {said && <p><span>{said.words}</span>
         {said.before && <button type="button" onClick={() => keep(said.before, "Put back")}>Undo</button>}
         {said.again && <button type="button" onClick={() => keep({})}>Try again</button>}

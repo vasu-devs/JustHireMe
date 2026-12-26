@@ -856,6 +856,23 @@ test("My profile is one page: fix a line where it stands, add a job, take one of
   assert.deepEqual(me.wrong, []);
 });
 
+test("someone using only a keyboard who removes a job has Undo in hand, for as long as they need it", async t => {
+  const me = await visitor(t, { path:"#profile" }), { page } = me, titles = page.getByRole("region", { name:"Work", exact:true }).getByRole("textbox", { name:"Job title" });
+  await addResume(me, join(root, "tests/resumes/developer.txt"));
+  await me.go("profile");
+  await titles.first().waitFor();
+  const before = await titles.count();
+  await page.getByRole("button", { name:/^Remove /, includeHidden:true }).first().focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.activeElement?.textContent === "Undo");
+  await page.waitForTimeout(6500);
+  assert.equal(await titles.count(), before - 1);
+  await page.keyboard.press("Enter");
+  await page.getByText("Put back").waitFor();
+  assert.equal(await titles.count(), before);
+  assert.deepEqual(me.wrong, []);
+});
+
 test("a résumé with almost nothing in it can be filled in on the page", async t => {
   const me = await visitor(t, { path:"#profile" }), { page, sheet, button } = me;
   await button("Add your résumé").waitFor();
