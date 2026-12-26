@@ -55,3 +55,10 @@ What the exams don't show:
 - A scan or a photo of a résumé has no text in it, so it can't be read. The site says so and offers to type it in.
 
 After both exams the reader was improved on what they showed. At the end the working sets score between 98.4% and 98.8%, exam 1 scores 97.2% and exam 2 scores 96.9%, with no leaks. `dev` reads the same, 98.8%, in Chromium, Firefox and WebKit.
+
+## Other résumé readers
+
+None of their code is used here, and none has been scored on these files.
+
+- **OpenResume** (AGPL-3.0, like this project) also runs in the browser. Its own source says it only works for single-column résumés in English, and it reads PDFs only.
+- **pyresparser** (GPL-3.0) is Python, so it would need a server, and a résumé here never leaves the device.
