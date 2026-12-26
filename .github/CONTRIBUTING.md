@@ -2,26 +2,13 @@
 
 Thank you for helping build JustHireMe.
 
-JustHireMe is a local-first OSS job intelligence workbench. The goal is not to build a spammy auto-apply machine. The goal is to help users find better jobs, understand fit, and generate stronger application material while keeping their data local.
+The [website](../website/) is the active project. It collects public openings from employers and matches them to a résumé in the browser. Desktop development is on hold. The [desktop guide](../docs/desktop.md) covers existing releases.
 
-## Project Scope
+## Website contributions
 
-The core OSS scope is:
+Start from the latest `main`. Keep each change on a short-lived branch and open a pull request back to `main` as soon as that change is tested. Include the steps you ran and any gaps. Wait for all checks to pass before merging. Publishing the website is a separate step.
 
-- scraping job leads from reliable sources
-- filtering low-quality leads
-- ranking candidate/job fit
-- using graph and vector data for profile-aware matching
-- generating tailored resume, cover letter, and outreach drafts
-- maintaining a local-first desktop experience
-
-Experimental scope:
-
-- browser automation
-- auto-apply
-- form reading/filling
-
-Automation code can be improved, but it should not dominate the main product experience or public docs.
+Follow the [local setup](../README.md#run-the-website-locally) and [website test instructions](../website/LOCAL_FIRST.md#commands). Use fictional profiles and keep the generated job feed out of Git.
 
 ## Code Of Conduct
 
@@ -84,7 +71,7 @@ Prefer small PRs. A good PR usually does one thing:
 
 Avoid mixing unrelated refactors with feature work.
 
-## Local Development Setup
+## Desktop development setup
 
 ### Requirements
 
@@ -186,7 +173,9 @@ Add tests for:
 
 ### UI Changes
 
-At minimum:
+For the website, run the [website checks](../website/LOCAL_FIRST.md#commands) and verify the affected browser flow.
+
+For the desktop app:
 
 - run `npm run typecheck`
 - run `npm test`
