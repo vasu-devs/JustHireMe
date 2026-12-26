@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -8,6 +9,21 @@ import httpx
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from discovery.sources.common import retry_after_seconds
+
+
+# Apify actor ids are "<owner>/<name>" or "<owner>~<name>" slugs. The id goes
+# into the acts/... URL path, so constrain it: a configured actor must not be
+# able to reshape the URL ("..", extra slashes, query or fragment characters).
+# Idea from community PR #163 by @chakkiyar102.
+_SEGMENT = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
+_ACTOR_RE = re.compile(rf"{_SEGMENT}(?:[/~]{_SEGMENT})?")
+
+
+def validate_actor(actor: str) -> str:
+    actor = str(actor or "").strip()
+    if not _ACTOR_RE.fullmatch(actor):
+        raise ValueError(f"APIFY_ACTOR_INVALID: {actor[:80]!r}")
+    return actor
 
 
 @dataclass
@@ -24,6 +40,7 @@ class BoardScanResult:
     reraise=True,
 )
 async def run_actor(actor: str, inp: dict, token: str) -> list:
+    actor = validate_actor(actor)
     async with httpx.AsyncClient(timeout=60) as cx:
         response = await cx.post(
             f"https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items",

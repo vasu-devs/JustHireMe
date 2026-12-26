@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DashboardView } from "./dashboard/DashboardView";
 import { ApplyJobView } from "./apply/ApplyJobView";
-import { JobCard } from "./pipeline/components/JobCard";
+import { PipelineView } from "./pipeline/PipelineView";
 import { ApprovalDrawer } from "./pipeline/components/ApprovalDrawer";
 import { IngestionView } from "./profile/IngestionView";
 import { ProfileView } from "./profile/ProfileView";
@@ -44,6 +44,17 @@ const lead: Lead = {
   source_meta: { seniority_level: "junior" },
 };
 
+function renderPipeline(role: Lead) {
+  return renderToStaticMarkup(
+    <PipelineView
+      leads={[role]} tab="all" api={api} port={1420}
+      openDrawer={vi.fn()} deleteLead={vi.fn()} setView={vi.fn()}
+      scanning={false} reevaluating={false} cleaning={false} loading={false} error={null}
+      onReevaluate={vi.fn()} onStopReevaluate={vi.fn()} onCleanup={vi.fn()}
+    />,
+  );
+}
+
 describe("high-risk component behavioral render coverage", () => {
   it("renders DashboardView with live lead data and primary controls", () => {
     const html = renderToStaticMarkup(
@@ -72,14 +83,15 @@ describe("high-risk component behavioral render coverage", () => {
     expect(html).toContain("Backend Engineer");
   });
 
-  it("renders JobCard and keeps generation CTA visible", () => {
-    const html = renderToStaticMarkup(
-      <JobCard lead={lead} onOpen={vi.fn()} onDelete={vi.fn()} showScore showGenerate port={1420} api={api} />,
-    );
+  it("shows the role on the pipeline and offers package generation in its drawer", () => {
+    const board = renderPipeline(lead);
+    const drawer = renderToStaticMarkup(<ApprovalDrawer j={lead} api={api} onClose={vi.fn()} />);
 
-    expect(html).toContain("Backend Engineer");
-    expect(html).toContain("Generate Package");
-    expect(html).toContain("91%");
+    expect(board).toContain("Backend Engineer");
+    expect(board).toContain("91% match");
+    expect(board).toContain("Remove role");
+    expect(drawer).toContain("Generate Package");
+    expect(drawer).toContain("91/100 match");
   });
 
   it("renders profile and ingestion entry points without crashing", () => {
@@ -151,16 +163,14 @@ describe("high-risk component behavioral render coverage", () => {
       lead_quality_reason: "freshness assumed (recency-constrained source)",
     };
 
-    const cardHtml = renderToStaticMarkup(
-      <JobCard lead={misleadingLead} onOpen={vi.fn()} onDelete={vi.fn()} showScore />,
-    );
+    const board = renderPipeline(misleadingLead);
     const drawerHtml = renderToStaticMarkup(
       <ApprovalDrawer j={misleadingLead} api={api} onClose={vi.fn()} />,
     );
 
-    expect(cardHtml).toContain("15%");
-    expect(cardHtml).not.toContain(">100<");
-    expect(cardHtml).toContain("Posting date unverified");
+    expect(board).toContain("15% match");
+    expect(board).not.toContain("100% match");
+    expect(drawerHtml).toContain("Posting date unverified");
     expect(drawerHtml).toContain("15/100 match");
     expect(drawerHtml).toContain("NOT A FIT SCORE");
     expect(drawerHtml).not.toContain("Lead signal 100");
@@ -169,15 +179,14 @@ describe("high-risk component behavioral render coverage", () => {
 
   it("hides persisted scores from an older matching algorithm", () => {
     const staleLead: Lead = { ...lead, score: 0, score_stale: true, reason: "Score needs re-evaluation" };
-    const cardHtml = renderToStaticMarkup(
-      <JobCard lead={staleLead} onOpen={vi.fn()} onDelete={vi.fn()} showScore />,
-    );
+    const board = renderPipeline(staleLead);
     const drawerHtml = renderToStaticMarkup(
       <ApprovalDrawer j={staleLead} api={api} onClose={vi.fn()} />,
     );
 
-    expect(cardHtml).toContain("NEEDS RE-SCORE");
-    expect(cardHtml).not.toContain("91%");
+    expect(board).not.toContain("91% match");
+    expect(board).not.toContain("84% match");
+    expect(drawerHtml).not.toContain("91/100 match");
     expect(drawerHtml).toContain("older matching engine");
     expect(drawerHtml).toContain("Needs re-score");
   });

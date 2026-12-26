@@ -121,7 +121,7 @@ def _run(script: str, tmp_path, *argv: str) -> subprocess.CompletedProcess:
 
 
 _DONE_CHAINS_DRAFT_READY_THROUGH_APPROVED_TO_APPLIED = """
-import argparse, sqlite3, sys
+import argparse, json, sqlite3, sys
 sys.path.insert(0, "backend")
 sys.path.insert(0, "backend/scripts")
 from pathlib import Path
@@ -149,10 +149,16 @@ import apply_assist
 apply_assist.webbrowser.open = lambda *a, **k: True         # never open a real browser tab in a test
 apply_assist._copy_to_clipboard = lambda *a, **k: True        # never touch the real system clipboard
 
+# A synthetic profile in the test's own temp dir: the real
+# backend/scripts/candidate_profile.json is git-ignored personal data, so a
+# clean checkout (CI) never has it.
+profile_path = Path(sys.argv[1]) / "candidate_profile.json"
+profile_path.write_text(json.dumps({"name": "Test Candidate", "skills": [{"n": "Python"}]}), encoding="utf-8")
+
 rc = apply_assist.cmd_done(argparse.Namespace(
     job_id="z", note="", force=False, db=DEFAULT_DB_PATH,
     drafts_dir=str(Path(sys.argv[1]) / "drafts"),
-    profile="backend/scripts/candidate_profile.json",
+    profile=str(profile_path),
 ))
 assert rc == 0, rc
 

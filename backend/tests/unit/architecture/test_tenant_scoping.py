@@ -15,7 +15,7 @@ current per-file count of unscoped statements. The test fails if:
     tightened (keeps the ratchet honest instead of quietly slack).
 
 So the number can only go down, and it must reach zero before the hosted build
-ships. See ``docs/LAYERS.md`` and ``private/WEB_MIGRATION_LLD.md`` §A1.
+ships. See ``docs/architecture/LAYERS.md`` and ``private/WEB_MIGRATION_LLD.md`` §A1.
 """
 
 from __future__ import annotations

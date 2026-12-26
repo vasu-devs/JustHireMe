@@ -30,8 +30,8 @@ SENIORITY_LEVELS = {"fresher", "junior", "mid", "senior", "unknown"}
 
 # GET /api/v1/leads ships every job lead in one response (the desktop client
 # has no pagination UI -- see useLeads.ts); at ~1.2KB average, full
-# descriptions alone are ~13MB of the ~50MB payload. The list view only ever
-# shows a 3-line-clamped preview (JobCard.tsx); the full text is still
+# descriptions alone are ~13MB of the ~50MB payload. The list only needs
+# a short preview for search. The full text is still
 # available from GET /api/v1/leads/{job_id}, which ApprovalDrawer now fetches
 # when a lead is opened (see its loadFullLead effect).
 _LIST_DESCRIPTION_PREVIEW_CHARS = 600

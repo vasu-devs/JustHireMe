@@ -1,4 +1,4 @@
-"""Executable definition of the layered architecture (see docs/LAYERS.md).
+"""Executable definition of the layered architecture (see docs/architecture/LAYERS.md).
 
 Layer rule, top to bottom — a package may import its own layer and any layer
 BELOW it, never above:

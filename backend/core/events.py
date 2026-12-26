@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 
-EventHandler = Callable[[str, dict[str, Any]], None | Awaitable[None]]
+EventHandler = Callable[[str, dict[str, Any]], Awaitable[None] | None]
 
 SCAN_STARTED = "scan_started"
 SCAN_PROGRESS = "scan_progress"

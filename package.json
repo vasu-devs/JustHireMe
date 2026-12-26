@@ -1,7 +1,7 @@
 {
   "name": "justhireme",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.7.2",
   "description": "Local-first AI job intelligence workbench for scraping, ranking, and tailoring applications.",
   "license": "AGPL-3.0-only",
   "repository": {
@@ -77,7 +77,7 @@
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
-    "@vitest/coverage-v8": "^4.1.7",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.5.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.6.0",
@@ -85,6 +85,6 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.59.4",
     "vite": "^8.0.13",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.12"
   }
 }

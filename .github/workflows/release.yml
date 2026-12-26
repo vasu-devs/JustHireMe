@@ -24,7 +24,9 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # pip-audit currently reports no fixed versions for these transitive ML advisories.
   # Keep the audit strict for all other packages; remove entries as upstream fixes land.
+  # CVE-2026-137940 needs Pillow's ImageMath division, which this app never calls.
   PIP_AUDIT_IGNORE_VULNS: >-
+    CVE-2026-137940
     PYSEC-2024-277 PYSEC-2026-89
     PYSEC-2025-210 PYSEC-2025-194 PYSEC-2025-196 PYSEC-2025-195 PYSEC-2025-193 PYSEC-2025-192
     PYSEC-2026-139 PYSEC-2025-191 PYSEC-2025-197 PYSEC-2025-189 PYSEC-2025-190
@@ -56,7 +58,7 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -74,7 +76,7 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -86,7 +88,7 @@ jobs:
         run: npm run build
 
       - name: Upload frontend dist
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: dist/
@@ -102,7 +104,7 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -154,11 +156,11 @@ jobs:
             Write-Warning "npm audit exited with $auditExit but reported no moderate/high/critical vulnerabilities. Continuing."
           }
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - uses: astral-sh/setup-uv@v8.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
 
@@ -182,16 +184,16 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - uses: astral-sh/setup-uv@v8.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
 
@@ -233,7 +235,7 @@ jobs:
         run: npm run smoke:sidecar
 
       - name: Upload backend sidecar artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-sidecar-windows
           path: |
@@ -241,7 +243,7 @@ jobs:
           retention-days: 1
 
       - name: Upload OTA runtime assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-assets-runtime-windows
           path: release-assets/
@@ -256,16 +258,16 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - uses: astral-sh/setup-uv@v8.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
 
@@ -304,7 +306,7 @@ jobs:
         run: npm run smoke:sidecar
 
       - name: Upload backend sidecar artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-sidecar-macos
           path: |
@@ -312,7 +314,7 @@ jobs:
           retention-days: 1
 
       - name: Upload OTA runtime assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-assets-runtime-macos
           path: release-assets/
@@ -327,16 +329,16 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - uses: astral-sh/setup-uv@v8.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
 
@@ -375,7 +377,7 @@ jobs:
         run: npm run smoke:sidecar
 
       - name: Upload backend sidecar artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-sidecar-linux
           path: |
@@ -383,7 +385,7 @@ jobs:
           retention-days: 1
 
       - name: Upload OTA runtime assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-assets-runtime-linux
           path: release-assets/
@@ -403,7 +405,7 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -418,19 +420,19 @@ jobs:
           workspaces: "src-tauri -> target"
 
       - name: Download backend sidecar
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: backend-sidecar-windows
           path: src-tauri/resources/backend/
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: frontend-dist
           path: dist/
 
       - name: Download Windows runtime pack
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: release-assets-runtime-windows
           path: runtime-assets/
@@ -569,7 +571,7 @@ jobs:
           $lines | Set-Content -Path "$releaseDir\SHA256SUMS-windows.txt" -Encoding utf8
 
       - name: Upload release assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-assets-windows
           path: release-assets/
@@ -587,7 +589,7 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -602,19 +604,19 @@ jobs:
           workspaces: "src-tauri -> target"
 
       - name: Download backend sidecar
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: backend-sidecar-macos
           path: src-tauri/resources/backend/
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: frontend-dist
           path: dist/
 
       - name: Download macOS runtime pack
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: release-assets-runtime-macos
           path: runtime-assets/
@@ -752,7 +754,7 @@ jobs:
           rm "$asset_list"
 
       - name: Upload release assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-assets-macos
           path: release-assets/
@@ -770,7 +772,7 @@ jobs:
         with:
           ref: ${{ env.RELEASE_REF }}
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -803,19 +805,19 @@ jobs:
           workspaces: "src-tauri -> target"
 
       - name: Download backend sidecar
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: backend-sidecar-linux
           path: src-tauri/resources/backend/
 
       - name: Download frontend dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: frontend-dist
           path: dist/
 
       - name: Download Linux runtime pack
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: release-assets-runtime-linux
           path: runtime-assets/
@@ -897,7 +899,7 @@ jobs:
           rm "$asset_list"
 
       - name: Upload release assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-assets-linux
           path: release-assets/
@@ -916,7 +918,7 @@ jobs:
           ref: ${{ env.RELEASE_REF }}
 
       - name: Download release assets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           pattern: release-assets-*
           path: release-assets

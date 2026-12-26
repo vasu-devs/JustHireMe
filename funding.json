@@ -1,0 +1,63 @@
+{
+  "version": "v1.1.0",
+  "entity": {
+    "type": "individual",
+    "role": "maintainer",
+    "name": "Vasudev Siddh",
+    "email": "pls@justhireme.ai",
+    "description": "I'm a developer in India. I created JustHireMe and maintain it.",
+    "webpageUrl": {
+      "url": "https://github.com/vasu-devs"
+    }
+  },
+  "projects": [
+    {
+      "guid": "justhireme",
+      "name": "JustHireMe",
+      "description": "JustHireMe is a free, open-source desktop app that finds jobs, scores them against your own experience and drafts tailored applications. Your profile stays on your own computer. It runs on Windows, macOS and Linux. By December 2026 it had about 2,300 GitHub stars and its installers had been downloaded about 6,900 times.",
+      "webpageUrl": {
+        "url": "https://github.com/vasu-devs/JustHireMe"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/vasu-devs/JustHireMe"
+      },
+      "licenses": [
+        "spdx:AGPL-3.0"
+      ],
+      "tags": [
+        "desktop-app",
+        "jobs",
+        "local-first",
+        "ai",
+        "python",
+        "typescript",
+        "rust"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "bank",
+        "type": "bank",
+        "address": "",
+        "description": "Bank transfer in India. Please email me for the account details."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "maintenance-and-features-2027",
+        "status": "active",
+        "name": "One year of maintenance and new features",
+        "description": "Keep the job sources working as sites change, fix reported bugs, and keep signed releases going for Windows, macOS and Linux. Spend more time each week on new job sources and the features users ask for.",
+        "amount": 25000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "bank"
+        ]
+      }
+    ],
+    "history": []
+  }
+}

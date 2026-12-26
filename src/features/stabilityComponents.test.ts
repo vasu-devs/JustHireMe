@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const dashboard = readFileSync(new URL("./dashboard/DashboardView.tsx", import.meta.url), "utf8");
-const jobCard = readFileSync(new URL("./pipeline/components/JobCard.tsx", import.meta.url), "utf8");
+const pipeline = readFileSync(new URL("./pipeline/PipelineView.tsx", import.meta.url), "utf8");
 const profile = readFileSync(new URL("./profile/ProfileView.tsx", import.meta.url), "utf8");
 const ingestion = readFileSync(new URL("./profile/IngestionView.tsx", import.meta.url), "utf8");
 const errorBoundary = readFileSync(new URL("../shared/components/ErrorBoundary.tsx", import.meta.url), "utf8");
@@ -31,9 +31,9 @@ describe("FIX.md frontend stability contracts", () => {
   });
 
   it("keeps job cards actionable from the pipeline", () => {
-    expect(jobCard).toContain("onDelete");
-    expect(jobCard).toContain("showGenerate");
-    expect(jobCard).toContain("generationApi.generate");
+    expect(pipeline).toContain("openDrawer(lead)");
+    expect(pipeline).toContain("deleteLead(lead.job_id)");
+    expect(approvalDrawer).toContain("generationApi.generate");
   });
 
   it("keeps the profile dossier read surface wired", () => {

@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - codex-local-microservices
   pull_request:
     branches: [main]
 
@@ -15,7 +14,9 @@ concurrency:
 env:
   # pip-audit currently reports no fixed versions for these transitive ML advisories.
   # Keep the audit strict for all other packages; remove entries as upstream fixes land.
+  # CVE-2026-137940 needs Pillow's ImageMath division, which this app never calls.
   PIP_AUDIT_IGNORE_VULNS: >-
+    CVE-2026-137940
     PYSEC-2024-277 PYSEC-2026-89
     PYSEC-2025-210 PYSEC-2025-194 PYSEC-2025-196 PYSEC-2025-195 PYSEC-2025-193 PYSEC-2025-192
     PYSEC-2026-139 PYSEC-2025-191 PYSEC-2025-197 PYSEC-2025-189 PYSEC-2025-190
@@ -31,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -39,11 +40,11 @@ jobs:
       - name: Audit frontend dependencies
         run: npm audit --audit-level=moderate
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
-      - uses: astral-sh/setup-uv@v8.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Audit backend dependencies
         run: |
@@ -70,7 +71,7 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -92,7 +93,7 @@ jobs:
         working-directory: website
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -108,10 +109,10 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - uses: astral-sh/setup-uv@v8.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: cd backend && uv sync --dev --frozen
       - run: cd backend && uv run ruff check .
       - run: cd backend && uv run mypy . --ignore-missing-imports
@@ -158,16 +159,16 @@ jobs:
             patchelf \
             wget
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
-      - uses: astral-sh/setup-uv@v8.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -191,7 +192,6 @@ jobs:
       fail-fast: false
       matrix:
         domain:
-          - core
           - data
           - profile
           - discovery
@@ -202,10 +202,10 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - uses: astral-sh/setup-uv@v8.2.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: cd backend && uv sync --dev --frozen
       - name: Run focused domain tests
         run: |

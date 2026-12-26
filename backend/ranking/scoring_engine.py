@@ -891,7 +891,7 @@ def _cgfe_enabled() -> bool:
 
     Off by default so the incumbent rubric stays the shipped path until CGFE clears
     its comparability/ordering gates. Enable per-process with ``JHM_FIT_ENGINE=cgfe``
-    to shadow or evaluate it. See docs/FIT_EVALUATION_ALGORITHM.md."""
+    to shadow or evaluate it. See docs/architecture/FIT_EVALUATION_ALGORITHM.md."""
     return env.fit_engine() == "cgfe"
 
 

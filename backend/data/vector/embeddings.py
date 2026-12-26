@@ -167,11 +167,12 @@ def _load_onnx_session():
         model_dir = _onnx_model_dir()
         try:
             import onnxruntime as ort
-            from tokenizers import Tokenizer
+            from tokenizers import Padding, Tokenizer, Truncation
 
-            _onnx_tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
-            _onnx_tokenizer.enable_truncation(max_length=128)
-            _onnx_tokenizer.enable_padding(pad_id=0, pad_token="[PAD]", length=128)
+            tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
+            tokenizer.truncation = Truncation(max_length=128)
+            tokenizer.padding = Padding(pad_id=0, pad_token="[PAD]", length=128)
+            _onnx_tokenizer = tokenizer.compile()
 
             sess_options = ort.SessionOptions()
             sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL

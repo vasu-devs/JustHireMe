@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.2 - 2026-12-21
+
+- Restored offline semantic matching with the bundled MiniLM model. In v1.7.1, a tokenizer incompatibility caused the app to fall back to hashing even with the runtime pack installed.
+- First-time offline installs now pick up the model as soon as the runtime pack finishes installing, without a restart.
+- Release checks now run the model on short and long inputs and verify that the packaged app loads it after runtime installation.
+
+## 1.7.1 - 2026-12-20
+
+- Restored AI scoring for providers that skipped prompts containing a cache marker. Groq now uses JSON mode for structured responses.
+- An invalid Apify actor ID no longer interrupts discovery from other sources.
+- Updated dependencies and bundled the time zone data required by the local vector runtime.
+- Removed the unused job cards. Tests now cover the pipeline and job details drawer that people use.
+
 ## 1.7.0 - 2026-09-01
 
 - Guarded, candidate-scoped auto-apply is now integrated into Opportunities. Each candidate must explicitly authorize it and can choose a minimum fit score, daily submission limit, and whether strong-stretch roles are allowed.

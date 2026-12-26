@@ -36,9 +36,12 @@ def _reads_environment(path) -> list[int]:
             if isinstance(value, ast.Name) and value.id == "os":
                 hits.append(node.lineno)
         # from os import environ  /  from os import getenv
-        elif isinstance(node, ast.ImportFrom) and node.module == "os":
-            if any(alias.name in {"environ", "getenv"} for alias in node.names):
-                hits.append(node.lineno)
+        elif (
+            isinstance(node, ast.ImportFrom)
+            and node.module == "os"
+            and any(alias.name in {"environ", "getenv"} for alias in node.names)
+        ):
+            hits.append(node.lineno)
     return hits
 
 

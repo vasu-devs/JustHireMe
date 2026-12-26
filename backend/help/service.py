@@ -9,9 +9,9 @@ from llm import call_raw, resolve_config
 
 _DOCS = (
     "README.md",
-    "docs/windows-release.md",
-    "docs/source-adapters.md",
-    "docs/ARCHITECTURE.md",
+    "docs/release/windows-release.md",
+    "docs/architecture/source-adapters.md",
+    "docs/architecture/ARCHITECTURE.md",
 )
 
 _USER_GUIDE = """
