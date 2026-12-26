@@ -67,10 +67,10 @@
   .narrowed .back svg { width:15px; height:15px }
   .lane.blank .card { background:color-mix(in oklab,var(--k) 26%,#fff); --closed:calc((100% - 580px) / 4); --open:540px; cursor:default }
 
-  @media(max-width:1099px) { .seek { grid-template-columns:minmax(0,1fr) minmax(0,360px) } .find .seek :is(h1, h2) { -webkit-line-clamp:3 } .lane.blank .card { --open:500px; --closed:180px } }
+  @media(max-width:1099px) { .seek:has(.asking) { grid-template-columns:minmax(0,1fr) minmax(0,360px) } .seek:not(:has(.asking)) { grid-template-columns:minmax(0,1fr) } .find .seek :is(h1, h2) { -webkit-line-clamp:3 } .lane.blank .card { --open:500px; --closed:180px } }
   @media(max-width:430px) { .head[data-mine] .lettering { display:none } }
   @media(max-width:760px) {
-    .seek { min-height:0; grid-template-columns:minmax(0,1fr); top:calc(-1 * var(--lift,0px)); gap:0; margin:0 calc(-1 * var(--side)); padding-inline:var(--side) } .seek-title { padding-bottom:9px } .find .seek :is(h1, h2) { font-size:25px }
+    .seek { min-height:0; &, &:has(.asking) { grid-template-columns:minmax(0,1fr) } top:calc(-1 * var(--lift,0px)); gap:0; margin:0 calc(-1 * var(--side)); padding-inline:var(--side) } .seek-title { padding-bottom:9px } .find .seek :is(h1, h2) { font-size:25px }
     .welcome { height:352px; border-radius:26px } .sheet { width:calc(100% - 28px); padding:26px 22px; height:380px; top:22px } .find .sheet h1 { font-size:29px } .sheet > p, .sheet form > p { font-size:16px; margin:10px 0 20px }
     .welcome:not([data-state=ask]) .sheet, .welcome:is(:hover, :focus-within) .sheet { top:18px } .welcome[data-state=read] .sheet { width:calc(100% - 28px); padding:18px 20px } .sheet > div:not(.page-lines), .sheet form > div { flex-wrap:wrap } .sheet > div > span i { display:none }
     .page-lines { line-height:27px; font-size:14.5px }
@@ -101,6 +101,7 @@
   @media(pointer:coarse) {
     .card, .card-face, .front .pill { touch-action:manipulation } .card[data-press] { transition-delay:.04s }
     :is(.card-foot, .skills) .pill { position:relative } :is(.card-foot, .skills) .pill::after { content:""; position:absolute; inset:-4px -2px }
+    :is(.head, dialog) :is(button, a):active { opacity:.5 }
     /* Small words look the same and answer a wider press. */
     :is(.head > button.plain, .head .action-list > button.plain, .lane-head > button.plain, .sheet button.plain, button.skill, .over-link, .posting-switch button.plain) { position:relative }
     :is(.head > button.plain, .head .action-list > button.plain, .open-source, .lane-head > button.plain, .sheet button.plain, button.skill, .over-link, .posting-switch button.plain)::after { content:""; position:absolute; inset:-6px 0 }
