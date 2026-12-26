@@ -677,7 +677,7 @@ function Notebook() {
   const saving = useRef(new Set());
   const [sheet, setSheet] = useState(null);
   const fileInput = useRef(null);
-  const reading = useRef(null);
+  const reading = useRef(null), early = useRef(null);
   const jumpToRole = useRef(null);
   const selectResume = () => fileInput.current.click();
   const editorRevision = useRef();
@@ -756,7 +756,7 @@ function Notebook() {
 
   function reset(nextView = "find", nextFilters = initialFilters) {
     requestedDraft.current = null;
-    reading.current = null;
+    reading.current = early.current = null;
     jumpToRole.current = null;
     restore.current = null;
     stepping.current = 0;
@@ -1349,7 +1349,9 @@ function Notebook() {
   }
 
   async function importResume(file) {
-    if (!file || !overview) return;
+    if (!file) return;
+    // The browser's own storage can still be opening. The résumé waits for it, and the page says it is being read.
+    if (!overview) { early.current = file; return setSheet("reading"); }
     reading.current = file;
     setTarget(null);
     setSheet("reading");
@@ -1373,6 +1375,13 @@ function Notebook() {
       if (reading.current === file) reading.current = null;
     }
   }
+
+  useEffect(() => {
+    const file = early.current;
+    if (!overview || !file) return;
+    early.current = null;
+    importResume(file);
+  }, [overview]);
 
   async function saveProfile({ keepOriginal, ...fields }) {
     const data = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value.trim()])), first = !overview?.personal;
@@ -1547,7 +1556,7 @@ function Notebook() {
   const filtered = narrowed(filters);
   function close() {
     requestedDraft.current = null;
-    reading.current = null;
+    reading.current = early.current = null;
     editorField.current = null;
     setSheet(null);
     setPending(null);

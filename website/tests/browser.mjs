@@ -1056,13 +1056,18 @@ test("every page answers, fits a phone and links only to pages that exist", asyn
   }
 });
 
-test("posting a job asks for what's missing and never claims a false success", async t => {
-  const me = await visitor(t, { path:"#post-job", allow:request => /\/api\/submit-job/.test(request.url()) });
-  const send = me.page.locator("form button.primary").first();
-  await send.waitFor();
+test("posting a job writes an email, and never says it has arrived", async t => {
+  const me = await visitor(t, { path:"#post-job", allow:request => request.url().startsWith("mailto:pls@justhireme.ai") }), { page } = me, send = me.button("Write the email");
   await send.click();
-  assert.ok(await me.page.locator("form :invalid").count(), "it needs its fields");
-  assert.equal(await me.page.locator(".receipt").count(), 0);
+  assert.ok(await page.locator("form :invalid").count(), "it needs its fields");
+  for (const [label, text] of [["Company", "North & Sons"], ["Job title", "Analyst"], ["Location", "Pune"], ["Link to the opening", "https://north.example/jobs/1"]]) await page.getByRole("textbox", { name:label }).fill(text);
+  await page.locator(".permission input").check();
+  await send.click();
+  await page.getByText("Nothing reaches us until you press send there.").waitFor();
+  const link = new URL(await page.getByRole("link", { name:"Open the email again" }).getAttribute("href"));
+  assert.equal(link.pathname, "pls@justhireme.ai");
+  assert.equal(link.searchParams.get("subject"), "A job to post: Analyst at North & Sons");
+  assert.match(link.searchParams.get("body"), /Location: Pune\nLink to the opening: https:\/\/north\.example\/jobs\/1/);
   assert.deepEqual(me.wrong, []);
 });
 
@@ -1197,6 +1202,23 @@ test("a dropped line is never blamed on someone's file, and one dropped download
   await choose();
   await check.waitFor();
   assert.ok(drops.worker < 1, "the dropped download was asked for again");
+  assert.deepEqual(me.wrong, []);
+});
+
+test("a résumé added before the page is ready waits, and is never dropped", async t => {
+  const me = await visitor(t, { front:true, start:context => context.addInitScript(() => {
+    // The browser's own storage takes two seconds to open.
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (...given) => {
+      const real = open(...given), late = new Proxy(real, { get:(target, key) => typeof target[key] === "function" ? target[key].bind(target) : target[key],
+        set:(target, key, value) => { target[key] = key === "onsuccess" ? event => setTimeout(() => value.call(target, event), 2000) : value; return true; } });
+      return late;
+    };
+  }) });
+  await me.page.locator("input[type=file]").first().waitFor({ state:"attached" });
+  await me.page.locator("input[type=file]").first().setInputFiles(join(root, "tests/resumes/classic.pdf"));
+  await me.sheet.waitFor();
+  await me.button(/^Save (?:& see matches|on this device|profile)/, me.sheet).waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
