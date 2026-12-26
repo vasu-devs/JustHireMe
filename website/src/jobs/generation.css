@@ -4,6 +4,7 @@
 .writing-actions strong { margin-right:auto; overflow-wrap:anywhere }
 .writing-mode button { font-size:15px; padding:6px 11px; min-height:36px }
 .writing-mode .plain { color:var(--accent); padding:4px 0; text-align:left; min-height:32px }
+@media(pointer:coarse) { .writing-mode button, .writing-mode .plain { min-height:44px } }
 .writing-mode .forget-key { justify-self:start; font-size:14px; font-weight:400; text-decoration:underline }
 .writing-mode p { color:var(--copy); font-size:15px; margin:0 }
 .writing-mode [role=alert] { color:#943c35 }
@@ -14,7 +15,7 @@ dialog.writer { width:min(790px,96%); scrollbar-width:none }
   padding:clamp(20px,4vw,48px); font:400 17px/1.5 var(--body);
   white-space:pre-wrap; overflow-wrap:anywhere; user-select:text;
 }
-.draft-preview .line-name { font: 800 40px/1 var(--display); margin-bottom:5px }
+.draft-preview .line-name { font: 400 29px/1.15 var(--inky, var(--display)); margin-bottom:5px }
 .draft-preview .line-heading { font-weight:700; color:#244d36; border-bottom:1px solid var(--line); padding-bottom:3px; margin-bottom:6px }
 .draft-preview .line-contact { color:var(--copy) }
 .line-space { height:.7em }
@@ -32,7 +33,7 @@ dialog.writer { width:min(790px,96%); scrollbar-width:none }
 @media(max-width:560px) {
   dialog.writer { padding:16px }
   .writer .doc-export button { flex:1 1 auto; padding:6px 9px }
-  .draft-preview .line-name { font-size:31px }
+  .draft-preview .line-name { font-size:25px }
 }
 
 .writing-mode .key-form { max-width:660px }

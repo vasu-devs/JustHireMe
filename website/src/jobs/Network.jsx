@@ -132,7 +132,7 @@ function Stage({ engine, nodes, selected, select, zoomControls }) {
     e.preventDefault();
   }
   return <>
-    <svg ref={svg} className="network-stage" aria-label="Interactive profile network"
+    <svg ref={svg} className="network-stage" style={{ touchAction:view ? "none" : "pan-y" }} aria-label="Interactive profile network"
       role="group" onPointerDown={down} onPointerMove={move} onPointerUp={up}
       onPointerCancel={up} onLostPointerCapture={up} onKeyDown={keys} onPointerLeave={() => setHover(null)}>
       <g aria-hidden="true">

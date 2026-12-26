@@ -14,7 +14,7 @@
 .graph-title .city { width: 165.75%; left: 50%; transform: translateX(-50%) }
 .network-mode { display: flex; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--card) }
 .network-mode button { min-height: 35px; padding: 6px 14px; border: none; border-radius: 8px; background: none; color: var(--copy) }
-.network-mode button[aria-pressed=true] { background: #edf3ff; color: #264c82 }
+.network-mode button[aria-pressed=true] { background: #f3f3f7; color: #000 }
 .network-mode button:hover { color: var(--accent) }
 .network {
   --thread: #7990ae;

@@ -16,7 +16,7 @@ import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
 import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
 import { ActiveFilters, Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
 import { Blank, Board } from "./Board.jsx";
-import { BlankRows, Front, Seek, Welcome } from "./Front.jsx";
+import { BlankRows, Front, machine, Seek, Welcome } from "./Front.jsx";
 import { bestFor, enoughFor, shownIn, topicRows } from "./rows.js";
 import { DidYouSend, Opened, Places } from "./Opened.jsx";
 import { Logo, hop } from "./Logo.jsx";
@@ -42,11 +42,21 @@ import "./companies.css";
 import "./pages.css";
 import "./find.css";
 import "./front.css";
+import "./my-jobs.css";
+
+// An iPhone zooms the page whenever letters under 16px are typed into. This stops that, and two fingers still zoom.
+if (/iP(hone|od)/.test(navigator.userAgent)) document.querySelector("meta[name=viewport]").content += ", maximum-scale=1";
 
 const device = document.documentElement.hasAttribute("data-demo");
 const demo = device || new URLSearchParams(location.search).get("demo") === "1";
 const live = device && location.protocol !== "file:" && new URLSearchParams(location.search).get("demo") !== "1";
-if (live) document.documentElement.dataset.live = "";
+if (live) {
+  const page = document.documentElement;
+  page.dataset.live = "";
+  page.toggleAttribute("data-touch", matchMedia("(pointer:coarse)").matches);
+  addEventListener("pointerdown", event => page.toggleAttribute("data-touch", event.pointerType === "touch"), true);
+  addEventListener("keydown", event => { if (/^(Tab|Arrow)/.test(event.key)) page.removeAttribute("data-touch"); }, true);
+}
 // Leave the connection to the board before installing the offline package.
 async function prepareOffline() {
   if (!import.meta.env.PROD || !live || !("serviceWorker" in navigator) || navigator.onLine === false) return;
@@ -116,7 +126,7 @@ function openInView(menu) {
   if (!menu) return;
   const dock = document.querySelector(".bar nav");
   const floor = dock && getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
-  if (menu.getBoundingClientRect().bottom > floor && menu.parentElement.getBoundingClientRect().top - menu.offsetHeight > 80) menu.dataset.above = "";
+  if (menu.getBoundingClientRect().bottom > floor && menu.parentElement.getBoundingClientRect().top - menu.offsetHeight > 8) menu.dataset.above = "";
 }
 
 function ActionList({ label, children, compact }) {
@@ -130,7 +140,11 @@ function ActionList({ label, children, compact }) {
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
+    // Going back leaves the menu behind too.
+    const left = () => setExpanded(false);
+    window.addEventListener("popstate", left);
     return () => {
+      window.removeEventListener("popstate", left);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
@@ -949,7 +963,7 @@ function Notebook() {
 
   useLayoutEffect(() => {
     if (!selected || restore.current) return;
-    if (!onWall) window.scrollTo(0, 0);
+    if (!onWall && !keeping) window.scrollTo(0, 0);
     document.querySelector(".paper")?.focus({ preventScroll:true });
   }, [selected]);
 
@@ -979,7 +993,7 @@ function Notebook() {
     restore.current = null;
     const paper = document.querySelector(".paper");
     if (paper && job?.id === position.jobId) paper.scrollTop = position.paperTop;
-    window.scrollTo(0, position.selected && (onWall || !selected) ? position.listTop : position.top);
+    window.scrollTo(0, position.selected && (onWall || keeping || !selected) ? position.listTop : position.top);
   }, [jobs, selected, job]);
 
   function remember() {
@@ -1075,7 +1089,7 @@ function Notebook() {
     setSelected(id);
     setNotice("");
     setError("");
-    if (!onWall) window.scrollTo(0, 0);
+    if (!onWall && !keeping) window.scrollTo(0, 0);
   }
 
   function compareResults(names = []) {
@@ -1131,10 +1145,10 @@ function Notebook() {
   }
 
   function showList() {
-    const previous = document.querySelector(".current .listing, .tile[data-mine]");
+    const previous = document.querySelector(".current .listing");
     setSelected(null);
     // The board never moved, and gives its own tile the focus back.
-    if (onWall) return;
+    if (onWall || keeping) return;
     requestAnimationFrame(() => {
       window.scrollTo(0, listPosition.current);
       previous?.scrollIntoView({ block: "nearest" });
@@ -1553,13 +1567,11 @@ function Notebook() {
       <a href="https://x.com/vasu_devs" rel="noreferrer" target="_blank">@vasu_devs</a></span>
     </footer>;
   const omitted = excluded.reduce((sum, item) => sum + item.count, 0);
-  const jobPage = openings => <Detail key={job.id} {...{ job, session, view, action, busy, write, openings }} choose={openRole} board={overview} back={backToList}
-    edit={editProfile} from={keeping ? "My jobs" : undefined} compare={choices.length > 0 ? () => setSheet("compare") : null} />;
   const myScreen = () => <main className="page">
     {error && <p role="alert">{error}</p>}
-    {!mine ? <><PageTop title="My jobs" leave={() => visit("find")} /><p className="empty" role="status">Opening your jobs…</p></> :
-      <MyJobs rows={mine} job={isOpen ? job : null} choose={row => selectJob(row.id, row)} Mark={Mark} busy={busy} save={keepProgress} remove={bookmark}
-        add={() => startTracking({})} leave={() => visit("find")} history={() => visit("activity")}>{isOpen && jobPage()}</MyJobs>}
+    {!mine ? <div className="kept"><div className="kept-top"><h1>My jobs</h1></div><p role="status">Opening your jobs…</p></div> :
+      <MyJobs rows={mine} job={isOpen ? job : null} choose={row => selectJob(row.id, row)} close={backToList} Mark={Mark} save={keepProgress} remove={bookmark} applied={applied}
+        add={() => startTracking({})} find={() => visit("find")} history={() => visit("activity")}>{(role, progress) => openedJob({ id:role.id, job:role, openings:[role] }, progress)}</MyJobs>}
   </main>;
   // Until the jobs on the page have been compared with the profile, there is nothing to say about what fits.
   const near = compared && jobs.some(row => row.fit?.score >= 1);
@@ -1607,19 +1619,20 @@ function Notebook() {
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !compared ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
     silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
-  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this computer." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
+  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this " + machine + "." : near ? "The more colour, the better it fits. Your résumé never leaves this " + machine + "." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
   const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
   const roleMenu = <ActionList label="More job actions" compact>
-    <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>
+    {!keeping && <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>}
+    {job?.outside && <button className="plain" onClick={() => action("track")}><Icon name="edit" />Edit details</button>}
     {choices.length > 0 && <button className="plain" onClick={() => setSheet("compare")}><Icon name="compare" />Compare</button>}
     <button className="plain" onClick={() => action("contact-for")}><Icon name="mail" />Hiring contact</button>
     {personal && <button className="plain" onClick={() => editProfile("goal")}><Icon name="tools" />Adjust my match</button>}
-    {job?.is_open && !job.stale && <CopyLink job={job} tell={setNotice} />}
+    {job?.is_open && !job.stale && !job.outside && <CopyLink job={job} tell={setNotice} />}
   </ActionList>;
-  const openedJob = role => <Opened key={role.id} role={role} job={job} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
-    addResume={() => action("match")} allFrom={filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />;
+  const openedJob = (role, progress, pass) => <Opened key={role.id} role={role} job={job} progress={progress} pass={pass} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
+    addResume={() => action("match")} allFrom={!keeping && filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />;
   const findScreen = () => <main className="find" aria-busy={filtering || undefined}>
     {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} words={shown} busy={!!aiming}
       upload={() => action("match")} take={importResume} type={() => { setTarget(null); setSheet("profile"); }} aim={aim} opened={from => { unfolding.current = from; setFresh(null); }} />}

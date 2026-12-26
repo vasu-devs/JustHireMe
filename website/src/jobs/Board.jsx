@@ -5,7 +5,7 @@ import { Icon } from "./Icon.jsx";
 
 const making = { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" };
 const tall = 84, gap = 10, least = 282, spare = 6;
-const colours = ["#43b0ff", "#ff9238", "#ff82c6", "#a48dff", "#46dd86"];
+export const colours = ["#43b0ff", "#ff9238", "#ff82c6", "#a48dff", "#46dd86"];
 // Two steps along and one down: neighbours never share a colour, however many stand side by side.
 const colourOf = (at, across) => colours[(at % across * 2 + Math.floor(at / across)) % 5];
 const scraps = ["4% 6%,97% 0,100% 90%,0 100%", "0 0,95% 7%,100% 100%,3% 94%", "2% 0,100% 5%,96% 100%,0 92%", "0 8%,100% 0,97% 93%,4% 100%"];
@@ -56,8 +56,8 @@ function More({ role, profile, waiting, live, save, applied }) {
   </div>;
 }
 
-const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, stage, Mark, shared }) {
-  const { job } = role, kept = lead(role).saved, [seen, setSeen] = useState(false);
+const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, stage, short, Mark, shared }) {
+  const { job } = role, { saved:kept, url } = lead(role), [seen, setSeen] = useState(false), mark = (stage || kept) && <small>{stage || <Icon name="saved" filled />}</small>;
   // Once read, the words stay in the tile, so closing it doesn't blank it.
   if (hot && !seen) setSeen(true);
   return <div className="job" data-at={at} data-lit={hot ? "" : undefined} data-on={hot?.on ? "" : undefined}
@@ -65,10 +65,11 @@ const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, st
     <div className="job-card">
       <button className="job-top" tabIndex={tab ? 0 : -1} aria-label={[job.title + " at " + job.company, shortPay(job.pay), stage || kept && "Saved"].filter(Boolean).join(", ")}>
         <Mark company={job.company} />
-        <span className="job-name"><b data-long={long || undefined}>{headline(job)}</b><span><span>{job.company}</span><Pay job={job} /></span></span>
-        {(stage || kept) && <small>{stage || <Icon name="saved" filled />}</small>}
+        <span className="job-name"><b data-long={long || undefined}>{headline(job)}</b><span><span>{job.company}</span><Pay job={job} />{short && mark}</span>{short && <em><Where role={role} /></em>}</span>
+        {!short && mark}
       </button>
-      {(hot || seen) && <More role={role} live={!!hot?.on} {...shared} />}
+      {short && url && <Apply job={lead(role)} applied={shared.applied}>Apply</Apply>}
+      {!short && (hot || seen) && <More role={role} live={!!hot?.on} {...shared} />}
     </div>
   </div>;
 });
@@ -110,7 +111,7 @@ export function Over({ open, from, colour, close, children }) {
     const sheet = box.current, card = sheet.querySelector(".over-card"), veil = sheet.querySelector(".over-veil");
     let start = null, before = null, speed = 0;
     const lay = down => { card.style.translate = down ? `0 ${down}px` : ""; veil.style.opacity = down ? Math.max(.2, 1 - down / card.offsetHeight) : ""; };
-    const down = event => { const { clientX:x, clientY:y } = event.touches[0]; start = event.touches.length === 1 && innerWidth <= 760 && sheet.scrollTop <= 0 ? { x, y, t:event.timeStamp } : null; before = null; };
+    const down = event => { const { clientX:x, clientY:y } = event.touches[0]; start = event.touches.length === 1 && innerWidth <= 760 && (sheet.scrollTop <= 0 || event.target.closest(".over-head")) ? { x, y, t:event.timeStamp } : null; before = null; };
     const move = event => {
       if (!start) return;
       const { clientX:x, clientY:y } = event.touches[0], far = y - start.y;
@@ -139,7 +140,7 @@ export function Over({ open, from, colour, close, children }) {
   // The page underneath waits, exactly where it was.
   useLayoutEffect(() => {
     if (!open) return;
-    const page = document.documentElement, rest = document.querySelectorAll(".head, .find");
+    const page = document.documentElement, rest = document.querySelectorAll(".head, .find, .page");
     page.style.overflow = "hidden";
     rest.forEach(part => { part.inert = true; });
     return () => { page.style.overflow = ""; rest.forEach(part => { part.inert = false; }); };
@@ -189,7 +190,8 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
   const [moved, setMoved] = useState(0), { roles, late } = useOrder(rows, turn, held, moved), all = useRef(roles);
   all.current = roles;
   const roleOf = node => all.current[+node.dataset.at]?.id;
-  const across = fitting(width), step = tall + gap, wide = (width - gap * (across - 1)) / across - 88;
+  // On a phone a tile already says all it has to, and a press opens the job.
+  const phone = width < 700, across = fitting(width), step = tall + gap, wide = (width - gap * (across - 1)) / across - 88;
   const stages = useMemo(() => new Map((tracker || []).filter(item => item.stage && item.stage !== "Interested").map(item => [item.id, item.stage === "Applied" ? "Sent" : item.stage])), [tracker]);
 
   useLayoutEffect(() => {
@@ -315,7 +317,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
   }
   // The card opens the moment the pointer slows on a tile. A quick pass over the wall only leaves colour behind.
   function move(event) {
-    if (event.pointerType === "touch" || open) return;
+    if (event.pointerType === "touch" || open || phone) return;
     touch.current = false;
     // While tiles are on their way to a new place, no card opens. The one the pointer ends on does.
     const wait = glides.current - performance.now(), { clientX, clientY } = event;
@@ -350,7 +352,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
     const node = event.target.closest(".job");
     if (!node || event.target.closest("button:not(.job-top), a") || getSelection().toString()) return;
     const at = +node.dataset.at;
-    if (touch.current && !(now.current?.on && now.current.id === roles[at].id)) return show(node, { event, tap:true });
+    if (touch.current && !phone && !(now.current?.on && now.current.id === roles[at].id)) return show(node, { event, tap:true });
     setTab(at);
     origin.current = null;
     choose(lead(roles[at]));
@@ -389,14 +391,14 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
   calls.current = { save, applied };
   const shared = useMemo(() => ({ profile, waiting, save:job => calls.current.save(job), applied:job => calls.current.applied(job) }), [profile, waiting]);
   return <>
-    <section className="jobs" aria-label="Open jobs" ref={grid} tabIndex={-1} data-fits={fits || undefined} data-fresh={fresh || undefined}
+    <section className="jobs" aria-label="Open jobs" ref={grid} tabIndex={-1} data-phone={phone || undefined} data-fits={fits || undefined} data-fresh={fresh || undefined}
       style={{ gridTemplateColumns:`repeat(${across},minmax(0,1fr))`, paddingTop:first * step + extra[0], paddingBottom:Math.max(0, lines - end) * step + extra[1] }}
       onPointerDown={event => { touch.current = event.pointerType === "touch"; }} onPointerMove={move} onPointerLeave={leave} onClick={press} onKeyDown={arrows}
       onFocus={event => {
         if (!event.target.matches(".job-top:focus-visible")) return;
         const node = event.target.closest(".job");
         setTab(+node.dataset.at);
-        show(node, { byKey:true });
+        if (!phone) show(node, { byKey:true });
       }}
       onBlur={event => {
         if (!now.current?.byKey || event.currentTarget.contains(event.relatedTarget)) return;
@@ -405,8 +407,8 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
       }}>
       {visible.map((role, i) => {
         const at = first * across + i, by = aside(at);
-        return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : up?.id === role.id ? up : null} by={by} wait={by && Math.min(6, Math.max(0, Math.abs(at - spot) / across - 1)) * 8} tab={tabbed === at} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
-          long={lettered && measure(headline(role.job)) > wide * 1.84} Mark={Mark} shared={shared} />;
+        return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : up?.id === role.id ? up : null} by={by} wait={by && Math.min(6, Math.max(0, Math.abs(at - spot) / across - 1)) * 8} tab={tabbed === at} short={phone} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
+          long={!phone && lettered && measure(headline(role.job)) > wide * 1.84} Mark={Mark} shared={shared} />;
       })}
     </section>
     <Over open={!!open} from={from} colour={origin.current?.colour || colours[0]} close={close}>

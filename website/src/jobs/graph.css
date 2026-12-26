@@ -8,8 +8,8 @@ button.graph-toggle { display: none }
 .graph-options { max-height: calc(100dvh - var(--bar-height) - 120px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b7c4d5 transparent; margin-top: 10px; padding: 4px }
 .graph-options button, .skill-count { display: flex; gap: 10px; justify-content: start; align-items: center; padding: 9px 14px; text-align: left; width: 100%; background: transparent; border: none; min-height: 44px; font-size: 17px; font-weight: 400 }
 .graph-options button > span, .skill-count span { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--copy) }
-.graph-options button:hover { background: #ecf2fb }
-.graph-options button[aria-pressed=true] { color: #264c82; font-weight: 700; background: #edf3ff }
+.graph-options button:hover { background: #f3f3f7 }
+.graph-options button[aria-pressed=true] { color: #000; font-weight: 700; background: #f3f3f7 }
 .graph-options button[aria-pressed=true] span { color: inherit }
 .skill-count { margin-top: 9px; font-size: 15px; border-top: 1px solid var(--line); padding-block: 16px 8px }
 .graph-options p { padding: 8px 14px; color: var(--copy) }
@@ -30,18 +30,18 @@ button.graph-toggle { display: none }
 }
 .graph-entry > div { padding: 0 0 20px; border-bottom: 1px solid var(--line); min-width: 0 }
 .entry-kind { color: var(--copy); font-size: 16px }
-.desk-page .graph-entry h3, .graph-empty h3 { font-size: 25px; margin-block: 2px 0 }
-.graph-entry p, .graph-empty p { margin-top: 6px; max-width: 66ch; font-size: 19px; line-height: 1.55; color: #384558 }
+.desk-page .graph-entry h3, .graph-empty h3 { font-size: 18px; margin-block: 2px 0 }
+.graph-entry p, .graph-empty p { margin-top: 6px; max-width: 66ch; font-size: 15px; line-height: 1.5; color: var(--copy) }
 .entry-skills { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px }
 .entry-skills button, .entry-skills span { font-size: 16px; font-weight: 400; min-height: 36px; padding: 5px 12px; border-radius: 20px; line-height: 1.45; max-width: 100% }
-.entry-skills span { display: inline-flex; align-items: center; gap: 6px; color: #264c82; background: #edf3ff; font-weight: 700 }
+.entry-skills span { display: inline-flex; align-items: center; gap: 6px; color: #fff; background: #000; font-weight: 700 }
 .entry-skills span svg { width: 16px; height: 16px; flex: none }
 .graph-empty { padding: 28px 0 }
 @media (max-width: 760px) {
-  .graph-title button { padding: 8px 10px; font-size: 15px }
+  .graph-title button { padding: 7px 10px; font-size: 14px }
   .relationship { border-top: 1px solid var(--line); padding-top: 22px; display: block }
   .graph-index { background: var(--paper); top: var(--bar-height); padding: 8px 0; z-index: 2; margin: -8px 0 12px }
-  button.graph-toggle { display: flex; width: 100%; font-size: 17px; justify-content: start; min-height: 46px }
+  button.graph-toggle { display: flex; width: 100%; font-size: 14.5px; justify-content: start; min-height: 42px }
   .graph-toggle svg:last-child { margin-left: auto }
   .graph-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg) }
   #skill-index { padding: 10px 0 0 }
@@ -49,20 +49,18 @@ button.graph-toggle { display: none }
   .graph-options { max-height: min(44dvh, 320px) }
   .graph-focus, .graph-entry { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px }
   .graph-focus { grid-template-columns: 36px minmax(0, auto) max-content }
-  .desk-page .graph-focus h2 { font-size: 30px }
-  .graph-focus > span:last-child { font-size: 16px }
+  .desk-page .graph-focus h2 { font-size: 20px }
+  .graph-focus > span:last-child, .entry-kind, .graph-options button { font-size: 13.5px }
   .graph-entry { padding-top: 22px }
   .branch-symbol, .entry-symbol { width: 36px; height: 36px }
   .graph-entry::before { left: 17px }
-  .desk-page .graph-entry h3 { font-size: 23px }
-  .graph-entry p { font-size: 18px }
-  .entry-skills span, .entry-skills button { min-height: 42px }
+  .desk-page .graph-entry h3 { font-size: 16px } .graph-entry p { font-size: 13.5px }
+  .entry-skills span, .entry-skills button { min-height: 38px; font-size: 13.5px }
 }
 
 @media (max-width: 374px) {
   .graph-title button { padding-inline: 8px }
   .graph-title button svg { display: none }
-  .desk-page .graph-title h1 { font-size: 37px }
   .graph-focus { grid-template-columns: 36px minmax(0, 1fr); row-gap: 2px }
   .branch-symbol { grid-row: span 2; align-self: end }
 }

@@ -67,7 +67,7 @@ async function visitor(t, { path = "", width = 1440, height = 900, allow = () =>
   // Most journeys are about the wall of every job. It's one press away from the front page.
   if (!path && !front) await everyJob(page);
   const button = (name, within = page) => within.getByRole("button", typeof name === "string" ? { name, exact:true } : { name });
-  return { context, page, wrong, parts, button, cards:page.locator(".job .job-top, .tiles:not(.past) .tile"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
+  return { context, page, wrong, parts, button, cards:page.locator(".job .job-top, .kept-cards .card-face"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
     search:page.getByLabel("Search jobs", { exact:true }), count:page.locator(".asking output"),
     // Whatever isn't on the header's one line is in its menu.
     async go(key, press = "click") {
@@ -168,9 +168,9 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   await button("Show every job").click();
   await page.waitForFunction(before => document.querySelector(".asking output").innerText === before, all);
   await me.go("saved");
-  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
+  await page.waitForFunction(() => document.querySelector(".kept h1")?.innerText === "My jobs" && document.querySelectorAll(".kept-cards .card-face").length === 1);
   await page.reload();
-  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
+  await page.waitForFunction(() => document.querySelector(".kept h1")?.innerText === "My jobs" && document.querySelectorAll(".kept-cards .card-face").length === 1);
   await cards.first().click();
   await paper.waitFor();
   await page.goBack();
@@ -390,7 +390,7 @@ test("a job that closes while someone is applying is still recorded as sent", as
   await page.locator(".toast[data-shown]").filter({ hasText:"Good luck" }).waitFor();
   await page.keyboard.press("Escape");
   await me.go("saved");
-  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
+  await page.locator(".kept .lane-head h2").filter({ hasText:"Applied" }).waitFor();
   assert.match(await text(page.locator("main")), new RegExp(title));
   assert.deepEqual(me.wrong, []);
 });
@@ -457,7 +457,7 @@ test("someone back from an employer's page is asked once whether they sent it", 
   await paper.waitFor({ state:"detached" });
   await page.locator(".job-top small").filter({ hasText:"Sent" }).waitFor();
   await me.go("saved");
-  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
+  await page.locator(".kept .lane-head h2").filter({ hasText:"Applied" }).waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
@@ -481,7 +481,7 @@ test("the board is usable before every description has arrived", async t => {
   await page.goBack();
   assert.equal(await me.search.inputValue(), "nurse");
   await me.go("saved");
-  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
+  await page.waitForFunction(() => document.querySelector(".kept h1")?.innerText === "My jobs" && document.querySelectorAll(".kept-cards .card-face").length === 1);
   // It was saved before its words were here. They are in the saved copy all the same, for the day the employer closes it.
   await page.waitForTimeout(500);
   latest = (await fixture(Date.now(), rows => rows.forEach((list, slug) => rows.set(slug, list.filter(row => row.title !== title))), "00000000-1111-4222-8333-777777777777")).site;
@@ -506,17 +506,14 @@ test("someone in India reads what is open to them, and the rest of the world whe
   assert.equal(me.parts.length, 1, "only one country is downloaded, not " + me.parts);
   await everyJob(page);
   await cards.nth(5).waitFor();
-  await cards.first().hover();
-  await page.locator(".job[data-on] .job-more").getByText("They want").waitFor();
-  assert.match(await text(page.locator(".job[data-on] .job-more")), /India|Bengaluru|Mumbai/);
+  assert.match(await text(page.locator('.job[data-at="0"] em')), /India|Bengaluru|Mumbai/);
   assert.match(await text(page.locator(".find .sub")), /The ones you can take from India come first/);
   // Further down are jobs somewhere else. The list says what they ask for, and the posting comes when one is opened.
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await settle(page);
-  await cards.last().hover();
-  await page.locator(".job[data-on] .job-more").getByText("They want").waitFor();
   assert.equal(me.parts.length, 1, "looking at a job abroad downloads nothing");
   await cards.last().click();
+  await paper.getByText("They want").waitFor();
   await me.button("The whole posting", paper).click();
   await paper.getByText("We build things people use every day.").waitFor();
   assert.equal(me.parts.length, 2);
@@ -790,7 +787,7 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await page.reload();
   await cards.first().waitFor();
   await me.go("saved");
-  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
+  await page.locator(".kept .lane-head h2").filter({ hasText:"Applied" }).waitFor();
   await cards.filter({ hasText:title }).first().click();
   assert.equal(await page.getByRole("textbox", { name:"Notes" }).inputValue(), "Ask about the team");
   assert.equal(await page.getByLabel("Follow up on").inputValue(), "2030-12-21");
@@ -1290,10 +1287,10 @@ test("the name someone points at stays put, and a click meant for a job never pa
 test("an open job follows a finger down, and its close button stays in reach", async t => {
   if (!server) return t.skip("needs the made-up board");
   const me = await visitor(t, { front:true, width:390, height:640, hasTouch:true, isMobile:true }), { page, context } = me, finger = await context.newCDPSession(page);
-  const pull = async (far, steps, rest = 0) => {
+  const pull = async (far, steps, rest = 0, from = 300) => {
     const touch = (type, y) => finger.send("Input.dispatchTouchEvent", { type, touchPoints:type === "touchEnd" ? [] : [{ x:195, y }] });
-    await touch("touchStart", 300);
-    for (let i = 1; i <= steps; i++) { await touch("touchMove", 300 + far * i / steps); await page.waitForTimeout(16); }
+    await touch("touchStart", from);
+    for (let i = 1; i <= steps; i++) { await touch("touchMove", from + far * i / steps); await page.waitForTimeout(16); }
     await page.waitForTimeout(rest);
     const at = await page.locator(".over-card").evaluate(card => card.getBoundingClientRect().top);
     await touch("touchEnd");
@@ -1309,9 +1306,53 @@ test("an open job follows a finger down, and its close button stays in reach", a
   await page.locator(".over").evaluate(sheet => sheet.scrollTo(0, sheet.scrollHeight));
   const shut = await me.button("Close this job").boundingBox();
   assert.ok(shut.y >= 0 && shut.y < 60, "it is at " + shut.y);
-  await page.locator(".over").evaluate(sheet => sheet.scrollTo(0, 0));
-  await pull(220, 10);
+  const apply = await page.locator(".over-do .pill.black").boundingBox();
+  assert.ok(apply.y > 500 && apply.y + apply.height <= 640, "Apply is at " + apply.y);
+  // The strip along the top pulls it down from any depth. The words under it only scroll.
+  await pull(220, 10, 0, 40);
   await me.paper.waitFor({ state:"detached" });
+  assert.deepEqual(me.wrong, []);
+});
+
+test("a phone takes a double tap, Return and Back for what they mean", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const me = await visitor(t, { front:true, width:320, height:568, hasTouch:true, isMobile:true }), { page } = me, sheet = page.locator("dialog[open]"), cards = page.locator(".rows.mine .card");
+  const within = async (found, what) => { const { y, height } = await found.boundingBox(); assert.ok(y >= 0 && y + height <= 568, what + " is at " + y); };
+  await page.locator(".front .card").first().waitFor();
+  await page.locator("input[type=file]").first().setInputFiles(join(root, "tests/resumes/classic.pdf"));
+  const save = sheet.locator(".sheet-actions .primary"), name = sheet.getByRole("textbox", { name:"Your name", exact:true });
+  await save.waitFor({ timeout:30000 });
+  await name.tap();
+  await page.keyboard.press("Enter");
+  assert.equal(await sheet.count(), 1, "Return only puts the keyboard away");
+  assert.equal(await name.evaluate(input => input === document.activeElement), false);
+  await save.tap();
+  await cards.first().waitFor({ timeout:60000 });
+  await page.waitForTimeout(3500);
+  // On a phone the choice is inside the job, and the job goes away with it.
+  const count = await cards.count(), pass = me.paper.getByRole("button", { name:"Not for me" });
+  assert.equal(await cards.first().locator("button, a").count(), 2, "a card has its own press and Apply");
+  await cards.first().locator(".card-face").tap();
+  await pass.waitFor();
+  await page.waitForTimeout(400);
+  const { x, y, width, height } = await pass.boundingBox(), at = [x + width / 2, y + height / 2];
+  await page.touchscreen.tap(...at);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(...at);
+  await page.getByRole("button", { name:"Bring back the one you passed on" }).waitFor();
+  await me.paper.waitFor({ state:"detached" });
+  assert.equal(await cards.count(), count - 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole("button", { name:"All jobs", exact:true }).tap();
+  await page.locator(".asking .refine").tap();
+  await within(sheet.getByRole("button", { name:"Show results" }), "Show results");
+  await page.keyboard.press("Escape");
+  await sheet.waitFor({ state:"detached" });
+  await page.locator(".head .action-list > button").tap();
+  await page.locator(".head .action-options").waitFor();
+  await page.goBack();
+  await page.locator(".head .action-options").waitFor({ state:"detached" });
   assert.deepEqual(me.wrong, []);
 });
 
@@ -1411,8 +1452,8 @@ test("the front page fits a narrow phone, and no button on a card is cut off", a
   for (const width of [390, 320]) {
     const me = await visitor(t, { front:true, width, height:780, hasTouch:true, isMobile:true }), { page } = me;
     const fits = () => page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll(".card .pill")].filter(item => {
-      const card = item.closest(".card").getBoundingClientRect(), box = item.getBoundingClientRect(), last = item.closest(".card-foot").previousElementSibling?.getBoundingClientRect();
-      return box.right > card.right || box.bottom > card.bottom || last && last.bottom > box.top;
+      const card = item.closest(".card").getBoundingClientRect(), box = item.getBoundingClientRect(), words = [...item.closest(".card").querySelectorAll("b, p, .card-face > span")].map(part => part.getBoundingClientRect());
+      return box.right > card.right || box.bottom > card.bottom || words.some(part => part.right > box.left && part.bottom > box.top && part.top < box.bottom);
     }).map(item => item.closest(".card").innerText)]);
     await page.locator(".front .card").nth(3).waitFor();
     assert.deepEqual(await fits(), [0]);
@@ -1459,13 +1500,12 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await addResume(me);
     await ranked(me);
     await fits("matches");
-    // One touch shows what matters, in place. The next one opens it.
+    // A tile has the place and Apply on it, and one touch opens the rest.
+    const tile = me.page.locator('.job[data-at="1"]'), apart = await tile.evaluate(node => node.querySelector(".job-name").getBoundingClientRect().right <= node.querySelector(".pill").getBoundingClientRect().left);
+    assert.ok(apart, "Apply covers the words at " + width);
+    assert.match(await tile.locator("em").innerText(), /\w/);
     await me.cards.nth(1).tap();
-    await me.page.locator(".job[data-on] .job-more").getByText("You have").waitFor();
-    assert.equal(await me.paper.count(), 0);
-    await fits("job in place");
-    await me.cards.nth(1).tap();
-    await me.paper.waitFor();
+    await me.paper.getByText("You have", { exact:false }).first().waitFor();
     await fits("job");
     await me.button("Résumé", me.paper).tap();
     await me.page.locator(".writer").waitFor();
@@ -1475,7 +1515,7 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.button("Save", me.paper).tap();
     await me.button("Close this job").tap();
     await me.paper.waitFor({ state:"detached" });
-    const line = await me.page.locator(".head").evaluate(node => [...node.children].filter(item => item.getBoundingClientRect().height).map(item => { const { top, height, left, right } = item.getBoundingClientRect(); return { middle:top + height / 2, left, right, words:item.scrollWidth - item.clientWidth }; }));
+    const line = await me.page.locator(".head").evaluate(node => [...node.children].filter(item => item.getBoundingClientRect().height).map(item => { const { top, height, left, right } = item.getBoundingClientRect(), words = document.createRange(); words.selectNodeContents(item); return { middle:top + height / 2, left, right, words:Math.round(words.getBoundingClientRect().width - (right - left)) }; }));
     assert.ok(Math.max(...line.map(item => item.middle)) - Math.min(...line.map(item => item.middle)) < 6, "the header wraps at " + width);
     assert.ok(line.every((item, i) => item.words <= 0 && (!i || item.left - line[i - 1].right > 5)), "the header runs together at " + width);
     assert.ok(await me.button("My profile", me.page.locator(".head")).isVisible(), "the profile left the header at " + width);
@@ -1486,6 +1526,8 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.button("Add to My jobs").tap();
     await me.paper.waitFor();
     await fits("added");
+    await me.button("Close this job").tap();
+    await me.paper.waitFor({ state:"detached" });
     await me.go("profile", "tap");
     await me.page.locator(".wants").tap();
     await me.page.locator("dialog[open]").waitFor();

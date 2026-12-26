@@ -88,9 +88,9 @@
     .cv-sheet, .cv-sheet::before { border-radius:16px } .gaps { order:1; margin-top:20px } .cv-desk .gaps h2 { padding:0 6px } .cv-desk .gaps ul { display:flex; flex-wrap:wrap; margin:0 }
   }
 
-  /* On a phone the dates stand under the job, and 16px letters keep Safari from zooming in. */
+  /* On a phone the dates stand under the job. */
   @media(max-width:760px) {
-    .cv { font-size:16px } .cv h1 { font-size:29px } .cv-sheet { padding:24px 20px 34px } .cv h2 { margin-top:14px }
+    .cv { font-size:14px } .cv h1, .resume-sheet .cv h1 { font-size:22px } .cv h2, .resume-sheet .cv h2 { margin-top:11px; font-size:17px } .cv h3 { font-size:14.5px } .cv-sheet { padding:19px 17px 28px } .tag { height:36px; padding:0 14px; gap:8px; font-size:13.5px } .tag::before { width:12px !important; height:12px !important }
     .cv article { grid-template-columns:minmax(0,1fr) } .cv .dates { grid-area:auto } .cv .tools { right:0; gap:12px; overflow:auto hidden; scrollbar-width:none }
   }
 

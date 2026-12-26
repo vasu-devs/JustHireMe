@@ -61,7 +61,7 @@ export function Contact({ back, sponsor }) {
             </div>
             {sponsor ? <>
               <label>Your name<input name="name" required maxLength={100} autoComplete="name" /></label>
-              <label>What would you like to sponsor?<textarea name="message" rows={4} maxLength={1200} required
+              <label>What would you like to sponsor?<textarea spellCheck name="message" rows={4} maxLength={1200} required
                 placeholder="Tell us about your idea, audience and preferred dates." /></label>
             </> : <>
               <label>Job title<input name="title" maxLength={140} required placeholder="e.g. Product analyst" /></label>

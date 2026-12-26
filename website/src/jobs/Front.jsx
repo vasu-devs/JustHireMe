@@ -46,6 +46,12 @@ function within(names, room) {
   return listing([...shown, ...names.filter(name => !shown.includes(name))], shown.length);
 }
 
+// On a phone a card only tells one job from the next. Why it fits, Save and Not for me are in the job itself.
+const Short = ({ role, applied }) => {
+  const kept = lead(role);
+  return <><p><Where role={role} /></p>{kept.url && <div className="card-foot"><Apply job={kept} applied={applied}>Apply</Apply></div>}</>;
+};
+
 function Why({ role, profile, mine, wanted, waiting, save, applied, pass }) {
   const { job } = role, { have:all, want, watch } = gist(job, profile), kept = lead(role), named = job.title + " at " + job.company;
   // What they narrowed by is said first.
@@ -64,7 +70,7 @@ function Why({ role, profile, mine, wanted, waiting, save, applied, pass }) {
   </>;
 }
 
-function Card({ role, on, gone, late, side, colour, tab, stage, Mark, shared, pass }) {
+function Card({ role, on, gone, late, side, colour, tab, stage, short, Mark, shared, pass }) {
   const { job } = role, title = headline(job), [seen, setSeen] = useState(on), box = useRef(null);
   // A list without facts has a posting from another country fetched once its card is open and in view.
   const missing = on && !job.description && !job.facts;
@@ -80,13 +86,13 @@ function Card({ role, on, gone, late, side, colour, tab, stage, Mark, shared, pa
     <button className="card-face" tabIndex={tab ? 0 : -1} aria-label={[job.title + " at " + job.company, stage].filter(Boolean).join(", ")}>
       <Mark company={job.company} />
       <b data-long={title.length > 34 || undefined}>{title.replace(/\//g, "/\u200b")}</b>
-      <span>{job.company}</span>
-      {stage && <small>{stage}</small>}
+      {short ? <span><span>{job.company}</span><Pay job={job} />{stage && <small>{stage}</small>}</span> : <><span>{job.company}</span>{stage && <small>{stage}</small>}</>}
     </button>
-    <div className="card-why" inert={!on || gone}>{seen && <Why {...shared} role={role} pass={pass} />}</div>
+    <div className="card-why" inert={!on || gone}>{short ? <Short role={role} applied={shared.applied} /> : seen && <Why {...shared} role={role} pass={pass} />}</div>
   </li>;
 }
 
+export const machine = matchMedia("(pointer:coarse)").matches ? "device" : "computer";
 const hue = (at, i) => colours[(at * 2 + i) % 5];
 
 function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
@@ -145,7 +151,6 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
   function away() { clearTimeout(timer.current); tilt(null); }
   function drop(role) {
     if (gone) return;
-    if (phone) return glide(() => pass(role));
     const at = roles.indexOf(role), next = roles[at + 1] || roles[at - 1];
     // The next one opens the same way round, with its buttons where these were.
     if (next && sides.current.has(role.id)) sides.current.add(next.id); else sides.current.delete(next?.id);
@@ -169,7 +174,7 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
     <ul className="cards" ref={list} data-closing={!!gone || undefined} onPointerDown={sink} onPointerMove={move} onPointerLeave={away} onClick={press}
       onFocus={event => { if (event.target.matches(".card-face:focus-visible")) choose(event.target.closest(".card").dataset.role); }}>
       {shown.map((role, i) => <Card key={role.id} role={role} on={phone || role === on} gone={role === gone?.role} late={!there.current.has(role.id)} side={!phone && sides.current.has(role.id)} colour={hue(at, i)}
-        tab={role === on} stage={role.openings.map(item => stages.get(item.id)).find(Boolean) || mine && isStretch(role) && "Stretch"} Mark={Mark} shared={shared} pass={() => drop(role)} />)}
+        tab={role === on} short={phone} stage={role.openings.map(item => stages.get(item.id)).find(Boolean) || mine && isStretch(role) && "Stretch"} Mark={Mark} shared={shared} pass={() => drop(role)} />)}
     </ul>
   </section>;
 }
@@ -251,7 +256,7 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
         const to = card.getBoundingClientRect(), colour = hue(i, j), same = from.marks.filter(mark => mark.colour === colour), pool = same.length ? same : from.marks, scrap = document.createElement("i");
         scrap.style.background = colour;
         layer.append(scrap);
-        moves.push(scrap.animate([place(pool[used++ % pool.length], "3px"), place({ left:to.left, top:to.top + scrollY, width:to.width, height:to.height }, "24px")], { ...timing, delay:i * 70 + j * 24 }).finished);
+        moves.push(scrap.animate([place(pool[used++ % pool.length], "3px"), place({ left:to.left, top:to.top + scrollY, width:to.width, height:to.height }, getComputedStyle(card).borderRadius)], { ...timing, delay:i * 70 + j * 24 }).finished);
       });
       row.dataset.waiting = "";
     });
@@ -291,6 +296,14 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
     origin.current = { id:role.id, colour:getComputedStyle(node).getPropertyValue("--k") };
     choose(lead(role));
   } };
+  // From inside an open job. The job behind the button can't be pressed by the second half of a double tap.
+  function setAside(role) {
+    const jobs = box.current.querySelector(".rows.mine");
+    jobs.inert = true;
+    setTimeout(() => { jobs.inert = false; }, 500);
+    close();
+    pass(role);
+  }
   const more = roles.length - lanes.flat().length, group = (rows, mine) => rows.map((row, i) => <Row key={row.id} {...{ row, width, mine, stages, Mark, pass, all }} at={i} shared={{ ...shared, mine }} />);
   return <div className="front" ref={box} tabIndex={-1} onKeyDown={arrows} onPointerEnter={event => { held.current = event.pointerType === "touch" ? "touch" : true; }}
     onPointerLeave={event => { if (event.pointerType !== "touch") { held.current = false; letGo(); } }}>
@@ -312,7 +325,7 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
     {!best && <><div className="rows all">{group(everyone, false)}</div>
       <button className="pill soft every" onClick={every}>See all {total.toLocaleString()} jobs</button></>}
     <Over open={!!open} from={from} colour={origin.current?.colour || colours[0]} close={close}>
-      {open && children([...best || [], ...everyone.flatMap(row => row.roles)].find(role => role.openings.some(item => item.id === open.id)) || { id:open.id, job:open, openings:[open] })}
+      {open && children([...best || [], ...everyone.flatMap(row => row.roles)].find(role => role.openings.some(item => item.id === open.id)) || { id:open.id, job:open, openings:[open] }, null, phone && best && setAside)}
     </Over>
   </div>;
 }
@@ -349,7 +362,7 @@ export function Welcome({ state, graph, profile, words, busy, upload, take, type
         <div><input name="goal" aria-label="The work you want" autoComplete="off" maxLength={80} defaultValue={profile?.goal} placeholder="Barista, shop assistant, driver" /><button className="pill black" disabled={busy}>{busy ? "Looking…" : "Look again"}</button></div>
       </form> : <>
         <h1>Start with your résumé.</h1>
-        <p>We’ll show you who’s hiring for what you’ve already done. It’s free, and your résumé never leaves this {matchMedia("(pointer:coarse)").matches ? "device" : "computer"}.</p>
+        <p>We’ll show you who’s hiring for what you’ve already done. It’s free, and your résumé never leaves this {machine}.</p>
         <div><button className="pill black add-resume" onClick={upload}>Add your résumé</button><span><i>or drop it here, </i>or <button className="plain" onClick={type}>type it in</button></span></div>
       </>}
     </div>
