@@ -114,6 +114,7 @@ export function stored(meta, store = database, most = dailyKilobytes) {
     list:() => hold(revision, "list", () => joined("list", sizes.list)),
     // Nothing is read for a revision or a part that doesn't exist.
     async part(at, from) {
+      if (!from) return;
       const kept = from === revision ? sizes : from === previous?.revision ? previous : {}, name = at === "skills" ? at : "text." + at, count = at === "skills" ? kept.skills : kept.text?.[at];
       return count && (from === revision ? hold(revision, name, () => joined(name, count)) : joined(name, count, from));
     },
