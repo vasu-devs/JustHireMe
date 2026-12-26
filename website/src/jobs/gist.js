@@ -1,5 +1,6 @@
 // What a tile says about a job, in a few plain words. All of it is read from the
 // posting, or from the match with a résumé. What can't be read is left out.
+import { saysAction } from "./entries.js";
 import { asks } from "./fit.js";
 import { homeCountry, placeName, placeSummary, readPlaces } from "./places.js";
 import { payLabel } from "./pay.js";
@@ -67,6 +68,15 @@ const said = (concern, { years, region, workplace } = {}) => {
 };
 // Two employers in a row write "Python" and "python". Say it once.
 const once = names => names.filter((name, i) => names.findIndex(other => other.toLowerCase() === name.toLowerCase()) === i);
+
+// Prefer an actual responsibility, then a work example that shows a
+// directly requested skill. A headline or a bare list isn't a work example.
+export function reasonFor(fit, wanted = []) {
+  if (!fit || fit.score < 2) return;
+  if (fit.connection) return fit.connection.otherTransfers?.find(({ transfer }) => wanted.includes(transfer.from)) || fit.connection;
+  const examples = fit.proof.filter(({ unit, line }) => /^(?:experience|projects)/.test(unit) && saysAction(line));
+  return examples.find(({ skill }) => wanted.includes(skill)) || examples[0];
+}
 
 // `have` and `want` with a résumé, `want` alone without one.
 export function gist(job, profile) {

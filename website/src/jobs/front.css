@@ -43,8 +43,18 @@
   /* Nothing in a row changes height, and no word moves to another line. Only the widths change. */
   .front { outline:0; padding-top:8px }
   .lane + .lane { margin-top:24px } .rows.mine .lane + .lane { margin-top:10px }
-  .narrowing { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px; margin:0 0 14px } .narrowing p { margin:0; flex:none; color:var(--soft); font-size:15px }
-  .narrowing .skills { display:flex; gap:6px; min-width:0 } .skills .pill { height:36px; border-radius:18px; padding:0 15px; font-size:14.5px; transition:transform .2s var(--spring), background-color .16s, color .16s, opacity .16s }
+  .narrowing { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px; margin:0 0 14px } .narrowing p { margin:0; color:var(--soft); font-size:15px }
+  .narrowing .filter-work { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:7px 0; background:none; color:var(--ink); font:580 15px/1.3 var(--body); text-align:left; overflow-wrap:anywhere }
+  .filter-work svg { flex:none }
+  .filter-work:is(:hover,[aria-expanded=true]) { text-decoration:underline; text-underline-offset:4px }
+  .narrowing .skills { display:flex; align-items:center; flex-wrap:wrap; flex-basis:100%; gap:6px; min-width:0 }
+  .narrowing .skills label { display:inline-flex; align-items:center; gap:7px; padding:6px; font-size:14px; cursor:pointer }
+  .narrowing .skills input { width:16px; height:16px; margin:0; accent-color:var(--ink) }
+  .work-reason { display:block; overflow-wrap:anywhere }
+  .work-reason b { display:block; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .work-reason span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+  .card-why:has(.work-reason) .card-place p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+  .lane[data-phone] .work-reason { margin-top:6px } .skills .pill { height:36px; border-radius:18px; padding:0 15px; font-size:14.5px; transition:transform .2s var(--spring), background-color .16s, color .16s, opacity .16s }
   .find .skills .pill[aria-pressed=true] { background:#000; color:#fff } .skills .pill:disabled { opacity:.36; cursor:default; transform:none; background:var(--rest) }
   .on { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px } .lane > .lane-head { display:flex; align-items:baseline; gap:14px; margin:0 0 9px; min-height:26px; white-space:nowrap }
   .lane > .lane-head h2 { font:400 20px/1.3 var(--inky); font-variant-numeric:lining-nums; white-space:nowrap; letter-spacing:-.018em; margin:0; overflow:hidden; text-overflow:ellipsis; min-width:0 } .lane > .lane-head small { font-size:14.5px; color:var(--soft); flex:none }
@@ -111,7 +121,7 @@
     .cards { flex-direction:column; overflow:visible; margin:0; padding:0 } .card { width:100%; contain:none }
   }
   @media(max-width:1099px) {
-    .narrowing { flex-flow:column nowrap; align-items:stretch } .narrowing .skills { margin:0 calc(-1 * var(--side)); padding:3px var(--side); overflow:auto hidden; scrollbar-width:none; overscroll-behavior-x:contain }
+    .narrowing { gap:6px 10px } .narrowing .filter-work { font-size:14px }
   }
   /* A finger gets the page's own answer to a press, not the browser's flash, and a little more room around small buttons. */
   :is(.front, .over) { -webkit-tap-highlight-color:transparent }

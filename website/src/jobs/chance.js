@@ -1,7 +1,8 @@
 // How likely a job is to be worth someone's time. Five questions, each answered from 0 to 1 and then multiplied, so a job that
 // fails one badly can't buy its way back with the others: is it their kind of work, is it their rung, can they do what it asks,
 // can they take it from where they are, and is it still fresh.
-import { closeness, inPerson, kin, kindsOf, level, loose, plain, rarity, technical } from "./kinds.js";
+import { relatedSkill } from "./work.js";
+import { closeness, inPerson, kindsOf, level, loose, plain, rarity, technical } from "./kinds.js";
 
 const numbered = { i:1, ii:2, iii:2.7, iv:3.5, v:4, 1:1, 2:2, 3:2.7, 4:3.5, 5:4, l1:1, l2:2, l3:2.7, l4:3.4, l5:4 };
 const byYears = years => years <= 1 ? 1 : years <= 2 ? 1.6 : years <= 3 ? 2 : years <= 4 ? 2.4 : years <= 5 ? 2.8 : years <= 7 ? 3.1 : years <= 9 ? 3.6 : 4.2;
@@ -85,7 +86,10 @@ function ofKind(person, title, [head, tail]) {
     if (kind && head && !near) return 0;
     // Two jobs in "operations" may have nothing else in common, so there the words of the title decide.
     if (kind === head && loose.has(kind)) return (.3 + .7 * worded(wanted, title)) * sure(weight);
-    const same = kind && head ? .8 * (tail ? .68 * near + .32 * closeness(kind, tail) : near) + .2 * alike(wanted, title) : .75 * alike(wanted, title);
+    // In "Designer — Finance", finance describes the team. Let it inform
+    // discovery without eclipsing a matching primary occupation.
+    const secondary = head === kind ? .15 : .32;
+    const same = kind && head ? .8 * (tail ? (1 - secondary) * near + secondary * closeness(kind, tail) : near) + .2 * alike(wanted, title) : .75 * alike(wanted, title);
     return same * sure(weight);
   }));
 }
@@ -94,7 +98,7 @@ function ofKind(person, title, [head, tail]) {
 export function creditFor(has) {
   const kept = new Map();
   return name => {
-    if (!kept.has(name)) kept.set(name, has.get(name) ?? .92 * Math.max(0, Math.max(0, ...[...has].map(([own, sure]) => sure * kin(own, name))) - .35));
+    if (!kept.has(name)) kept.set(name, has.get(name) ?? .92 * Math.max(0, Math.max(0, ...[...has].map(([own, sure]) => sure * relatedSkill(own, name))) - .35));
     return kept.get(name);
   };
 }
@@ -121,12 +125,32 @@ function takeable(person, kinds, where) {
 
 // Weights learned from 479 jobs that were graded one by one for twelve invented people, tested each time on a person left out.
 const weights = [1.62, 1.18, 1.53, 2.28, .31], cut = -1.95;
-export function chanceOf(person, job, standing, { asked = [], credit, where = "anywhere", age = NaN, blocked = false }) {
+export function chanceOf(person, job, standing, { asked = [], credit, where = "anywhere", age = NaN, blocked = false, work = 0, specialty }) {
   const { kinds } = standing, kind = ofKind(person, job.title, kinds), level = reachable(person, standing), place = takeable(person, kinds, where);
-  const answers = [kind, level, able(asked, credit, kind), place || .1, Number.isFinite(age) ? .82 + .18 * Math.exp(-age / 45) : .9];
+  // A comparable responsibility adds bounded evidence of ability. Never
+  // change the title, seniority or eligibility tests, even for identical work.
+  const skills = able(asked, credit, kind);
+  // Check both directions. How much of the job is covered, and how much
+  // evidence connects this particular person to its responsibilities?
+  const evidence = specialty ? .55 * specialty.direct + .45 * specialty.context : skills;
+  // The weaker the coverage of mandatory requirements, the less room a
+  // statistical association has to compensate for them.
+  const required = asked.filter(item => item.weight > 1);
+  const support = required.filter(item => credit(item.name) >= .7).length;
+  const unsupported = specialty && !specialty.direct && !specialty.context && !work;
+  const confidence = unsupported ? 0 : Math.min(1, (support + 1) / Math.max(1, required.length));
+  const coverage = skills + .35 * Math.min(evidence - skills, confidence * (1 - skills));
+  const ability = coverage + (1 - coverage) * .32 * work;
+  const answers = [kind, level, ability, place || .1, Number.isFinite(age) ? .82 + .18 * Math.exp(-age / 45) : .9];
   // The last time we looked, a stale job's own site didn't answer. It may be gone.
   const chance = (job.stale ? .85 : 1) / (1 + Math.exp(cut - answers.reduce((sum, answer, i) => sum + weights[i] * Math.log(Math.max(.03, answer)), 0)));
-  return { chance, kind, level, step:blocked ? 0 : stepOf(person, standing, { chance, kind, level, place }) };
+  const step = blocked ? 0 : stepOf(person, standing, { chance, kind, level, place });
+  // Within a step, prefer a minimum the person meets. If several core
+  // requirements are missing, a shared tool alone is weaker evidence than
+  // an example of the same work. Neither adjustment removes a role.
+  const short = person.years !== null && standing.minimum - person.years >= .5;
+  const order = chance * (short ? .9 : 1) * (1 - .2 * (1 - confidence) * (1 - work));
+  return { chance:order, kind, level, step };
 }
 
 // 4 they could take it now, 3 it's close to what they do, 2 it's their own work a rung above them, 1 it shares something, 0 it isn't for them.

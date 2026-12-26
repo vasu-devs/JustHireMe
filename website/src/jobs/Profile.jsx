@@ -1,8 +1,10 @@
-import { profileGraph, sections } from "./fit.js";
-import { marker, wanted } from "./marks.js";
+import { profileGraph, sections, withEvidence } from "./fit.js";
+import { gist } from "./gist.js";
+import { countryHere } from "./places.js";
+import { marker, markSentence, wanted, workExamples } from "./marks.js";
 import { mentions } from "./terms.js";
 import { exportEntries } from "./resume.js";
-import { Marks, Resume } from "./Resume.jsx";
+import { Marks, Notes, Resume } from "./Resume.jsx";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
 import { Welcome } from "./Front.jsx";
@@ -142,22 +144,72 @@ export function Profile(props) {
 }
 
 const jobCount = n => n.toLocaleString() + (n === 1 ? " job" : " jobs");
-// The room the counts will take, held until they are known.
-const blanks = count => <ul aria-hidden="true">{Array.from({ length:count }, (_, i) => <li key={i}><span className="tag" /></li>)}</ul>;
+// The ranked list has the duty number. Read just the selected posting for its words.
+function WorkExample({ example, market, catalog, need, visit }) {
+  const { job, reason, stretch } = example, { line, transfer, skill } = reason;
+  const paired = reason.duty != null;
+  const note = gist(job, market.profile).watch[0] || (stretch && "This role asks for more experience than your résumé shows");
+  const source = useMemo(() => paired && !reason.posting && catalog.jobs.find(row => row.id === job.id), [paired, reason, catalog.jobs, job.id]);
+  useEffect(() => { if (source && !source.description) need(source); }, [source, need]);
+  const posting = useMemo(() => {
+    if (!source?.description) return reason.posting;
+    const match = withEvidence({ ...job, description:source.description }, market).fit.connection;
+    if (match?.line === line && match.duty === reason.duty) return match.posting;
+  }, [source, job, market, reason, line]);
+  return <div className="work-example">
+    <strong>{job.title} at {job.company}</strong>
+    {posting ? <p>“{posting}”</p> : paired && <p>{source && !source.description && !catalog.stuck && catalog.missing?.includes(source.part) ?
+      "Reading the posting…" : "The exact wording of this responsibility is unavailable."}</p>}
+    {transfer && <p>The posting mentions <b>{transfer.to}</b>. Your {transfer.from} experience may help, but your résumé doesn’t list {transfer.to}.</p>}
+    {skill && <p>The posting lists <b>{skill}</b>, which you used in this work.</p>}
+    {note && <p className="work-check">{note}{!/[.!?]$/.test(note) && "."}</p>}
+    <button type="button" className="work-open" onClick={() => visit("find", job.id)}>View job <Icon name="arrow" /></button>
+  </div>;
+}
 
-// Their résumé, marked where jobs ask for what is written on it.
-function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, notice, dropResume, skills, graph }) {
+function LiveProfile({ board, market, catalog, need, edit, fix, upload, erase, visit, notice, dropResume, skills, graph }) {
   const { profile, personal, original } = board, desk = useRef(null), inked = useRef(false);
   // Words typed just before the page went away are on it from the start, and are kept now.
   const [late, setLate] = useState(() => personal ? unkept() : null);
   useEffect(() => { if (late) fix(late).then(() => setLate(null), () => {}); }, []);
   const shown = useMemo(() => late ? { ...profile, ...late } : profile, [profile, late]);
-  // The résumé is here at once. What the open jobs ask for follows when they are ranked.
-  const { asks, gaps } = useMemo(() => market && graph ? wanted(shown, { profile:market.profile, graph:market.graph, roles:market.roles }) : { asks:[], gaps:[] }, [market, graph, shown]);
-  const names = asks.map(ask => ask.skill).join("|"), find = useMemo(() => names ? marker(names.split("|")) : null, [names]);
+  const [mode, setMode] = useState(null), [selected, select] = useState(null);
+  const counts = mode === "skills", showWork = mode === "work";
+  const current = market && !late && market.revision === board.revision;
+  const examples = useMemo(() => current ? workExamples(market, market.profile.region ? "" : countryHere()) : [], [market, current]);
+  const example = examples.find(({ job }) => job.id === selected), line = example?.reason.line;
+  function toggle(view) {
+    const next = mode === view ? null : view;
+    setMode(next);
+    select(next === "work" ? examples[0].job.id : null);
+    setNear(null);
+    setHeld(null);
+  }
+  useLayoutEffect(() => {
+    if (!showWork) return;
+    const button = desk.current?.querySelector(".work-link[aria-expanded=true]");
+    button?.focus({ preventScroll:true });
+    button?.scrollIntoView({ block:"center" });
+  }, [showWork]);
+  // Only annotate the original entry, even when two jobs share a sentence.
+  function note(entry, text) {
+    const match = examples.find(({ reason }) => reason.unit.split(".")[0] === entry && text.includes(reason.line));
+    if (!match) return null;
+    const { job, reason } = match, open = match === example;
+    const label = reason.activity || (reason.duty != null ? "Similar work" : reason.transfer ? "Related tools" : "Skill in use");
+    return <div className="work-note">
+      <button type="button" className="work-link" aria-expanded={open} onClick={() => select(open ? null : job.id)}>
+        {job.company} · {label} <Icon name="down" />
+      </button>
+      {open && <WorkExample {...{ example, market, catalog, need, visit }} />}
+    </div>;
+  }
+  const { asks, gaps } = useMemo(() => market && graph ? wanted(shown, market) : { asks:[], gaps:[] }, [market, graph, shown]);
+  const names = counts && asks.map(ask => ask.skill).join("|");
+  const waiting = !catalog.failed && (market === null || (market && !current));
+  const find = useMemo(() => line ? markSentence(line) : names ? marker(names.split("|")) : null, [line, names]);
   // Kept by name: a fresh count may put it in another place, or take it off the list.
   const [near, setNear] = useState(null), [held, setHeld] = useState(null), on = asks.findIndex(ask => ask.skill === (near ?? held));
-  const waiting = personal && market === null && !catalog.failed;
   useEffect(() => {
     if (!held) return;
     const free = event => { if (event.key === "Escape") setHeld(null); };
@@ -168,14 +220,15 @@ function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, 
   const resume = useMemo(() => personal && <Resume profile={shown} change={fix} aim={() => edit("goal")} />, [personal, shown, fix, edit]);
   // The first time, the marks are drawn one after another, down the page.
   useLayoutEffect(() => {
-    if (!find || inked.current) return;
+    if (!find || line || inked.current) return;
     inked.current = true;
     desk.current?.querySelectorAll(".ink").forEach((mark, i) => mark.style.setProperty("--d", Math.min(i * 45, 900) + "ms"));
-  }, [find]);
+  }, [find, line]);
   // Holding a skill fades everything else, and goes to where it is written if that is out of sight.
   function hold(skill, i) {
     setHeld(held === skill ? null : skill);
     if (held === skill) return;
+
     const found = [...desk.current.querySelectorAll(".ink.m" + i)];
     if (found.some(mark => { const { top, bottom } = mark.getBoundingClientRect(); return top > 0 && bottom < innerHeight; })) return;
     found[0]?.scrollIntoView({ block:"center", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
@@ -187,26 +240,41 @@ function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, 
   </main>;
   return <main className="cv-page">
     {notice && <p role="alert">{notice}</p>}
-    <div className="cv-desk" ref={desk} data-on={on < 0 ? undefined : on}>
-      <aside aria-label="What jobs ask for">
-        {(waiting || asks.length > 0) && <section className="asks"><h2>Skills in demand</h2>
-          <p>Select a skill to find it on your résumé.</p>
-          {waiting ? blanks(5) : <ul>{asks.map(({ skill, jobs }, i) => <li key={skill}>
-            <button type="button" className={"tag m" + i} aria-pressed={held === skill} title="Show where it’s written" onClick={() => hold(skill, i)}
-              onPointerEnter={event => event.pointerType === "mouse" && setNear(skill)} onPointerLeave={() => setNear(null)}>
-              <b>{skill}</b><span className="demand-bar" aria-hidden="true" style={{ "--share":jobs / asks[0].jobs }} />
-              <span>{jobCount(jobs)}</span>
-            </button>
-          </li>)}</ul>}
-        </section>}
-        {(waiting || gaps.length > 0) && <section className="gaps"><h2>Missing from your résumé</h2>
-          {waiting ? blanks(3) : <ul>{gaps.map(({ skill, jobs }) => <li key={skill}>
-            <button type="button" className="tag" title="See the jobs that ask for it" onClick={() => visit("skills")}><b>{skill}</b><span>{jobCount(jobs)}</span><Icon name="next" /></button>
-          </li>)}</ul>}
-        </section>}
+    <div className="cv-desk" ref={desk} data-work={line ? true : undefined} data-on={line || on < 0 ? undefined : on}>
+      <div className="cv-actions">
+        {waiting ? <span role="status">Finding matches…</span> : examples.length > 0 &&
+          <button type="button" className="work-toggle" aria-expanded={showWork} onClick={() => toggle("work")}>
+            {showWork ? "Hide work matches" : "Show " + examples.length + (examples.length === 1 ? " work match" : " work matches")}
+            <Icon name="down" />
+          </button>}
         <button type="button" className="pill black" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}><Icon name="upload" />{original ? "Replace" : "Upload"}<span> résumé</span></button>
-      </aside>
-      <div className="cv-sheet" onClick={() => setHeld(null)}><Marks.Provider value={find}>{resume}</Marks.Provider></div>
+      </div>
+      <div className="cv-sheet" onClick={() => setHeld(null)}>
+        <Notes.Provider value={showWork ? note : null}><Marks.Provider value={find}>{resume}</Marks.Provider></Notes.Provider>
+      </div>
+      {(asks.length > 0 || gaps.length > 0) && <div className="cv-demand">
+        <button type="button" className="work-toggle" aria-expanded={counts}
+          onClick={() => toggle("skills")}>
+          Skill demand and gaps <Icon name="down" />
+        </button>
+        {counts && <div className="cv-counts">
+          {asks.length > 0 && <section className="asks"><h2>Skills in demand</h2>
+            <p>Select a skill to find it on your résumé.</p>
+            <ul>{asks.map(({ skill, jobs }, i) => <li key={skill}>
+              <button type="button" className={"tag m" + i} aria-pressed={held === skill} title="Show where it’s written" onClick={() => hold(skill, i)}
+                onPointerEnter={event => event.pointerType === "mouse" && setNear(skill)} onPointerLeave={() => setNear(null)}>
+                <b>{skill}</b><span className="demand-bar" aria-hidden="true" style={{ "--share":jobs / asks[0].jobs }} />
+                <span>{jobCount(jobs)}</span>
+              </button>
+            </li>)}</ul>
+          </section>}
+          {gaps.length > 0 && <section className="gaps"><h2>Missing from your résumé</h2>
+            <ul>{gaps.map(({ skill, jobs }) => <li key={skill}>
+              <button type="button" className="tag" title="See the jobs that ask for it" onClick={() => visit("skills")}><b>{skill}</b><span>{jobCount(jobs)}</span><Icon name="next" /></button>
+            </li>)}</ul>
+          </section>}
+        </div>}
+      </div>}
     </div>
     <footer>
       <p><Icon name="lock" />Saved in this browser only. Clearing site data removes it.</p>

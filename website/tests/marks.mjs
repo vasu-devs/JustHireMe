@@ -1,7 +1,7 @@
 // The words marked on someone's résumé are the ones the ranking counts, and no others.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { marker, wanted } from "../src/jobs/marks.js";
+import { marker, markSentence, wanted, workExamples } from "../src/jobs/marks.js";
 
 const marked = (skills, text) => marker(skills)(text).filter(piece => piece.skill !== undefined).map(piece => [skills[piece.skill], piece.text]);
 
@@ -40,4 +40,24 @@ test("five asked-for skills that are written on the résumé, and three that are
   assert.deepEqual(wanted(profile, { profile, graph:null, roles:[] }), { asks:[], gaps:[] });
   // A skill they have just taken off the page is no longer said to be on it.
   assert.deepEqual(wanted({ ...profile, skills:"food safety" }, { profile, graph:null, roles }).asks.map(ask => ask.skill), ["food safety"]);
+});
+
+test("work examples prefer paired duties, skip passes, and never turn a bare skill into experience", () => {
+  const line = "Built sales dashboards in Tableau.", unit = "experience1.1";
+  const job = (company, connection, score = 4.5) => ({ id:company, company, title:"Data Analyst", fit:{ score, connection, proof:[] } });
+  const paired = job("One", { line, unit, duty:0 });
+  const same = job("Two", { line, unit, transfer:{ from:"Tableau", to:"Looker" } });
+  const other = job("Three", { line:"Ran jobs on AWS.", unit:"projects1.1", transfer:{ from:"AWS", to:"Azure" } });
+  const bare = job("Four");
+  bare.fit.proof = [{ line:"Excel, Tableau", unit:"experience2.1", skill:"Excel" }];
+  const proof = job("Five");
+  proof.fit.proof = [{ line:"Built charts in Excel.", unit:"experience2.2", skill:"Excel" }];
+  const find = (roles, passed) => workExamples({ roles, passed }).map(({ job }) => job.company);
+  assert.deepEqual(find([same, other, bare, paired, proof]), ["One", "Three"]);
+  assert.deepEqual(find([paired, other], new Set(["One\ndata analyst"])), ["Three"]);
+  assert.deepEqual(find([bare, proof]), ["Five"]);
+  assert.deepEqual(find([bare, job("Blocked", paired.fit.connection, 1.9)]), []);
+  const mark = markSentence(line);
+  assert.deepEqual(mark(line + " Sold reports."), [{ text:line, skill:0 }, { text:" Sold reports." }]);
+  assert.deepEqual(mark("Sold dashboards in Tableau."), []);
 });
