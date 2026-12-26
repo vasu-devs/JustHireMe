@@ -16,12 +16,12 @@ test("search preparation yields for slow work and finishes every description", a
   const jobs = Array.from({ length:400 }, (_, i) => ({
     ...job("Developer " + i),
     get description() {
-      if (++reads === 200) now += 10;
+      if (++reads === 192) now += 10;
       return i === 399 ? "Requirements: React." : "";
     },
   }));
   const preparing = prepareSearch(jobs);
-  assert.equal(reads, 200, "fast rows do not cost a timer, slow work gives the page a turn");
+  assert.equal(reads, 192, "fast rows do not cost a timer, slow work gives the page a turn");
   await preparing;
   assert.equal(reads, jobs.length);
   assert.deepEqual(titles(await search(jobs, "react")), ["Developer 399"]);

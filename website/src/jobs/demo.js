@@ -116,8 +116,8 @@ function wordsOf(jobs, key) {
 export async function prepareSearch(jobs) {
   for (let i = 0, since = performance.now(); i < jobs.length; i++) {
     void textOf(jobs[i]).text;
-    if (i + 1 < jobs.length && performance.now() - since >= 4) {
-      await (globalThis.scheduler?.yield?.() ?? pause());
+    if ((i + 1) % 16 === 0 && i + 1 < jobs.length && performance.now() - since >= 4) {
+      await pause();
       since = performance.now();
     }
   }
