@@ -143,7 +143,7 @@ export function Profile(props) {
 
 const jobCount = n => n.toLocaleString() + (n === 1 ? " job" : " jobs");
 // The room the counts will take, held until they are known.
-const blanks = widths => <ul aria-hidden="true">{widths.map(width => <li key={width}><span className="tag" style={{ width }} /></li>)}</ul>;
+const blanks = count => <ul aria-hidden="true">{Array.from({ length:count }, (_, i) => <li key={i}><span className="tag" /></li>)}</ul>;
 
 // Their résumé, marked where jobs ask for what is written on it.
 function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, notice, dropResume, skills, graph }) {
@@ -189,18 +189,22 @@ function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, 
     {notice && <p role="alert">{notice}</p>}
     <div className="cv-desk" ref={desk} data-on={on < 0 ? undefined : on}>
       <aside aria-label="What jobs ask for">
-        {(waiting || asks.length > 0) && <section className="asks"><h2>Jobs are asking for</h2>
-          {waiting ? blanks([158, 142, 174, 150, 166]) : <ul>{asks.map(({ skill, jobs }, i) => <li key={skill}>
+        {(waiting || asks.length > 0) && <section className="asks"><h2>Skills in demand</h2>
+          <p>Select a skill to find it on your résumé.</p>
+          {waiting ? blanks(5) : <ul>{asks.map(({ skill, jobs }, i) => <li key={skill}>
             <button type="button" className={"tag m" + i} aria-pressed={held === skill} title="Show where it’s written" onClick={() => hold(skill, i)}
-              onPointerEnter={event => event.pointerType === "mouse" && setNear(skill)} onPointerLeave={() => setNear(null)}><b>{skill}</b>{jobCount(jobs)}</button>
+              onPointerEnter={event => event.pointerType === "mouse" && setNear(skill)} onPointerLeave={() => setNear(null)}>
+              <b>{skill}</b><span className="demand-bar" aria-hidden="true" style={{ "--share":jobs / asks[0].jobs }} />
+              <span>{jobCount(jobs)}</span>
+            </button>
           </li>)}</ul>}
         </section>}
-        {(waiting || gaps.length > 0) && <section className="gaps"><h2>Not on it yet</h2>
-          {waiting ? blanks([190, 172, 164]) : <ul>{gaps.map(({ skill, jobs }) => <li key={skill}>
-            <button type="button" className="tag" title="See the jobs that ask for it" onClick={() => visit("skills")}><b>{skill}</b>{jobCount(jobs)}</button>
+        {(waiting || gaps.length > 0) && <section className="gaps"><h2>Missing from your résumé</h2>
+          {waiting ? blanks(3) : <ul>{gaps.map(({ skill, jobs }) => <li key={skill}>
+            <button type="button" className="tag" title="See the jobs that ask for it" onClick={() => visit("skills")}><b>{skill}</b><span>{jobCount(jobs)}</span><Icon name="next" /></button>
           </li>)}</ul>}
         </section>}
-        <button type="button" className="pill black" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}>{original ? "Replace" : "Upload"}<span> résumé</span></button>
+        <button type="button" className="pill black" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}><Icon name="upload" />{original ? "Replace" : "Upload"}<span> résumé</span></button>
       </aside>
       <div className="cv-sheet" onClick={() => setHeld(null)}><Marks.Provider value={find}>{resume}</Marks.Provider></div>
     </div>
