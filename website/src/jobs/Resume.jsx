@@ -19,7 +19,7 @@ const settled = act => setTimeout(act, 180);
 
 // Words that become a box when pressed, in the same place and the same letters.
 // The hidden copy in data-text gives the box its size in every browser.
-function Line({ value = "", save, label, hint = label, className = "", required, paragraphs, max = 600, id, mode, enter, erase, left }) {
+function Line({ value = "", save, label, hint = label, className = "", required, paragraphs, max = 600, id, mode, fill = "off", enter, erase, left }) {
   const [text, setText] = useState(value), box = useRef(null), kept = useRef(value), now = useRef();
   now.current = { text, save };
   useEffect(() => { if (value === kept.current) return; kept.current = value; setText(value); }, [value]);
@@ -56,7 +56,8 @@ function Line({ value = "", save, label, hint = label, className = "", required,
     }
   }
   return <span className={"line " + className} data-text={text || hint} data-empty={!text || undefined}>
-    <textarea ref={box} rows={1} value={text} aria-label={label} placeholder={hint} required={required} maxLength={max} data-id={id} inputMode={mode} autoComplete="off" spellCheck={false}
+    <textarea ref={box} rows={1} value={text} aria-label={label} placeholder={hint} required={required} maxLength={max} data-id={id} inputMode={mode} autoComplete={fill} autoCapitalize={mode && "none"}
+      enterKeyHint={enter || paragraphs ? "enter" : "done"} spellCheck={max > 1000}
       onChange={event => setText(event.target.value)} onKeyDown={press} onBlur={() => { keep(); left?.(now.current.text.trim()); }} />
   </span>;
 }
@@ -235,14 +236,14 @@ export function Resume({ profile, change, draft, aim, aiming, wants:form, asked 
   const wants = [mine.goal, years && years + (Number(years) === 1 ? " year" : " years"), mine.region, mine.workplace].filter(Boolean).join(", ");
   return <div className="cv" onClickCapture={event => { byKey.current = !event.detail; }}>
     <div className="cv-top">
-      <h1><Line value={mine.full_name} label="Your name" required max={100} save={save("full_name")} /></h1>
+      <h1><Line value={mine.full_name} label="Your name" fill="name" required max={100} save={save("full_name")} /></h1>
       {actions}
     </div>
     <button type="button" className="wants" title="Change the work you want" aria-expanded={form && !!aiming} onClick={aim}>{wants || "Say what work you want"}</button>
     {form}
     <div className="reach">
-      <Line value={mine.email} label="Email" hint="Add your email" mode="email" max={254} save={save("email")} />
-      <Line value={mine.phone} label="Phone" hint="Add your phone" mode="tel" max={40} save={save("phone")} />
+      <Line value={mine.email} label="Email" hint="Add your email" mode="email" fill="email" max={254} save={save("email")} />
+      <Line value={mine.phone} label="Phone" hint="Add your phone" mode="tel" fill="tel" max={40} save={save("phone")} />
       <Line value={mine.portfolio?.replace(/^https:\/\//, "")} label="Link" hint="Add a link" mode="url" max={500} save={saveLink} />
     </div>
     <Line className="intro" value={mine.introduction} label="About you" hint="A sentence or two about you" paragraphs max={1800} save={save("introduction")} />

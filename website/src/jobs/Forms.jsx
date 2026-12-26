@@ -171,7 +171,7 @@ function Wants({ profile }) {
   return <>
     <div className="pair">
       <label>Target role<input name="goal" maxLength={120} defaultValue={profile.goal} placeholder="Designer" /></label>
-      <label>Years of experience<input name="years" type="number" min="0" max="80" step="0.5" defaultValue={profile.years} /></label>
+      <label>Years of experience<input name="years" type="number" inputMode="decimal" min="0" max="80" step="0.5" defaultValue={profile.years} /></label>
     </div>
     <Preferences profile={profile} session={{ live:true }} />
   </>;
@@ -187,11 +187,17 @@ function ResumeEditor({ profile, close, submit, imported, replacing, fromProfile
   const change = async fields => { setDraft(old => ({ ...old, ...fields })); setEdited(true); };
   // A half typed line already counts as an edit.
   const typed = ({ target }) => { setEdited(true); if (target.name) setDraft(old => ({ ...old, [target.name]:target.value })); };
+  // Return finishes a line. Only the button at the foot saves the whole résumé.
+  function finish(event) {
+    if (event.key !== "Enter" || event.defaultPrevented || !event.target.matches("input")) return;
+    event.preventDefault();
+    event.target.blur();
+  }
   return <Sheet editor title={imported ? "Check your résumé" : profile ? "Edit profile" : "Create my profile"} className="resume-sheet" close={close} changed={edited || undefined}
     action={imported && !fromProfile ? "Save & see matches" : "Save on this device"} submit={values => submit({ ...draft, ...values })}>
     <p>{imported ? "This is what we read. Press anything to fix it." : "Press a line and type."}{replacing && " Saving replaces your profile and the résumé you had. Your saved jobs and notes stay."}
       {profile?.dropped > 0 && " It’s a long one, so the last " + (profile.dropped === 1 ? "entry" : profile.dropped + " entries") + " didn’t fit. Check your older work."}</p>
-    <div onInput={typed}>
+    <div onInput={typed} onKeyDown={finish}>
       <Resume draft profile={draft} change={change} aim={() => setWants(!wants)} aiming={wants} wants={<div className="wants-form" hidden={!wants}><Wants profile={draft} /></div>} />
     </div>
     {imported && <label className="check"><input type="checkbox" name="keepOriginal" defaultChecked />Keep the original file in this browser too</label>}

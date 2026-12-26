@@ -29,8 +29,8 @@
   .cv li { position:relative; padding-left:17px } .cv li::before { content:""; position:absolute; left:3px; top:.83em; width:5px; height:5px; border-radius:50%; background:#000; opacity:.4 }
   .cv li .line::after, .cv li .line textarea { padding-block:3px }
 
-  .cv .tools { position:absolute; left:170px; bottom:1px; display:flex; gap:16px; opacity:0; transition:opacity .14s }
-  .cv article:focus-within .tools { opacity:1 } @media(hover:hover) { .cv article:hover .tools { opacity:1 } }
+  .cv .tools { position:absolute; left:170px; bottom:1px; display:flex; gap:16px; opacity:0; pointer-events:none; transition:opacity .14s }
+  .cv article:focus-within .tools { opacity:1; pointer-events:auto } @media(hover:hover) { .cv article:hover .tools { opacity:1; pointer-events:auto } }
   .cv :is(.tools, .quiet, .kept) button { min-height:24px; padding:0; border:0; background:none; color:var(--soft); font:500 14px/1.3 var(--body); white-space:nowrap }
   .cv :is(.tools, .quiet, .kept) button:hover:not(:disabled) { background:none } .cv :is(.tools, .quiet) button:hover:not(:disabled) { color:#000 }
   .cv h2 .add { width:32px; height:32px; min-height:0; padding:0; border:0; border-radius:50%; background:none; color:var(--soft) } .cv h2 .add:hover { background:var(--rest); color:#000 } .cv h2 .add svg { width:17px; height:17px; stroke-width:2.4 }
@@ -71,7 +71,15 @@
   @media(max-width:760px) {
     .cv { font-size:16px } .cv h1 { font-size:26px } .cv-top { gap:12px } .cv-top .pill { height:36px; padding:0 15px } .cv-top .pill { gap:4px } .cv-top .pill span { display:none }
     .cv article { grid-template-columns:minmax(0,1fr); padding-bottom:30px } .cv article:last-child { padding-bottom:26px } .cv .tools { left:0; right:0; bottom:3px; gap:12px; overflow:auto hidden; scrollbar-width:none }
-    .cv .quiet button, .cv .tools button { min-height:32px }
+  }
+
+  /* A finger needs 40px. Lines of text get a little more room, and buttons take a press around them. */
+  @media(max-width:760px), (pointer:coarse) {
+    .cv .line::after, .cv .line textarea, .cv li .line::after, .cv li .line textarea { padding-block:5px } .cv h1 .line::after, .cv h1 .line textarea { padding-block:6px } .cv button.wants { min-height:40px; margin-top:0 } .cv li::before { top:15px }
+    .cv-top .pill, .cv .more-parts .pill { height:40px } .cv h2 .add { width:42px; height:42px; margin-block:-3px } .cv .quiet { gap:0 20px } .cv .quiet button, .resume-sheet .check { min-height:40px }
+    .cv article, .cv article:last-child { padding-bottom:30px } .cv article:focus-within { z-index:1 } .cv .tools { bottom:-10px; align-items:start } .cv .tools button { min-height:40px; padding:2px 0 20px }
+    .cv .chip { min-width:44px; min-height:40px; border-radius:20px } .cv .chip .line { flex:1 0 auto; min-width:40px; max-width:100%; border-radius:20px } .cv .chip .line::after, .cv .chip .line textarea { padding-block:8px 9px }
+    .cv .chip > button { right:6px; top:6px } :is(.cv .chip > button, .cv .kept button)::after { content:""; position:absolute; inset:-8px } .cv .kept button { position:relative }
   }
   @media(prefers-reduced-motion:reduce) { .cv *, .cv .kept p { transition:none !important; animation:none !important } }
 }

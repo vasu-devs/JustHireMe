@@ -856,6 +856,37 @@ test("My profile is one page: fix a line where it stands, add a job, take one of
   assert.deepEqual(me.wrong, []);
 });
 
+test("a finger never lands on a button it can't see, and Return never saves a résumé that is still being checked", async t => {
+  const me = await visitor(t, { path:"#profile", width:320, height:640, hasTouch:true, isMobile:true }), { page, sheet } = me;
+  await me.button("Add your résumé").waitFor();
+  await page.locator("input[type=file]").first().setInputFiles(join(root, "tests/resumes/developer.txt"));
+  await sheet.locator(".cv").waitFor();
+  await sheet.locator(".wants").tap();
+  const role = sheet.getByLabel("Target role");
+  await role.fill("Staff Engineer");
+  await role.press("Enter");
+  await page.waitForTimeout(500);
+  assert.ok(await sheet.isVisible(), "the résumé was saved before anyone said so");
+  assert.equal(await page.evaluate(() => document.activeElement.name), undefined, "the keyboard is put away");
+  await sheet.getByRole("button", { name:/^Save/ }).tap();
+  await sheet.waitFor({ state:"detached" });
+  await me.go("profile");
+  await page.locator(".cv").waitFor();
+  assert.match(await page.locator(".cv .wants").innerText(), /^Staff Engineer/);
+  const hidden = await page.evaluate(() => [...document.querySelectorAll(".cv .tools button")].filter(button => {
+    button.scrollIntoView({ block:"center" });
+    const { left, top, width, height } = button.getBoundingClientRect();
+    return [.1, .5, .9].some(part => document.elementFromPoint(left + width / 2, top + height * part) === button);
+  }).length);
+  assert.equal(hidden, 0);
+  await page.getByRole("textbox", { name:"Job title" }).first().tap();
+  const remove = page.locator(".cv article:focus-within").getByRole("button", { name:/^Remove / });
+  await remove.tap();
+  await page.getByRole("button", { name:"Undo", exact:true }).tap();
+  await page.getByText("Put back").waitFor();
+  assert.deepEqual(me.wrong, []);
+});
+
 test("someone using only a keyboard who removes a job has Undo in hand, for as long as they need it", async t => {
   const me = await visitor(t, { path:"#profile" }), { page } = me, titles = page.getByRole("region", { name:"Work", exact:true }).getByRole("textbox", { name:"Job title" });
   await addResume(me, join(root, "tests/resumes/developer.txt"));
