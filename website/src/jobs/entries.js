@@ -35,14 +35,22 @@ const moment = "(?:(?:\\d{1,2}\\.?\\s)?" + month + "\\.?,?\\s*(?:de[l]?\\s+)?(?:
 const short = "(?:(?:0[1-9]|1[0-2])\\s?[./]\\s?\\d{2}|['’‘]\\d{2})(?!\\d)";
 const today = "(?:(?:the |bis |até |até o |au |à |a |al |tot )?(?:present[eo]?|présent|current(?:ly)?|now|ongoing|today|till date|to date|date|heute|jetzt|aktuell|laufend|dato|aujourd['’]hui|ce jour|en cours|actuel(?:lement)?|actualidad|actual(?:idad|mente)?|(?:la )?fecha|hoy|atual(?:mente|idade)?|momento|(?:o |el )?(?:momento|presente)|hoje|oggi|attuale|in corso|heden|nu|nuvarande))(?!\\p{L})";
 const between = "\\s*(?:[-–—~→]+|\\b(?:to|until|till|through|thru|bis(?: zum)?|al|hasta|tot|t/m)\\b|(?<=\\s)(?:à|a|até|au|e|y|et)(?=\\s)|·)\\s*(?:(?:bis|até|hasta|to)\\s+)?";
-const range = new RegExp("(?<![\\d./-]|\\p{L})(" + moment + "|" + short + "(?=" + between + "(?:" + short + "|" + today + ")))" + between + "(" + moment + "|" + today + "|" + short + "|(?<=(?:19|20)\\d{2}\\s?[-–/]\\s?)(?:1[3-9]|[2-9]\\d|(?<=–\\s?)\\d{2})(?![\\d./-]))(?![\\p{L}\\d])", "iu");
+// "Jun – Aug 2024" writes the year once.
+const bare = month + "\\.?(?=" + between + month + "\\.?,?\\s*(?:de[l]?\\s+)?(?:19|20)\\d{2})";
+const range = new RegExp("(?<![\\d./-]|\\p{L})(" + moment + "|" + bare + "|" + short + "(?=" + between + "(?:" + short + "|" + today + ")))" + between + "(" + moment + "|" + today + "|" + short + "|(?<=(?:19|20)\\d{2}\\s?[-–/]\\s?)(?:1[3-9]|[2-9]\\d|(?<=–\\s?)\\d{2})(?![\\d./-]))(?![\\p{L}\\d])", "iu");
 // "Since 2020" has no end yet.
 const open = new RegExp("(?<!\\p{L})(?:since|seit|ab|depuis|desde(?: el)?|dal|sinds|from)\\s+(" + moment + ")(?![\\p{L}\\d])", "iu");
 const single = new RegExp("(?<![\\d./-]|\\p{L})" + moment + "(?![\\d./-]*\\d)", "iu");
 export const isToday = text => new RegExp("^" + today + "$", "iu").test(text.trim());
-const find = text => { const match = range.exec(text); if (match) return { text:match[0], index:match.index, from:match[1], to:match[2] }; const since = open.exec(text); return since && { text:since[0], index:since.index, from:since[1], to:"present" }; };
+const find = text => { const match = range.exec(text); if (match) return { text:match[0], index:match.index, from:withYear(match[1], match[2]), to:match[2] }; const since = open.exec(text); return since && { text:since[0], index:since.index, from:since[1], to:"present" }; };
 export const hasRange = text => !!find(text);
 export const hasDates = text => !!find(text) || single.test(text);
+// "Nov – Feb 2024" began the year before.
+function withYear(from, to) {
+  if (/\d/.test(from)) return from;
+  const start = readMoment(from + " 2000").month, end = readMoment(to);
+  return from + " " + (end.year - (start > end.month ? 1 : 0));
+}
 // What people call their jobs, in the languages the résumés come in. German joins words, so its endings count wherever they stand.
 const roles = ("(?:audit|tax)\\s+(?:senior|junior) (?:team|crew|staff|cast)\\s+members? office\\s+junior paper\\s+round postdocs? porters? runners? mentors? babysitters? nann(?:y|ies) housekeeping actuar(?:y|ies) statisticians? economists? biologists? chemists? physicists? geologists? psychologists? sociologists? realtors? tellers? beauticians? tailors? florists? plasterers? turners? fabricators? riggers? scaffolders? couriers? dispatchers? stockers? promoters? hosts? hostess(?:es)? engineers? developers? devs? designers? analysts? accountants? scientists? consultants? specialists? managers? associates? executives? interns? internship directors? writers? leads? architects? recruiters? marketers? researchers? " +
   "coordinators? nurses? teachers? tutors? officers? strategists? editors? technicians? administrators? representatives? assistants? founders? president head(?=\\sof) vp trainees? apprentices? programmers? advisors? advisers? supervisors? planners? producers? " +
@@ -109,9 +117,12 @@ export function tidyDates(text) {
   const one = single.exec(text);
   return one ? oneWay(one[0]) : "";
 }
+// "Expected May 2027" and "2023 – 2027 (expected)": the word belongs to the date, not to the school beside it.
+const ahead = "(?:expected|anticipated|voraussichtlich|prévue?|previst[oa])", before = new RegExp("(?<!\\p{L})(?:" + ahead + "(?: (?:graduation|completion|date|in|by|to graduate))*|graduating(?: in)?)[:,]?\\s*$", "iu"), after = new RegExp("^\\s*(?:\\(" + ahead + "\\)|,?\\s*" + ahead + "(?!\\s*\\p{L}))", "iu");
 // The dates in a line, and the line without them.
 export function takeDates(text) {
-  const match = find(text), one = match || single.exec(text), found = one && (one.text ?? one[0]);
+  const match = find(text), one = match || single.exec(text), end = one && one.index + (one.text ?? one[0]).length;
+  const found = one && text.slice(one.index - (before.exec(text.slice(0, one.index))?.[0].length || 0), end + (after.exec(text.slice(end))?.[0].length || 0));
   return found ? { found, dates:tidyDates(found), rest:text.replace(found, " "), range:!!match } : { found:"", dates:"", rest:text, range:false };
 }
 
@@ -233,7 +244,9 @@ export function writeEntries(entries, limit = entryLimit) {
 // One way to write dates and separators, whatever the résumé used.
 export const tidyHeading = heading => {
   const { found, dates, range } = takeDates(heading);
-  return (range ? heading.replace(found, dates) : heading).replace(/\s*\|\s*/g, " · ").replace(/\s+·\s+$/, "");
+  // "Star of the Quarter (Jul-Sep 2025), Tallyfern" is a name with dates in it. It stays as written.
+  const named = /^\s*\)\s*\S/.test(heading.slice(heading.indexOf(found) + found.length));
+  return (range && !named ? heading.replace(found, dates) : heading).replace(/\s*\|\s*/g, " · ").replace(/\s+·\s+$/, "");
 };
 
 // "Senior Engineer · Acme, Pune · Mar 2022 – Present" in the parts a page shows.
@@ -243,7 +256,7 @@ export function headingParts(heading) {
   const { found, dates } = takeDates(last || heading), text = last ? written.join(" · ") : heading.replace(found, "");
   const rest = text.replace(/\(\s*\)/g, "").split(last || written.length > 2 ? /\s*[·|\t]\s*/ : /\s*[·|\t]\s*|\s+[-–—]\s+/)
     .map(part => part.replace(/^[\s,–-]+|[\s,–-]+$/g, "")).filter(Boolean);
-  const comma = rest.length === 1 && !last ? rest[0].match(/^(.*?)(?:,\s*|\s+(?:at(?! (?:work|home|sea|height|heart|risk)\b)|@)\s+)(.+)$/i) : null;
+  const comma = rest.length === 1 && !last ? rest[0].match(/^(.*?)(?:,\s*(?![^()]*\))|\s+(?:at(?! (?:work|home|sea|height|heart|risk)\b)|@)\s+)(.+)$/i) : null;
   const [title = "", ...detail] = comma ? [comma[1], comma[2]] : rest;
   return { title, detail:detail.join(" · "), dates };
 }

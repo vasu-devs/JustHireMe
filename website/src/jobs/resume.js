@@ -143,6 +143,9 @@ function textLines(text) {
 const levels = "(?:muttersprach\\p{L}*|fließend|verhandlungssicher|grundkenntnisse|(?:sehr )?gute?(?: kenntnisse)?|(?:langue )?maternelle|courant|couramment|bilingüe|bilingue|notions|intermédiaire|avancé|débutant|scolaire|nativ[ao]|fluente|fluido|avançado|intermediário|básico|avanzado|intermedio|alto|madrelingua|ottimo|buono|scolastico|moedertaal|vloeiend|goed|lengua materna|língua materna|native speaker|mother[- ]tongue|working|daily use|good|very good|excellent|strong|some|learning|advanced|intermediate|beginner|expert|fluent|native|proficient|basics?|basic knowledge|professional|conversational|working knowledge|mother tongue|elementary|full professional|limited working|bilingual|[abc][12]|\\d+\\+? ?(?:years?|yrs?)(?: (?:of )?experience)?|\\d{1,3} ?%)(?: (?:level|proficiency|user|speaker))?";
 const levelOnly = new RegExp("^" + levels + "$", "iu"), levelEnd = new RegExp("\\s*(?:[-–—:]\\s*)?(?<!\\p{L})" + levels + "$", "iu");
 const labelWord = /^(?:&|and|\/|ai|ml|llms?|voice|programming|scripting|languages?|frameworks?|librar(?:y|ies)|tools?|tooling|databases?|data|cloud|devops|infra(?:structure)?|testing|back-?end|front-?end|web|mobile|platforms?|technolog(?:y|ies)|technical|soft|other|design|analytics|methodolog(?:y|ies)|operating|systems?|software|hardware|core|office|marketing|skills?)$/i;
+// These also end real names: "machine learning", "React Native", "Visual Basic", "Palo Alto". There, a level needs a dash, or a skill we know before it.
+const unsure = /(?<! [-–—] *|: *)(?<!\p{L})(?:learning|native|basics?|alto|working|professional|elementary|notions)$/iu;
+const withoutLevel = name => { const left = name.replace(levelEnd, "").trim(); return detectedSkills(name).some(skill => fold(skill) === fold(name)) || unsure.test(name) && !isSkill(left) && !tongues.has(fold(left)) ? name : left; };
 // "Rust Languages: Python" is the end of one group and the start of the next, set on one line.
 function groups(line) {
   const found = [], parts = line.split(/(?<=:)\s+/);
@@ -175,7 +178,7 @@ export function readSkills(lines) {
           .replace(/^(?:(?:highly |very )?(?:proficien(?:t|cy)|experienced?|skilled|expert(?:ise)?|strong|good|knowledge|familiar(?:ity)?|(?:basic |good |strong )?(?:working )?knowledge|hands-on experience|well[- ]versed)\s+(?:in|with|of|at)\s+)/i, "")
           .replace(/^[^\p{L}\p{N}.]+|(?:\s+(?:and|or|&))?[\s.:–-]*$/gu, "");
         // "English B1" is a level. "SAP B1" is a product.
-        const level = /\s[ABC][12]$/i.test(name) && !tongues.has(fold(name.split(" ")[0])) ? name : name.replace(levelEnd, "").trim();
+        const level = /\s[ABC][12]$/i.test(name) && !tongues.has(fold(name.split(" ")[0])) ? name : withoutLevel(name);
         const skill = level && !levelOnly.test(name) ? level : levelOnly.test(name) ? "" : name;
         if (skill && skill.length <= 50 && skill.split(" ").length <= (parts.length > 2 ? 7 : 5) && /[\p{L}]/u.test(skill)) names.push(skill);
       }

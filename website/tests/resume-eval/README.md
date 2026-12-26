@@ -54,7 +54,7 @@ What the exams don't show:
 - Canva, LinkedIn, Google Docs and Microsoft Word layouts are imitations. No real export from them was available. LaTeX, Typst, LibreOffice and Chrome files are the real thing.
 - A scan or a photo of a résumé has no text in it, so it can't be read. The site says so and offers to type it in.
 
-After both exams the reader was improved on what they showed. At the end the working sets score between 98.4% and 98.8%, exam 1 scores 97.2% and exam 2 scores 96.9%, with no leaks. `dev` reads the same, 98.8%, in Chromium, Firefox and WebKit.
+After both exams the reader was improved on what they showed. At the end the working sets score between 98.4% and 99.1%, exam 1 scores 97.2% and exam 2 scores 96.9%, with no leaks. `dev` reads the same, 98.8%, in Chromium, Firefox and WebKit.
 
 ## Other résumé readers
 

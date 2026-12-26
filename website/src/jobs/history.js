@@ -134,8 +134,30 @@ function belongs(entry, line, kind, body, marked) {
   return text.length < 90 && (body === undefined || looks(line) !== body || marked && !line.plain && text.split(" ").length < 10 || line.cells.length > 1 || orgWord.test(text) || hasRole(text) || named.length < 1 || text.split(" ").length < 6);
 }
 
+const slash = /\s+\/(?:\s+|$)(?![^()]*\))/g;
+// "UX / UI Designer / Tallyfern": the first slash is the title's own.
+function unslash(text, kind) {
+  const pieces = text.split(slash).filter(piece => /[\p{L}\d]/u.test(piece)), at = kind === "education" ? 0 : pieces.findLastIndex(piece => hasRole(piece) && !orgWord.test(piece));
+  return at > 0 && at < pieces.length - 1 ? [pieces.slice(0, at + 1).join(" / "), ...pieces.slice(at + 1)] : pieces;
+}
+// "Engineer / Tallyfern" is a job and who it was for. "Barista / Bookseller" is one job, so a slash only sets
+// things apart when nearly every heading has one, with the job or the degree on one side of it alone.
+function slashed(texts, kind) {
+  const apart = texts.filter(text => {
+    const pieces = unslash(text.replaceAll("¦", " "), kind).map(trim);
+    if (pieces.length < 2) return false;
+    if (kind === "education") return pieces.some(piece => schoolWord.test(piece) && !degreeWord.test(piece)) && pieces.some(piece => degreeWord.test(piece) && !schoolWord.test(piece));
+    const others = pieces.filter(piece => !hasRole(piece) || orgWord.test(piece)), [job] = pieces.filter(piece => !others.includes(piece)), [first, ...more] = splitCommas(others[0] || "");
+    // With the employer after a comma or an "at", the slash is the title's own: "UX / UI Designer, Tallyfern".
+    if (others.length !== pieces.length - 1 || !more.every(isPlace) || !splitCommas(job).slice(1).every(isPlace) || / (?:at|@) /i.test(job)) return false;
+    // One heading proves little by itself, and so does what stands before the job: there it must read as an employer.
+    return texts.length > 1 && pieces[0] === job || orgWord.test(first) || more.length > 0 || /^[\w-]+\.[a-z]{2,}$/i.test(first);
+  });
+  return apart.length > texts.length * .7;
+}
+
 // The pieces of a heading, each with the slot it stood in.
-function partsOf(head, kind, anchor = 0, dashes = /\s+[–—-]\s+/) {
+function partsOf(head, kind, anchor, cut) {
   const parts = [];
   for (const [i, line] of head.entries()) {
     const label = labelled(line.text);
@@ -153,8 +175,10 @@ function partsOf(head, kind, anchor = 0, dashes = /\s+[–—-]\s+/) {
       }
       for (const run of joined(runs, text) ? runs : [{ text }]) {
         let left = dates ? run.text.replace(dates, " ¦ ") : run.text;
+        // "Hill College, Leeds / 2019 – 2023 / 2:1": beside a date, a slash can only set things apart.
+        if (/\s\/\s*¦|¦\s*\/\s/.test(left)) left = left.replace(slash, " ¦ ");
         left = left.replace(new RegExp(lasting.source, "giu"), found => /^\d+\s*m$/i.test(found.trim()) ? found : " ¦ ");
-        for (const piece of left.split(/\s*[|·•¦]\s*|\s+\/\/\s+/).flatMap(piece => dashes ? piece.split(dashes) : [piece])) {
+        for (const piece of left.split(/\s*[|·•¦]\s*|\s+\/\/\s+/).flatMap(piece => cut ? cut(piece) : [piece])) {
           const found = trim(piece);
           if (!/[\p{L}\d]/u.test(found)) continue;
           const own = labelled(found), value = own?.value || found, held = own?.is || label?.is;
@@ -184,8 +208,9 @@ export function entriesOf(lines, kind = "experience") {
   const dashes = ["—", "–", "-"].filter(mark => !(found.length < 3 && mark === "-" && bare.some(text => /,\s/.test(text)))).filter(mark => bare.filter(text => text.includes(" " + mark + " ")).length > Math.max(found.length * .7, found.length > 2 ? 1 : 0));
   // With the employer on a line of its own, a dash inside the title is only a dash.
   const alone = found.map(({ head, anchor }) => partsOf(head, kind, Math.max(0, anchor), null).filter(part => !part.place && !part.other).length).sort((a, b) => a - b);
-  const dash = dashes.length && !(alone[alone.length >> 1] > 1) ? new RegExp("\\s+[" + dashes.join("") + "]\\s+") : null;
-  const blocks = found.map(block => ({ ...block, parts:block.head.length === 1 && block.head[0].marked ? [] : partsOf(block.head, kind, Math.max(0, block.anchor), dash) }));
+  const dash = dashes.length && new RegExp("\\s+[" + dashes.join("") + "]\\s+"), slashes = slashed(bare.map(text => text.split("\n")[0].replace(/[\t|]/g, " ")), kind);
+  const cut = (dash || slashes) && !(alone[alone.length >> 1] > 1) ? text => (dash ? text.split(dash) : [text]).flatMap(piece => slashes ? unslash(piece, kind) : [piece]) : null;
+  const blocks = found.map(block => ({ ...block, parts:block.head.length === 1 && block.head[0].marked ? [] : partsOf(block.head, kind, Math.max(0, block.anchor), cut) }));
   // The vote: what each slot holds across the section.
   const slots = new Map(), names = new Map();
   for (const { parts } of blocks) for (const part of parts) {
@@ -250,8 +275,8 @@ export function entriesOf(lines, kind = "experience") {
   return entries;
 }
 
-// Not at ", Inc.", nor before a small letter, which carries on the same thought.
-const splitCommas = text => pairs(text.split(/,\s+(?!(?:[Ii]nc|LLC|L\.L\.C|[Ll]td|PLC|plc|GmbH|S\.A|P\.C)\b|\p{Ll})/u));
+// Not at ", Inc.", nor inside brackets, nor before a small letter, which carries on the same thought.
+const splitCommas = text => pairs(text.split(/,\s+(?!(?:[Ii]nc|LLC|L\.L\.C|[Ll]td|PLC|plc|GmbH|S\.A|P\.C)\b|\p{Ll}|[^()]*\))/u));
 // "Harmon, Vale & Co." is one firm.
 const pairs = pieces => pieces.reduce((all, piece) => (/^\p{Lu}\p{L}+ (?:&|and) Co\b/u.test(piece) && all.length && /^\p{Lu}\p{L}+$/u.test(all.at(-1)) && !hasRole(all.at(-1)) ? all.push(all.pop() + ", " + piece) : all.push(piece), all), []);
 function apart(part, kind, usual = 0) {
@@ -331,6 +356,8 @@ function projectsOf(lines) {
     if (!entry || start && !(entry.points.length && saysAction(line.text) && line.text.split(" ").length > 6)) entries.push(entry = { head:[line], points:[] });
     else entry.points.push(line);
   }
+  // "Pondwatch / Solo build": a name and what it was, when nearly every project is written so.
+  const parted = entries.length > 1 && entries.filter(({ head }) => head[0].text.search(slash) >= 0).length > entries.length * .7;
   return entries.map(({ head, points }) => {
     const found = [], dates = [];
     let title = "";
@@ -339,6 +366,7 @@ function projectsOf(lines) {
       const day = takeDates(text);
       if (day.found && (day.range || onlyDates(text) || /[(,|·–—-]\s*$/.test(text.slice(0, text.indexOf(day.found))) || text.trim().startsWith(day.found))) { dates.push(day.dates); text = day.rest; }
       for (let url; url = text.match(link)?.[0];) { found.push(url.replace(/[).,]+$/, "")); text = text.replace(url, " | "); }
+      if (parted) text = text.replace(slash, " | ");
       const parts = text.split(/\s*[|·•]\s*/).map(trim).filter(part => /[\p{L}\d]/u.test(part) && !/^(?:link|github|demo|live|code|source|url|website|repo)$/i.test(part));
       if (!title) title = parts.shift() || "";
       found.push(...parts);
