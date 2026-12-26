@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "collect": "node scripts/collect.mjs",
+    "nightly": "node --network-family-autoselection-attempt-timeout=5000 scripts/nightly.mjs",
     "test": "node --test \"tests/!(*browser|graph-*|live|*-eval|*-fixture|*-profiles|offline-assets).mjs\"",
     "test:browser": "node --test --test-concurrency=1 tests/browser.mjs tests/graph-network.mjs tests/graph-reading.mjs tests/openrouter-browser.mjs",
     "test:live": "node --test tests/live.mjs"

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import openings from "../api/openings.js";
 import { Writable } from "node:stream";
 import { brotliDecompressSync } from "node:zlib";
-import { failure, forget, publish, readArchive } from "../server/archive.js";
+import { failure, forget, handOut, publish, readArchive } from "../server/archive.js";
 import { store } from "../server/store.js";
 import { memoryStore } from "./memory-store.mjs";
 import { joinFeed, splitFeed } from "../server/feed.js";
@@ -48,12 +48,21 @@ test("each route reads only what it shows, and an outage never empties the board
   assert.equal(await held.call("catalog"),null);
   await publish(snapshot,token);
 
-  // The nightly run has just filled Vercel's cache. Nobody reaches the database.
+  // The list was stored from elsewhere and has just been handed out. Nobody reaches the database.
+  held.kept.clear();
+  await handOut(await held.call("catalog"));
   forget();
   held.reads.length = 0;
   for (const query of [undefined,pages("directory"),pages("sitemap"),pages("rss"),{view:"job",slug:jobPath(jobs[5]).slice(10)}])
     assert.equal((await request("/",{},query)).status,200);
   assert.deepEqual(held.reads,[]);
+  // Descriptions are kept once somebody has asked for them.
+  const {meta} = await readArchive(c=>c);
+  for (let i = 0; i < 2; i++) { forget(); assert.equal((await request("/",{},{part:"0",revision:meta.revision})).status,200); }
+  assert.deepEqual(held.reads.map(read=>read.name),Array(meta.sizes.text[0]).fill("file"));
+  // Every job is on the shelf its ID points to, and nothing else is found there.
+  for (const at of [0,1,599,1198,1199]) assert.equal((await readArchive(c=>c.listing(jobPath(jobs[at]).slice(10)))).title,"Role "+at);
+  for (const id of ["a","greenhouse:example:5000","zzz"]) assert.equal(await readArchive(c=>c.listing(jobPath({...jobs[0],id}).slice(10))),undefined);
 
   // Even when that cache has forgotten everything, a request reads only its share.
   const cost = async (query,headers) => {
@@ -82,7 +91,8 @@ test("each route reads only what it shows, and an outage never empties the board
   const again = await cost(undefined,{"if-none-match":feed.headers.ETag});
   assert.equal(again.status,304);
   assert.equal(again.body.length,0);
-  assert.ok(again.bytes<2000);
+  // The catalog row alone. It names the first job on each shelf.
+  assert.ok(again.bytes<16000,"an unchanged list read "+again.bytes);
   assert.match(feed.headers["Vercel-CDN-Cache-Control"],/s-maxage=86400,.*stale-if-error=604800/);
   assert.equal(feed.headers["Vercel-Cache-Tag"],"jobs");
   // Descriptions never change at their address. Clearing the list leaves them be.
@@ -91,7 +101,7 @@ test("each route reads only what it shows, and an outage never empties the board
   for (const query of [{part:"99",revision},{part:"-1",revision},{part:"0",revision:"0".repeat(36)},{part:"0"},{part:["0","1"],revision}]) {
     const gone = await cost(query);
     assert.equal(gone.status,404,JSON.stringify(query));
-    assert.ok(gone.bytes<2000,"nothing is read for "+JSON.stringify(query));
+    assert.ok(!held.reads.some(read=>read.name==="file"),"nothing is read for "+JSON.stringify(query));
     assert.match(gone.headers["Vercel-CDN-Cache-Control"],/s-maxage=60,/);
   }
 
