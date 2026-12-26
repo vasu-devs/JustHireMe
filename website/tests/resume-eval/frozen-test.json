@@ -1,0 +1,766 @@
+[
+ {
+  "person": "h1-ca",
+  "template": "h1-right-rail",
+  "file": "h1-ca__h1-right-rail.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "modern two-column online builder, narrow column on the right",
+  "sha256": "5a602ce872976b296ca161ad327082eaa79f7c6e49894620cbd083aaf5eabba5"
+ },
+ {
+  "person": "h1-ca",
+  "template": "h2-two-column-table",
+  "file": "h1-ca__h2-two-column-table.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, whole CV inside a borderless two-column table",
+  "sha256": "81248adbd115dc9b6be18117ba1e8f8df3634da6decaa922712765002d434287"
+ },
+ {
+  "person": "h1-ca",
+  "template": "chrome-plain",
+  "file": "h1-ca__chrome-plain.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "one column, printed from an online builder",
+  "sha256": "a4d992b0eb4f363c7b9f3bc14486bacb1fda959f2b34af1b6da5672acd774b4c"
+ },
+ {
+  "person": "h1-designer",
+  "template": "h1-linkedin-pdf",
+  "file": "h1-designer__h1-linkedin-pdf.pdf",
+  "kind": "pdf",
+  "precision": "month",
+  "omits": [
+   "skills",
+   "projects",
+   "volunteering",
+   "interests",
+   "personal",
+   "references"
+  ],
+  "imitates": "LinkedIn profile, Save to PDF",
+  "sha256": "45171bd1487f5c01ed6730939919abb41b47ba2da78d58cd26542acc2b33cd02"
+ },
+ {
+  "person": "h1-designer",
+  "template": "h2-table-per-job",
+  "file": "h1-designer__h2-table-per-job.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, a two-by-two table heading each job",
+  "sha256": "5659c5232d3101c3a5720fff5915abd9b823bb625d38dd336bdca4d340572bd3"
+ },
+ {
+  "person": "h1-designer",
+  "template": "d-gutter",
+  "file": "h1-designer__d-gutter.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "dates in a column on the left, on the same line as the title",
+  "sha256": "243a1e2d2b3cbe9608ff8959ab082b8c6850e63034534da9a8047dedd976c751"
+ },
+ {
+  "person": "h1-fresher",
+  "template": "h1-tex-swe",
+  "file": "h1-fresher__h1-tex-swe.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "the popular one-page software engineer LaTeX resume",
+  "sha256": "17a62613918b94d474f20576e896952bb389284da3026e780e9785a475198ab2"
+ },
+ {
+  "person": "h1-fresher",
+  "template": "h2-textbox-sidebar",
+  "file": "h1-fresher__h2-textbox-sidebar.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, sidebar in a floating text box",
+  "sha256": "34f1a3470b7f4136687de62cf8ee8e993f067b2cb19784d9e9496ebc4760ea93"
+ },
+ {
+  "person": "h1-fresher",
+  "template": "d-europass",
+  "file": "h1-fresher__d-europass.pdf",
+  "kind": "weasy",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Europass and tabular CVs: labels left, facts right",
+  "sha256": "2d97c68978cf4862df2d03cb222d5e228a2f6ac5b68c5a0cb6aef37896a8d9f4"
+ },
+ {
+  "person": "h1-itsm",
+  "template": "h1-europass-table",
+  "file": "h1-itsm__h1-europass-table.pdf",
+  "kind": "weasy",
+  "precision": "month",
+  "omits": [],
+  "imitates": "European-style table CV, dates in the left column",
+  "sha256": "2ce1a6fe339acaf66cfcd3ce7cc1ca649f7f59871dcf48310f5921608cb2af52"
+ },
+ {
+  "person": "h1-itsm",
+  "template": "h2-indian-cv",
+  "file": "h1-itsm__h2-indian-cv.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Indian CV with labelled blocks, marks table and declaration",
+  "sha256": "a1791208ab0b32bc1cd30c0b58cce048c3b165ab935cdd0f310ce15327de96e3"
+ },
+ {
+  "person": "h1-itsm",
+  "template": "d-typst",
+  "file": "h1-itsm__d-typst.pdf",
+  "kind": "typst",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Typst r\u00e9sum\u00e9, skills in a grid",
+  "sha256": "36b1fbd052f319fb09d8997deec840595ad41fb08a4583ec9e45deb1caed76d5"
+ },
+ {
+  "person": "h1-sophomore",
+  "template": "h2-two-column-table",
+  "file": "h1-sophomore__h2-two-column-table.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, whole CV inside a borderless two-column table",
+  "sha256": "4abcae4834140279731a184cca3367444eb67db9a4e93d95575e62582a59723b"
+ },
+ {
+  "person": "h1-sophomore",
+  "template": "h2-moderncv-classic",
+  "file": "h1-sophomore__h2-moderncv-classic.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "LaTeX moderncv, classic style",
+  "sha256": "63239370ae8feb7d94fdf985626b02f09564c4b80c2e35da9960df71a2a142eb"
+ },
+ {
+  "person": "h1-sophomore",
+  "template": "d-docx-tabs",
+  "file": "h1-sophomore__d-docx-tabs.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word: contact details in the page header, dates at a right tab",
+  "sha256": "5f756afedd32f1808be0c06531f76ad17994516757ac9d17b95135d0aac5e14c"
+ },
+ {
+  "person": "h1-support-lead",
+  "template": "h2-table-per-job",
+  "file": "h1-support-lead__h2-table-per-job.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, a two-by-two table heading each job",
+  "sha256": "c8ca89f2b7c6012a298dc2e301358af1b66634d561cb929c57e7894a08959567"
+ },
+ {
+  "person": "h1-support-lead",
+  "template": "h1-right-rail",
+  "file": "h1-support-lead__h1-right-rail.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "modern two-column online builder, narrow column on the right",
+  "sha256": "5e60e3cfbb02c9cdbb0881cd32c0b4dbf6b30aac35217a5e48660cfe8457546c"
+ },
+ {
+  "person": "h1-support-lead",
+  "template": "d-office-plain",
+  "file": "h1-support-lead__d-office-plain.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word r\u00e9sum\u00e9 printed to PDF, title then employer and dates",
+  "sha256": "7730f63749e298f5dc5cf64a9008ae40938b752d6c209c74b025d37bca12eb55"
+ },
+ {
+  "person": "h2-uk-changer-01",
+  "template": "h2-textbox-sidebar",
+  "file": "h2-uk-changer-01__h2-textbox-sidebar.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, sidebar in a floating text box",
+  "sha256": "5a1d41b212e34ac0f781230931e90153688ef60b4b74cf9c7b8bcb595db51038"
+ },
+ {
+  "person": "h2-uk-changer-01",
+  "template": "h1-linkedin-pdf",
+  "file": "h2-uk-changer-01__h1-linkedin-pdf.pdf",
+  "kind": "pdf",
+  "precision": "month",
+  "omits": [
+   "skills",
+   "projects",
+   "volunteering",
+   "interests",
+   "personal",
+   "references"
+  ],
+  "imitates": "LinkedIn profile, Save to PDF",
+  "sha256": "7a86d09c3561c1b62ad8960f569cecef9a2aa1b938b7bde07325d2820e1b4bdb"
+ },
+ {
+  "person": "h2-uk-changer-01",
+  "template": "d-sidebar-right",
+  "file": "h2-uk-changer-01__d-sidebar-right.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "modern online builder, narrow column on the right",
+  "sha256": "72e0af924d305283e1ab96251796319a4761875787261a75eca5509fca4a7b94"
+ },
+ {
+  "person": "h2-uk-marketing-01",
+  "template": "h2-indian-cv",
+  "file": "h2-uk-marketing-01__h2-indian-cv.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Indian CV with labelled blocks, marks table and declaration",
+  "sha256": "c09cfb365f17dd940a342f705770e40c475709199e3713e89eb24fe217ba96eb"
+ },
+ {
+  "person": "h2-uk-marketing-01",
+  "template": "h1-tex-swe",
+  "file": "h2-uk-marketing-01__h1-tex-swe.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "the popular one-page software engineer LaTeX resume",
+  "sha256": "8f9f526de38bfbbdba65f097c88a7138b01cb3dcd839ffa9d3fdf791d76a28ee"
+ },
+ {
+  "person": "h2-uk-marketing-01",
+  "template": "d-one-line",
+  "file": "h2-uk-marketing-01__d-one-line.pdf",
+  "kind": "weasy",
+  "precision": "month",
+  "omits": [],
+  "imitates": "title at employer with dates in brackets, all on one line",
+  "sha256": "da7302358f41106a42fa682f9c737e9b9984fb76a19941c17bcec928c65da041"
+ },
+ {
+  "person": "h2-uk-teacher-01",
+  "template": "h2-moderncv-classic",
+  "file": "h2-uk-teacher-01__h2-moderncv-classic.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "LaTeX moderncv, classic style",
+  "sha256": "a808fee3f6c136be8931ed6fc26185456e1522e31bbe36ea3ffb54bb890d761e"
+ },
+ {
+  "person": "h2-uk-teacher-01",
+  "template": "h1-europass-table",
+  "file": "h2-uk-teacher-01__h1-europass-table.pdf",
+  "kind": "weasy",
+  "precision": "month",
+  "omits": [],
+  "imitates": "European-style table CV, dates in the left column",
+  "sha256": "7c69c38a56cfe32249d2ade1156810ba31d7d4fc7247c45e602f926d60b84b09"
+ },
+ {
+  "person": "h2-uk-teacher-01",
+  "template": "d-tex-icons",
+  "file": "h2-uk-teacher-01__d-tex-icons.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Awesome-CV: icons before contact details, employer first, dates right",
+  "sha256": "717488bcdb09c616b8a73368739506ce9d5ee19d00d0481eb50516e728cba768"
+ },
+ {
+  "person": "h2-us-logistics-01",
+  "template": "h1-right-rail",
+  "file": "h2-us-logistics-01__h1-right-rail.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "modern two-column online builder, narrow column on the right",
+  "sha256": "68a2cdde3c5e5438e31605da0742fc1ad47b8389a3c579502958020c11297069"
+ },
+ {
+  "person": "h2-us-logistics-01",
+  "template": "h2-two-column-table",
+  "file": "h2-us-logistics-01__h2-two-column-table.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, whole CV inside a borderless two-column table",
+  "sha256": "44c5a782bad3069842c7f9ca3897a2ef6623192497511779e5dd465772dc8af2"
+ },
+ {
+  "person": "h2-us-logistics-01",
+  "template": "d-docx-table",
+  "file": "h2-us-logistics-01__d-docx-table.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word template: whole page is a two-column table, narrow column left",
+  "sha256": "16d1a50713f685cd3b459f19e9e314c7ae7254e69c39c4c68a7701fa0d6618ca"
+ },
+ {
+  "person": "h2-us-paralegal-01",
+  "template": "h1-linkedin-pdf",
+  "file": "h2-us-paralegal-01__h1-linkedin-pdf.pdf",
+  "kind": "pdf",
+  "precision": "month",
+  "omits": [
+   "skills",
+   "projects",
+   "volunteering",
+   "interests",
+   "personal",
+   "references"
+  ],
+  "imitates": "LinkedIn profile, Save to PDF",
+  "sha256": "73e22265bf9a820bd96e540c260258d38761ae5b94ec303643b43474bdf3329f"
+ },
+ {
+  "person": "h2-us-paralegal-01",
+  "template": "h2-table-per-job",
+  "file": "h2-us-paralegal-01__h2-table-per-job.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, a two-by-two table heading each job",
+  "sha256": "cb6df1cff5563eb6f50cf532a2f8a0b3b3fe3a667b71e7ec248966f04628e87c"
+ },
+ {
+  "person": "h2-us-paralegal-01",
+  "template": "d-office-india",
+  "file": "h2-us-paralegal-01__d-office-india.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Indian campus CV: labelled lines, marks table, declaration",
+  "sha256": "94b7fada7191f01c272eddff3b69c4eb5eb3acdd66f82f318f12e7583e757617"
+ },
+ {
+  "person": "h2-us-staffeng-01",
+  "template": "h1-tex-swe",
+  "file": "h2-us-staffeng-01__h1-tex-swe.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "the popular one-page software engineer LaTeX resume",
+  "sha256": "ce071c5b7c6bf4bd0f5e909c7dc4490bc2ca29d6a1d7ca699b5588495d3f0028"
+ },
+ {
+  "person": "h2-us-staffeng-01",
+  "template": "h2-textbox-sidebar",
+  "file": "h2-us-staffeng-01__h2-textbox-sidebar.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, sidebar in a floating text box",
+  "sha256": "9598c29df4ecd9658daf4c442bdd3a188efbe1f372b552b16a173ef8bf0e38fe"
+ },
+ {
+  "person": "h2-us-staffeng-01",
+  "template": "d-sidebar-left",
+  "file": "h2-us-staffeng-01__d-sidebar-left.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Canva: coloured sidebar on the left, spaced capitals",
+  "sha256": "8a8a02578508edd79bdc62c1a40242aeec74e872da85c399f63727077fad61fe"
+ },
+ {
+  "person": "h3-br-marketing-01",
+  "template": "h1-europass-table",
+  "file": "h3-br-marketing-01__h1-europass-table.pdf",
+  "kind": "weasy",
+  "precision": "month",
+  "omits": [],
+  "imitates": "European-style table CV, dates in the left column",
+  "sha256": "99cc79b6d0705b87a1d8bfdd6bb2ceb4d3116a90c4ea29aa43b152318c767c18"
+ },
+ {
+  "person": "h3-br-marketing-01",
+  "template": "h2-indian-cv",
+  "file": "h3-br-marketing-01__h2-indian-cv.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Indian CV with labelled blocks, marks table and declaration",
+  "sha256": "f9e02fca31153077fe2b352007eebccbc52029cbae034ea093d45a245fb8d926"
+ },
+ {
+  "person": "h3-br-marketing-01",
+  "template": "d-gdocs",
+  "file": "h3-br-marketing-01__d-gdocs.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Google Docs r\u00e9sum\u00e9 template: employer, place \u2014 title, dates in capitals below",
+  "sha256": "87134e89d68114625cd12a453f71bc4f831db1b4311b431d2dbaac88f9c12b20"
+ },
+ {
+  "person": "h3-de-controlling-01",
+  "template": "h2-two-column-table",
+  "file": "h3-de-controlling-01__h2-two-column-table.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, whole CV inside a borderless two-column table",
+  "sha256": "49a675b1c82387b3601fa5fd4555f23f734b6767404dc73d162523ca27dce979"
+ },
+ {
+  "person": "h3-de-controlling-01",
+  "template": "h2-moderncv-classic",
+  "file": "h3-de-controlling-01__h2-moderncv-classic.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "LaTeX moderncv, classic style",
+  "sha256": "b493a285e1ceecfb9477c10c6e05e1ef7c06f41737eef3d43fbfbd8fbac1df58"
+ },
+ {
+  "person": "h3-de-controlling-01",
+  "template": "d-tex-moderncv",
+  "file": "h3-de-controlling-01__d-tex-moderncv.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "moderncv class, casual style",
+  "sha256": "b16d41a245a5431f6044580bb610d12e5473ed42e3d9248fe08c5d6a3e01ae12"
+ },
+ {
+  "person": "h3-de-instandhaltung-01",
+  "template": "h2-table-per-job",
+  "file": "h3-de-instandhaltung-01__h2-table-per-job.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, a two-by-two table heading each job",
+  "sha256": "c39803489517e6e3c1dc550e517883d8610b40a749ccebb4e0acbd58efc3db34"
+ },
+ {
+  "person": "h3-de-instandhaltung-01",
+  "template": "h1-right-rail",
+  "file": "h3-de-instandhaltung-01__h1-right-rail.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "modern two-column online builder, narrow column on the right",
+  "sha256": "c9e04ae244d763423e67145e8a7ca111c7335bcc42f4fbf61dfe0cd6cd35affe"
+ },
+ {
+  "person": "h3-de-instandhaltung-01",
+  "template": "d-text",
+  "file": "h3-de-instandhaltung-01__d-text.txt",
+  "kind": "txt",
+  "precision": "month",
+  "omits": [],
+  "imitates": "plain text, bullets as dashes",
+  "sha256": "4e41381ae2b3b12faf15dce321a79a504ca7e9d395ec923e857b120e2cd054c4"
+ },
+ {
+  "person": "h3-fr-travaux-01",
+  "template": "h2-textbox-sidebar",
+  "file": "h3-fr-travaux-01__h2-textbox-sidebar.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, sidebar in a floating text box",
+  "sha256": "0fcce84dbb7a67b387338167a4ce4353a45cbe68bba35d3e4933cfa04ef6676e"
+ },
+ {
+  "person": "h3-fr-travaux-01",
+  "template": "h1-linkedin-pdf",
+  "file": "h3-fr-travaux-01__h1-linkedin-pdf.pdf",
+  "kind": "pdf",
+  "precision": "month",
+  "omits": [
+   "skills",
+   "projects",
+   "volunteering",
+   "interests",
+   "personal",
+   "references"
+  ],
+  "imitates": "LinkedIn profile, Save to PDF",
+  "sha256": "9deb9270e1bb269687bdf1696ef792a7726d0260c41da1f1e302e6e7f5ad7877"
+ },
+ {
+  "person": "h3-fr-travaux-01",
+  "template": "d-office-box",
+  "file": "h3-fr-travaux-01__d-office-box.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "the same Word file, printed to PDF",
+  "sha256": "8c8cb8fdc33dbe60df475e59b18ddbffbcebd3d803c341edca49511762dc7921"
+ },
+ {
+  "person": "h3-mx-contadora-01",
+  "template": "h2-indian-cv",
+  "file": "h3-mx-contadora-01__h2-indian-cv.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Indian CV with labelled blocks, marks table and declaration",
+  "sha256": "3dce26b31b2f6412ed522524f11882090edfbd91dc7162d8ae2cf91c587fbb43"
+ },
+ {
+  "person": "h3-mx-contadora-01",
+  "template": "h1-tex-swe",
+  "file": "h3-mx-contadora-01__h1-tex-swe.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "the popular one-page software engineer LaTeX resume",
+  "sha256": "fd95955578afdeddebb6b3a5a4b18e5fa3ce67738d5a7583d73e2d84e7f410f9"
+ },
+ {
+  "person": "h3-mx-contadora-01",
+  "template": "word-plain",
+  "file": "h3-mx-contadora-01__word-plain.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, headings and bulleted lists",
+  "sha256": "630a16f0c25674ebd087254bd47acf7a07046324235c4e535437cc395b894893"
+ },
+ {
+  "person": "h3-vn-design-01",
+  "template": "h2-moderncv-classic",
+  "file": "h3-vn-design-01__h2-moderncv-classic.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "LaTeX moderncv, classic style",
+  "sha256": "ee09fa93e6a21482887cc8dc9290234075212f80b43449b2cc57dd098ca08e70"
+ },
+ {
+  "person": "h3-vn-design-01",
+  "template": "h1-europass-table",
+  "file": "h3-vn-design-01__h1-europass-table.pdf",
+  "kind": "weasy",
+  "precision": "month",
+  "omits": [],
+  "imitates": "European-style table CV, dates in the left column",
+  "sha256": "096c808a95d79ee5b043f11d4c580998c7e5e0f9b85e01c35c0ea221db700cfd"
+ },
+ {
+  "person": "h3-vn-design-01",
+  "template": "d-employer-first",
+  "file": "h3-vn-design-01__d-employer-first.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "employer in bold with dates right, title in italics below",
+  "sha256": "4041fdd21b86c02ed2db71c7127a10742fe908d4612fe61f3cec5a6978355d87"
+ },
+ {
+  "person": "h4-ca-linecook-01",
+  "template": "h1-right-rail",
+  "file": "h4-ca-linecook-01__h1-right-rail.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "modern two-column online builder, narrow column on the right",
+  "sha256": "3f4d7a311f6d61adde40173fb616245b85f425e6ed35c814844c3f8273ea2a43"
+ },
+ {
+  "person": "h4-ca-linecook-01",
+  "template": "h2-two-column-table",
+  "file": "h4-ca-linecook-01__h2-two-column-table.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, whole CV inside a borderless two-column table",
+  "sha256": "fc65ec7ada2a6afad65c2b8385537312e15e694b3fa3f1cd98b9d1521ba1c1f8"
+ },
+ {
+  "person": "h4-ca-linecook-01",
+  "template": "d-tex-rows",
+  "file": "h4-ca-linecook-01__d-tex-rows.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "LaTeX one-page engineer r\u00e9sum\u00e9, title left and dates right",
+  "sha256": "c29a05b4737721093eee7560b3ba6bafce7f11ace68068c0204f1a2873e870b5"
+ },
+ {
+  "person": "h4-ie-schoolleaver-01",
+  "template": "h1-linkedin-pdf",
+  "file": "h4-ie-schoolleaver-01__h1-linkedin-pdf.pdf",
+  "kind": "pdf",
+  "precision": "month",
+  "omits": [
+   "skills",
+   "projects",
+   "volunteering",
+   "interests",
+   "personal",
+   "references"
+  ],
+  "imitates": "LinkedIn profile, Save to PDF",
+  "sha256": "3a0d86f41abb25d99659ab463fe35bd9aa31be9bf10f72090602522e3f9380c5"
+ },
+ {
+  "person": "h4-ie-schoolleaver-01",
+  "template": "h2-table-per-job",
+  "file": "h4-ie-schoolleaver-01__h2-table-per-job.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, a two-by-two table heading each job",
+  "sha256": "3290056f09aa6cbec16014fb3e2c3a41ede80922038bfcf111676a408d9aa16a"
+ },
+ {
+  "person": "h4-ie-schoolleaver-01",
+  "template": "d-linkedin",
+  "file": "h4-ie-schoolleaver-01__d-linkedin.pdf",
+  "kind": "pdf",
+  "precision": "month",
+  "omits": [
+   "projects",
+   "interests",
+   "personal",
+   "references",
+   "volunteering",
+   "phone",
+   "skills",
+   "awards"
+  ],
+  "imitates": "LinkedIn \u201cSave to PDF\u201d",
+  "sha256": "356fcc657d5f783f54860b3fb04fcef40da6a0b595d711e9a63512849d8569d9"
+ },
+ {
+  "person": "h4-ph-hairdresser-01",
+  "template": "h1-tex-swe",
+  "file": "h4-ph-hairdresser-01__h1-tex-swe.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "the popular one-page software engineer LaTeX resume",
+  "sha256": "31ec3f2e74cb700a80b7632bb7bc17124160fe5927fbfa549f12415f431e3ec6"
+ },
+ {
+  "person": "h4-ph-hairdresser-01",
+  "template": "h2-textbox-sidebar",
+  "file": "h4-ph-hairdresser-01__h2-textbox-sidebar.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, sidebar in a floating text box",
+  "sha256": "cd39681fc885b2a33a85582fa06f9ee478f44efff4456eba45d643e522d70b6b"
+ },
+ {
+  "person": "h4-ph-hairdresser-01",
+  "template": "d-docx-box",
+  "file": "h4-ph-hairdresser-01__d-docx-box.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word: sidebar in a floating text box",
+  "sha256": "2f6f6c17d55f64682279407967974fe2fc9a35f7be92345f95af85968837283f"
+ },
+ {
+  "person": "h4-uk-care-01",
+  "template": "h1-europass-table",
+  "file": "h4-uk-care-01__h1-europass-table.pdf",
+  "kind": "weasy",
+  "precision": "month",
+  "omits": [],
+  "imitates": "European-style table CV, dates in the left column",
+  "sha256": "75715f3e31b08b1e9f8ef90b15976a470daf68d94fe3b40c7a49d3deaf9ad234"
+ },
+ {
+  "person": "h4-uk-care-01",
+  "template": "h2-indian-cv",
+  "file": "h4-uk-care-01__h2-indian-cv.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Indian CV with labelled blocks, marks table and declaration",
+  "sha256": "3157642eb65cbb4f99647138a29f33ee87d8b09cd8ad719315c9cd6108bd6de4"
+ },
+ {
+  "person": "h4-uk-care-01",
+  "template": "word-plain",
+  "file": "h4-uk-care-01__word-plain.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, headings and bulleted lists",
+  "sha256": "c6ac079d48b1c75dcfb0a081f6382b0721c62816a403e0c014c0e14eb5c3373e"
+ },
+ {
+  "person": "h4-uk-siteman-01",
+  "template": "h2-two-column-table",
+  "file": "h4-uk-siteman-01__h2-two-column-table.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, whole CV inside a borderless two-column table",
+  "sha256": "3b05b25faa0bf54f6dbb70ac9966525e47f3981ccf6c02540f6450f071cce2f1"
+ },
+ {
+  "person": "h4-uk-siteman-01",
+  "template": "h2-moderncv-classic",
+  "file": "h4-uk-siteman-01__h2-moderncv-classic.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "LaTeX moderncv, classic style",
+  "sha256": "4b3346447374a6c4baab8a59ade33d0f2aded1dca9a2d88d72ef65412439155e"
+ },
+ {
+  "person": "h4-uk-siteman-01",
+  "template": "d-employer-first",
+  "file": "h4-uk-siteman-01__d-employer-first.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "employer in bold with dates right, title in italics below",
+  "sha256": "0122d7919149f6bf42811632ff7b7cac9d90d25b2716d084f308f8e92aba29a2"
+ },
+ {
+  "person": "h4-us-trucker-01",
+  "template": "h2-table-per-job",
+  "file": "h4-us-trucker-01__h2-table-per-job.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, a two-by-two table heading each job",
+  "sha256": "fa6d9c4646a8d78de61b40cdad165d1c28fdfd18e7ee55450cbb3ba51014a8de"
+ },
+ {
+  "person": "h4-us-trucker-01",
+  "template": "h1-right-rail",
+  "file": "h4-us-trucker-01__h1-right-rail.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "modern two-column online builder, narrow column on the right",
+  "sha256": "a619c1bbce9b52767a6e027918ea865da27639aa23b146c69fb44c00b6c33ca1"
+ },
+ {
+  "person": "h4-us-trucker-01",
+  "template": "d-tex-rows",
+  "file": "h4-us-trucker-01__d-tex-rows.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "LaTeX one-page engineer r\u00e9sum\u00e9, title left and dates right",
+  "sha256": "f10809d7a81bb6691eb1adc759dde18c95da5ffc5b3cd0d0d9a6f7e7dc5c2026"
+ }
+]

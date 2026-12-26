@@ -1,0 +1,20 @@
+{"id":"fr-chefprojet-01","about":"French digital project manager: French months with dots, spaces before colons, apprenticeship (alternance), freelance overlap","lang":"fr","name":"Mathilde Garnier-Roux","headline":"Cheffe de projet digital","email":"mathilde.garnierroux@example.org","phone":"06 39 98 41 27",
+"place":{"city":"Lyon","country":"France","printed":"Lyon 7e","also":[]},"links":["linkedin.com/in/mathilde-garnier-roux-example","mathildegr.example.net"],
+"summary":"Cheffe de projet avec 8 ans d'expérience dans le e-commerce et le secteur culturel. J'aime les plannings réalistes et les recettes bien faites.",
+"experience":[
+{"title":"Cheffe de projet digital senior","employer":"Agence Pointe-Vive","place":"Lyon","start":"2023-01","end":"present","bullets":["Pilotage de 4 à 6 projets en parallèle (budgets de 30 à 250 k€)","Refonte du site d'un réseau de musées : +38 % de billets vendus en ligne","Encadrement d'une équipe de 3 personnes","Méthodes agiles : sprints de deux semaines, rétrospectives, suivi Jira"]},
+{"title":"Cheffe de projet web","employer":"Maison Verdelet & Cie","place":"Villeurbanne","start":"2020-09","end":"2022-12","bullets":["Migration de la boutique de Magento vers Shopify sans interruption des ventes.","Rédaction des cahiers des charges et recettage.","Suivi du trafic : SEO, GA4, campagnes d'e-mailing."]},
+{"title":"Consultante indépendante","employer":"Auto-entreprise","place":"","start":"2022-04","end":"2024-06","bullets":["Accompagnement d'artisans et d'associations pour leur site vitrine (WordPress)"]},
+{"title":"Assistante communication (alternance)","employer":"Théâtre des Quatre Ponts","place":"Grenoble","start":"2018-09","end":"2020-08","bullets":["Newsletter mensuelle, 12 000 abonnés","Community management"]}],
+"education":[
+{"degree":"Master Communication et stratégies numériques","school":"Université Grenoble Alpes","place":"Grenoble","start":"2018","end":"2020","note":"Mention bien"},
+{"degree":"Licence Information, Communication","school":"Université Lumière Lyon 2","place":"Lyon","start":"2015","end":"2018","note":""}],
+"projects":[],
+"skills":[{"label":"Gestion de projet","items":["Scrum","Kanban","Jira","Notion"]},{"label":"Outils web","items":["WordPress","Shopify","Figma","HTML/CSS (notions)"]}],
+"languages":[{"name":"Français","level":"Langue maternelle"},{"name":"Anglais","level":"C1 (TOEIC 930)"},{"name":"Italien","level":"Notions"}],
+"certificates":[{"name":"Professional Scrum Master I","issuer":"Scrum.org","date":"2021"}],
+"awards":[],
+"volunteering":[{"title":"Bénévole programmation","employer":"Festival Les Toits Ouverts","place":"Lyon","start":"2019","end":"2023","bullets":[]}],
+"interests":["Escalade","Céramique","Podcasts d'histoire"],"personal":[],"references":"",
+"words":{"experience":"Expériences professionnelles","education":"Formation","projects":"Projets","skills":"Compétences","languages":"Langues","certificates":"Certification","awards":"Distinctions","volunteering":"Engagement associatif","interests":"Centres d'intérêt","summary":"À propos","contact":"Contact","personal":"Informations personnelles","references":"Références","present":"aujourd'hui","months":["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."],"monthsLong":["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"]},
+"order":["summary","experience","skills","education","certificates","languages","volunteering","interests"]}

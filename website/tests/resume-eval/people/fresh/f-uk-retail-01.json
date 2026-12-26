@@ -1,0 +1,226 @@
+{
+ "id": "f-uk-retail-01",
+ "about": "UK retail and hospitality, nine short jobs, repeated employer, short bullets",
+ "lang": "en",
+ "name": "Kieran Ashdown",
+ "headline": "Assistant Store Manager",
+ "email": "kieran.ashdown@example.org",
+ "phone": "07700 900318",
+ "place": {
+  "city": "Sunderland",
+  "country": "United Kingdom",
+  "printed": "Sunderland, Tyne and Wear",
+  "also": []
+ },
+ "links": [],
+ "summary": "Hard-working retail supervisor with 12 years on the shop floor and behind bars. Keyholder, confident with cash up, rotas and difficult customers.",
+ "experience": [
+  {
+   "title": "Assistant Store Manager",
+   "employer": "Hartley's Home Stores",
+   "place": "Washington",
+   "start": "2024-10",
+   "end": "present",
+   "bullets": [
+    "Run shifts for a team of 18",
+    "Weekly rota + payroll queries",
+    "Shrinkage down from 2.4% to 1.1% in a year"
+   ]
+  },
+  {
+   "title": "Team Leader",
+   "employer": "Hartley's Home Stores",
+   "place": "Washington",
+   "start": "2023-03",
+   "end": "2024-10",
+   "bullets": [
+    "Led seasonal dept",
+    "Click & collect"
+   ]
+  },
+  {
+   "title": "Sales Assistant",
+   "employer": "Pennyfold Outlet",
+   "place": "Gateshead",
+   "start": "2022-05",
+   "end": "2023-02",
+   "bullets": [
+    "Tills, returns, replen"
+   ]
+  },
+  {
+   "title": "Bar Supervisor",
+   "employer": "The Lantern & Keel",
+   "place": "Sunderland",
+   "start": "2020-07",
+   "end": "2022-04",
+   "bullets": [
+    "Cellar management, line cleaning",
+    "Stock takes every Sunday night, ordering from 3 suppliers and arguing with one of them"
+   ]
+  },
+  {
+   "title": "Delivery Driver (temp)",
+   "employer": "Northgate Parcel Co",
+   "place": "Sunderland",
+   "start": "2020-04",
+   "end": "2020-06",
+   "bullets": [
+    "90-110 drops a day during lockdown"
+   ]
+  },
+  {
+   "title": "Bartender",
+   "employer": "The Lantern & Keel",
+   "place": "Sunderland",
+   "start": "2018-09",
+   "end": "2020-03",
+   "bullets": [
+    "Cocktails, events"
+   ]
+  },
+  {
+   "title": "Kitchen Porter",
+   "employer": "Seabright Hotel",
+   "place": "Whitby",
+   "start": "2017-05",
+   "end": "2018-08",
+   "bullets": [
+    "Dishwash, prep, deep clean"
+   ]
+  },
+  {
+   "title": "Crew Member",
+   "employer": "Burger Barrow",
+   "place": "South Shields",
+   "start": "2015-11",
+   "end": "2017-04",
+   "bullets": [
+    "Drive-thru"
+   ]
+  },
+  {
+   "title": "Christmas Temp",
+   "employer": "Wrenfield Toys",
+   "place": "Newcastle upon Tyne",
+   "start": "2014-10",
+   "end": "2015-01",
+   "bullets": [
+    "Shelf filling"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "BTEC Level 3 Diploma in Business",
+   "school": "Wearmouth Sixth Form College",
+   "place": "Sunderland",
+   "start": "2013",
+   "end": "2015",
+   "note": "Grade: DMM"
+  },
+  {
+   "degree": "GCSEs: 7 at grades 9–4 incl. Maths and English",
+   "school": "St Aidric's Academy",
+   "place": "Sunderland",
+   "start": "2008",
+   "end": "2013",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Cash handling",
+    "Rota planning",
+    "Visual merchandising",
+    "Stock control",
+    "Conflict resolution",
+    "Keyholding",
+    "EPOS"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Personal Licence Holder",
+   "issuer": "Sunderland City Council",
+   "date": "2021"
+  },
+  {
+   "name": "Emergency First Aid at Work",
+   "issuer": "St Cuthbert Training",
+   "date": "2025-03"
+  },
+  {
+   "name": "Level 2 Food Hygiene",
+   "issuer": "HighSpeed Courses",
+   "date": "2017"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [
+  "Sunday league football (keeper)",
+  "Fishing",
+  "My two whippets"
+ ],
+ "personal": [],
+ "references": "References available from current and previous employers.",
+ "words": {
+  "summary": "Personal Statement",
+  "experience": "Employment History",
+  "education": "Education and Qualifications",
+  "projects": "Projects",
+  "skills": "Key Skills",
+  "languages": "Languages",
+  "certificates": "Training",
+  "awards": "Achievements",
+  "volunteering": "Volunteering",
+  "interests": "Hobbies & Interests",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "skills",
+  "experience",
+  "education",
+  "certificates",
+  "interests",
+  "references"
+ ]
+}

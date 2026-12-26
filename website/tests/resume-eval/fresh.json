@@ -1,0 +1,562 @@
+[
+ {
+  "person": "f-au-student-01",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "f-band"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-au-student-01",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "f-band"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-de-elektro-01",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "f-band"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-es-hotel-01",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "f-band"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-ie-science-02",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "f-band"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-in-mech-01",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "f-band"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-ke-procure-01",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "f-band"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-lk-design-02",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "f-band"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-uk-retail-01",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "f-band"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-us-care-01",
+  "template": "h1-europass-table"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "f-docx-bands"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "f-timeline"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "f-band"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "f-portal-form"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "d-docx-tabs"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "d-gdocs"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "d-office-plain"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "d-one-line"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "d-sidebar-left"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "d-tex-rows"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "d-typst"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "d-docx-box"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "chrome-plain"
+ },
+ {
+  "person": "f-us-switch-02",
+  "template": "h1-europass-table"
+ }
+]

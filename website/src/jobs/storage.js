@@ -35,3 +35,12 @@ export function watchNotebook(change) {
 export function notifyNotebook(erased) {
   channel?.postMessage(erased ? "erased" : "changed");
 }
+
+// Lines someone has typed on their profile that aren't in the notebook yet. This tab alone holds them.
+const waiting = "jhm-unsaved";
+export function setAside(fields) {
+  try { fields ? sessionStorage.setItem(waiting, JSON.stringify(fields)) : sessionStorage.removeItem(waiting); } catch { /* A private window may refuse. The save itself still runs. */ }
+}
+export function unkept() {
+  try { return JSON.parse(sessionStorage.getItem(waiting)); } catch { return null; }
+}

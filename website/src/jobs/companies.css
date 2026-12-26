@@ -7,62 +7,12 @@
 }
 :root[data-live]::-webkit-scrollbar { display:none }
 .page { width:auto; max-width:none; margin:0; padding-inline:clamp(12px,1.75vw,36px) }
-
-
-
-
-.companies { position:relative }
-.tiles { position:relative; transition:height .5s cubic-bezier(.3,.9,.3,1) }
 /* A new search fades in over the last one. */
-.tiles:not(:only-child) { animation:arrive .22s both }
-.tiles.past { position:absolute; inset:0 0 auto; pointer-events:none; animation:leave .24s both }
-@keyframes leave { 35% { opacity:1 } to { opacity:0 } }
-.companies[aria-busy=true] .tile:not([data-mine]) { transition:opacity .3s .25s; opacity:.45 }
-.tile {
-  position:absolute; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:0; overflow:hidden; text-align:left;
-  border:0; border-radius:0; background:var(--back); color:var(--text); min-height:0;
-  transition:opacity .24s, background-color .15s, scale .16s;
-}
-.tile[data-moves] {
-  z-index:2;
-  transition:left .5s cubic-bezier(.3,.9,.3,1), top .5s cubic-bezier(.3,.9,.3,1), width .5s cubic-bezier(.3,.9,.3,1), height .5s cubic-bezier(.3,.9,.3,1), opacity .24s, background-color .15s, scale .16s;
-}
 /* Neighbours of the same colour are told apart by a hairline, never a gap. */
-.tile { --seam:color-mix(in srgb,var(--text) 34%,transparent) }
-.tile[data-seam=left] { box-shadow:inset 1.5px 0 var(--seam) }
-.tile[data-seam=top] { box-shadow:inset 0 1.5px var(--seam) }
-.tile[data-seam="left top"] { box-shadow:inset 1.5px 1.5px var(--seam) }
-.tile:hover:not(:disabled) { background:color-mix(in srgb,var(--back) 88%,var(--text)) }
-.tile:active:not(:disabled) { background:var(--back); scale:.985 }
-.tile:focus-visible { outline:3px solid currentColor; outline-offset:-6px; z-index:1 }
-.tile-name { font:820 var(--letter)/.94 var(--display); letter-spacing:-.003em; word-spacing:0; display:grid; white-space:nowrap }
-.tile-count { display:flex; align-items:center; gap:.4em; font:760 max(17px,calc(var(--letter)*.6))/1 var(--display); margin-top:.18em; white-space:nowrap }
-.tile-count:last-child { margin-top:auto }
-.tile-count > span:first-child { opacity:.82 }
-.tile-count .mark { width:1.24em; height:auto; font-size:inherit; min-width:0 }
-.tile-count .mark:not(.employer-icon) { display:none }
-.companies .employer-icon { border:0; border-radius:.24em; padding:.09em; background:#fff }
-.companies .employer-icon img { border-radius:.16em; display:block }
-.tile-roles { margin-top:auto; width:100%; display:grid; font:620 14.5px/22px var(--body); word-spacing:0 }
-.tile-roles span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.wall-heading { position:absolute; left:0; margin:0; font:800 29px/38px var(--display); transition:top .5s cubic-bezier(.3,.9,.3,1), opacity .24s }
-.companies[data-open] :is(.tile:not([data-mine]),.wall-heading) { opacity:0 }
-.companies[data-open] .tile[data-mine] > * { opacity:0; transition:opacity .12s }
-.companies[data-open] .tiles { position:absolute; inset:0 0 auto; pointer-events:none }
-
-.inside { position:relative; z-index:3; display:grid; grid-template-columns:minmax(310px,36%) minmax(0,1fr); gap:clamp(24px,3.6vw,76px); animation:arrive .3s .2s both; min-height:80vh }
-@media(min-width:1780px) { .inside { grid-template-columns:640px minmax(0,1fr) } }
 @keyframes arrive { from { opacity:0 } }
-.inside aside { background:var(--back); color:var(--text); border-radius:0; padding:clamp(14px,1.5vw,28px); position:sticky; top:16px; align-self:start; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; min-height:min(420px,60vh) }
-.inside aside h2 { font:820 clamp(36px,3.4vw,66px)/.92 var(--display); display:flex; align-items:center; gap:.24em; margin-bottom:.32em; letter-spacing:-.004em }
-.inside aside .mark { width:.92em; height:auto; font-size:inherit; flex:none }
-.inside aside .mark:not(.employer-icon) { display:none }
 
 /* The job reads like a page, not a panel. */
-.inside .paper { background:none; border:0; border-radius:0; padding:6px 0 60px; position:static; max-height:none; overflow:visible; max-width:1000px; margin:0; box-shadow:none; container-type:inline-size }
-.inside .paper:focus { outline:0 }
 .paper-top { display:flex; align-items:flex-start; gap:20px; justify-content:space-between }
-.inside .paper h2 { font:820 clamp(42px,8.4cqw,78px)/.94 var(--display); letter-spacing:-.006em; margin:0 0 16px }
 .paper-top .leave { flex:none; border:0; background:#f0f2f6; border-radius:11px; min-height:44px; padding:0 13px 0 17px; gap:8px; font-size:16px; white-space:nowrap }
 .paper-top .leave:hover:not(:disabled) { background:#e2e6ee; color:var(--ink) }
 .more-ways { display:flex; flex-wrap:wrap; gap:4px 18px; border-top:1px solid var(--line); padding-top:12px }
@@ -70,28 +20,8 @@
 .job-facts dt { color:var(--copy); font-size:15px; line-height:1.3 }
 .job-facts dd { margin:0; font-size:19px; font-weight:680; line-height:1.35 }
 .job-facts .picker { border:0; background-color:#f0f2f6; font-weight:680; font-size:17px; min-height:38px; padding:5px 36px 5px 13px; margin-top:2px }
-.inside .actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 26px }
-.inside .actions .employer-link { background:var(--ink); color:#fff; border:0; border-radius:12px; padding:0 24px; min-height:52px; font-size:18px; font-weight:700; display:inline-flex; align-items:center; gap:9px; text-decoration:none; flex:none }
-.inside .actions .employer-link:hover { background:#2b3040; color:#fff }
-.inside .actions .save-job { background:#f0f2f6; border:0; border-radius:12px; min-height:52px; padding:0 20px; font-size:17px }
-.inside .actions .save-job:hover:not(:disabled) { background:#e2e6ee }
-.inside .job-drafts { background:none; border:0; border-top:1.5px solid var(--edge); border-radius:0; padding:18px 0 6px; margin:0 }
-.inside .draft-choices { display:flex; flex-wrap:wrap; gap:8px }
-.inside .draft-choices button { border:0; background:var(--wash); color:#1f3cc4; border-radius:10px; min-height:42px; padding:0 15px; font-size:16px; flex:none; width:auto }
-.inside .draft-choices button:hover:not(:disabled) { background:#dfe5ff }
-.inside .description { border-top:1.5px solid var(--edge); margin-top:22px; padding-top:8px }
-.inside .posting { font-size:18px; line-height:1.6; color:#262b37; max-width:66ch }
-.inside .posting h3 { font:800 31px/1.05 var(--display); color:var(--ink); margin:1.3em 0 .4em }
-.inside .posting-switch button.plain { font-size:17px; font-weight:640 }
-.inside .posting-switch button[aria-pressed=true] { border-color:var(--accent) }
 
 
 @media(max-width:760px) {
-  .inside { display:block; min-height:0 }
-  .inside aside { position:relative; top:0; max-height:300px; min-height:0; margin-bottom:22px; padding:16px 16px 10px }
-  .inside aside h2 { font-size:44px; margin-bottom:8px }
-  .inside .paper { padding-bottom:30px }
-  .inside .actions .employer-link { flex:1 1 auto; justify-content:center }
   .paper-top .leave span { display:none } .paper-top .leave { width:44px; padding:0; border-radius:50% }
 }
-@media(prefers-reduced-motion:reduce) { .tile, .tile[data-moves], .tiles, .tiles.past, .tiles:not(:only-child), .wall-heading, .inside { transition:none; animation:none } }

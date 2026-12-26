@@ -18,7 +18,7 @@ export function page(path,title,summary,content,structured={},noindex=false) {
   const canonical=base+path;
   const data={"@context":"https://schema.org","@type":"WebPage",publisher:org,url:canonical,name:title,description:summary,...structured};
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
-    '<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f8fafd">'+
+    '<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffffff">'+
     (routes.includes(path) ? '<script defer src="/pageviews.js"></script>' : '')+
     '<title>'+escape(title)+'</title><meta name="description" content="'+escape(summary)+'">'+
     (noindex ? '<meta name="robots" content="noindex,follow">' : '<link rel="canonical" href="'+escape(canonical)+'">')+

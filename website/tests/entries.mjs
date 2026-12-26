@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { headingParts, readEntries, readRange, saysAction, writeEntries, yearsOf } from "../src/jobs/entries.js";
+import { headingParts, readEntries, readRange, saysAction, takeDates, tidyHeading, writeEntries, yearsOf } from "../src/jobs/entries.js";
 
 const shape = (text, kind) => readEntries(text, kind).map(({ heading, points }) => [heading, ...points]);
 
@@ -43,7 +43,15 @@ test("overlapping jobs count once and internships only when there is nothing els
   assert.equal(yearsOf(["Engineer · 01/2020 – 12/2021", "Consultant · Jun 2020 – Jan 2021"], now), 2);
   assert.ok(readRange("Sept '21 to date", now).current);
 });
+test("a year written once counts for both months, and 'expected' belongs to the date", () => {
+  assert.equal(takeDates("Jun – Aug 2024").dates, "Jun 2024 – Aug 2024");
+  assert.equal(takeDates("Nov - Feb 2024").dates, "Nov 2023 – Feb 2024");
+  assert.equal(yearsOf(["Engineer · Tallyfern · Jan – Dec 2024"]), 1);
+  for (const [text, dates] of [["2023 - 2027 (expected)", "2023 – 2027"], ["Expected May 2027", "May 2027"], ["Expected graduation: May 2027", "May 2027"]]) assert.deepEqual([takeDates(text).dates, takeDates(text).rest.trim()], [dates, ""], text);
+  assert.equal(tidyHeading("Star of the Quarter (Jul-Sep 2025), Tallyfern"), "Star of the Quarter (Jul-Sep 2025), Tallyfern");
+});
 test("a heading splits into what, where and when", () => {
+  assert.deepEqual(headingParts("Engineer (Contract, UK), Tallyfern"), { title:"Engineer (Contract, UK)", detail:"Tallyfern", dates:"" });
   assert.deepEqual(headingParts("Senior Engineer · Acme, Pune · Mar 2022 – Present"), { title:"Senior Engineer", detail:"Acme, Pune", dates:"Mar 2022 – Present" });
   assert.deepEqual(headingParts("Engineer at Stripe (2019 to 2021)"), { title:"Engineer", detail:"Stripe", dates:"2019 – 2021" });
   assert.deepEqual(headingParts("Bookshop checkout"), { title:"Bookshop checkout", detail:"", dates:"" });

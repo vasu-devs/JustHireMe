@@ -1,0 +1,14 @@
+{"id":"in-frontend-01","about":"Front-end engineer in Bengaluru, two jobs at one employer, one page","lang":"en","name":"Ananya Deshmukh","headline":"Senior Frontend Engineer","email":"ananya.d@example.com","phone":"+91 98765 01234",
+"place":{"city":"Bengaluru","country":"India","printed":"Bengaluru, India","also":["Bangalore"]},"links":["linkedin.com/in/ananya-d-example","github.com/ananyad-example","ananya.example.dev"],
+"summary":"Frontend engineer with 6 years building checkout and booking flows for travel and payments. I care about pages that load on a bad train connection.",
+"experience":[
+{"title":"Senior Frontend Engineer","employer":"Tidemark Payments","place":"Bengaluru","start":"2023-04","end":"present","bullets":["Led the move of the merchant dashboard from Angular to React and TypeScript, cutting the first load from 6.1s to 2.3s on a mid-range Android phone","Own the design system used by 5 product teams","Mentor two junior engineers"]},
+{"title":"Frontend Engineer","employer":"Tidemark Payments","place":"Bengaluru","start":"2021-02","end":"2023-03","bullets":["Built the refunds screen that support uses about 900 times a day","Wrote Playwright tests for checkout; escaped defects fell from 11 to 3 a quarter"]},
+{"title":"Software Engineer","employer":"Yatrika Travels","place":"Pune","start":"2019-07","end":"2021-01","bullets":["Shipped seat selection for 3 bus operators in Vue","Fixed a race condition in the fare calendar that showed the wrong price for overnight trips"]}],
+"education":[{"degree":"B.E. Computer Engineering","school":"Savitribai Phule Pune University","place":"Pune","start":"2015","end":"2019","note":"CGPA 8.6/10"}],
+"projects":[{"name":"Rang","link":"github.com/ananyad-example/rang","date":"2022","bullets":["A colour contrast checker that suggests the nearest passing shade, 400 weekly users"]}],
+"skills":[{"label":"Languages","items":["TypeScript","JavaScript","HTML","CSS"]},{"label":"Frameworks","items":["React","Next.js","Vue"]},{"label":"Tools","items":["Playwright","Figma","Webpack"]}],
+"languages":[{"name":"English","level":"Fluent"},{"name":"Marathi","level":"Native"},{"name":"Hindi","level":"Native"}],
+"certificates":[],"awards":[{"name":"Spot Award","issuer":"Tidemark Payments","date":"2022"}],"volunteering":[],"interests":[],"personal":[],"references":"",
+"words":{"experience":"Work Experience","education":"Education","projects":"Projects","skills":"Technical Skills","languages":"Languages","awards":"Awards","summary":"Summary","present":"Present","months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["summary","experience","projects","education","skills","languages","awards"]}

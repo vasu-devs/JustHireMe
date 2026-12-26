@@ -1,0 +1,12 @@
+{"id":"nz-driver-01","about":"Very short CV, under 100 words: no summary, no education, fragments only","lang":"en","name":"Sione Taufa","headline":"Forklift / Delivery Driver","email":"sione.t@example.com","phone":"021 000 4417",
+"place":{"city":"Auckland","country":"New Zealand","printed":"Māngere, Auckland","also":[]},"links":[],
+"summary":"",
+"experience":[
+{"title":"Driver","employer":"Harbourline Freight","place":"","start":"2023","end":"present","bullets":["Class 2 deliveries","No accidents"]},
+{"title":"Storeman","employer":"Tui & Co","place":"","start":"2020","end":"2023","bullets":[]}],
+"education":[],"projects":[],
+"skills":[{"label":"","items":["Forklift (F endorsement)","Load restraint","RF scanner"]}],
+"languages":[{"name":"English","level":""},{"name":"Tongan","level":""}],
+"certificates":[],"awards":[],"volunteering":[],"interests":[],"personal":[],"references":"Ask me",
+"words":{"experience":"Jobs","education":"School","projects":"Projects","skills":"Can do","languages":"Speak","certificates":"Tickets","awards":"Awards","volunteering":"Volunteering","interests":"Interests","summary":"About","contact":"Contact","personal":"Personal","references":"Referees","present":"now","months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["experience","skills","languages","references"]}

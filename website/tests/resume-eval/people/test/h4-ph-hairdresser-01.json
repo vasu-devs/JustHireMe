@@ -1,0 +1,214 @@
+{
+ "id": "h4-ph-hairdresser-01",
+ "about": "Self-employed hairdresser in Cebu City: own business overlaps salon work, skills with commas inside brackets, personal details block",
+ "lang": "en",
+ "name": "Maricel B. Dacanay",
+ "headline": "Freelance Hairdresser & Makeup Artist",
+ "email": "maricel.dacanay@example.com",
+ "phone": "+63 917 000 5284",
+ "place": {
+  "city": "Cebu City",
+  "country": "Philippines",
+  "printed": "Brgy. Guadalupe, Cebu City",
+  "also": [
+   "Cebu"
+  ]
+ },
+ "links": [
+  "facebook.com/maricelhairandmakeup.example",
+  "instagram.com/maricel.d.example"
+ ],
+ "summary": "Doing hair since 2013. I want to grow my home service business and accept bridal bookings around Cebu and Bohol.",
+ "experience": [
+  {
+   "title": "Owner / Stylist",
+   "employer": "Maricel Hair & Makeup (Self-Employed)",
+   "place": "Cebu City",
+   "start": "2020-08",
+   "end": "present",
+   "bullets": [
+    "Home service: haircut, color, rebond and keratin",
+    "Bridal and debut packages, around 40 weddings since 2022",
+    "Bookings through Facebook page; 1.2k followers",
+    "Hired 1 assistant during December peak season.",
+    "Keeps own inventory and computes price per client",
+    "Sanitation: new blade for every razor cut"
+   ]
+  },
+  {
+   "title": "Senior Stylist (weekends only)",
+   "employer": "Belle Ame Salon",
+   "place": "Mandaue",
+   "start": "2021-06",
+   "end": "2023-12",
+   "bullets": [
+    "Color correction and highlights"
+   ]
+  },
+  {
+   "title": "Hairdresser",
+   "employer": "Gwapa Studio and Spa",
+   "place": "Cebu City",
+   "start": "2015-02",
+   "end": "2020-07",
+   "bullets": [
+    "Promoted from junior after 1 year",
+    "Average 9 clients per day"
+   ]
+  },
+  {
+   "title": "Salon Assistant",
+   "employer": "David’s Cut Corner",
+   "place": "Talisay",
+   "start": "2013-05",
+   "end": "2015-01",
+   "bullets": [
+    "Shampoo, blow dry, sweeping"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "High School Graduate",
+   "school": "Lahug Central National High School",
+   "place": "Cebu City",
+   "start": "2008",
+   "end": "2012",
+   "note": ""
+  },
+  {
+   "degree": "Cosmetology, Short Course",
+   "school": "Sugbo Skills Training Center",
+   "place": "Cebu City",
+   "start": "2012",
+   "end": "2013",
+   "note": "With Honors"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Hair",
+   "items": [
+    "Haircut (ladies, gents, kids)",
+    "Color (balayage, highlights, root touch-up)",
+    "Rebonding",
+    "Perming"
+   ]
+  },
+  {
+   "label": "Beauty",
+   "items": [
+    "Airbrush makeup",
+    "Manicure / pedicure",
+    "Lash extension"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Cebuano",
+   "level": "Native"
+  },
+  {
+   "name": "Tagalog",
+   "level": "Fluent"
+  },
+  {
+   "name": "English",
+   "level": "Conversational"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Hairdressing NC II",
+   "issuer": "TESDA",
+   "date": "2014"
+  },
+  {
+   "name": "Advanced Coloring Workshop",
+   "issuer": "ProSalon Academy Visayas",
+   "date": "2019-07"
+  },
+  {
+   "name": "Bridal Airbrush Masterclass",
+   "issuer": "",
+   "date": "2022"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [
+  [
+   "Birthday",
+   "September 3, 1995"
+  ],
+  [
+   "Civil Status",
+   "Married"
+  ],
+  [
+   "Height",
+   "5'2\""
+  ],
+  [
+   "Religion",
+   "Roman Catholic"
+  ]
+ ],
+ "references": "",
+ "words": {
+  "experience": "Working Experience",
+  "education": "Educational Background",
+  "projects": "Projects",
+  "skills": "Services Offered",
+  "languages": "Languages/Dialects",
+  "certificates": "Seminars Attended",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "Objective",
+  "contact": "Contact",
+  "personal": "Personal Data",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "skills",
+  "experience",
+  "certificates",
+  "education",
+  "languages",
+  "personal"
+ ]
+}

@@ -1,0 +1,20 @@
+{"id":"in-sales-01","about":"Sales executive: slash title, employer called Lead Works Ltd, promotion, personal-details block and a job with no bullets","lang":"en","name":"Ritu Chauhan","headline":"Sales Executive / Key Accounts","email":"ritu.chauhan88@example.net","phone":"+91-90000-27315",
+"place":{"city":"Gurugram","country":"India","printed":"Sector 46, Gurugram, Haryana","also":["Gurgaon"]},"links":[],
+"summary":"Result oriented sales professional with 4+ years in B2B and channel sales. Consistently achiever of monthly targets, comfortable with cold calling and field visits.",
+"experience":[
+{"title":"Senior Sales Executive","employer":"Lead Works Ltd","place":"Gurugram","start":"2024-04","end":"present","bullets":["Handling 62 corporate accounts across Delhi NCR","Achieved 118% of target in FY 2025-26","Closed annual contract worth Rs 34 lakh with a logistics firm","Team: training 3 new joiners on pitch and CRM updation"]},
+{"title":"Sales Executive","employer":"Lead Works Ltd","place":"Gurugram","start":"2023-01","end":"2024-03","bullets":["40-50 cold calls per day","Generated leads through IndiaMART, LinkedIn and walk-ins","Maintained daily MIS in Excel"]},
+{"title":"Tele Caller","employer":"Sunrise Fin-Serv Pvt. Ltd.","place":"Jaipur","start":"2022-06","end":"2022-12","bullets":[]}],
+"education":[
+{"degree":"B.Com (Pass)","school":"University of Rajasthan","place":"Jaipur","start":"2019","end":"2022","note":"61%"},
+{"degree":"Senior Secondary, Commerce","school":"Adarsh Vidya Niketan","place":"Alwar","start":"2017","end":"2019","note":""}],
+"projects":[],
+"skills":[{"label":"","items":["Lead generation","B2B Sales","Negotiation","MS Excel (VLOOKUP, pivot tables)","Zoho CRM","Cold calling","Client relationship"]}],
+"languages":[{"name":"Hindi","level":""},{"name":"English","level":""},{"name":"Haryanvi","level":""}],
+"certificates":[],
+"awards":[{"name":"Star Performer of the Quarter (Jul-Sep 2025)","issuer":"Lead Works Ltd","date":"2025"}],
+"volunteering":[],"interests":["Listening music","Travelling"],
+"personal":[["Date of Birth","09/11/2001"],["Father's Name","Mr. Devendra Chauhan"],["Marital Status","Unmarried"],["Nationality","Indian"]],
+"references":"",
+"words":{"experience":"WORK EXPERIENCE","education":"Academic Qualification","projects":"Projects","skills":"Key Skills","languages":"Languages Known","certificates":"Certificates","awards":"Rewards & Recognition","volunteering":"Volunteering","interests":"Hobbies","summary":"Profile Summary","contact":"Contact","personal":"Personal Details","references":"References","present":"Till Date","months":["Jan","Feb","Mar","Apr","May","June","July","Aug","Sept","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["summary","experience","skills","education","awards","languages","interests","personal"]}

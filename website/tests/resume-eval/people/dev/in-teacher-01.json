@@ -1,0 +1,20 @@
+{"id":"in-teacher-01","about":"Teacher: employer is Summit Education Trust, degrees full of commas, evening tuition overlapping the day job, career gap","lang":"en","name":"Meenakshi Pillai","headline":"PGT Mathematics","email":"meenakshi.pillai@example.com","phone":"+91 90000 13958",
+"place":{"city":"Kochi","country":"India","printed":"Kakkanad, Kochi - 682030","also":["Cochin","Ernakulam"]},"links":[],
+"summary":"",
+"experience":[
+{"title":"PGT - Mathematics & Class Teacher (XI B)","employer":"Summit Education Trust","place":"Kochi","start":"2021-06","end":"present","bullets":["Teaching Mathematics to classes XI and XII (CBSE); batch average rose from 68 to 79 between 2022 and 2025.","In charge of the Maths Olympiad coaching, two students cleared the regional round.","Prepare question papers, lesson plans and remedial worksheets.","Member of the school examination committee."]},
+{"title":"Visiting Faculty (evenings)","employer":"Aksharam Tutorial Centre","place":"Kochi","start":"2023-01","end":"2025-03","bullets":["Entrance coaching for KEAM aspirants, 3 days a week."]},
+{"title":"TGT Mathematics","employer":"St. Anne's Public School","place":"Thrissur","start":"2014-06","end":"2018-03","bullets":["Classes VIII to X","Started a maths lab with low cost models made by students","Organised inter-house quiz every year"]}],
+"education":[
+{"degree":"M.Sc. Mathematics","school":"University of Calicut","place":"","start":"2012","end":"2014","note":"First class"},
+{"degree":"B.Sc. (Mathematics, Statistics, Physics)","school":"Vimala Hill College","place":"Thrissur","start":"2009","end":"2012","note":""},
+{"degree":"B.Ed","school":"Mahatma Gandhi University","place":"Kottayam","start":"2020","end":"2021","note":"82%"}],
+"projects":[],
+"skills":[{"label":"","items":["Lesson planning","Smart board","GeoGebra","Google Classroom","Remedial teaching","MS Office"]}],
+"languages":[{"name":"Malayalam","level":"Mother tongue"},{"name":"English","level":"Read, write, speak"},{"name":"Tamil","level":"Speak"},{"name":"Hindi","level":"Read, write"}],
+"certificates":[{"name":"CTET (Paper II)","issuer":"CBSE","date":"2015"},{"name":"Kerala SET - Mathematics","issuer":"LBS Centre","date":"2016"},{"name":"Capacity Building Programme on Experiential Learning","issuer":"CBSE COE","date":"2023"}],
+"awards":[],"volunteering":[],"interests":["Carnatic music","Gardening"],
+"personal":[["Date of birth","22-04-1991"],["Gender","Female"]],
+"references":"Sr. Principal and HOD contact details can be given on request.",
+"words":{"experience":"Teaching Experience","education":"Educational Qualifications","projects":"Projects","skills":"Skills","languages":"Languages","certificates":"Eligibility & Training","awards":"Awards","volunteering":"Volunteering","interests":"Interests","summary":"Summary","contact":"Contact","personal":"Personal Information","references":"References","present":"Present","months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["education","certificates","experience","skills","languages","interests","personal","references"]}

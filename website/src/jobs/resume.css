@@ -1,0 +1,105 @@
+/* A résumé that is its own editor: My profile, and the check after an upload. */
+@keyframes ink { from { -webkit-mask-size:0 100%; mask-size:0 100% } }
+:root[data-live] {
+  .cv { font:440 15.5px/1.5 var(--body); color:#000 }
+  .cv :is(h1, h2, h3) { margin:0; letter-spacing:-.015em }
+  .cv h1 { font:400 38px/1.2 var(--inky); letter-spacing:-.02em }
+  .cv h2 { display:flex; align-items:center; gap:6px; min-height:34px; margin:15px 0 2px; font:400 22px/1.2 var(--inky) }
+  .cv h3 { font:600 16px/1.45 var(--body); letter-spacing:0 }
+  .cv .pill { background:var(--rest) } @media(hover:hover) { .cv .pill:hover { background:#e6e6ee } }
+
+  /* A box the size of its words. The copy in ::after holds it open. */
+  .cv .line { display:grid; margin-inline:-9px; border-radius:9px; transition:background-color .12s }
+  .cv .line::after { content:attr(data-text) " "; visibility:hidden }
+  .cv .line::after, .cv .line > * { grid-area:1/1; min-width:0; padding:2px 9px; font:inherit; letter-spacing:inherit; white-space:pre-wrap; overflow-wrap:anywhere; text-wrap:wrap }
+  .cv .line textarea { position:relative; width:0; min-width:100%; height:100%; min-height:0; margin:0; border:0; border-radius:inherit; background:none; box-shadow:none; color:inherit; resize:none; overflow:hidden; outline:0; cursor:text; transition:color .2s }
+  .cv .line textarea:focus { background:none } .cv .line textarea::placeholder { color:#6b6b74; opacity:1 }
+  .cv .line:focus-within { background:#fff; box-shadow:0 0 0 2px #000 }
+  @media(hover:hover) { .cv :is(.line, .wants):hover:not(:focus-within) { background:var(--rest) } }
+
+  /* The highlighter. It takes no room of its own, so the words over it never move. */
+  .m0 { --k:#43b0ff } .m1 { --k:#46dd86 } .m2 { --k:#ff9238 } .m3 { --k:#a48dff } .m4 { --k:#ff82c6 }
+  .cv .under { color:transparent; pointer-events:none } .cv .under i { font-style:normal } .cv .under > ::before { content:attr(data-t) }
+  .cv .ink { padding:1px 2.5px; margin:0 -2.5px; background:var(--k); color:transparent; --stroke:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M1 12 99 0 100 88 0 100Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; -webkit-mask:var(--stroke); mask:var(--stroke); transition:background-color .2s, color .2s; animation:ink .24s var(--go) var(--d,0ms) backwards }
+
+  .cv button.wants { display:block; width:auto; max-width:100%; min-height:0; margin:7px -9px 0; padding:2px 9px; border:0; border-radius:9px; background:none; color:#000; font:inherit; text-align:left; white-space:normal; transition:background-color .12s, color .2s }
+  .cv .reach { display:flex; flex-wrap:wrap; gap:0 22px; color:var(--soft) } .cv .reach .line { max-width:calc(100% + 18px) }
+  .cv .intro { margin-block:14px 10px }
+
+  /* What it was and where on the left, when on the right, and what was done under both. */
+  .cv article { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 30px; padding:7px 0 25px }
+  .cv .who { grid-column:1; display:flex; flex-wrap:wrap; gap:0 17px } .cv .who > * { min-width:0; max-width:calc(100% + 18px) }
+  .cv .dates { color:var(--soft) } .cv .detail { color:#000000a8 } .cv .detail .ink { color:#000 } .cv .dates { grid-area:1/2; align-self:start; font-variant-numeric:tabular-nums }
+  .cv ul { grid-column:1/-1; margin:2px 0 0; padding:0; list-style:none }
+  .cv li .line::after, .cv li .line > * { padding-block:3px }
+
+  .cv .tools { position:absolute; left:0; bottom:2px; display:flex; gap:16px; opacity:0; pointer-events:none; transition:opacity .14s }
+  .cv article:focus-within .tools { opacity:1; pointer-events:auto } @media(hover:hover) { .cv article:hover .tools { opacity:1; pointer-events:auto } }
+  :is(.cv .tools, .cv .kept, .cv-page footer) button { min-height:24px; padding:0; border:0; background:none; color:var(--soft); font:500 14px/1.3 var(--body); white-space:nowrap }
+  :is(.cv .tools, .cv .kept, .cv-page footer) button:hover:not(:disabled) { background:none } :is(.cv .tools, .cv-page footer) button:hover:not(:disabled) { color:#000 }
+  .cv h2 .add { width:32px; height:32px; min-height:0; padding:0; border:0; border-radius:50%; background:none; color:var(--soft) } .cv h2 .add:hover { background:var(--rest); color:#000 } .cv h2 .add svg { width:17px; height:17px; stroke-width:2.4 }
+  .cv .known { line-height:1.75 }
+  .cv .more-parts { display:flex; flex-wrap:wrap; gap:7px; margin-top:30px } .cv .more-parts .pill { height:36px; padding:0 15px 0 12px; font-weight:500 } .cv .more-parts svg { width:16px; height:16px }
+
+  .cv .kept { position:fixed; z-index:9; inset:auto 16px max(24px, env(safe-area-inset-bottom)); display:grid; justify-items:center; pointer-events:none; color:#fff } .cv .kept p { display:flex; align-items:center; gap:16px; margin:0; max-width:100%; pointer-events:auto; padding:9px 20px; border-radius:22px; background:#000; font-weight:520; animation:rise .24s var(--make) }
+  .cv .kept button { color:#fff; font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:4px } .cv .kept svg { width:15px; stroke-width:3 }
+  .cv button.wants:hover:not(:disabled) { background:var(--rest) } .resume-sheet .close { width:48px; height:48px; min-height:0 }
+  .cv button:focus-visible { outline:2.5px solid #000; outline-offset:2px } .cv .kept button:focus-visible { outline-color:#fff }
+
+  /* My profile: the sheet on a desk, and beside it what jobs ask for. */
+  .cv-page { padding:0 var(--side) 60px }
+  .cv-desk { position:relative; isolation:isolate; overflow:clip; display:grid; grid-template-columns:minmax(0,860px) minmax(214px,1fr); gap:54px; padding:44px 40px 0 64px; border-radius:34px; background:#a48dff }
+  .cv-sheet { grid-area:1/1; position:relative; padding:44px 56px 60px; border-radius:16px 16px 0 0; background:#fff }
+  .cv-sheet::before { content:""; position:absolute; inset:0; z-index:-1; border-radius:16px; max-height:1500px; rotate:-1.6deg; transform-origin:20% 0; background:#ffffff8c }
+  /* Five and three have their room from the start, so the button under them stays put when they arrive. */
+  .cv-desk aside { grid-area:1/2; position:sticky; top:0; align-self:start; padding:18px 0 40px; display:grid; justify-items:start; grid-template-columns:minmax(0,1fr) } .cv-desk aside:has(section) { grid-template-rows:minmax(311px,auto) minmax(213px,auto) auto }
+  .cv-desk aside section { max-width:100% } .gaps { grid-row:2 } .cv-desk aside:has(section) .pill { grid-row:3 }
+  .cv-desk aside h2 { margin:0 0 12px; font:400 21px/1.25 var(--inky); letter-spacing:-.015em; color:#000 }
+  .cv-desk aside ul { display:grid; justify-items:start; gap:7px; margin:0 0 34px; padding:0; list-style:none } .cv-desk aside li { max-width:100% }
+  .tag { display:flex; align-items:center; gap:10px; max-width:100%; height:42px; min-height:0; padding:0 17px; border:0; border-radius:21px; background:#fff; color:#000; font:440 15.5px/1.3 var(--body); white-space:nowrap; transition:transform .2s var(--spring), background-color .2s; animation:show .3s }
+  .tag b { min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:600 } .asks button.tag::before { content:""; flex:none; width:14px; height:14px; border-radius:50%; background:var(--k) } .gaps .tag, span.tag { background:#ffffff59 }
+  .cv-desk button.tag:hover:not(:disabled) { background:#fff } @media(hover:hover) { .tag:hover:is(button) { transform:scale(1.04) } } .tag:active:is(button) { transform:scale(.96) }
+  .cv-desk button.tag[aria-pressed=true] { background:#000; color:#fff } .tag:focus-visible { outline:2.5px solid #000; outline-offset:2px }
+  .cv-desk aside .pill { gap:0 } .cv-desk aside .pill span { white-space:pre }
+
+  /* One skill in hand: its marks stay, and everything else steps back. */
+  .cv-desk[data-on] .cv :is(.line textarea, h2, button.wants), .cv-desk[data-on] .cv textarea::placeholder { color:#00000073 }
+  .cv-desk[data-on="0"] .ink:not(.m0), .cv-desk[data-on="1"] .ink:not(.m1), .cv-desk[data-on="2"] .ink:not(.m2), .cv-desk[data-on="3"] .ink:not(.m3), .cv-desk[data-on="4"] .ink:not(.m4) { background:transparent; color:transparent }
+  .cv-desk[data-on="0"] .cv .m0, .cv-desk[data-on="1"] .cv .m1, .cv-desk[data-on="2"] .cv .m2, .cv-desk[data-on="3"] .cv .m3, .cv-desk[data-on="4"] .cv .m4 { color:#000 }
+
+  .cv-page footer { margin:22px 0 0; padding:0; border:0; color:var(--soft); font-size:14px } .cv-page footer p { display:flex; align-items:center; gap:7px; margin:0 } .cv-page footer svg { width:16px }
+  .cv-page footer div { display:flex; flex-wrap:wrap; gap:4px 20px; margin-top:2px } .cv-page footer button { min-height:32px } .cv-page footer button:focus-visible { outline:2.5px solid #000; outline-offset:2px }
+
+  /* The check after an upload: the same résumé in a sheet. */
+  dialog.resume-sheet { width:min(820px,96%) } .resume-sheet form { gap:14px } .resume-sheet form > p { margin:0; color:var(--soft); font-size:15px; line-height:1.45 }
+  .resume-sheet .cv h1 { font-size:27px } .resume-sheet .cv h2 { font-size:20px } .resume-sheet .kept { bottom:max(104px, env(safe-area-inset-bottom)) }
+  .cv button.wants[aria-expanded]::after { content:""; display:inline-block; width:7px; height:7px; margin:0 0 3px 9px; border:solid; border-width:0 2px 2px 0; rotate:45deg; transition:rotate .2s } .cv button.wants[aria-expanded=true]::after { rotate:225deg; margin-bottom:-1px }
+  .wants-form { display:grid; gap:14px; margin:10px 0 16px; animation:show .2s } .wants-form[hidden] { display:none } .wants-form label { font-size:15px }
+  .cv-start { padding-top:14px } .cv-start > p { margin-top:14px; color:var(--soft) } .cv-start > p button.plain { display:inline; min-height:0; padding:0; color:#000; text-decoration:underline; text-underline-offset:4px; font:inherit }
+
+  @media(max-width:1180px) { .cv-desk { gap:34px; padding:34px 24px 0 40px; grid-template-columns:minmax(0,1fr) 246px } .cv-sheet { padding:36px 40px 50px } }
+  @media(max-height:690px) { .cv-desk aside { position:static } }
+
+  /* Without room beside it, what jobs ask for is one row over the sheet, and what's missing comes after it. */
+  @media(max-width:940px) {
+    .cv-desk { display:flex; flex-direction:column; gap:0; padding:20px 14px 22px; border-radius:26px } .cv-desk aside { display:contents }
+    .cv-desk aside .asks { order:-1; max-width:none; margin:0 -14px 14px } .cv-desk aside h2 { display:flex; align-items:center; min-height:40px; padding:0 100px 0 20px; font-size:min(20px,5.2vw) } .cv-desk .asks ul { display:flex; gap:7px; margin:-4px 0 0; padding:6px 20px; overflow-x:auto; scrollbar-width:none } .asks li { flex:none }
+    .cv-desk:not(:has(.asks)) { padding-top:76px } .cv-desk aside .pill { position:absolute; right:14px; top:20px } .cv-desk aside .pill span { display:none }
+    .cv-sheet, .cv-sheet::before { border-radius:16px } .gaps { order:1; margin-top:20px } .cv-desk .gaps h2 { padding:0 6px } .cv-desk .gaps ul { display:flex; flex-wrap:wrap; margin:0 }
+  }
+
+  /* On a phone the dates stand under the job, and 16px letters keep Safari from zooming in. */
+  @media(max-width:760px) {
+    .cv { font-size:16px } .cv h1 { font-size:29px } .cv-sheet { padding:24px 20px 34px } .cv h2 { margin-top:14px }
+    .cv article { grid-template-columns:minmax(0,1fr) } .cv .dates { grid-area:auto } .cv .tools { right:0; gap:12px; overflow:auto hidden; scrollbar-width:none }
+  }
+
+  /* A finger needs 40px. Lines of text get a little more room, and buttons take a press around them. */
+  @media(max-width:760px), (pointer:coarse) {
+    .cv .line::after, .cv .line > *, .cv li .line::after, .cv li .line > * { padding-block:5px } .cv h1 .line::after, .cv h1 .line > * { padding-block:6px } .cv button.wants { min-height:40px; margin-top:0 }
+    .cv .more-parts .pill { height:40px } .cv h2 .add { width:42px; height:42px; margin-block:-3px } .cv-page footer div { gap:0 20px } .cv-page footer button, .resume-sheet .check { min-height:40px }
+    .cv article { padding-bottom:30px } .cv article:focus-within { z-index:1 } .cv .tools { bottom:-10px; align-items:start } .cv .tools button { min-height:40px; padding:2px 0 20px }
+    .cv .kept button { position:relative } .cv .kept button::after { content:""; position:absolute; inset:-8px }
+  }
+  @media(prefers-reduced-motion:reduce) { .cv *, .cv .kept p, .tag { transition:none !important; animation:none !important } }
+}

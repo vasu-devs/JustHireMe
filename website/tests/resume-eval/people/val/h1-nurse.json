@@ -1,0 +1,196 @@
+{
+ "id": "h1-nurse",
+ "about": "Staff nurse from Kerala working in Dubai; licences before experience, unit names in brackets, personal details block",
+ "lang": "en",
+ "name": "Anjali Mathew",
+ "headline": "Registered Nurse (ICU)",
+ "email": "anjalimathew.rn@example.net",
+ "phone": "+971 50 000 4719",
+ "place": {
+  "city": "Dubai",
+  "country": "United Arab Emirates",
+  "printed": "Al Karama, Dubai, UAE",
+  "also": []
+ },
+ "links": [],
+ "summary": "DHA licensed critical care nurse with more than 7 years of bedside experience in medical and cardiac ICUs. BLS and ACLS current.",
+ "experience": [
+  {
+   "title": "Staff Nurse - Medical ICU",
+   "employer": "Al Noor Crescent Hospital",
+   "place": "Dubai",
+   "start": "2022-11",
+   "end": "present",
+   "bullets": [
+    "Care for 1-2 ventilated patients per shift; arterial lines, CVP monitoring, titration of inotropes",
+    "Preceptor for newly joined nurses (6 so far)",
+    "Unit champion for CLABSI prevention: zero line infections for 14 consecutive months",
+    "CRRT",
+    "Member, JCI accreditation readiness team 2024: prepared the medication safety tracer."
+   ]
+  },
+  {
+   "title": "Staff Nurse (Cardiac ICU / CCU)",
+   "employer": "St. Theodora's Mission Hospital",
+   "place": "Kottayam",
+   "start": "2019-09",
+   "end": "2022-09",
+   "bullets": [
+    "Post CABG and post-PCI patients, 1:2 ratio",
+    "Covid ICU duty from May 2021 to October 2021",
+    "IABP care"
+   ]
+  },
+  {
+   "title": "Nurse Trainee",
+   "employer": "St. Theodora's Mission Hospital",
+   "place": "Kottayam",
+   "start": "2019-03",
+   "end": "2019-08",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Sc. Nursing",
+   "school": "Kerala University of Health Sciences",
+   "place": "Thrissur",
+   "start": "2014",
+   "end": "2018",
+   "note": "First class"
+  },
+  {
+   "degree": "Plus Two (Biology Science)",
+   "school": "Govt. Girls HSS Pala",
+   "place": "Pala",
+   "start": "2012",
+   "end": "2014",
+   "note": "88%"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Ventilator management",
+    "ABG interpretation",
+    "ECG interpretation",
+    "Infusion pumps",
+    "EMR (Cerner, Salama)",
+    "SBAR handover"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Malayalam",
+   "level": "Mother tongue"
+  },
+  {
+   "name": "English",
+   "level": "IELTS 7.0"
+  },
+  {
+   "name": "Hindi",
+   "level": "Conversational"
+  },
+  {
+   "name": "Arabic",
+   "level": "Basic ward phrases"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "DHA Registered Nurse Licence",
+   "issuer": "Dubai Health Authority",
+   "date": "2022"
+  },
+  {
+   "name": "Kerala Nurses and Midwives Council Registration",
+   "issuer": "KNMC",
+   "date": "2019"
+  },
+  {
+   "name": "Advanced Cardiac Life Support (ACLS)",
+   "issuer": "American Heart Association",
+   "date": "2025-03"
+  },
+  {
+   "name": "Basic Life Support (BLS)",
+   "issuer": "American Heart Association",
+   "date": "2025-03"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [
+  [
+   "Date of Birth",
+   "23-05-1996"
+  ],
+  [
+   "Nationality",
+   "Indian"
+  ],
+  [
+   "Visa Status",
+   "Employment visa (transferable)"
+  ],
+  [
+   "Marital Status",
+   "Married"
+  ]
+ ],
+ "references": "Available on request",
+ "words": {
+  "summary": "Profile Summary",
+  "experience": "Work History",
+  "education": "Nursing Education",
+  "certificates": "Licences & Certifications",
+  "skills": "Clinical Skills",
+  "languages": "Languages",
+  "personal": "Personal Information",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "certificates",
+  "experience",
+  "education",
+  "skills",
+  "languages",
+  "personal",
+  "references"
+ ]
+}

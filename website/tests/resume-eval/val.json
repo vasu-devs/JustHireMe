@@ -1,0 +1,146 @@
+[
+{
+"person": "h1-btech-final",
+"template": "h1-canva-sidebar"
+},
+{
+"person": "h1-btech-final",
+"template": "h1-gdocs"
+},
+{
+"person": "h1-btech-final",
+"template": "d-sidebar-left"
+},
+{
+"person": "h1-nurse",
+"template": "h1-gdocs"
+},
+{
+"person": "h1-nurse",
+"template": "h2-serif-one-line"
+},
+{
+"person": "h1-nurse",
+"template": "d-one-line"
+},
+{
+"person": "h1-phd",
+"template": "h2-header-typed-bullets"
+},
+{
+"person": "h1-phd",
+"template": "h1-canva-sidebar"
+},
+{
+"person": "h1-phd",
+"template": "d-typst"
+},
+{
+"person": "h2-uk-pm-01",
+"template": "h2-serif-one-line"
+},
+{
+"person": "h2-uk-pm-01",
+"template": "h2-header-typed-bullets"
+},
+{
+"person": "h2-uk-pm-01",
+"template": "d-docx-box"
+},
+{
+"person": "h2-uk-short-01",
+"template": "h1-typst-academic"
+},
+{
+"person": "h2-uk-short-01",
+"template": "h2-header-typed-bullets"
+},
+{
+"person": "h2-uk-short-01",
+"template": "word-plain"
+},
+{
+"person": "h2-us-nurse-01",
+"template": "h1-canva-sidebar"
+},
+{
+"person": "h2-us-nurse-01",
+"template": "h1-gdocs"
+},
+{
+"person": "h2-us-nurse-01",
+"template": "d-gdocs"
+},
+{
+"person": "h3-br-dados-01",
+"template": "h1-gdocs"
+},
+{
+"person": "h3-br-dados-01",
+"template": "h2-serif-one-line"
+},
+{
+"person": "h3-br-dados-01",
+"template": "d-tex-icons"
+},
+{
+"person": "h3-de-pflege-01",
+"template": "h2-header-typed-bullets"
+},
+{
+"person": "h3-de-pflege-01",
+"template": "h1-canva-sidebar"
+},
+{
+"person": "h3-de-pflege-01",
+"template": "d-docx-tabs"
+},
+{
+"person": "h3-ng-engineer-01",
+"template": "h2-serif-one-line"
+},
+{
+"person": "h3-ng-engineer-01",
+"template": "h2-header-typed-bullets"
+},
+{
+"person": "h3-ng-engineer-01",
+"template": "chrome-plain"
+},
+{
+"person": "h4-au-electrician-01",
+"template": "h1-typst-academic"
+},
+{
+"person": "h4-au-electrician-01",
+"template": "h2-header-typed-bullets"
+},
+{
+"person": "h4-au-electrician-01",
+"template": "d-employer-first"
+},
+{
+"person": "h4-au-retail-01",
+"template": "h1-canva-sidebar"
+},
+{
+"person": "h4-au-retail-01",
+"template": "h1-gdocs"
+},
+{
+"person": "h4-au-retail-01",
+"template": "d-tex-moderncv"
+},
+{
+"person": "h4-za-forklift-01",
+"template": "h1-gdocs"
+},
+{
+"person": "h4-za-forklift-01",
+"template": "h2-serif-one-line"
+},
+{
+"person": "h4-za-forklift-01",
+"template": "d-docx-table"
+}
+]

@@ -1,0 +1,202 @@
+{
+ "id": "h2-uk-pm-01",
+ "about": "Product manager with three promotions inside one employer (four entries), skills with commas inside brackets",
+ "lang": "en",
+ "name": "Imogen Achterberg",
+ "headline": "Group Product Manager",
+ "email": "imogen.achterberg@example.net",
+ "phone": "+44 7700 900542",
+ "place": {
+  "city": "London",
+  "country": "United Kingdom",
+  "printed": "London E8",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/imogen-achterberg-example",
+  "imogenbuilds.example.net"
+ ],
+ "summary": "Product person in B2B payments. Seven years in product, all at one company that grew from 30 to 400 people; before that, two years running a support desk somewhere else, which is where I learned to listen.",
+ "experience": [
+  {
+   "title": "Group Product Manager (Payments & Risk)",
+   "employer": "Quillon & Marsh",
+   "place": "London",
+   "start": "2024-07",
+   "end": "present",
+   "bullets": [
+    "Manage 4 PMs across checkout, payouts and fraud",
+    "Own a £14m ARR line; net revenue retention 118% FY25",
+    "Killed two roadmap items the sales team loved and could justify neither",
+    "Set up quarterly planning: one page per squad, three bets max"
+   ]
+  },
+  {
+   "title": "Senior Product Manager",
+   "employer": "Quillon & Marsh",
+   "place": "London",
+   "start": "2022-04",
+   "end": "2024-06",
+   "bullets": [
+    "Launched instant payouts in UK and NL — 2,300 merchants in the first six months",
+    "Chargeback rate: 0.91% to 0.38% after the rules engine rewrite",
+    "Hired and mentored our first two APMs"
+   ]
+  },
+  {
+   "title": "Product Manager",
+   "employer": "Quillon & Marsh",
+   "place": "London",
+   "start": "2020-09",
+   "end": "2022-03",
+   "bullets": [
+    "Onboarding flow redesign, activation up 22 points",
+    "Interviewed 60+ merchants"
+   ]
+  },
+  {
+   "title": "Associate Product Manager",
+   "employer": "Quillon & Marsh",
+   "place": "London",
+   "start": "2019-06",
+   "end": "2020-08",
+   "bullets": [
+    "Backlog, release notes, and whatever nobody else had picked up"
+   ]
+  },
+  {
+   "title": "Customer Support Lead",
+   "employer": "Lead Works Ltd",
+   "place": "Reading",
+   "start": "2017-07",
+   "end": "2019-05",
+   "bullets": [
+    "Led a team of 6 on the phones and chat",
+    "Wrote the help centre from scratch (140 articles)"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "MSc Management (part-time)",
+   "school": "Birkbeck, University of London",
+   "place": "London",
+   "start": "2020",
+   "end": "2022",
+   "note": "Merit"
+  },
+  {
+   "degree": "BA Philosophy",
+   "school": "University of Sheffield",
+   "place": "Sheffield",
+   "start": "2014",
+   "end": "2017",
+   "note": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Rota Roulette",
+   "link": "imogenbuilds.example.net/rota",
+   "date": "2023",
+   "bullets": [
+    "A tiny web app that shares out bank holiday on-call fairly. About 80 teams use it."
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Product",
+   "items": [
+    "Discovery interviews",
+    "Roadmapping",
+    "Pricing",
+    "A/B testing"
+   ]
+  },
+  {
+   "label": "Data",
+   "items": [
+    "SQL (Postgres, BigQuery)",
+    "Looker",
+    "Amplitude"
+   ]
+  },
+  {
+   "label": "Delivery",
+   "items": [
+    "Jira",
+    "Figma",
+    "Linear"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "English",
+   "level": "native"
+  },
+  {
+   "name": "Dutch",
+   "level": "conversational"
+  }
+ ],
+ "certificates": [],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Where I've worked",
+  "education": "Study",
+  "projects": "Side things",
+  "skills": "What I use",
+  "languages": "Languages",
+  "certificates": "Certifications",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "About",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "skills",
+  "education",
+  "projects",
+  "languages"
+ ]
+}

@@ -1,6 +1,6 @@
 import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from "./Contact.jsx";
 import { OpenSource, repository } from "./OpenSource.jsx";
-import { watchNotebook } from "./storage.js";
+import { setAside, unkept, watchNotebook } from "./storage.js";
 import { forgetRanking, prepareRanking } from "./ranking.js";
 import { arriving, loadCatalog, loadText, nearby, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, frugal, withText } from "./catalog.js";
 import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
@@ -675,7 +675,7 @@ function Notebook() {
   const selectResume = () => fileInput.current.click();
   const editorRevision = useRef();
   const pendingOverview = useRef(null);
-  const editorField = useRef(null), editorText = useRef();
+  const editorField = useRef(null);
   const requestedDraft = useRef(null);
   useLayoutEffect(() => {
     if (sheet) editorRevision.current = overview?.revision;
@@ -770,6 +770,7 @@ function Notebook() {
   }
 
   function clearNotebook() {
+    setAside(null);
     setWritingKey(null);
     setStoredRevision(null);
     forgetRanking(true);
@@ -872,10 +873,11 @@ function Notebook() {
     if (!failed && (!checked || arriving(session.catalog))) return;
     let active = true;
     const read = () => rpc(session, "overview", { ...initialFilters, view_name: "find", best_match: true, page_start: 0 })
-      .then(data => { if (active && !data.waiting) setMarket(data); }).catch(() => {});
-    read();
+      .then(data => { if (active && !data.waiting) setMarket(data); }).catch(() => active && setMarket(old => old || false));
+    // Several lines fixed in a row are ranked once, after the last.
+    const timer = setTimeout(read, market ? 2500 : 0);
     window.addEventListener("jhm-ranking", read);
-    return () => { active = false; window.removeEventListener("jhm-ranking", read); };
+    return () => { active = false; clearTimeout(timer); window.removeEventListener("jhm-ranking", read); };
   }, [session, wall]);
 
   useEffect(() => {
@@ -1139,7 +1141,7 @@ function Notebook() {
   }
 
   function showList() {
-    const previous = document.querySelector(".current .listing, .tile[data-mine]");
+    const previous = document.querySelector(".current .listing");
     setSelected(null);
     // The board never moved, and gives its own tile the focus back.
     if (onWall || keeping) return;
@@ -1440,9 +1442,29 @@ function Notebook() {
       hiringContact: data.contact ? "Contact saved for this job." : "Contact removed." }[name]);
   }
 
-  function editProfile(field, text) {
+  // Lines fixed on the profile itself. A quick second fix waits for the first, and starts from what it left.
+  const newest = useRef(null), fixing = useRef(Promise.resolve());
+  newest.current = overview;
+  function fixProfile(fields) {
+    // If the page goes away before they are kept, the words are here when it comes back.
+    fields = { ...unkept(), ...fields };
+    setAside(fields);
+    const turn = fixing.current.then(async () => {
+      const { profile, revision } = newest.current;
+      const saved = await rpc(session, "setprofile", { fields:{ ...profile, ...fields }, editing:true, expectedRevision:revision });
+      if (Object.entries(unkept() || {}).every(([key, value]) => fields[key] === value)) setAside(null);
+      tabs.current = {};
+      if (locationView() !== "profile") return reload();
+      pendingOverview.current?.abort();
+      newest.current = saved;
+      setOverview(saved);
+    });
+    fixing.current = turn.catch(() => {});
+    return turn;
+  }
+
+  function editProfile(field) {
     editorField.current = typeof field === "string" ? field : null;
-    editorText.current = text;
     setTarget(null);
     setSheet("profile");
   }
@@ -1667,11 +1689,12 @@ function Notebook() {
     {sheet === "readError" && <Sheet title="Try another résumé" close={close}>
       <p role="alert">{target}</p>
       <button type="button" className="primary" onClick={selectResume}>Choose another file</button>
+      <button type="button" onClick={() => { setTarget(null); setSheet("profile"); }}>Type it in instead</button>
     </Sheet>}
     {overview?.unavailable && <p className="wrap" role="alert">Browser storage is unavailable. You can browse jobs, but changes won’t be saved.</p>}
     {contact ? <Contact key={view} sponsor={view === "sponsor"} back={() => visit("find")} /> : keeping ? myScreen() : device && Object.hasOwn(deskPages, view) ? overview ?
         <DeskView view={view} board={overview} catalog={storedRevision && session.catalog.revision === storedRevision ?
-          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={editProfile} leave={visit}
+          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={editProfile} fix={fixProfile} leave={visit}
         erase={() => setSheet("erase")} help={() => setSheet("demo")} go={openFromProfile} searches={() => setSheet("searches")}
         Mark={Mark} track={startTracking} dropResume={importResume} need={want}
         filter={pipelineFilter} setFilter={setPipelineFilter}
@@ -1765,7 +1788,7 @@ function Notebook() {
       <p>This deletes your application for {target.title} at {target.company} from both notebooks. The poster may have already read or copied it.</p>
     </Sheet>}
     {sheet === "profile" && device && overview &&
-      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || staying || !!requestedDraft.current} focusField={editorField.current} focusText={editorText.current}
+      <ProfileEditor session={session} fromProfile={view === "profile" || view === "documents" || staying || !!requestedDraft.current} wantsOnly={editorField.current === "goal"}
         imported={Boolean(target)} replacing={overview.personal} profile={target || (overview.personal ? overview.profile : null)} close={close} submit={saveProfile} />}
     {((sheet === "profile" && !device) || sheet === "apply") && session &&
       <CandidateSheet session={session} job={sheet === "apply" ? target : null}

@@ -11,7 +11,7 @@
 .skyline button:is(:hover,:focus-visible,[aria-pressed=true]) b { background:#df501b }
 
 /* Keep the working pages aligned with the profile and the board. */
-.desk-page:not(.live-profile) .work-title h1,.job-board .chapter h1 {
+.desk-page .work-title h1,.job-board .chapter h1 {
   font-size:clamp(42px,4vw,60px)
 }
 .desk-page .work-title p { margin-top:7px }
