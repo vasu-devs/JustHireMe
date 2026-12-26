@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { headingParts, readEntries, readRange, saysAction, takeDates, tidyHeading, writeEntries, yearsOf } from "../src/jobs/entries.js";
+import { hasDates, hasRange, headingParts, readEntries, readRange, saysAction, takeDates, tidyHeading, writeEntries, yearsOf } from "../src/jobs/entries.js";
 
 const shape = (text, kind) => readEntries(text, kind).map(({ heading, points }) => [heading, ...points]);
 
@@ -42,6 +42,19 @@ test("overlapping jobs count once and internships only when there is nothing els
   assert.equal(yearsOf(["Intern · May 2025 – July 2025"], now), 0.5);
   assert.equal(yearsOf(["Engineer · 01/2020 – 12/2021", "Consultant · Jun 2020 – Jan 2021"], now), 2);
   assert.ok(readRange("Sept '21 to date", now).current);
+});
+test("short years and multilingual dates survive the year digit check", () => {
+  for (const [text, dates] of [["'18 - '20", "2018 – 2020"], ["07/23 – 08/24", "Jul 2023 – Aug 2024"],
+    ["Depuis février 2020", "Feb 2020 – Present"], ["März 2020 – heute", "Mar 2020 – Present"]]) {
+    assert.ok(hasRange(text));
+    assert.equal(takeDates(text).dates, dates);
+  }
+  assert.ok(hasDates("Expected Sep ’28"));
+  assert.equal(takeDates("Expected Sep ’28").dates, "Sep 2028");
+  for (const text of ["January – Present", "1–2 years", "Built a team"]) {
+    assert.equal(hasDates(text), false);
+    assert.equal(takeDates(text).rest, text);
+  }
 });
 test("a year written once counts for both months, and 'expected' belongs to the date", () => {
   assert.equal(takeDates("Jun – Aug 2024").dates, "Jun 2024 – Aug 2024");

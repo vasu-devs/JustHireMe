@@ -88,6 +88,8 @@ export function readSearch(typed) {
   plan.all = terms;
   plan.empty = !terms.length;
   if (role) {
+    // A title can have the right words in a different order. Prepare them once for the whole list.
+    if (!role.code && role.phrase.includes(" ")) role.terms = searchTerms(role.phrase);
     // "Driver II" and "Driver, Nights" are drivers. A Driver Operations Lead isn't one.
     const spaced = role.phrase.replace(/[+.*?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[ /-]+").replace(/frontend|backend/g, word => word.slice(0, -3) + "[ -]?end").replace("fullstack", "full[ -]?stack");
     role.itself = new RegExp("(?:^|[^\\p{L}\\p{N}])" + spaced + "s?(?=\\s*(?:$|[^\\p{L}\\p{N}\\s]|(?!(?:" + elsewhere + ")(?![\\p{L}\\p{N}]))\\p{L}|\\d))", "iu");
@@ -126,7 +128,7 @@ export function rankJob(plan, { title, company, name, text }, job, loose = false
   let found = !role.alone && hasWord(title, role.phrase, true) ? role.itself.test(job.title) ? 5 : 3 : 0;
   if (!found) {
     const at = role.names.findIndex(other => hasWord(title, other, true));
-    found = at >= 0 ? at < (role.near ?? 99) ? 4.5 : 4 : !role.code && role.phrase.includes(" ") && searchRank(searchTerms(role.phrase), title, "") === 3 ? 3.5 : 0;
+    found = at >= 0 ? at < (role.near ?? 99) ? 4.5 : 4 : role.terms && searchRank(role.terms, title, "") === 3 ? 3.5 : 0;
   }
   // A translated name is what a job is called where that language is spoken.
   if (found >= 4 && found < 5 && role.spoken && !readPlaces(job.location).places.some(place => role.spoken.includes(place.country))) found = 2;

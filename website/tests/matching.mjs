@@ -91,3 +91,14 @@ test("a student aiming at AI keeps software close by, and AI jobs a rung or two 
   assert.equal(step("Backend Engineer", "3+ years of experience\nPython, PostgreSQL, Kafka"), 3);
   assert.equal(step("Software Engineer", "2+ years of experience\nGo, Kubernetes"), 3);
 });
+
+test("comparing several goals keeps each job and each résumé independent", () => {
+  const jobs = ["Backend Engineer", "Platform Engineer", "Operations Manager", "Regional Operations Manager", "Softwareentwickler"]
+    .map(title => job(title, "Pune, India", "Python and SQL"));
+  const rank = buildIndex(jobs, now.getTime());
+  for (const goal of ["Backend Engineer / Platform Engineer", "Operations Manager / Program Manager", "Backend Engineer / Platform Engineer"]) {
+    const profile = { goal, skills:"Python, SQL", region:"Pune, India" };
+    const separate = jobs.map(row => buildIndex([row], now.getTime())(profile)[0]);
+    assert.deepEqual(rank(profile), separate);
+  }
+});

@@ -59,16 +59,15 @@ export function reachable(person, { kinds, rung, open, minimum, first }) {
 
 const dull = new Set("senior sr junior jr staff principal lead i ii iii iv the of and for in to a remote hybrid intern internship graduate associate manager engineer developer specialist".split(" "));
 const words = title => plain(title).split(" ").filter(word => word.length > 1);
-function alike(wanted, title) {
-  const has = new Set(words(title));
+function alike(wanted, has) {
   let shared = 0, all = 0;
-  for (const word of words(wanted)) { const weight = dull.has(word) ? .4 : 1; all += weight; if (has.has(word)) shared += weight; }
+  for (const word of wanted) { const weight = dull.has(word) ? .4 : 1; all += weight; if (has.has(word)) shared += weight; }
   return all ? shared / all : 0;
 }
 // The same, for work whose name says little: a word the title adds counts against it, and "operations" itself is no match.
 const vague = new Set("operations program programme project strategy general area regional".split(" "));
-function worded(wanted, title) {
-  const theirs = new Set(words(wanted)), has = new Set(words(title)), worth = word => dull.has(word) || vague.has(word) ? .4 : 1;
+function worded(wanted, has) {
+  const theirs = new Set(wanted), worth = word => dull.has(word) || vague.has(word) ? .4 : 1;
   let shared = 0, all = 0;
   for (const word of theirs) { all += worth(word); if (has.has(word)) shared += worth(word); }
   for (const word of has) if (!theirs.has(word) && !dull.has(word) && !vague.has(word)) all += .3;
@@ -77,15 +76,19 @@ function worded(wanted, title) {
 // What someone did long ago or in passing says less about what they do next.
 const sure = weight => .4 + .6 * weight;
 // Is it their kind of work? The closest of the things they point at.
-function ofKind(person, title, [head, tail]) {
+function ofKind(person, title, [head, tail], aims) {
   // Knowing nothing of what someone does, no job can be called theirs. They are asked instead.
   if (!person.aims.some(aim => aim.kind || aim.weight === 1)) return .2;
-  return Math.max(...person.aims.map(({ title:wanted, kind, weight }) => {
+  let has;
+  return Math.max(...person.aims.map(({ title:goal, kind, weight }) => {
     const near = kind && head ? closeness(kind, head) : 0;
     if (kind && head && !near) return 0;
+    has ??= new Set(words(title));
+    if (!aims.has(goal)) aims.set(goal, words(goal));
+    const wanted = aims.get(goal);
     // Two jobs in "operations" may have nothing else in common, so there the words of the title decide.
-    if (kind === head && loose.has(kind)) return (.3 + .7 * worded(wanted, title)) * sure(weight);
-    const same = kind && head ? .8 * (tail ? .68 * near + .32 * closeness(kind, tail) : near) + .2 * alike(wanted, title) : .75 * alike(wanted, title);
+    if (kind === head && loose.has(kind)) return (.3 + .7 * worded(wanted, has)) * sure(weight);
+    const same = kind && head ? .8 * (tail ? .68 * near + .32 * closeness(kind, tail) : near) + .2 * alike(wanted, has) : .75 * alike(wanted, has);
     return same * sure(weight);
   }));
 }
@@ -121,8 +124,8 @@ function takeable(person, kinds, where) {
 
 // Weights learned from 479 jobs that were graded one by one for twelve invented people, tested each time on a person left out.
 const weights = [1.62, 1.18, 1.53, 2.28, .31], cut = -1.95;
-export function chanceOf(person, job, standing, { asked = [], credit, where = "anywhere", age = NaN, blocked = false }) {
-  const { kinds } = standing, kind = ofKind(person, job.title, kinds), level = reachable(person, standing), place = takeable(person, kinds, where);
+export function chanceOf(person, job, standing, { asked = [], credit, aims = new Map(), where = "anywhere", age = NaN, blocked = false }) {
+  const { kinds } = standing, kind = ofKind(person, job.title, kinds, aims), level = reachable(person, standing), place = takeable(person, kinds, where);
   const answers = [kind, level, able(asked, credit, kind), place || .1, Number.isFinite(age) ? .82 + .18 * Math.exp(-age / 45) : .9];
   // The last time we looked, a stale job's own site didn't answer. It may be gone.
   const chance = (job.stale ? .85 : 1) / (1 + Math.exp(cut - answers.reduce((sum, answer, i) => sum + weights[i] * Math.log(Math.max(.03, answer)), 0)));
