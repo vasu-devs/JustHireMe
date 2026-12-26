@@ -203,17 +203,30 @@ def test_resolve_work_authorization_text_field_gets_the_full_statement():
     assert "EOR" in d["value"]
 
 
-def test_resolve_negated_question_flips_the_answer():
-    # "unable to work without sponsorship" for an India-based role would
-    # normally resolve sponsorship_required=False; the negation ("unable",
-    # "without") must flip it rather than silently answering the opposite
-    # of what's true.
-    india_lead = _lead(description="Gurgaon, India")
+@pytest.mark.parametrize("question", [
+    "Are you unable to work without sponsorship?",  # double negative: flipping once said Yes, which was false
+    "Are you legally authorized to work in India without sponsorship?",
+    "If you are not a citizen, do you require sponsorship?",  # the "not" isn't about the answer
+    "Are you not authorized to work in India?",
+    "Are you unwilling to relocate?",
+    "Is there any reason you can't work remotely?",
+])
+def test_resolve_leaves_negatively_worded_yes_no_questions_for_the_human(question):
+    context = af._normalize_context({"kind": "radio_group", "label": question})
     d = af._resolve(
-        "sponsorship_required", context="are you unable to work without sponsorship",
-        control_kind="radio_group", control_type="radio", lead=india_lead, cfg=_CFG, profile=_PROFILE, folder=None,
+        af._classify(context), context=context, control_kind="radio_group", control_type="radio",
+        lead=_lead(description="Gurgaon, India"), cfg=_CFG, profile=_PROFILE, folder=None,
     )
-    assert d["value"] is True  # flipped from the plain False
+    assert d["value"] is None
+    assert "negative" in d["note"]
+
+
+def test_resolve_still_answers_a_plainly_worded_sponsorship_question():
+    d = af._resolve(
+        "sponsorship_required", context="do you require sponsorship", control_kind="radio_group",
+        control_type="radio", lead=_lead(description="Gurgaon, India"), cfg=_CFG, profile=_PROFILE, folder=None,
+    )
+    assert d["value"] is False
 
 
 def test_resolve_relocation_is_always_no_regardless_of_region():
@@ -737,6 +750,20 @@ def test_batch_mode_ignores_unrecognized_optional_fields_but_never_required_ones
     _, required_needs_human = af.apply_all(page, [required], _lead(), _CFG, _PROFILE, None, auto_submit=True)
     assert optional_needs_human == []
     assert len(required_needs_human) == 1
+
+
+def test_batch_mode_stops_on_an_unanswered_eligibility_question_even_if_not_marked_required():
+    field = {
+        "kind": "radio_group", "type": "radio", "name": "visa", "id": "", "ariaLabel": "", "placeholder": "",
+        "label": "Are you unable to work without sponsorship?", "selector": "", "required": False,
+        "options": [{"label": "Yes", "value": "yes"}, {"label": "No", "value": "no"}],
+    }
+    page = _FakePage()
+    filled, needs_human = af.apply_all(
+        page, [field], _lead(description="Gurgaon, India"), _CFG, _PROFILE, None, auto_submit=True,
+    )
+    assert filled == [] and page.actions == []
+    assert len(needs_human) == 1  # any entry here stops the submit
 
 
 def test_batch_mode_may_check_only_a_plain_privacy_checkbox_when_explicitly_enabled():

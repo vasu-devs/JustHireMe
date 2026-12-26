@@ -18,6 +18,7 @@ import asyncio
 import re
 from pathlib import Path
 
+from core.draft_folders import find_draft_folder
 from data.repository import Repository
 from data.sqlite.connection import checkpoint_wal, get_connection
 from leads.shortlist import classify_geo, is_ai_relevant
@@ -160,13 +161,11 @@ def source_breakdown(conn) -> list[dict]:
 def draft_answers(job_id: str, drafts_dir: Path) -> str:
     """The actual text of answers.md for this lead's packet, if one was ever
     built -- what the task calls "the answers that were submitted"."""
-    if not job_id or not drafts_dir.exists():
-        return ""
-    matches = list(drafts_dir.glob(f"*-{str(job_id)[:8]}/answers.md"))
-    if not matches:
+    folder = find_draft_folder(job_id, drafts_dir)
+    if folder is None:
         return ""
     try:
-        return matches[0].read_text(encoding="utf-8")
+        return (folder / "answers.md").read_text(encoding="utf-8")
     except OSError:
         return ""
 

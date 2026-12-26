@@ -94,8 +94,16 @@ def test_dangerous_regex_allows_benign_field_labels():
 
 
 def test_sensitive_question_regex_catches_defaulted_legal_and_eligibility_controls():
-    for label in ["Will you require visa sponsorship?", "Gender", "Accept terms", "Expected salary"]:
+    for label in ["Will you require visa sponsorship?", "Gender", "Accept terms", "Expected salary",
+                  "Ethnicity", "Disability status", "Do you have a disability?", "Disabled",
+                  "Are you willing to relocate?", "Relocation", "Protected veterans",
+                  "Are you legally authorized to work in India?", "Have you been convicted of a crime?"]:
         assert actuator._SENSITIVE_QUESTION_RE.search(label), label
+
+
+def test_sensitive_question_regex_allows_ordinary_fields():
+    for label in ["First name", "City: Visakhapatnam", "Essex", "Years of experience", "LinkedIn URL"]:
+        assert not actuator._SENSITIVE_QUESTION_RE.search(label), label
 
 
 # --- _safe_to_click: default-deny hit-test ------------------------------------

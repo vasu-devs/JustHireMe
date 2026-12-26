@@ -36,6 +36,7 @@ sys.path.insert(0, str(BACKEND_DIR / "scripts"))
 import review  # noqa: E402  sibling script -- delegate transition/feedback logic to it, don't duplicate
 import run_scrape  # noqa: E402  sibling script, for resolve_db()
 from build_packet import DEFAULT_PROFILE_PATH, _verify_info, build_packet  # noqa: E402
+from core.draft_folders import find_draft_folder  # noqa: E402
 from core.logging import get_logger  # noqa: E402
 from data.sqlite.events import record_event  # noqa: E402
 from data.sqlite.leads import get_all_leads, get_lead_by_id  # noqa: E402
@@ -104,8 +105,7 @@ def _ensure_packet(job_id: str, db_path: str, profile_path: Path, drafts_dir: Pa
     per the task, never fail just because build_packet.py hasn't run for this
     lead yet. Uses the SAME folder-lookup build_packet._draft_folder does, so
     a lead drafted by generate_drafts.py keeps its meta.json alongside."""
-    matches = list(drafts_dir.glob(f"*-{job_id[:8]}")) if drafts_dir.exists() else []
-    folder = matches[0] if matches else None
+    folder = find_draft_folder(job_id, drafts_dir)
     if folder is None or not (folder / "answers.md").exists():
         folder = build_packet(job_id, profile_path=profile_path, db_path=db_path, drafts_dir=drafts_dir)
     return folder

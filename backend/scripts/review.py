@@ -43,6 +43,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 import run_scrape  # noqa: E402  sibling script, for resolve_db()
 from build_packet import _verify_info, build_packet  # noqa: E402  sibling script -- the application-packet builder
+from core.draft_folders import find_draft_folder  # noqa: E402
 from core.logging import get_logger  # noqa: E402
 from data.sqlite.leads import (  # noqa: E402
     get_all_leads,
@@ -135,12 +136,10 @@ def cmd_show(args) -> int:
     print(f"  status={lead.get('status')} score={lead.get('score')} verify_status={verify_status}")
     print(f"  verify_evidence: {verify_evidence}\n")
 
-    draft_dir = Path(args.drafts_dir)
-    matches = [p for p in draft_dir.glob(f"*-{str(args.job_id)[:8]}")] if draft_dir.exists() else []
-    if not matches:
+    folder = find_draft_folder(args.job_id, Path(args.drafts_dir))
+    if folder is None:
         print("  (no draft folder found -- run job_loop.py or generate_drafts.py first)\n")
         return 0
-    folder = matches[0]
     for name in ("resume_summary.md", "cover_letter.md"):
         path = folder / name
         if path.exists():
