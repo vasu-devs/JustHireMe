@@ -5,7 +5,7 @@ import { Icon } from "./Icon.jsx";
 
 const making = { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" };
 const tall = 84, gap = 10, least = 282, spare = 6;
-const colours = ["#43b0ff", "#ff9238", "#ff82c6", "#a48dff", "#46dd86"];
+export const colours = ["#43b0ff", "#ff9238", "#ff82c6", "#a48dff", "#46dd86"];
 // Two steps along and one down: neighbours never share a colour, however many stand side by side.
 const colourOf = (at, across) => colours[(at % across * 2 + Math.floor(at / across)) % 5];
 const scraps = ["4% 6%,97% 0,100% 90%,0 100%", "0 0,95% 7%,100% 100%,3% 94%", "2% 0,100% 5%,96% 100%,0 92%", "0 8%,100% 0,97% 93%,4% 100%"];
@@ -139,7 +139,7 @@ export function Over({ open, from, colour, close, children }) {
   // The page underneath waits, exactly where it was.
   useLayoutEffect(() => {
     if (!open) return;
-    const page = document.documentElement, rest = document.querySelectorAll(".head, .find");
+    const page = document.documentElement, rest = document.querySelectorAll(".head, .find, .page");
     page.style.overflow = "hidden";
     rest.forEach(part => { part.inert = true; });
     return () => { page.style.overflow = ""; rest.forEach(part => { part.inert = false; }); };

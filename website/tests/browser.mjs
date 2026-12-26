@@ -67,7 +67,7 @@ async function visitor(t, { path = "", width = 1440, height = 900, allow = () =>
   // Most journeys are about the wall of every job. It's one press away from the front page.
   if (!path && !front) await everyJob(page);
   const button = (name, within = page) => within.getByRole("button", typeof name === "string" ? { name, exact:true } : { name });
-  return { context, page, wrong, parts, button, cards:page.locator(".job .job-top, .tiles:not(.past) .tile"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
+  return { context, page, wrong, parts, button, cards:page.locator(".job .job-top, .kept-cards .card-face"), paper:page.locator(".paper"), sheet:page.locator("dialog[open]").last(),
     search:page.getByLabel("Search jobs", { exact:true }), count:page.locator(".asking output"),
     // Whatever isn't on the header's one line is in its menu.
     async go(key, press = "click") {
@@ -168,9 +168,9 @@ test("someone browsing: search, filter, open, go back, refresh and save", async 
   await button("Show every job").click();
   await page.waitForFunction(before => document.querySelector(".asking output").innerText === before, all);
   await me.go("saved");
-  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
+  await page.waitForFunction(() => document.querySelector(".kept h1")?.innerText === "My jobs" && document.querySelectorAll(".kept-cards .card-face").length === 1);
   await page.reload();
-  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
+  await page.waitForFunction(() => document.querySelector(".kept h1")?.innerText === "My jobs" && document.querySelectorAll(".kept-cards .card-face").length === 1);
   await cards.first().click();
   await paper.waitFor();
   await page.goBack();
@@ -390,7 +390,7 @@ test("a job that closes while someone is applying is still recorded as sent", as
   await page.locator(".toast[data-shown]").filter({ hasText:"Good luck" }).waitFor();
   await page.keyboard.press("Escape");
   await me.go("saved");
-  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
+  await page.locator(".kept .lane-head h2").filter({ hasText:"Applied" }).waitFor();
   assert.match(await text(page.locator("main")), new RegExp(title));
   assert.deepEqual(me.wrong, []);
 });
@@ -457,7 +457,7 @@ test("someone back from an employer's page is asked once whether they sent it", 
   await paper.waitFor({ state:"detached" });
   await page.locator(".job-top small").filter({ hasText:"Sent" }).waitFor();
   await me.go("saved");
-  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
+  await page.locator(".kept .lane-head h2").filter({ hasText:"Applied" }).waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
@@ -481,7 +481,7 @@ test("the board is usable before every description has arrived", async t => {
   await page.goBack();
   assert.equal(await me.search.inputValue(), "nurse");
   await me.go("saved");
-  await page.waitForFunction(() => document.querySelector(".page h1")?.innerText === "My jobs" && document.querySelectorAll(".tiles:not(.past) .tile").length === 1);
+  await page.waitForFunction(() => document.querySelector(".kept h1")?.innerText === "My jobs" && document.querySelectorAll(".kept-cards .card-face").length === 1);
   // It was saved before its words were here. They are in the saved copy all the same, for the day the employer closes it.
   await page.waitForTimeout(500);
   latest = (await fixture(Date.now(), rows => rows.forEach((list, slug) => rows.set(slug, list.filter(row => row.title !== title))), "00000000-1111-4222-8333-777777777777")).site;
@@ -785,7 +785,7 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   await page.reload();
   await cards.first().waitFor();
   await me.go("saved");
-  await page.locator(".wall-heading").filter({ hasText:"Applied" }).waitFor();
+  await page.locator(".kept .lane-head h2").filter({ hasText:"Applied" }).waitFor();
   await cards.filter({ hasText:title }).first().click();
   assert.equal(await page.getByRole("textbox", { name:"Notes" }).inputValue(), "Ask about the team");
   assert.equal(await page.getByLabel("Follow up on").inputValue(), "2030-12-21");
@@ -1333,6 +1333,8 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.button("Add to My jobs").tap();
     await me.paper.waitFor();
     await fits("added");
+    await me.button("Close this job").tap();
+    await me.paper.waitFor({ state:"detached" });
     await me.go("profile", "tap");
     await me.button("Edit profile").tap();
     await me.page.locator("dialog[open]").waitFor();

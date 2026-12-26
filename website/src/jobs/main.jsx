@@ -41,6 +41,7 @@ import "./companies.css";
 import "./pages.css";
 import "./find.css";
 import "./front.css";
+import "./my-jobs.css";
 
 const device = document.documentElement.hasAttribute("data-demo");
 const demo = device || new URLSearchParams(location.search).get("demo") === "1";
@@ -946,7 +947,7 @@ function Notebook() {
 
   useLayoutEffect(() => {
     if (!selected || restore.current) return;
-    if (!onWall) window.scrollTo(0, 0);
+    if (!onWall && !keeping) window.scrollTo(0, 0);
     document.querySelector(".paper")?.focus({ preventScroll:true });
   }, [selected]);
 
@@ -976,7 +977,7 @@ function Notebook() {
     restore.current = null;
     const paper = document.querySelector(".paper");
     if (paper && job?.id === position.jobId) paper.scrollTop = position.paperTop;
-    window.scrollTo(0, position.selected && (onWall || !selected) ? position.listTop : position.top);
+    window.scrollTo(0, position.selected && (onWall || keeping || !selected) ? position.listTop : position.top);
   }, [jobs, selected, job]);
 
   function remember() {
@@ -1072,7 +1073,7 @@ function Notebook() {
     setSelected(id);
     setNotice("");
     setError("");
-    if (!onWall) window.scrollTo(0, 0);
+    if (!onWall && !keeping) window.scrollTo(0, 0);
   }
 
   function compareResults(names = []) {
@@ -1131,7 +1132,7 @@ function Notebook() {
     const previous = document.querySelector(".current .listing, .tile[data-mine]");
     setSelected(null);
     // The board never moved, and gives its own tile the focus back.
-    if (onWall) return;
+    if (onWall || keeping) return;
     requestAnimationFrame(() => {
       window.scrollTo(0, listPosition.current);
       previous?.scrollIntoView({ block: "nearest" });
@@ -1530,13 +1531,11 @@ function Notebook() {
       <a href="https://x.com/vasu_devs" rel="noreferrer" target="_blank">@vasu_devs</a></span>
     </footer>;
   const omitted = excluded.reduce((sum, item) => sum + item.count, 0);
-  const jobPage = openings => <Detail key={job.id} {...{ job, session, view, action, busy, write, openings }} choose={openRole} board={overview} back={backToList}
-    edit={editProfile} from={keeping ? "My jobs" : undefined} compare={choices.length > 0 ? () => setSheet("compare") : null} />;
   const myScreen = () => <main className="page">
     {error && <p role="alert">{error}</p>}
-    {!mine ? <><PageTop title="My jobs" leave={() => visit("find")} /><p className="empty" role="status">Opening your jobs…</p></> :
-      <MyJobs rows={mine} job={isOpen ? job : null} choose={row => selectJob(row.id, row)} Mark={Mark} busy={busy} save={keepProgress} remove={bookmark}
-        add={() => startTracking({})} leave={() => visit("find")} history={() => visit("activity")}>{isOpen && jobPage()}</MyJobs>}
+    {!mine ? <div className="kept"><div className="kept-top"><h1>My jobs</h1></div><p role="status">Opening your jobs…</p></div> :
+      <MyJobs rows={mine} job={isOpen ? job : null} choose={row => selectJob(row.id, row)} close={backToList} Mark={Mark} save={keepProgress} remove={bookmark} applied={applied}
+        add={() => startTracking({})} find={() => visit("find")} history={() => visit("activity")}>{(role, progress) => openedJob({ id:role.id, job:role, openings:[role] }, progress)}</MyJobs>}
   </main>;
   // Until the jobs on the page have been compared with the profile, there is nothing to say about what fits.
   const near = compared && jobs.some(row => row.fit?.score >= 1);
@@ -1589,14 +1588,15 @@ function Notebook() {
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
   const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
   const roleMenu = <ActionList label="More job actions" compact>
-    <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>
+    {!keeping && <button className="plain" onClick={() => action("notes")}><Icon name="edit" />Notes and follow-up</button>}
+    {job?.outside && <button className="plain" onClick={() => action("track")}><Icon name="edit" />Edit details</button>}
     {choices.length > 0 && <button className="plain" onClick={() => setSheet("compare")}><Icon name="compare" />Compare</button>}
     <button className="plain" onClick={() => action("contact-for")}><Icon name="mail" />Hiring contact</button>
     {personal && <button className="plain" onClick={() => editProfile("goal")}><Icon name="tools" />Adjust my match</button>}
-    {job?.is_open && !job.stale && <CopyLink job={job} tell={setNotice} />}
+    {job?.is_open && !job.stale && !job.outside && <CopyLink job={job} tell={setNotice} />}
   </ActionList>;
-  const openedJob = role => <Opened key={role.id} role={role} job={job} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
-    addResume={() => action("match")} allFrom={filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />;
+  const openedJob = (role, progress) => <Opened key={role.id} role={role} job={job} progress={progress} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
+    addResume={() => action("match")} allFrom={!keeping && filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />;
   const findScreen = () => <main className="find" aria-busy={filtering || undefined}>
     {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} words={shown} busy={!!aiming}
       upload={() => action("match")} take={importResume} type={() => { setTarget(null); setSheet("profile"); }} aim={aim} opened={from => { unfolding.current = from; setFresh(null); }} />}

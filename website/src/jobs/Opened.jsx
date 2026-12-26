@@ -23,8 +23,10 @@ export function Places({ job, openings, choose }) {
 }
 
 // A job someone pressed: what overlaps, what doesn't, what to know, then apply. The posting itself waits until it's wanted.
-export function Opened({ role, job, board, Mark, busy, close, choose, save, applied, write, more, addResume, allFrom, waiting }) {
-  const [proof, setProof] = useState(null), [reading, setReading] = useState(false), personal = !!board?.personal;
+export function Opened({ role, job, board, Mark, busy, close, choose, save, applied, write, more, addResume, allFrom, waiting, progress }) {
+  const [proof, setProof] = useState(null), [reading, setReading] = useState(!!progress && !job.is_open), personal = !!board?.personal;
+  // Once it has been sent, applying is no longer the thing to do.
+  const sent = !!progress && !!job.track?.stage && job.track.stage !== "Interested";
   const compared = useMemo(() => personal ? withEvidence(job, board) : job, [job, board, personal]);
   const { have, want, watch, proof:lines } = useMemo(() => gist(compared, personal ? board.profile : undefined), [compared]);
   useEffect(() => setProof(null), [job.id]);
@@ -38,9 +40,12 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     <h2>{headline(job)}</h2>
     <div className="over-facts">
       <Pay job={job} />
-      <span>{job.is_open ? posted(job.posted) : "Closed"}</span>
+      {(job.posted || !job.is_open) && <span>{job.is_open ? posted(job.posted) : "Closed"}</span>}
       {role.openings.length > 1 && <span className="over-places">{howMany(role.openings)} <Places {...{ job, choose }} openings={role.openings} /></span>}
     </div>
+    {progress}
+    {progress && !job.is_open && <p>{job.description ? job.company + " has taken this down. Here is the copy you saved." : "This job is no longer listed."}</p>}
+    {progress && job.outside && !job.description && <p>Add the description under Edit details, and your résumé is compared with it.</p>}
     {job.guidance?.map(({ label, proof }) => <p key={label}><b>{label}</b>{proof && proof !== job.location && " " + proof.replace(/^[-•]\s*/, "")}</p>)}
     {have.length > 0 && <section>
       <h3>You have{lines.size > 0 && !proof && <span>Press one to see where your résumé says so.</span>}</h3>
@@ -48,7 +53,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
         <span key={name} className="skill"><Tick />{name}</span>)}</div>
       {proof && <p className="over-proof" role="status">{lines.get(proof)}</p>}
     </section>}
-    {!job.description && !job.facts && job.is_open && <p role="status">{waiting ? "Reading the posting…" : "The posting didn’t load. It’s on " + job.company + "’s own page."}</p>}
+    {!job.description && !job.facts && job.is_open && !job.outside && <p role="status">{waiting ? "Reading the posting…" : "The posting didn’t load. It’s on " + job.company + "’s own page."}</p>}
     {want.length > 0 && <section>
       <h3>{have.length ? "They also want" : "They want"}</h3>
       <div className="skills-row">{want.map(name => <span key={name} className="skill want">{name}</span>)}</div>
@@ -56,8 +61,9 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     {notes.length > 0 && <section><h3>Heads up</h3>{notes.map(note => <p key={note}>{note}.</p>)}</section>}
     {!personal && board && <button className="over-link" onClick={addResume}>{want.length ? "Add your résumé to see which of this you have" : "Add your résumé to see how it fits you"}</button>}
     <div className="over-do">
-      {job.is_open && job.url && <Apply job={job} applied={applied}>Apply<span className="at">{" at " + job.company}</span></Apply>}
-      <button className="pill soft save-job" disabled={busy} aria-pressed={!!job.saved} onClick={() => save(job)}><Icon name="saved" filled={job.saved} /><span>{job.saved ? "Saved" : "Save"}</span></button>
+      {sent && job.is_open && job.url && <a className="pill soft" href={job.url} target="_blank" rel="noopener noreferrer">{"See it at " + job.company}</a>}
+      {!sent && job.is_open && job.url && <Apply job={job} applied={applied}>Apply<span className="at">{" at " + job.company}</span></Apply>}
+      {!progress && <button className="pill soft save-job" disabled={busy} aria-pressed={!!job.saved} onClick={() => save(job)}><Icon name="saved" filled={job.saved} /><span>{job.saved ? "Saved" : "Save"}</span></button>}
       {more}
     </div>
     <section aria-label="Write for this job">
@@ -67,10 +73,10 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
         return <button key={kind} className="skill want" disabled={!board} aria-label={kind} title={kept ? "Open your draft" : hint} data-saved={kept || undefined} onClick={() => write(job, kind)}>{kept && <Tick />}{kind}</button>;
       })}</div>
     </section>
-    <div className="over-posting" data-open={reading || undefined}>
+    {(job.description || !job.outside) && <div className="over-posting" data-open={reading || undefined}>
       <button className="over-link" aria-expanded={reading} onClick={() => setReading(!reading)}>The whole posting<Icon name="down" /></button>
       {reading && <div>{job.description ? <Posting text={job.description} /> : <p role="status">{waiting ? "Loading the description…" : "It didn’t load. Close this job and open it again to retry."}</p>}</div>}
-    </div>
+    </div>}
     {allFrom && <button className="over-link" onClick={() => allFrom(job.company)}>{"More at " + job.company}</button>}
   </article>;
 }
