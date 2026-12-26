@@ -173,13 +173,12 @@ function Navigation({ view, session, busy, action, open, board, home, browse, br
       event.preventDefault();
       home();
     }}><Logo /></a>
-    <OpenSource />
     <button className="plain" aria-current={view === "find" && !(mine && browsing) ? "page" : undefined} disabled={busy} onClick={home}>{mine ? "For you" : "Jobs"}</button>
     {mine && <button className="plain" aria-current={view === "find" && browsing ? "page" : undefined} disabled={busy} onClick={browse}>All jobs</button>}
     <button className="plain" aria-current={view === "saved" ? "page" : undefined} disabled={busy} onClick={() => action("saved")}>My jobs{board?.saved > 0 && <>{" "}<b>{board.saved}</b></>}</button>
-    <button className="plain profile-link" aria-current={["profile", "graph", "skills"].includes(view) ? "page" : undefined} disabled={busy} onClick={() => action("profile")}>My profile</button>
+    <button className="plain profile-link" aria-current={["profile", "graph", "skills"].includes(view) ? "page" : undefined} aria-label="My profile" disabled={busy} onClick={() => action("profile")}>Profile</button>
+    <OpenSource />
     <ActionList label="More" compact>
-      {tab("profile", "profile-item")}
       {refresh && <button className="plain" onClick={refresh}><Icon name="refresh" />Check for new jobs</button>}
       {tab("tools")}
       {services}
