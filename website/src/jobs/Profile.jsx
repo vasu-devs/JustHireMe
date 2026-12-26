@@ -155,8 +155,17 @@ function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, 
   // The résumé is here at once. What the open jobs ask for follows when they are ranked.
   const { asks, gaps } = useMemo(() => market && graph ? wanted(shown, { profile:market.profile, graph:market.graph, roles:market.roles }) : { asks:[], gaps:[] }, [market, graph, shown]);
   const names = asks.map(ask => ask.skill).join("|"), find = useMemo(() => names ? marker(names.split("|")) : null, [names]);
-  const [near, setNear] = useState(null), [held, setHeld] = useState(null), on = near ?? held;
-  const waiting = personal && !market && !catalog.failed;
+  // Kept by name: a fresh count may put it in another place, or take it off the list.
+  const [near, setNear] = useState(null), [held, setHeld] = useState(null), on = asks.findIndex(ask => ask.skill === (near ?? held));
+  const waiting = personal && market === null && !catalog.failed;
+  useEffect(() => {
+    if (!held) return;
+    const free = event => { if (event.key === "Escape") setHeld(null); };
+    addEventListener("keydown", free);
+    return () => removeEventListener("keydown", free);
+  }, [held]);
+  // Pointing at a skill doesn't read the whole résumé again.
+  const resume = useMemo(() => personal && <Resume profile={shown} change={fix} aim={() => edit("goal")} />, [personal, shown, fix, edit]);
   // The first time, the marks are drawn one after another, down the page.
   useLayoutEffect(() => {
     if (!find || inked.current) return;
@@ -164,10 +173,10 @@ function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, 
     desk.current?.querySelectorAll(".ink").forEach((mark, i) => mark.style.setProperty("--d", Math.min(i * 45, 900) + "ms"));
   }, [find]);
   // Holding a skill fades everything else, and goes to where it is written if that is out of sight.
-  function hold(skill) {
+  function hold(skill, i) {
     setHeld(held === skill ? null : skill);
     if (held === skill) return;
-    const found = [...desk.current.querySelectorAll(".ink.m" + skill)];
+    const found = [...desk.current.querySelectorAll(".ink.m" + i)];
     if (found.some(mark => { const { top, bottom } = mark.getBoundingClientRect(); return top > 0 && bottom < innerHeight; })) return;
     found[0]?.scrollIntoView({ block:"center", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   }
@@ -178,15 +187,12 @@ function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, 
   </main>;
   return <main className="cv-page">
     {notice && <p role="alert">{notice}</p>}
-    <div className="cv-desk" ref={desk} data-on={on ?? undefined} onKeyDown={event => { if (event.key === "Escape") setHeld(null); }}>
-      <div className="cv-sheet" onPointerDown={() => setHeld(null)}>
-        <Marks.Provider value={find}><Resume profile={shown} change={fix} aim={() => edit("goal")} /></Marks.Provider>
-      </div>
+    <div className="cv-desk" ref={desk} data-on={on < 0 ? undefined : on}>
       <aside aria-label="What jobs ask for">
         {(waiting || asks.length > 0) && <section className="asks"><h2>Jobs are asking for</h2>
           {waiting ? blanks([158, 142, 174, 150, 166]) : <ul>{asks.map(({ skill, jobs }, i) => <li key={skill}>
-            <button type="button" className={"tag m" + i} aria-pressed={held === i} title="Show where it’s written" onClick={() => hold(i)}
-              onPointerEnter={event => event.pointerType === "mouse" && setNear(i)} onPointerLeave={() => setNear(null)}><b>{skill}</b>{jobCount(jobs)}</button>
+            <button type="button" className={"tag m" + i} aria-pressed={held === skill} title="Show where it’s written" onClick={() => hold(skill, i)}
+              onPointerEnter={event => event.pointerType === "mouse" && setNear(skill)} onPointerLeave={() => setNear(null)}><b>{skill}</b>{jobCount(jobs)}</button>
           </li>)}</ul>}
         </section>}
         {(waiting || gaps.length > 0) && <section className="gaps"><h2>Not on it yet</h2>
@@ -196,6 +202,7 @@ function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, 
         </section>}
         <button type="button" className="pill black" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}>{original ? "Replace" : "Upload"}<span> résumé</span></button>
       </aside>
+      <div className="cv-sheet" onClick={() => setHeld(null)}><Marks.Provider value={find}>{resume}</Marks.Provider></div>
     </div>
     <footer>
       <p><Icon name="lock" />Saved in this browser only. Clearing site data removes it.</p>

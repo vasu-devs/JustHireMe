@@ -33,6 +33,9 @@ test("five asked-for skills that are written on the résumé, and three that are
   const { asks, gaps } = wanted(profile, { profile, graph:null, roles });
   assert.deepEqual(asks, [{ skill:"food safety", jobs:2 }, { skill:"cash handling", jobs:1 }]);
   assert.deepEqual(gaps, [{ skill:"forklift", jobs:2 }, { skill:"payroll", jobs:1 }, { skill:"welding", jobs:1 }]);
+  // Every skill listed has a mark of its own, so holding it always shows something.
+  const native = { introduction:"", experience:"Built the app in React Native", skills:"" }, app = [job(1, ["React", "React Native"], [])];
+  assert.equal(wanted(native, { profile:{ ...native, skills:"React, React Native" }, graph:null, roles:app }).asks.length, 1);
   // Nothing to count means nothing is claimed.
   assert.deepEqual(wanted(profile, { profile, graph:null, roles:[] }), { asks:[], gaps:[] });
   // A skill they have just taken off the page is no longer said to be on it.

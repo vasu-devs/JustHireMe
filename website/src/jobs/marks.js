@@ -39,11 +39,16 @@ const written = ["introduction", "experience", "projects", "education", "certifi
 
 // The five skills on this résumé that the most jobs ask for, and the three it doesn't have.
 export function wanted(profile, board) {
-  const { groups, onProfile } = skillDemand({ ...board, live:true }), text = written.map(key => profile[key] || "").join("\n");
+  const { groups, onProfile } = skillDemand({ ...board, live:true }), lines = written.flatMap(key => (profile[key] || "").split(/\n| · /));
   const asks = [], gaps = [];
+  // Each one has to keep a mark of its own: "React Native" alone is no mark for React.
+  const marked = skill => {
+    const names = [...asks.map(ask => ask.skill), skill], seen = new Set(lines.flatMap(marker(names)).map(piece => piece.skill));
+    return names.every((_, i) => seen.has(i));
+  };
   for (const { skill, jobs } of groups) {
-    const list = onProfile.has(skill.toLowerCase()) ? asks : gaps;
-    if (list.length < (list === asks ? 5 : 3) && (list === gaps || marker([skill])(text).length)) list.push({ skill, jobs:jobs.length });
+    const mine = onProfile.has(skill.toLowerCase()), list = mine ? asks : gaps;
+    if (list.length < (mine ? 5 : 3) && (!mine || marked(skill))) list.push({ skill, jobs:jobs.length });
   }
   return { asks, gaps };
 }

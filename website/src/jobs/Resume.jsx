@@ -174,7 +174,7 @@ function SkillList({ value = "", save, refuse }) {
   function put(list) {
     const all = [...new Map(list.map(plain).filter(Boolean).map(name => [name.toLowerCase(), name])).values()], text = skillText(all);
     if (text.split(", ").length < all.length) return refuse("That’s all the skills we can keep, " + skillLimit + " at most.");
-    if (text !== value) save(text); else setTurn(turn + 1);
+    if (text !== value) save(text); else if (!document.hidden) setTurn(turn + 1);
   }
   return <section aria-label="Skills">
     <h2>Skills</h2>

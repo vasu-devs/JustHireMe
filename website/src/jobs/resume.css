@@ -49,10 +49,10 @@
   /* My profile: the sheet on a desk, and beside it what jobs ask for. */
   .cv-page { padding:0 var(--side) 60px }
   .cv-desk { position:relative; isolation:isolate; overflow:clip; display:grid; grid-template-columns:minmax(0,860px) minmax(214px,1fr); gap:54px; padding:44px 40px 0 64px; border-radius:34px; background:#a48dff }
-  .cv-sheet { position:relative; padding:44px 56px 60px; border-radius:16px 16px 0 0; background:#fff }
+  .cv-sheet { grid-area:1/1; position:relative; padding:44px 56px 60px; border-radius:16px 16px 0 0; background:#fff }
   .cv-sheet::before { content:""; position:absolute; inset:0; z-index:-1; border-radius:16px; max-height:1500px; rotate:-1.6deg; transform-origin:20% 0; background:#ffffff8c }
   /* Five and three have their room from the start, so the button under them stays put when they arrive. */
-  .cv-desk aside { position:sticky; top:0; align-self:start; padding:18px 0 40px; display:grid; justify-items:start; grid-template-columns:minmax(0,1fr) } .cv-desk aside:has(section) { grid-template-rows:minmax(311px,auto) minmax(213px,auto) auto }
+  .cv-desk aside { grid-area:1/2; position:sticky; top:0; align-self:start; padding:18px 0 40px; display:grid; justify-items:start; grid-template-columns:minmax(0,1fr) } .cv-desk aside:has(section) { grid-template-rows:minmax(311px,auto) minmax(213px,auto) auto }
   .cv-desk aside section { max-width:100% } .gaps { grid-row:2 } .cv-desk aside:has(section) .pill { grid-row:3 }
   .cv-desk aside h2 { margin:0 0 12px; font:400 21px/1.25 var(--inky); letter-spacing:-.015em; color:#000 }
   .cv-desk aside ul { display:grid; justify-items:start; gap:7px; margin:0 0 34px; padding:0; list-style:none } .cv-desk aside li { max-width:100% }
@@ -83,9 +83,9 @@
   /* Without room beside it, what jobs ask for is one row over the sheet, and what's missing comes after it. */
   @media(max-width:940px) {
     .cv-desk { display:flex; flex-direction:column; gap:0; padding:20px 14px 22px; border-radius:26px } .cv-desk aside { display:contents }
-    .asks { order:-1; margin:0 -14px 18px } .cv-desk aside h2 { display:flex; align-items:center; min-height:40px; padding:0 100px 0 20px; font-size:min(20px,5.2vw) } .cv-desk .asks ul { display:flex; gap:7px; margin:0; padding:2px 20px; overflow-x:auto; scrollbar-width:none } .asks li { flex:none }
+    .asks { order:-1; margin:0 -14px 14px } .cv-desk aside h2 { display:flex; align-items:center; min-height:40px; padding:0 100px 0 20px; font-size:min(20px,5.2vw) } .cv-desk .asks ul { display:flex; gap:7px; margin:-4px 0 0; padding:6px 20px; overflow-x:auto; scrollbar-width:none } .asks li { flex:none }
     .cv-desk:not(:has(.asks)) { padding-top:76px } .cv-desk aside .pill { position:absolute; right:14px; top:20px } .cv-desk aside .pill span { display:none }
-    .cv-sheet, .cv-sheet::before { border-radius:16px } .gaps { margin-top:20px } .cv-desk .gaps h2 { padding:0 6px } .cv-desk .gaps ul { display:flex; flex-wrap:wrap; margin:0 }
+    .cv-sheet, .cv-sheet::before { border-radius:16px } .gaps { order:1; margin-top:20px } .cv-desk .gaps h2 { padding:0 6px } .cv-desk .gaps ul { display:flex; flex-wrap:wrap; margin:0 }
   }
 
   /* On a phone the dates stand under the job, and 16px letters keep Safari from zooming in. */
