@@ -86,3 +86,9 @@ test("a file that can't be read says what to do next", async () => {
   await assert.rejects(readFile(file("cv.txt", "hi")), /almost no text/);
   await assert.rejects(readFile(file("cv.exe")), /Choose a PDF/);
 });
+
+test("a student who heads their education 'Study' keeps it, and it never becomes the job they want", () => {
+  const read = profileFromText("Dana Whitcomb\ndana@example.com\n\nSTUDY\nBachelor of Biomedical Science, Deakin University\n2025 - 2027\n\nWORK\nPharmacy Assistant, Harbour Pharmacy\nJan 2024 - Present\n- Served customers");
+  assert.match(read.education, /^Bachelor of Biomedical Science · Deakin University/);
+  assert.equal(read.goal, "Pharmacy Assistant");
+});
