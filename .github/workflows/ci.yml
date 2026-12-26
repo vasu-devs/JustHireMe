@@ -183,6 +183,9 @@ jobs:
         run: cd backend && uv sync --dev --frozen
 
       - name: Run release smoke
+        env:
+          # These archives are extracted for smoke checks and never published.
+          JHM_RUNTIME_PACK_FAST_ZIP: ${{ matrix.platform == 'windows' && '1' || '0' }}
         run: npm run release:smoke
 
   backend-domains:
