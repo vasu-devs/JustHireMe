@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./resume.css";
 import { Icon } from "./Icon.jsx";
 import { entryLimit, headingParts, readEntries, takeDates, tidyDates, unmark, writeEntries } from "./entries.js";
@@ -13,14 +13,17 @@ const parts = {
   certificates:{ name:"Certificates", add:"Add a certificate", title:["Certificate"], detail:["Issuer"], dates:["Date", "2024"] },
   awards:{ name:"Awards", add:"Add an award", title:["Award"], detail:["Who gave it", "Who gave it", "issuer"], dates:["Date", "2024"] },
 };
+// Finds the words to mark in a line. Without one, nothing is marked.
+export const Marks = createContext(null);
 const kinds = Object.keys(parts), plain = text => text.replace(/\s+/g, " ").trim();
 // A press lands where it was aimed: nothing above it folds away until it has.
 const settled = act => setTimeout(act, 180);
 
 // Words that become a box when pressed, in the same place and the same letters.
 // The hidden copy in data-text gives the box its size in every browser.
-function Line({ value = "", save, label, hint = label, className = "", required, paragraphs, max = 600, id, mode, fill = "off", enter, erase, left }) {
-  const [text, setText] = useState(value), box = useRef(null), kept = useRef(value), now = useRef();
+function Line({ value = "", save, label, hint = label, className = "", required, paragraphs, max = 600, id, mode, fill = "off", enter, erase, left, marked }) {
+  const [text, setText] = useState(value), box = useRef(null), kept = useRef(value), now = useRef(), find = useContext(Marks);
+  const pieces = marked && find ? find(text) : [], seen = {};
   now.current = { text, save };
   useEffect(() => { if (value === kept.current) return; kept.current = value; setText(value); }, [value]);
   function keep() {
@@ -55,7 +58,10 @@ function Line({ value = "", save, label, hint = label, className = "", required,
       erase();
     }
   }
+  // The marks lie under the words. Their own copy of the text stays out of the page, so a search finds each word once.
   return <span className={"line " + className} data-text={text || hint} data-empty={!text || undefined}>
+    {pieces.length > 0 && <span className="under" aria-hidden="true">{pieces.map(({ text, skill }, i) => skill === undefined ? <i key={"i" + i} data-t={text} /> :
+      <i key={skill + "-" + (seen[skill] = (seen[skill] || 0) + 1)} className={"ink m" + skill} data-t={text} />)}</span>}
     <textarea ref={box} rows={1} value={text} aria-label={label} placeholder={hint} required={required} maxLength={max} data-id={id} inputMode={mode} autoComplete={fill} autoCapitalize={mode && "none"}
       enterKeyHint={enter || paragraphs ? "enter" : "done"} spellCheck={max > 1000}
       onChange={event => setText(event.target.value)} onKeyDown={press} onBlur={() => { keep(); left?.(now.current.text.trim()); }} />
@@ -135,7 +141,7 @@ function Part({ kind, value = "", start, save, refuse, emptied }) {
   function field(row, name) {
     const [label, hint] = part[name], id = row.id + "-" + name;
     if (!row[name] && !row.asks?.includes(name)) return null;
-    return <Line key={id} {...{ id, label, hint }} className={name} value={row[name]} max={name === "dates" ? 60 : 200} save={text => setField(row.id, name, text)}
+    return <Line key={id} {...{ id, label, hint }} marked={name !== "dates"} className={name} value={row[name]} max={name === "dates" ? 60 : 200} save={text => setField(row.id, name, text)}
       enter={name === "title" ? () => below(row.id) : undefined} />;
   }
   if (!rows.length) return null;
@@ -145,56 +151,40 @@ function Part({ kind, value = "", start, save, refuse, emptied }) {
       const article = event.currentTarget;
       if (isBlank(row)) settled(() => { if (!article.contains(document.activeElement) && held.current.some(item => item.id === row.id && isBlank(item))) remove(row.id); });
     }}>
-      <div className="when">{field(row, "dates")}</div>
-      <div>
-        <h3>{field(row, "title")}</h3>
-        {field(row, "detail")}
-        {row.points.length > 0 && <ul>{row.points.map(({ id, line }, n) => <li key={id}>
-          <Line id={id} value={line} label={"Line " + (n + 1) + (row.title && " of " + row.title)} hint="What you did, and what changed" max={1200} save={text => setPoint(row.id, id, text)}
-            enter={text => text ? below(row.id, id) : erase(row.id, id, true)} erase={() => erase(row.id, id, true)} left={text => text || settled(() => erase(row.id, id))} />
-        </li>)}</ul>}
-        <div className="tools" onMouseDown={event => event.preventDefault()}>
-          {button("Add a line", () => below(row.id))}
-          {["title", "detail", "dates"].map(name => !row[name] && !row.asks?.includes(name) &&
-            button("Add " + (part[name][2] || part[name][0].toLowerCase()), () => edit(row.id, () => ({ asks:(row.asks || "") + name }), row.id + "-" + name)))}
-          {i > 0 && button("Move up", () => up(row.id), "Move " + row.title + " up")}
-          {button("Remove", () => remove(row.id), "Remove " + row.title)}
-        </div>
+      <div className="who"><h3>{field(row, "title")}</h3>{field(row, "detail")}</div>
+      {field(row, "dates")}
+      {row.points.length > 0 && <ul>{row.points.map(({ id, line }, n) => <li key={id}>
+        <Line id={id} value={line} marked label={"Line " + (n + 1) + (row.title && " of " + row.title)} hint="What you did, and what changed" max={1200} save={text => setPoint(row.id, id, text)}
+          enter={text => text ? below(row.id, id) : erase(row.id, id, true)} erase={() => erase(row.id, id, true)} left={text => text || settled(() => erase(row.id, id))} />
+      </li>)}</ul>}
+      <div className="tools" onMouseDown={event => event.preventDefault()}>
+        {button("Add a line", () => below(row.id))}
+        {["title", "detail", "dates"].map(name => !row[name] && !row.asks?.includes(name) &&
+          button("Add " + (part[name][2] || part[name][0].toLowerCase()), () => edit(row.id, () => ({ asks:(row.asks || "") + name }), row.id + "-" + name)))}
+        {i > 0 && button("Move up", () => up(row.id), "Move " + row.title + " up")}
+        {button("Remove", () => remove(row.id), "Remove " + row.title)}
       </div>
     </article>)}
   </section>;
 }
 
-function SkillList({ value = "", asked, save, refuse, children }) {
-  const names = value.split(",").map(plain).filter(Boolean), [turn, setTurn] = useState(0), box = useRef(null);
+// One line of names with commas between them: typing is how a skill is added, renamed or taken off.
+function SkillList({ value = "", save, refuse }) {
+  const names = value.split(",").map(plain).filter(Boolean), [turn, setTurn] = useState(0);
   function put(list) {
     const all = [...new Map(list.map(plain).filter(Boolean).map(name => [name.toLowerCase(), name])).values()], text = skillText(all);
     if (text.split(", ").length < all.length) return refuse("That’s all the skills we can keep, " + skillLimit + " at most.");
-    if (text !== value) save(text);
+    if (text !== value) save(text); else setTurn(turn + 1);
   }
-  return <section aria-label="Skills" ref={box}>
+  return <section aria-label="Skills">
     <h2>Skills</h2>
-    <div className="chips">
-      {names.map((name, i) => {
-        const jobs = asked.get(name.toLowerCase());
-        return <span className="chip" key={name}>
-          <Line value={name} label={"Skill, " + name} max={80} save={text => put(names.flatMap((old, n) => n === i ? text.split(/[,;\n]/) : [old]))} />
-          {jobs > 0 && <small>{jobs.toLocaleString()} {jobs === 1 ? "job" : "jobs"}</small>}
-          <button type="button" aria-label={"Remove " + name} onMouseDown={event => event.preventDefault()} onClick={() => put(names.filter((_, n) => n !== i))}><Icon name="clear" /></button>
-        </span>;
-      })}
-      <span className="chip new" key={"new" + turn}>
-        <Line id="new-skill" label="Add a skill" save={text => { put([...names, ...text.split(/[,;\n]/)]); setTurn(n => n + 1); }}
-          enter={() => { document.activeElement.blur(); requestAnimationFrame(() => box.current?.querySelector('[data-id="new-skill"]')?.focus()); }} />
-      </span>
-    </div>
-    {children}
+    <Line key={turn} className="known" value={names.join(", ")} label="Your skills" hint="Add your skills, with commas between them" marked max={2000} save={text => put(text.split(/[,;\n]/))} />
   </section>;
 }
 
 // `change` keeps a few fields, and settles once they are kept. A `draft` is kept later, all at once.
-// `aim` opens what they want next, `wants` is where it opens, and `asked` says how many open jobs want each skill.
-export function Resume({ profile, change, draft, aim, aiming, wants:form, asked = new Map(), actions, underSkills, children }) {
+// `aim` opens what they want next, and `wants` is where it opens.
+export function Resume({ profile, change, draft, aim, aiming, wants:form }) {
   const [mine, setMine] = useState(profile), held = useRef(profile), waiting = useRef(0), failed = useRef({});
   const [said, setSaid] = useState(null), [opened, setOpened] = useState([]);
   const kept = useRef(null), byKey = useRef(false);
@@ -235,10 +225,7 @@ export function Resume({ profile, change, draft, aim, aiming, wants:form, asked 
   const years = String(mine.years ?? "").trim(), has = kind => mine[kind]?.trim() || opened.includes(kind);
   const wants = [mine.goal, years && years + (Number(years) === 1 ? " year" : " years"), mine.region, mine.workplace].filter(Boolean).join(", ");
   return <div className="cv" onClickCapture={event => { byKey.current = !event.detail; }}>
-    <div className="cv-top">
-      <h1><Line value={mine.full_name} label="Your name" fill="name" required max={100} save={save("full_name")} /></h1>
-      {actions}
-    </div>
+    <h1><Line value={mine.full_name} label="Your name" fill="name" required max={100} save={save("full_name")} /></h1>
     <button type="button" className="wants" title="Change the work you want" aria-expanded={form && !!aiming} onClick={aim}>{wants || "Say what work you want"}</button>
     {form}
     <div className="reach">
@@ -246,14 +233,13 @@ export function Resume({ profile, change, draft, aim, aiming, wants:form, asked 
       <Line value={mine.phone} label="Phone" hint="Add your phone" mode="tel" fill="tel" max={40} save={save("phone")} />
       <Line value={mine.portfolio?.replace(/^https:\/\//, "")} label="Link" hint="Add a link" mode="url" max={500} save={saveLink} />
     </div>
-    <Line className="intro" value={mine.introduction} label="About you" hint="A sentence or two about you" paragraphs max={1800} save={save("introduction")} />
+    <Line className="intro" value={mine.introduction} label="About you" hint="A sentence or two about you" marked paragraphs max={1800} save={save("introduction")} />
     {kinds.filter(has).map(kind => <Part key={kind} {...{ kind, refuse }} value={mine[kind]} start={opened.includes(kind)} save={save(kind)}
       emptied={() => setOpened(list => list.filter(item => item !== kind))} />)}
-    <SkillList value={mine.skills} {...{ asked, refuse }} save={save("skills")}>{underSkills}</SkillList>
-    {!kinds.every(has) && <div className="chips more-parts">
+    <SkillList value={mine.skills} refuse={refuse} save={save("skills")} />
+    {!kinds.every(has) && <div className="more-parts">
       {kinds.filter(kind => !has(kind)).map(kind => <button type="button" className="pill" key={kind} onClick={() => setOpened(list => [...list, kind])}><Icon name="plus" />{parts[kind].add}</button>)}
     </div>}
-    {children}
     <div className="kept" ref={kept} role={said?.wrong ? "alert" : "status"}>
       {said && <p><span>{said.words}</span>
         {said.before && <button type="button" onClick={() => keep(said.before, "Put back")}>Undo</button>}

@@ -844,15 +844,69 @@ test("My profile is one page: fix a line where it stands, add a job, take one of
   await settledIn(page);
   await page.reload();
   await work.waitFor();
-  assert.deepEqual((await said()).slice(0, 3), ["Jun 2024 – Present", "Barista", "Blue Tokai, Goa"]);
+  assert.deepEqual((await said()).slice(0, 3), ["Barista", "Blue Tokai, Goa", "Jun 2024 – Present"]);
   await work.locator("article").first().hover();
   await button("Remove Barista").click();
   assert.deepEqual(await said(), wanted);
   await button("Undo").click();
   await page.getByText("Put back").waitFor();
-  assert.equal((await said())[1], "Barista");
-  // The jobs that want a skill are counted beside it.
-  await page.locator(".chip small").filter({ hasText:/^[\d,]+ jobs?$/ }).first().waitFor({ timeout:90000 });
+  assert.equal((await said())[0], "Barista");
+  assert.deepEqual(me.wrong, []);
+});
+
+test("the résumé is marked where jobs ask for what is written on it, and the marks follow what is typed", async t => {
+  const me = await visitor(t, { path:"#profile" }), { page, button } = me, asks = page.locator(".asks button.tag");
+  await button("Add your résumé").waitFor();
+  await addResume(me, join(root, "tests/resumes/developer.txt"));
+  const place = () => page.locator(".cv-desk > aside > .pill").evaluate(node => Math.round(node.getBoundingClientRect().top)), before = await place();
+  await asks.first().waitFor({ timeout:90000 });
+  assert.equal(await place(), before, "the counts arrive without moving anything");
+  const names = await asks.locator("b").allTextContents(), most = await asks.evaluateAll(list => list.map(tag => Number(tag.textContent.match(/([\d,]+) jobs?$/)[1].replace(/,/g, ""))));
+  assert.ok(names.length > 1 && names.length <= 5 && most.every((n, i) => n > 0 && (!i || n <= most[i - 1])), names + " " + most);
+  // Every skill beside the page is marked somewhere on it, in its own colour.
+  for (let i = 0; i < names.length; i++) assert.ok(await page.locator(".cv .ink.m" + i).count(), names[i] + " is not marked");
+  const written = names.map(name => name.toLowerCase()), missing = await page.locator(".gaps .tag b").allTextContents();
+  assert.ok(missing.length && missing.every(name => !written.includes(name.toLowerCase())));
+  // The words under the marks are not in the page twice.
+  assert.equal(await page.locator(".under").evaluateAll(list => list.map(node => node.textContent).join("")), "");
+  // A mark appears under a word as it is typed, and goes with it.
+  const box = line(page, "About you"), strokes = page.locator(".cv .intro .ink.m0"), had = await strokes.count(), intro = await box.inputValue();
+  await box.fill(intro + " I like " + names[0] + ".");
+  assert.equal(await strokes.count(), had + 1);
+  await box.fill(intro);
+  assert.equal(await strokes.count(), had);
+  // Holding a skill leaves only its own marks. Pressing the page lets go.
+  await asks.nth(1).click();
+  await page.mouse.move(0, 0);
+  const seen = () => page.locator(".cv .ink").evaluateAll(list => Promise.all(list.map(async ink => { await Promise.all(ink.getAnimations().map(a => a.finished.catch(() => {}))); return getComputedStyle(ink).backgroundColor === "rgba(0, 0, 0, 0)" ? null : ink.className.match(/m\d/)[0]; })));
+  assert.deepEqual([...new Set((await seen()).filter(Boolean))], ["m1"]);
+  await page.locator(".cv-sheet").click({ position:{ x:8, y:8 } });
+  assert.equal((await seen()).includes(null), false);
+  await page.locator(".gaps button").first().click();
+  await page.getByRole("heading", { name:"Skill gaps" }).waitFor();
+  assert.deepEqual(me.wrong, []);
+});
+
+test("skills are one line of names: typing adds one, and taking it out takes it off", async t => {
+  const me = await visitor(t, { path:"#profile" }), { page } = me, skills = line(page, "Your skills");
+  await page.getByRole("button", { name:"Add your résumé" }).waitFor();
+  await addResume(me, join(root, "tests/resumes/developer.txt"));
+  const had = await skills.inputValue();
+  await skills.fill(had + ",welding ,  " + had.split(", ")[0].toLowerCase());
+  await page.keyboard.press("Enter");
+  await settledIn(page);
+  const now = await skills.inputValue();
+  assert.equal(now.split(", ").length, had.split(", ").length + 1, "one name is new, and one was there already");
+  assert.ok(now.includes("welding"));
+  await page.reload();
+  await skills.waitFor();
+  assert.equal(await skills.inputValue(), now);
+  await skills.fill(Array.from({ length:70 }, (_, i) => "Skill " + i).join(", "));
+  await page.keyboard.press("Enter");
+  await page.getByRole("alert").filter({ hasText:"all the skills we can keep" }).waitFor();
+  await page.reload();
+  await skills.waitFor();
+  assert.equal(await skills.inputValue(), now, "a list that doesn’t fit never replaces the one that did");
   assert.deepEqual(me.wrong, []);
 });
 
@@ -879,17 +933,6 @@ test("a finger never lands on a button it can't see, and Return never saves a r�
     return [.1, .5, .9].some(part => document.elementFromPoint(left + width / 2, top + height * part) === button);
   }).length);
   assert.equal(hidden, 0);
-  const covered = await page.locator(".cv .chip:not(.new) textarea").evaluateAll(async list => {
-    const found = [];
-    for (const box of list) {
-      box.focus();
-      await new Promise(done => setTimeout(done, 220));
-      const chip = box.closest(".chip"), button = chip.querySelector("button").getBoundingClientRect(), look = getComputedStyle(box);
-      if (box.getBoundingClientRect().right - parseFloat(look.paddingRight) > button.left + 1 || box.scrollHeight > box.clientHeight + 1) found.push(box.value);
-    }
-    return found;
-  });
-  assert.deepEqual(covered, [], "a skill's own button covers it");
   await page.getByRole("textbox", { name:"Job title" }).first().tap();
   const remove = page.locator(".cv article:focus-within").getByRole("button", { name:/^Remove / });
   await remove.tap();
@@ -1085,7 +1128,8 @@ test("an unavailable server keeps the last board, and a first visit says what to
   await early.button("Add your résumé").waitFor();
   await addResume(early, join(root, "tests/resumes/developer.txt"));
   await line(early.page, "Line 1 of Frontend Engineer").waitFor();
-  assert.equal(await early.page.locator(".chip small").count(), 0, "no count is shown when there are no jobs to count");
+  await early.page.locator(".cv-desk aside .tag").first().waitFor({ state:"detached" });
+  assert.equal(await early.page.locator(".cv .ink").count(), 0, "nothing is counted or marked when there are no jobs to count");
   const stranger = await visitor(t, { front:true });
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
   const patient = await visitor(t, { front:true });

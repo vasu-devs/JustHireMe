@@ -1,9 +1,9 @@
 import { profileGraph, sections } from "./fit.js";
-import { skillDemand } from "./demand.js";
+import { marker, wanted } from "./marks.js";
 import { mentions } from "./terms.js";
 import { exportEntries } from "./resume.js";
-import { Resume } from "./Resume.jsx";
-import React, { useEffect, useMemo, useState } from "react";
+import { Marks, Resume } from "./Resume.jsx";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
 import { Welcome } from "./Front.jsx";
 import { unkept } from "./storage.js";
@@ -141,15 +141,36 @@ export function Profile(props) {
   </main>;
 }
 
-function LiveProfile({ board, market, edit, fix, upload, erase, visit, notice, dropResume, skills, graph }) {
-  const { profile, personal, original } = board;
-  // The résumé is here at once. What the open jobs ask for follows when they are ranked.
-  const asked = useMemo(() => new Map(market && graph ? skillDemand({ live:true, profile:market.profile, graph:market.graph, roles:market.roles }).groups
-    .map(group => [group.skill.toLowerCase(), group.jobs.length]) : []), [market, graph]);
+const jobCount = n => n.toLocaleString() + (n === 1 ? " job" : " jobs");
+// The room the counts will take, held until they are known.
+const blanks = widths => <ul aria-hidden="true">{widths.map(width => <li key={width}><span className="tag" style={{ width }} /></li>)}</ul>;
+
+// Their résumé, marked where jobs ask for what is written on it.
+function LiveProfile({ board, market, catalog, edit, fix, upload, erase, visit, notice, dropResume, skills, graph }) {
+  const { profile, personal, original } = board, desk = useRef(null), inked = useRef(false);
   // Words typed just before the page went away are on it from the start, and are kept now.
   const [late, setLate] = useState(() => personal ? unkept() : null);
   useEffect(() => { if (late) fix(late).then(() => setLate(null), () => {}); }, []);
   const shown = useMemo(() => late ? { ...profile, ...late } : profile, [profile, late]);
+  // The résumé is here at once. What the open jobs ask for follows when they are ranked.
+  const { asks, gaps } = useMemo(() => market && graph ? wanted(shown, { profile:market.profile, graph:market.graph, roles:market.roles }) : { asks:[], gaps:[] }, [market, graph, shown]);
+  const names = asks.map(ask => ask.skill).join("|"), find = useMemo(() => names ? marker(names.split("|")) : null, [names]);
+  const [near, setNear] = useState(null), [held, setHeld] = useState(null), on = near ?? held;
+  const waiting = personal && !market && !catalog.failed;
+  // The first time, the marks are drawn one after another, down the page.
+  useLayoutEffect(() => {
+    if (!find || inked.current) return;
+    inked.current = true;
+    desk.current?.querySelectorAll(".ink").forEach((mark, i) => mark.style.setProperty("--d", Math.min(i * 45, 900) + "ms"));
+  }, [find]);
+  // Holding a skill fades everything else, and goes to where it is written if that is out of sight.
+  function hold(skill) {
+    setHeld(held === skill ? null : skill);
+    if (held === skill) return;
+    const found = [...desk.current.querySelectorAll(".ink.m" + skill)];
+    if (found.some(mark => { const { top, bottom } = mark.getBoundingClientRect(); return top > 0 && bottom < innerHeight; })) return;
+    found[0]?.scrollIntoView({ block:"center", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  }
   if (!personal) return <main className="find cv-start">
     {notice && <p role="alert">{notice}</p>}
     <Welcome state="ask" upload={upload} take={dropResume} type={() => edit()} />
@@ -157,17 +178,34 @@ function LiveProfile({ board, market, edit, fix, upload, erase, visit, notice, d
   </main>;
   return <main className="cv-page">
     {notice && <p role="alert">{notice}</p>}
-    <Resume asked={asked} profile={shown} change={fix} aim={() => edit("goal")}
-      actions={<button type="button" className="pill" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}>{original ? "Replace" : "Upload"}<span> résumé</span></button>}
-      underSkills={<div className="quiet"><button type="button" onClick={() => visit("skills")}>Skill gaps</button><button type="button" onClick={() => visit("graph")}>Profile graph</button></div>}>
-      <footer>
-        <p><Icon name="lock" />Saved in this browser only. Clearing site data removes it.</p>
-        <div className="quiet">
-          {original && <button type="button" onClick={() => downloadFile(original, original.name || "original-resume.json")}>Download original résumé</button>}
-          <button type="button" onClick={() => downloadProfile(profile, skills)}>Export profile</button>
-          <button type="button" onClick={erase}>Delete local data</button>
-        </div>
-      </footer>
-    </Resume>
+    <div className="cv-desk" ref={desk} data-on={on ?? undefined} onKeyDown={event => { if (event.key === "Escape") setHeld(null); }}>
+      <div className="cv-sheet" onPointerDown={() => setHeld(null)}>
+        <Marks.Provider value={find}><Resume profile={shown} change={fix} aim={() => edit("goal")} /></Marks.Provider>
+      </div>
+      <aside aria-label="What jobs ask for">
+        {(waiting || asks.length > 0) && <section className="asks"><h2>Jobs are asking for</h2>
+          {waiting ? blanks([158, 142, 174, 150, 166]) : <ul>{asks.map(({ skill, jobs }, i) => <li key={skill}>
+            <button type="button" className={"tag m" + i} aria-pressed={held === i} title="Show where it’s written" onClick={() => hold(i)}
+              onPointerEnter={event => event.pointerType === "mouse" && setNear(i)} onPointerLeave={() => setNear(null)}><b>{skill}</b>{jobCount(jobs)}</button>
+          </li>)}</ul>}
+        </section>}
+        {(waiting || gaps.length > 0) && <section className="gaps"><h2>Not on it yet</h2>
+          {waiting ? blanks([190, 172, 164]) : <ul>{gaps.map(({ skill, jobs }) => <li key={skill}>
+            <button type="button" className="tag" title="See the jobs that ask for it" onClick={() => visit("skills")}><b>{skill}</b>{jobCount(jobs)}</button>
+          </li>)}</ul>}
+        </section>}
+        <button type="button" className="pill black" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}>{original ? "Replace" : "Upload"}<span> résumé</span></button>
+      </aside>
+    </div>
+    <footer>
+      <p><Icon name="lock" />Saved in this browser only. Clearing site data removes it.</p>
+      <div>
+        <button type="button" onClick={() => visit("skills")}>Skill gaps</button>
+        <button type="button" onClick={() => visit("graph")}>Profile graph</button>
+        {original && <button type="button" onClick={() => downloadFile(original, original.name || "original-resume.json")}>Download original résumé</button>}
+        <button type="button" onClick={() => downloadProfile(profile, skills)}>Export profile</button>
+        <button type="button" onClick={erase}>Delete local data</button>
+      </div>
+    </footer>
   </main>;
 }
