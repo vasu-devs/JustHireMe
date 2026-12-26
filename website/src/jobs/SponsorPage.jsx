@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { merge } from "./gist.js";
 import { Icon } from "./Icon.jsx";
 import { Sponsor, now } from "./Sponsors.jsx";
 import { places } from "./sponsors.js";
@@ -15,14 +16,33 @@ const never = ["A better place for a job. Matches come from the résumé and not
 // Each place drawn small, so there is no guessing where a name would go.
 const Drawing = ({ place }) => <span className="drawing" data-place={place} aria-hidden="true"><i /><i /><i /><i /><i /></span>;
 
-export function SponsorPage({ facts, ask, heading, back, children }) {
+// An email reaches a person. It starts with what we need to know, and the place they pressed.
+const address = "pls@justhireme.ai";
+const write = place => "mailto:" + address + "?subject=" + encodeURIComponent("Sponsoring JustHireMe" + (place ? ": " + place : "")) +
+  "&body=" + encodeURIComponent("What we make: \nWho we’d like to reach: \nThe place we’d like: " + (place || "") + "\nFrom when, and for how long: \n");
+
+export function SponsorPage({ jobs, back }) {
+  const heading = useRef(null), [copied, setCopied] = useState(false);
+  const facts = useMemo(() => jobs?.length ? { jobs:merge(jobs).length, employers:new Set(jobs.map(job => job.company)).size } : null, [jobs]);
+  useEffect(() => {
+    const previous = document.title;
+    document.title = "Sponsor JustHireMe";
+    heading.current?.focus();
+    return () => { document.title = previous; };
+  }, []);
+  useEffect(() => {
+    if (!copied) return;
+    const done = setTimeout(() => setCopied(false), 2400);
+    return () => clearTimeout(done);
+  }, [copied]);
   const taken = now(), all = [...taken.main, ...taken.supporter, ...taken.card], gifts = taken.gift;
   return <main className="page sponsor-page">
     <section className="sponsor-top">
       <div>
         <h1 tabIndex={-1} ref={heading}>Help keep the job hunt free.</h1>
-        <p>JustHireMe reads employers’ own hiring pages every night and shows people the jobs that want what they’ve already done. They never pay for it. Sponsors can.</p>
-        <div><button className="pill black" onClick={() => ask()}>Ask about sponsoring</button><span>or write to <a href="mailto:pls@justhireme.ai?subject=Sponsoring%20JustHireMe">pls@justhireme.ai</a></span></div>
+        <p>JustHireMe reads employers’ own hiring pages every night and shows people the jobs that want what they’ve already done. They never pay for it. Sponsors can. Tell us who you’d like to reach, and we’ll agree the place, the dates and the price by email.</p>
+        <div><a className="pill black" href={write()}>Write to us</a><span><b>{address}</b></span>
+          <button className="pill soft" onClick={() => navigator.clipboard.writeText(address).then(() => setCopied(true), () => {})}><span className="either" aria-live="polite"><i style={{ visibility:copied ? "hidden" : "visible" }}>Copy</i><i style={{ visibility:copied ? "visible" : "hidden" }}>Copied</i></span></button></div>
       </div>
       <dl data-ready={!!facts || undefined}>
         <div><dt>open jobs today</dt><dd>{facts ? facts.jobs.toLocaleString() : "\u00a0"}</dd></div>
@@ -34,9 +54,9 @@ export function SponsorPage({ facts, ask, heading, back, children }) {
     </section>
     <h2>Where your name goes</h2>
     <div className="ways">{ways.map(([place, name, text, colour]) => { const left = places[place] - taken[place].length;
-      return <button key={place} style={{ "--k":colour }} onClick={() => ask(name)}>
+      return <a key={place} style={{ "--k":colour }} href={write(name)}>
         <Drawing place={place} /><b>{name}</b><span>{text}</span><em>{left < 1 ? "Taken for now" : places[place] > 1 && place !== "gift" ? left + " open" : "Open"}</em>
-      </button>; })}</div>
+      </a>; })}</div>
     <div className="sponsor-two">
       <section><h2>What money can’t buy here</h2><ul>{never.map(text => <li key={text}>{text}</li>)}</ul></section>
       <section><h2>Our sponsors</h2>
@@ -44,6 +64,5 @@ export function SponsorPage({ facts, ask, heading, back, children }) {
         {gifts.length > 0 && <><h2>Free for people looking for work</h2><ul>{gifts.map(item => <li key={item.name}><Sponsor item={item} /> {item.line}</li>)}</ul></>}
       </section>
     </div>
-    <section className="sponsor-ask"><h2>Write to us</h2><p>Tell us who you’d like to reach. We’ll agree the place, the dates and the price by email.</p>{children}</section>
   </main>;
 }
