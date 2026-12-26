@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { sources, readBoard } from "./sources.js";
 import { reviewed } from "../src/jobs/reviewed.js";
 import { countBoards, day as DAY, expiresAt, freshJobs, retentionDays } from "../src/jobs/freshness.js";
@@ -56,6 +57,8 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
       const failed = !rows;
       const prior = last?.verified;
       const verified = failed ? prior || null : checked;
+      // Half of what some employers list is older than we show. Let go of it now: the run has only so much memory.
+      if (rows) rows = freshJobs(rows, boardDays, now);
       if (failed) rows = verified && now - Date.parse(verified) < 2 * DAY
         ? cached : [];
       results[i] = { rows, board: { key, company, verified, failed, attempts, windowDays:boardDays, ...stats, ...(failed ? {reason} : {}), count: rows.length } };
@@ -70,7 +73,7 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
       // Some employers publish the same opening several times over. Show it
       // once, under the ID people may already have saved.
       if (job.description) {
-        const same = [job.company, job.title, job.location, job.workplace, job.description].join("\n");
+        const same = createHash("sha256").update([job.company, job.title, job.location, job.workplace, job.description].join("\n")).digest("base64");
         const twin = postings.get(same);
         if (twin && (old.has(twin) || !prior)) continue;
         if (twin) jobs.delete(twin);

@@ -35,6 +35,12 @@ test("discovery reports a migrated or unknown board without following it",()=>{
   const result=boardLinks(text,"Linear");
   assert.deepEqual(result.map(x=>[x.slug,x.review]),[["linear",false],["newboard",true]]);
 });
+test("a hiring team's template or standing invitation is not an opening",async t=>{
+  const titles=["Data Engineer","India Job Template","Future Opportunity - Customer","Join our Talent Community"];
+  t.mock.method(globalThis,"fetch",async()=>response({jobs:titles.map((title,i)=>({id:i+1,title,absolute_url:"https://job-boards.greenhouse.io/stripe/jobs/"+(i+1),
+    first_published:"2026-12-01T00:00:00Z",content:"Work with data.",location:{name:"Pune, India"}}))}));
+  assert.deepEqual((await readBoard(source("stripe"),now,signal)).map(job=>job.title),["Data Engineer"]);
+});
 test("Recruitee only accepts live offers on the registered career domain",()=>{
   const job={title:"Analyst",status:"published",slug:"analyst",careers_url:"https://careers.bunq.com/o/analyst",
     published_at:"2026-12-01 03:00:00 UTC",description:"Analysis",requirements:"SQL"};

@@ -264,7 +264,7 @@ export async function readBoard(source, now, signal, stats = {}, days = 30, know
     let job;
     try { if (row) job = normalize(source,row,now); } catch { /* isolate a malformed posting */ }
     if (!job) { rejected++; continue; }
-    if (/\b(?:talent (?:community|pool|network)|general application|open application|join our talent|expression of interest|future opportunities)\b/i.test(job.title)) continue;
+    if (/\b(?:talent (?:community|pool|network)|general application|open application|join our talent|expression of interest|future opportunit(?:y|ies)|job template)\b/i.test(job.title)) continue;
     jobs.push(job);
   }
   stats.rejected = rejected;

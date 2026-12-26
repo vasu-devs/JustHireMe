@@ -36,15 +36,21 @@ const add = (list, name, company) => {
 const count = by => by instanceof Set ? by.size : by === undefined ? 0 : 1;
 
 export function minePhrases(jobs) {
-  // Employers repeat whole paragraphs across their openings. Each line is read once, for all the jobs that have it.
-  const stock = new Set(vocabulary.flat().map(spelled)), lines = new Map(), named = new Map(), names = new Map();
-  jobs.forEach((job, n) => { for (const line of new Set(analyzePosting(job).text.split("\n"))) { const at = lines.get(line); if (at) at.push(n); else lines.set(line, [n]); } });
-  for (const [line, at] of lines) {
+  const stock = new Set(vocabulary.flat().map(spelled)), named = new Map(), names = new Map();
+  // Employers repeat whole paragraphs across their openings. Each line is read once, for all of that employer's jobs that have it.
+  // One employer at a time: a line keeps its whole posting in memory, and the collector may use only so much.
+  const employer = Map.groupBy(jobs.keys(), n => jobs[n].company);
+  function* linesOf(rows) {
+    const lines = new Map();
+    for (const n of rows) for (const line of new Set(analyzePosting(jobs[n]).text.split("\n"))) { const at = lines.get(line); if (at) at.push(n); else lines.set(line, [n]); }
+    yield* lines;
+  }
+  for (const [company, rows] of employer) for (const [line] of linesOf(rows)) {
     const asked = new Map();
     for (const [, list] of line.matchAll(cue)) for (const part of list.split(/\b(?:and|or|to|with|for|in|of|while|that|which|as|on|from|within|across|using|through|by|at)\b|[–—]/i))
       for (const { words, from, to, name } of phrasesIn(part))
         if ((!around.has(words[from].word) || from < to && opening.has(words[from].word)) && !around.has(words[to].word) && /^\p{L}.|^\p{N}.*\s/u.test(name) && !stock.has(name)) asked.set(name, asked.get(name) || words.slice(from, to + 1).every(token => token.proper));
-    if (asked.size) for (const company of new Set(at.map(n => jobs[n].company))) for (const [name, proper] of asked) {
+    for (const [name, proper] of asked) {
       add(named, name, company);
       if (proper) add(names, name, company);
     }
@@ -55,7 +61,7 @@ export function minePhrases(jobs) {
   named.clear();
   names.clear();
   const starts = new Set([...skills.keys()].map(name => name.split(" ")[0]));
-  for (const [line, at] of lines) {
+  for (const rows of employer.values()) for (const [line, at] of linesOf(rows)) {
     const here = new Map();
     for (const { words, from, to, name } of phrasesIn(line, starts)) if (skills.has(name) && here.get(name) !== 1.5) {
       const weight = firmness(line, words[from].start, words[to].end - words[from].start);
