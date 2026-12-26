@@ -1,0 +1,233 @@
+{
+ "id": "h1-phd",
+ "about": "PhD candidate; citation-style publications listed under awards with years, colons and commas; teaching and visits overlap the doctorate",
+ "lang": "en",
+ "name": "Sreelakshmi Venkataraman",
+ "headline": "PhD Candidate, Computational Hydrology",
+ "email": "sreelakshmi.v@example.org",
+ "phone": "+91 94000 77126",
+ "place": {
+  "city": "Chennai",
+  "country": "India",
+  "printed": "Adyar, Chennai, Tamil Nadu",
+  "also": [
+   "Madras"
+  ]
+ },
+ "links": [
+  "sreev.example.dev",
+  "github.com/sreev-hydro-example"
+ ],
+ "summary": "Flood forecasting in data-poor river basins. I combine satellite rainfall with physics-informed neural networks and worry about their uncertainty. Thesis submission expected mid-2027.",
+ "experience": [
+  {
+   "title": "Prime Minister's Research Fellow",
+   "employer": "Indian Institute of Technology Madras",
+   "place": "Chennai",
+   "start": "2022-07",
+   "end": "present",
+   "bullets": [
+    "Built a PINN surrogate for the 1D Saint-Venant equations that runs 60x faster than the HEC-RAS baseline on the Adyar reach",
+    "2023 monsoon: deployed a 48-hour forecast used informally by two ward offices",
+    "Maintain the lab's GPU node (nobody else wants to)"
+   ]
+  },
+  {
+   "title": "Teaching Assistant: CE5180 Hydrologic Modelling",
+   "employer": "Indian Institute of Technology Madras",
+   "place": "Chennai",
+   "start": "2023-01",
+   "end": "2024-05",
+   "bullets": [
+    "Tutorials, grading, 70 students"
+   ]
+  },
+  {
+   "title": "Visiting Researcher",
+   "employer": "Delta Water Institute",
+   "place": "Delft",
+   "start": "2025-03",
+   "end": "2025-08",
+   "bullets": [
+    "Data assimilation with ensemble Kalman filters"
+   ]
+  },
+  {
+   "title": "Junior Research Fellow",
+   "employer": "Centre for Coastal Studies, Cuddalore",
+   "place": "Cuddalore",
+   "start": "2020-09",
+   "end": "2022-06",
+   "bullets": [
+    "Shoreline change mapping from Landsat, 1990–2020"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "PhD, Civil Engineering (Water Resources)",
+   "school": "Indian Institute of Technology Madras",
+   "place": "Chennai",
+   "start": "2022",
+   "end": "2027",
+   "note": "Advisor: Prof. R. Nandakumar"
+  },
+  {
+   "degree": "M.Tech, Remote Sensing and GIS",
+   "school": "Anna University",
+   "place": "Chennai",
+   "start": "2018",
+   "end": "2020",
+   "note": "CGPA 9.1/10"
+  },
+  {
+   "degree": "B.E., Agricultural Engineering",
+   "school": "Tamil Nadu Agricultural University",
+   "place": "Coimbatore",
+   "start": "2014",
+   "end": "2018",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Programming",
+   "items": [
+    "Python (NumPy, xarray, PyTorch)",
+    "R",
+    "MATLAB",
+    "Fortran 90"
+   ]
+  },
+  {
+   "label": "Domain tools",
+   "items": [
+    "HEC-RAS / HEC-HMS",
+    "QGIS",
+    "Google Earth Engine",
+    "SWAT"
+   ]
+  },
+  {
+   "label": "Computing",
+   "items": [
+    "Linux",
+    "SLURM",
+    "Git"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Tamil",
+   "level": "Native"
+  },
+  {
+   "name": "English",
+   "level": "Fluent"
+  },
+  {
+   "name": "Hindi",
+   "level": "Basic"
+  }
+ ],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Venkataraman S., Nandakumar R. (2025). Physics-informed surrogates for urban flood routing: limits under backwater conditions.",
+   "issuer": "Journal of Hydrologic Computing",
+   "date": "2025"
+  },
+  {
+   "name": "Venkataraman S., Haddad L., Nandakumar R. (2024). Bias correction of IMERG rainfall in coastal Tamil Nadu",
+   "issuer": "Indian Water Review",
+   "date": "2024"
+  },
+  {
+   "name": "Best Student Poster",
+   "issuer": "HydroAsia Symposium, Bangkok",
+   "date": "2024"
+  },
+  {
+   "name": "Prime Minister's Research Fellowship",
+   "issuer": "Ministry of Education",
+   "date": "2022"
+  },
+  {
+   "name": "GATE, Geomatics Engineering, AIR 27",
+   "issuer": "",
+   "date": "2018"
+  }
+ ],
+ "volunteering": [
+  {
+   "title": "Reviewer",
+   "employer": "Indian Water Review",
+   "place": "",
+   "start": "2024",
+   "end": "present",
+   "bullets": []
+  },
+  {
+   "title": "Organiser",
+   "employer": "Women in Water reading group",
+   "place": "Chennai",
+   "start": "2023",
+   "end": "present",
+   "bullets": [
+    "Monthly, 15 regulars"
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "summary": "Research Interests",
+  "education": "Education",
+  "experience": "Research and Teaching Appointments",
+  "awards": "Publications, Fellowships & Awards",
+  "skills": "Methods and Software",
+  "volunteering": "Service",
+  "languages": "Languages",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "education",
+  "experience",
+  "awards",
+  "skills",
+  "volunteering",
+  "languages"
+ ]
+}

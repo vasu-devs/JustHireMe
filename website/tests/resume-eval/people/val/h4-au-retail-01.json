@@ -1,0 +1,194 @@
+{
+ "id": "h4-au-retail-01",
+ "about": "Retail store supervisor whose dates are years only, promotions within one employer, two jobs sharing years",
+ "lang": "en",
+ "name": "Kylie Treloar",
+ "headline": "Store Supervisor",
+ "email": "kylie.treloar@example.org",
+ "phone": "0491 570 157",
+ "place": {
+  "city": "Ballarat",
+  "country": "Australia",
+  "printed": "Ballarat, Victoria",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/kylie-treloar-example"
+ ],
+ "summary": "10 years on the shop floor, the last 4 supervising. Good with rosters, good with difficult customers, and I actually like stocktake.",
+ "experience": [
+  {
+   "title": "Store Supervisor",
+   "employer": "Homeward & Hearth",
+   "place": "Ballarat",
+   "start": "2022",
+   "end": "present",
+   "bullets": [
+    "Key holder; open/close 5 days a week and responsible for a team of 11 casuals",
+    "Shrinkage down from 2.9% to 1.4% between 2023 and 2025 by moving small electricals behind the counter and doing cycle counts on Tuesdays",
+    "Rosters in Deputy",
+    "Christmas 2025: hired and trained 6 temps in under three weeks",
+    "Handle escalations: refunds, layby disputes, the occasional shoplifter"
+   ]
+  },
+  {
+   "title": "Senior Sales Assistant",
+   "employer": "Homeward & Hearth",
+   "place": "Ballarat",
+   "start": "2020",
+   "end": "2022",
+   "bullets": [
+    "Looked after the kitchenware section",
+    "Trained new starters on the POS"
+   ]
+  },
+  {
+   "title": "Sales Assistant, Homewares (Casual)",
+   "employer": "Homeward & Hearth",
+   "place": "Ballarat",
+   "start": "2019",
+   "end": "2020",
+   "bullets": []
+  },
+  {
+   "title": "Team Member",
+   "employer": "Bloom.co Garden Centres",
+   "place": "Wendouree",
+   "start": "2016",
+   "end": "2019",
+   "bullets": [
+    "Register, watering, loading bags of mulch into boots",
+    "Voted most patient, which was not an official award"
+   ]
+  },
+  {
+   "title": "Christmas Casual",
+   "employer": "The Paper Lantern",
+   "place": "Ballarat",
+   "start": "2017",
+   "end": "2017",
+   "bullets": [
+    "Gift wrapping station"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Certificate IV in Retail Management",
+   "school": "Goldfields Community College",
+   "place": "Ballarat",
+   "start": "2022",
+   "end": "2023",
+   "note": ""
+  },
+  {
+   "degree": "VCE",
+   "school": "Black Hill Secondary College",
+   "place": "Ballarat",
+   "start": "",
+   "end": "2016",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "People",
+   "items": [
+    "Coaching",
+    "Rostering",
+    "Conflict de-escalation"
+   ]
+  },
+  {
+   "label": "Systems",
+   "items": [
+    "Retail POS (Lightspeed, Shopify POS)",
+    "Deputy",
+    "Excel"
+   ]
+  },
+  {
+   "label": "Floor",
+   "items": [
+    "Visual merchandising",
+    "Stocktake",
+    "Cash handling"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Regional Supervisor of the Year (runner up)",
+   "issuer": "Homeward & Hearth",
+   "date": "2024"
+  },
+  {
+   "name": "Customer Hero",
+   "issuer": "Homeward & Hearth",
+   "date": "2021"
+  }
+ ],
+ "volunteering": [],
+ "interests": [
+  "netball umpiring",
+  "two rescue greyhounds",
+  "op shopping"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Where I’ve worked",
+  "education": "Schooling & Courses",
+  "projects": "Projects",
+  "skills": "Key Strengths",
+  "languages": "Languages",
+  "certificates": "Certifications",
+  "awards": "Recognition",
+  "volunteering": "Volunteering",
+  "interests": "Outside work",
+  "summary": "Career Summary",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "awards",
+  "skills",
+  "education",
+  "interests"
+ ]
+}

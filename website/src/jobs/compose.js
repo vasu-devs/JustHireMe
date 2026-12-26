@@ -1,7 +1,8 @@
 import { detectedSkills, profileGraph, sections } from "./fit.js";
 import { analyzePosting } from "./requirements.js";
 import { mentions } from "./terms.js";
-import { headingParts, hasRole, isNote, saysAction, unmark } from "./entries.js";
+import { headingParts, hasRole, isNote, namesJob, saysAction, unmark } from "./entries.js";
+import { orgWord } from "./history.js";
 import { isLanguage } from "./languages.js";
 import { readPlaces } from "./places.js";
 
@@ -73,9 +74,11 @@ export function employerOf(heading) {
   const { title, detail } = headingParts(heading || "");
   const parts = [title, ...detail.split(" · ")].map(part => part.trim()).filter(Boolean);
   if (parts.length < 2 && !/,/.test(title)) return "";
-  const pieces = parts.flatMap((part, i) => i === 0 && hasRole(part) ? part.split(/,\s*/).slice(1) : part.split(/,\s*/).slice(0, 1));
-  const name = pieces.find(part => part && !hasRole(part) && !/volunteer|full[- ]time|part[- ]time|contract|department|team$/i.test(part) &&
-    !readPlaces(part).places.some(place => place.country) && !readPlaces(part).mode);
+  // The title comes first, unless a later part is the only one that names a job.
+  const role = part => namesJob(part) && !orgWord.test(part) && !/^volunteer$/i.test(part), swapped = !role(title) && parts.slice(1).some(role);
+  const pieces = [...swapped ? [title] : [...parts.slice(1), ...title.split(/,\s*/).slice(1)]].map(part => part.split(/,\s*/)[0]);
+  const name = pieces.find(part => part && !/^\(?(?:volunteer|full[- ]time|part[- ]time|contract|permanent|temporary|freelance|internship)\)?$|\b(?:department|team)$/i.test(part) &&
+    !readPlaces(part).mode && (orgWord.test(part) || !readPlaces(part).places.some(place => place.country)));
   return name ? name.replace(/\s*\([^)]*\)$/, "") : "";
 }
 

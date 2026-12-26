@@ -1,0 +1,172 @@
+{
+ "id": "f-us-care-01",
+ "about": "US care worker, gaps for family caregiving, certificates matter more than school, no projects",
+ "lang": "en",
+ "name": "Latoya Brimmage",
+ "headline": "Certified Nursing Assistant",
+ "email": "latoya.brimmage@example.com",
+ "phone": "(216) 555-0147",
+ "place": {
+  "city": "Cleveland",
+  "country": "United States",
+  "printed": "Cleveland, OH 44109",
+  "also": []
+ },
+ "links": [],
+ "summary": "CNA with 8+ yrs in long term care and home settings. Patient, dependable, good w/ dementia residents. Looking for day shift.",
+ "experience": [
+  {
+   "title": "CNA - Memory Care Unit",
+   "employer": "Larkspur Ridge Living Center",
+   "place": "Parma, OH",
+   "start": "2023-04",
+   "end": "present",
+   "bullets": [
+    "Assist 11-14 residents per shift with bathing, dressing, toileting and feeding",
+    "Hoyer lift + gait belt transfers",
+    "Noticed early skin breakdown on two residents and reported to charge nurse before it became a stage 2 wound",
+    "Train new aides their first week"
+   ]
+  },
+  {
+   "title": "Home Health Aide",
+   "employer": "BrightHarbor Home Care",
+   "place": "Cleveland, OH",
+   "start": "2020-09",
+   "end": "2023-03",
+   "bullets": [
+    "Daily visits to 4 elderly clients",
+    "Med reminders, light housekeeping, meal prep for diabetic & low sodium diets",
+    "Charted visits in the agency app"
+   ]
+  },
+  {
+   "title": "Family Caregiver",
+   "employer": "Self (care of parent)",
+   "place": "",
+   "start": "2018",
+   "end": "2020",
+   "bullets": [
+    "Full time care for my mother after her stroke"
+   ]
+  },
+  {
+   "title": "STNA",
+   "employer": "Mapleton Manor Nursing & Rehab",
+   "place": "Lakewood, OH",
+   "start": "2014-06",
+   "end": "2017-11",
+   "bullets": [
+    "Vitals, I&O, ADLs",
+    "Night shift"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "GED",
+   "school": "Cuyahoga Adult Learning Annex",
+   "place": "Cleveland",
+   "start": "",
+   "end": "2013",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Vital signs",
+    "Catheter care",
+    "PointClickCare",
+    "De-escalation",
+    "Range of motion exercises",
+    "Infection control",
+    "Post-mortem care"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "STNA Certification",
+   "issuer": "Ohio Department of Health",
+   "date": "2014-05"
+  },
+  {
+   "name": "BLS / CPR",
+   "issuer": "American Heart Association",
+   "date": "2025-02"
+  },
+  {
+   "name": "Dementia Care Practitioner",
+   "issuer": "Larkspur Ridge in-service",
+   "date": "2024"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Employee of the Quarter",
+   "issuer": "Larkspur Ridge Living Center",
+   "date": "2025-07"
+  }
+ ],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "Available on request.",
+ "words": {
+  "summary": "About Me",
+  "experience": "Work History",
+  "education": "Schooling",
+  "projects": "Projects",
+  "skills": "What I Do Well",
+  "languages": "Languages",
+  "certificates": "Licenses & Certs",
+  "awards": "Recognition",
+  "volunteering": "Giving Back",
+  "interests": "Interests",
+  "contact": "Contact",
+  "personal": "Personal",
+  "references": "References",
+  "present": "Current",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "certificates",
+  "experience",
+  "skills",
+  "education",
+  "awards",
+  "references"
+ ]
+}

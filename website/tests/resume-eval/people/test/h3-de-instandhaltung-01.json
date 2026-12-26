@@ -1,0 +1,190 @@
+{
+ "id": "h3-de-instandhaltung-01",
+ "about": "German maintenance technician: no summary and no headline, jobs without bullets, employers like 'Leitwerk' and '& Co. KG', Zivildienst, years-only schooling",
+ "lang": "de",
+ "name": "Jens-Uwe Pohlmann",
+ "headline": "",
+ "email": "ju.pohlmann@example.net",
+ "phone": "0171 5550 4926",
+ "place": {
+  "city": "Bielefeld",
+  "country": "Deutschland",
+  "printed": "Bielefeld-Brackwede",
+  "also": [
+   "Brackwede"
+  ]
+ },
+ "links": [],
+ "summary": "",
+ "experience": [
+  {
+   "title": "Teamleiter Instandhaltung / Schichtkoordinator",
+   "employer": "Hartmann & Söhne Verpackungstechnik GmbH & Co. KG",
+   "place": "Gütersloh",
+   "start": "2020-07",
+   "end": "present",
+   "bullets": [
+    "Verantwortlich für 9 Mechatroniker und Schlosser im 2-Schicht-Betrieb",
+    "Ungeplante Stillstände an Linie 3 von 11,4 % auf 6,2 % reduziert (2021–2023) durch feste Wartungsfenster und ein Ersatzteillager direkt an der Halle",
+    "SAP PM: Wartungspläne angelegt und gepflegt",
+    "Fremdfirmen koordinieren, Arbeitsfreigaben",
+    "TPM Workshops moderiert",
+    "Budgetplanung Instandhaltung, ca. 850.000 € p.a.",
+    "Unterweisungen Arbeitssicherheit",
+    "Umbau der Palettieranlage begleitet, Inbetriebnahme 2 Wochen früher als geplant",
+    "Rufbereitschaft"
+   ]
+  },
+  {
+   "title": "Instandhaltungstechniker",
+   "employer": "Leitwerk Antriebe AG",
+   "place": "Herford",
+   "start": "2013-09",
+   "end": "2020-06",
+   "bullets": [
+    "Fehlersuche an SPS-gesteuerten Anlagen (S7-300, TIA Portal)",
+    "Hydraulik und Pneumatik"
+   ]
+  },
+  {
+   "title": "Industriemechaniker",
+   "employer": "Gebr. Osthoff Metallbau",
+   "place": "Bielefeld",
+   "start": "2008-02",
+   "end": "2011-08",
+   "bullets": []
+  },
+  {
+   "title": "Zivildienstleistender",
+   "employer": "Werkstätten am Obernfeld",
+   "place": "Bielefeld",
+   "start": "2007-04",
+   "end": "2007-12",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "Staatlich geprüfter Techniker, Fachrichtung Maschinentechnik (Vollzeit)",
+   "school": "Fachschule für Technik Ravensberg",
+   "place": "Bielefeld",
+   "start": "2011",
+   "end": "2013",
+   "note": "Gesamtnote: gut"
+  },
+  {
+   "degree": "Ausbildung zum Industriemechaniker",
+   "school": "Gebr. Osthoff Metallbau / Carl-Severing-Berufskolleg",
+   "place": "Bielefeld",
+   "start": "2003",
+   "end": "2007",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "SPS S7 / TIA Portal",
+    "SAP PM",
+    "Schweißen (MAG, WIG)",
+    "AutoCAD",
+    "FMEA",
+    "Elektrofachkraft für festgelegte Tätigkeiten"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Deutsch",
+   "level": "Muttersprache"
+  },
+  {
+   "name": "Englisch",
+   "level": "gute Kenntnisse in Wort und Schrift"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Ausbildereignungsprüfung (AEVO)",
+   "issuer": "IHK Ostwestfalen",
+   "date": "2016"
+  },
+  {
+   "name": "Befähigte Person für Leitern und Tritte",
+   "issuer": "",
+   "date": "2022"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [
+  [
+   "Geb. am",
+   "23.05.1987 in Minden"
+  ],
+  [
+   "Familienstand",
+   "ledig"
+  ],
+  [
+   "Führerschein",
+   "B, BE, Staplerschein"
+  ]
+ ],
+ "references": "",
+ "words": {
+  "experience": "Beruflicher Werdegang",
+  "education": "Schul- und Berufsbildung",
+  "projects": "Projekte",
+  "skills": "Qualifikationen",
+  "languages": "Sprachkenntnisse",
+  "certificates": "Zertifikate und Lehrgänge",
+  "awards": "Auszeichnungen",
+  "volunteering": "Ehrenamt",
+  "interests": "Hobbys",
+  "summary": "Kurzprofil",
+  "contact": "Kontaktdaten",
+  "personal": "Zur Person",
+  "references": "Referenzen",
+  "present": "heute",
+  "months": [
+   "Jan",
+   "Feb",
+   "März",
+   "Apr",
+   "Mai",
+   "Juni",
+   "Juli",
+   "Aug",
+   "Sept",
+   "Okt",
+   "Nov",
+   "Dez"
+  ],
+  "monthsLong": [
+   "Januar",
+   "Februar",
+   "März",
+   "April",
+   "Mai",
+   "Juni",
+   "Juli",
+   "August",
+   "September",
+   "Oktober",
+   "November",
+   "Dezember"
+  ]
+ },
+ "order": [
+  "personal",
+  "experience",
+  "education",
+  "certificates",
+  "skills",
+  "languages"
+ ]
+}

@@ -1,0 +1,218 @@
+{
+ "id": "h4-ca-linecook-01",
+ "about": "Line cook turned sous chef in Halifax: short overlapping jobs, a promotion at one employer, employer names that look like places or other things",
+ "lang": "en",
+ "name": "Mireille Tanguay-Boyd",
+ "headline": "Sous Chef",
+ "email": "mireille.tb@example.com",
+ "phone": "(902) 555-0143",
+ "place": {
+  "city": "Halifax",
+  "country": "Canada",
+  "printed": "Halifax, NS",
+  "also": [
+   "Dartmouth"
+  ]
+ },
+ "links": [],
+ "summary": "",
+ "experience": [
+  {
+   "title": "Sous Chef (PM Service)",
+   "employer": "Salt & Cinder",
+   "place": "Halifax",
+   "start": "2025-09",
+   "end": "present",
+   "bullets": [
+    "Run the pass 4 nights a week, 140-180 covers on a Saturday",
+    "Food cost from 36% to 31% — mostly by butchering our own halibut and using the trim",
+    "Write the prep lists, do the Sunday order",
+    "Two new cooks trained: one of them now runs garde manger"
+   ]
+  },
+  {
+   "title": "Line Cook",
+   "employer": "Salt & Cinder",
+   "place": "Halifax",
+   "start": "2025-02",
+   "end": "2025-08",
+   "bullets": [
+    "Grill and sauté"
+   ]
+  },
+  {
+   "title": "Line Cook",
+   "employer": "University Press Café",
+   "place": "Halifax",
+   "start": "2024-03",
+   "end": "2025-01",
+   "bullets": [
+    "brunch. so many eggs",
+    "Built a soup rotation: 3 soups a day, nothing wasted"
+   ]
+  },
+  {
+   "title": "Seasonal Cook",
+   "employer": "Lighthouse Route Inn",
+   "place": "Lunenburg",
+   "start": "2023-05",
+   "end": "2023-10",
+   "bullets": [
+    "Seafood station, lobster nights Thursdays",
+    "Lived on site May to October 2023"
+   ]
+  },
+  {
+   "title": "Prep Cook / Dishwasher",
+   "employer": "The Brass Kettle",
+   "place": "Moncton",
+   "start": "2022-06",
+   "end": "2023-04",
+   "bullets": []
+  },
+  {
+   "title": "Catering Cook (part-time)",
+   "employer": "Fundy Events Co.",
+   "place": "Moncton",
+   "start": "2021-04",
+   "end": "2022-09",
+   "bullets": [
+    "Weddings up to 250 guests, plated and buffet",
+    "Transport and hot holding: kept temps logged every 30 min",
+    "Stepped in as lead when the chef had appendicitis"
+   ]
+  },
+  {
+   "title": "Cook",
+   "employer": "Northfield Smokehouse",
+   "place": "Moncton",
+   "start": "2018-06",
+   "end": "2020-02",
+   "bullets": [
+    "Brisket, ribs, slaw. Overnight smoker shifts"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Culinary Arts Diploma, Year 1 (not completed)",
+   "school": "Petitcodiac College of Trades",
+   "place": "Moncton",
+   "start": "2020",
+   "end": "2021",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Stations",
+   "items": [
+    "Grill",
+    "Sauté",
+    "Pass / expo",
+    "Garde manger"
+   ]
+  },
+  {
+   "label": "Technique",
+   "items": [
+    "Whole-fish butchery",
+    "Mother sauces",
+    "Curing & smoking",
+    "Pastry (basic, tarts and custards)"
+   ]
+  },
+  {
+   "label": "Admin",
+   "items": [
+    "Ordering",
+    "Costing in R365",
+    "Allergen logs"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "French",
+   "level": "mother tongue"
+  },
+  {
+   "name": "English",
+   "level": "fluent"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Red Seal, Cook",
+   "issuer": "Province of Nova Scotia",
+   "date": "2025"
+  },
+  {
+   "name": "Food Handler Certificate",
+   "issuer": "",
+   "date": "2023-05"
+  },
+  {
+   "name": "WHMIS",
+   "issuer": "",
+   "date": ""
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "KITCHENS",
+  "education": "School",
+  "projects": "Projects",
+  "skills": "Station + Technique",
+  "languages": "I speak",
+  "certificates": "Tickets",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "Profile",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "now",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "experience",
+  "skills",
+  "certificates",
+  "education",
+  "languages"
+ ]
+}

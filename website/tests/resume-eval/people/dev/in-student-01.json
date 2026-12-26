@@ -1,0 +1,21 @@
+{"id":"in-student-01","about":"Final-year B.Tech student: education still running, one short internship, projects outweigh work, comma-filled brackets in skills","lang":"en","name":"Prakhar Vishwakarma","headline":"","email":"prakhar.vk@example.com","phone":"+91 90000 41872",
+"place":{"city":"Indore","country":"India","printed":"Indore, M.P.","also":[]},"links":["github.com/prakharvk-example","linkedin.com/in/prakhar-vishwakarma-example"],
+"summary":"Third year done, now in 7th semester of B.Tech (IT). Looking for a backend or SDE role from July 2027.",
+"experience":[
+{"title":"Summer Intern - Software","employer":"Nimbark Softlabs","place":"Indore","start":"2026-05","end":"2026-07","bullets":["API for attendance module in Node.js and Express, used by the HR team of 40 ppl","Fixed 14 bugs","Login page: added OTP verification and rate limit so the same number cant request more then 3 codes in 10 min"]}],
+"education":[
+{"degree":"B.Tech, Information Technology","school":"Malwa Institute of Engineering and Science","place":"Indore","start":"2023","end":"2027","note":"CGPA 8.12/10 (till 6th sem)"},
+{"degree":"Class XII (CBSE), PCM with Computer Science","school":"Little Banyan Senior Secondary School","place":"Ujjain","start":"2021","end":"2023","note":"91.4%"},
+{"degree":"Class X (CBSE)","school":"Little Banyan Senior Secondary School","place":"Ujjain","start":"2019","end":"2021","note":"93%"}],
+"projects":[
+{"name":"MessMate","link":"github.com/prakharvk-example/messmate","date":"2025","bullets":["Hostel mess feedback app (Flutter + Firebase). 310 students signed up in the first month.","Weekly menu voting","Push notification when the dinner menu changes"]},
+{"name":"Pathfinding Visualiser","link":"","date":"2024","bullets":["Dijkstra, A* and BFS drawn step by step on a grid, written in plain JavaScript"]},
+{"name":"Minor Project: Crop Disease Detection","link":"","date":"2026-04","bullets":["CNN trained on 5,400 leaf photos; 87% accuracy on the test set","Team of 4, I did the data cleaning and the Flask server"]}],
+"skills":[{"label":"Programming","items":["C","C++","Java","Python","JavaScript"]},{"label":"Web","items":["Node.js","Express","HTML/CSS","MongoDB"]},{"label":"CS fundamentals","items":["Data Structures (trees, graphs, heaps)","OOPs","DBMS (normalisation, indexing)","Operating Systems"]},{"label":"Tools","items":["Git","Postman","VS Code"]}],
+"languages":[{"name":"Hindi","level":"Native"},{"name":"English","level":"Professional"}],
+"certificates":[{"name":"Programming in Java (Elite)","issuer":"NPTEL","date":"2025"},{"name":"AWS Cloud Practitioner Essentials","issuer":"AWS Skill Builder","date":"2025"}],
+"awards":[{"name":"2nd place, Smart Campus Hackathon 2025","issuer":"Malwa Institute","date":"2025-09"}],
+"volunteering":[{"title":"Coordinator, Coding Club","employer":"Malwa Institute of Engineering and Science","place":"","start":"2025-08","end":"present","bullets":["Run a Saturday DSA session for 2nd years"]}],
+"interests":["Chess","Cricket","Sketching"],"personal":[],"references":"",
+"words":{"experience":"INTERNSHIP","education":"EDUCATION","projects":"ACADEMIC PROJECTS","skills":"TECHNICAL SKILLS","languages":"LANGUAGES","certificates":"CERTIFICATIONS","awards":"ACHIEVEMENTS","volunteering":"POSITIONS OF RESPONSIBILITY","interests":"HOBBIES","summary":"CAREER OBJECTIVE","contact":"CONTACT","personal":"PERSONAL DETAILS","references":"REFERENCES","present":"Present","months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["summary","education","skills","projects","experience","certificates","awards","volunteering","languages","interests"]}

@@ -1,0 +1,222 @@
+{
+ "id": "h2-us-staffeng-01",
+ "about": "Staff engineer, 20 years and 8 jobs, older ones bare year-only lines; C++, Node.js, CI/CD, R; employers with full stops and commas",
+ "lang": "en",
+ "name": "Wen-Li Halvorsen",
+ "headline": "",
+ "email": "wenli@halvorsen.example.org",
+ "phone": "(206) 555-0119",
+ "place": {
+  "city": "Seattle",
+  "country": "United States",
+  "printed": "Seattle, WA",
+  "also": []
+ },
+ "links": [
+  "github.com/wlh-example",
+  "halvorsen.example.org"
+ ],
+ "summary": "Staff engineer, 20 years in. I like unglamorous systems: queues, billing, migrations. Most useful where several teams share one problem and nobody owns it.",
+ "experience": [
+  {
+   "title": "Staff Software Engineer",
+   "employer": "Northbeam Freight Systems",
+   "place": "Seattle",
+   "start": "2022-03",
+   "end": "present",
+   "bullets": [
+    "Technical lead for the shipment event platform: 40k msgs/sec peak, 11 consuming teams",
+    "Migration of the 2014-era Oracle billing database to Postgres with no downtime window; dual writes for 5 months, 3 reconciliation bugs found, all before cutover",
+    "p99 quote latency 1.8s -> 240ms",
+    "Chair the architecture review; wrote its template",
+    "On-call pages down ~60% since 2023"
+   ]
+  },
+  {
+   "title": "Principal Engineer / Tech Lead",
+   "employer": "Ferrous.io",
+   "place": "Remote",
+   "start": "2019-08",
+   "end": "2022-02",
+   "bullets": [
+    "First infra hire. Built CI/CD, staging and the incident process",
+    "Grew eng from 5 to 23; ran the interview loop",
+    "Rewrote the Node.js ingestion service in Go"
+   ]
+  },
+  {
+   "title": "Senior Software Engineer II",
+   "employer": "Kettleworks, Inc.",
+   "place": "Bellevue",
+   "start": "2016-05",
+   "end": "2019-07",
+   "bullets": [
+    "Metering and invoicing for a usage-based API product",
+    "Idempotency layer that ended double-charging incidents"
+   ]
+  },
+  {
+   "title": "Senior Software Engineer",
+   "employer": "Palisade Health",
+   "place": "Seattle",
+   "start": "2013-11",
+   "end": "2016-04",
+   "bullets": [
+    "HL7 interfaces to 30+ clinics. HIPAA audit passed 2015."
+   ]
+  },
+  {
+   "title": "Software Engineer (contract)",
+   "employer": "Marrow & Finch",
+   "place": "Portland",
+   "start": "2012-08",
+   "end": "2013-10",
+   "bullets": [
+    "C++ rendering fixes in a print pipeline"
+   ]
+  },
+  {
+   "title": "Software Developer",
+   "employer": "Bluegill Interactive",
+   "place": "Portland",
+   "start": "2009",
+   "end": "2012",
+   "bullets": []
+  },
+  {
+   "title": "Programmer/Analyst",
+   "employer": "Cascadia Mutual Insurance Co.",
+   "place": "Tacoma",
+   "start": "2007",
+   "end": "2009",
+   "bullets": []
+  },
+  {
+   "title": "Web Developer",
+   "employer": "Pike St. Media",
+   "place": "Seattle",
+   "start": "2006",
+   "end": "2007",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.S., Computer Science, with a minor in Mathematics",
+   "school": "Oregon State University",
+   "place": "Corvallis",
+   "start": "2002",
+   "end": "2006",
+   "note": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "tidyq",
+   "link": "github.com/wlh-example/tidyq",
+   "date": "2021",
+   "bullets": [
+    "Dead-letter queue inspector for Kafka",
+    "1.2k stars, 3 other maintainers"
+   ]
+  },
+  {
+   "name": "pg-slowpoke",
+   "link": "",
+   "date": "2018",
+   "bullets": [
+    "Script that explains your slowest Postgres queries in plain English-ish"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Languages",
+   "items": [
+    "Go",
+    "Java",
+    "C++",
+    "Python",
+    "TypeScript",
+    "R"
+   ]
+  },
+  {
+   "label": "Runtime & data",
+   "items": [
+    "Node.js",
+    "Kafka",
+    "PostgreSQL",
+    "Redis",
+    "DynamoDB"
+   ]
+  },
+  {
+   "label": "Infra",
+   "items": [
+    "AWS (EC2, S3, Lambda, MSK)",
+    "Terraform",
+    "Kubernetes",
+    "CI/CD"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [],
+ "awards": [],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Employment History",
+  "education": "Education",
+  "projects": "Open Source",
+  "skills": "Technologies",
+  "languages": "Languages",
+  "certificates": "Certifications",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Interests",
+  "summary": "Summary",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "now",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "skills",
+  "experience",
+  "projects",
+  "education"
+ ]
+}

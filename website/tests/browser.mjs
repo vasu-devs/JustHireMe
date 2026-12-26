@@ -671,8 +671,8 @@ test("someone with a résumé: matches, every document, exports, edits and offli
   await page.goBack();
   await ranked(me);
   await me.go("profile");
-  await page.locator(".bill").first().waitFor();
-  assert.ok(await page.evaluate(() => document.fonts.load('900 60px "Sofia Sans Extra Condensed"').then(found => found.length > 0)), "the wall keeps its lettering offline");
+  await page.getByRole("textbox", { name:"Your name" }).waitFor();
+  assert.ok(await page.evaluate(() => document.fonts.load('400 30px "Young Serif"').then(found => found.length > 0)), "the profile keeps its lettering offline");
   assert.deepEqual(me.wrong, []);
 });
 
@@ -688,15 +688,18 @@ test("Word, text and JSON résumés import, and an unreadable file says so", asy
     const me = await visitor(t);
     await me.cards.first().waitFor();
     await me.page.locator("input[type=file]").first().setInputFiles(file);
-    await me.sheet.locator('input[name="goal"]').waitFor();
+    await me.sheet.getByRole("textbox", { name:"Your name" }).waitFor();
     assert.match(await me.sheet.locator('input[name="goal"]').inputValue(), goal, file.name);
-    assert.ok((await me.sheet.locator('input[name="full_name"]').inputValue()).length > 3, file.name);
+    assert.ok((await me.sheet.getByRole("textbox", { name:"Your name" }).inputValue()).length > 3, file.name);
     assert.deepEqual(me.wrong, []);
   }
   const me = await visitor(t);
   await me.cards.first().waitFor();
   await me.page.locator("input[type=file]").first().setInputFiles({ name:"broken.pdf", mimeType:"application/pdf", buffer:Buffer.from("not a pdf") });
   await me.page.getByRole("alert").first().waitFor();
+  // Nobody is stuck with a file we can't read.
+  await me.button("Type it in instead").click();
+  await me.page.getByRole("dialog", { name:"Create my profile" }).waitFor();
 });
 
 test("matching still works without the file about skills, without workers and with a list that doesn’t say what jobs ask for", async t => {
@@ -810,55 +813,84 @@ test("notes, follow-ups, drafts, searches and the original résumé survive a re
   assert.deepEqual(me.wrong, []);
 });
 
-test("My profile is a wall: lift a line, see who wants it, open the job, come back and fix the line", async t => {
-  const me = await visitor(t, { path:"#profile" }), { page, paper, button } = me, wall = page.getByRole("region", { name:"Your work" });
-  await button("Upload résumé").waitFor();
+const line = (page, name, exact = true) => page.locator(".cv").last().getByRole("textbox", { name, exact });
+const settledName = (page, name) => page.waitForFunction(name => document.querySelector(".cv h1 textarea")?.value === name, name);
+const settledIn = page => page.locator(".kept").getByText("Saved", { exact:true }).waitFor();
+
+test("My profile is one page: fix a line where it stands, add a job, take one off, and undo", async t => {
+  const me = await visitor(t, { path:"#profile" }), { page, button } = me, work = page.getByRole("region", { name:"Work", exact:true });
+  const said = () => work.getByRole("textbox").evaluateAll(list => list.map(box => box.value));
+  await button("Add your résumé").waitFor();
   await addResume(me, join(root, "tests/resumes/developer.txt"));
-  const face = id => page.locator(`[data-poster="${id}"]`), lifted = wall.locator(".bill[data-lifted] .under");
-  await face("experience0.1").waitFor();
-  assert.match(await text(face("experience0.1")), /14%/);
-  await page.getByRole("status").filter({ hasText:/\d+ open jobs? like yours/ }).waitFor({ timeout:90000 });
-  await me.shot("wall");
-  await face("experience0.1").focus();
+  const before = await said();
+  await line(page, "Line 1 of Frontend Engineer").fill("Built a tracking map in Python for 900 drivers.");
   await page.keyboard.press("Enter");
-  assert.match(await text(lifted), /open jobs? wants? this[\s\S]*React/);
-  const job = lifted.getByRole("button", { name:/^Open / }).first(), named = await job.getAttribute("aria-label");
-  await job.click();
-  await paper.waitFor();
-  assert.ok(named.includes((await paper.getAttribute("aria-label")).trim()));
-  await page.goBack();
-  await face("experience0.1").click();
-  await page.keyboard.press("Escape");
-  assert.equal(await face("experience0.1").getAttribute("aria-expanded"), "false");
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.poster), "experience0.1", "focus stays on the poster");
-  await page.locator(".skills").getByRole("button", { name:/^AWS/ }).click();
-  assert.equal(await wall.locator(".bill:not([data-dim])").count(), 1, "only the AWS poster stays up");
-  await page.locator(".skills").getByRole("button", { name:/^AWS/ }).click();
-  await face("experience1.1").click();
-  await lifted.getByRole("button", { name:"Edit this line" }).click();
-  assert.match(await page.evaluate(() => { const box = document.activeElement; return box.value.slice(box.selectionStart, box.selectionEnd); }), /^Built a shipment tracking map/);
-  await page.keyboard.type("Built a tracking map in Python for 900 drivers.");
-  await button(/^Save/, me.sheet).click();
-  await page.locator("dialog[open]").waitFor({ state:"detached" });
-  await face("experience1.1").getByText("900", { exact:true }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), "Line 2 of Frontend Engineer", "Enter opens the next line");
+  await page.keyboard.type("Ran the launch.");
+  await page.keyboard.press("Tab");
+  await settledIn(page);
   await page.reload();
-  await face("experience1.1").getByText("900", { exact:true }).waitFor();
+  await line(page, "Line 2 of Frontend Engineer").waitFor();
+  const at = before.findIndex(text => /^Built a shipment/.test(text)), wanted = before.slice();
+  wanted.splice(at, 1, "Built a tracking map in Python for 900 drivers.", "Ran the launch.");
+  assert.deepEqual(await said(), wanted, "nothing else moved");
+  await me.shot("profile");
+  await button("Add a job").click();
+  await page.keyboard.type("Barista");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Blue Tokai, Goa");
+  await work.getByRole("textbox", { name:"Dates" }).first().fill("june 2024 to now");
+  await page.keyboard.press("Tab");
+  await settledIn(page);
+  await page.reload();
+  await work.waitFor();
+  assert.deepEqual((await said()).slice(0, 3), ["Jun 2024 – Present", "Barista", "Blue Tokai, Goa"]);
+  await work.locator("article").first().hover();
+  await button("Remove Barista").click();
+  assert.deepEqual(await said(), wanted);
+  await button("Undo").click();
+  await page.getByText("Put back").waitFor();
+  assert.equal((await said())[1], "Barista");
+  // The jobs that want a skill are counted beside it.
+  await page.locator(".chip small").filter({ hasText:/^[\d,]+ jobs?$/ }).first().waitFor({ timeout:90000 });
   assert.deepEqual(me.wrong, []);
 });
 
-test("a bare profile gets one empty poster, and it opens the first line to write", async t => {
+test("a résumé with almost nothing in it can be filled in on the page", async t => {
   const me = await visitor(t, { path:"#profile" }), { page, sheet, button } = me;
-  await button("Upload résumé").waitFor();
-  await addResume(me, { name:"bare.txt", mimeType:"text/plain", buffer:Buffer.from("Asha Rao\nasha@example.com\n") });
-  const poster = page.locator('[data-poster="space"]');
-  assert.match(await text(poster), /first line/i);
-  assert.equal(await page.locator("[data-poster]").count(), 1);
-  await poster.click();
-  await sheet.getByRole("heading", { name:"Experience" }).waitFor();
-  await page.keyboard.type("Barista, Blue Tokai, 2022 – 2024");
+  await button("Add your résumé").waitFor();
+  await page.locator("input[type=file]").first().setInputFiles({ name:"bare.txt", mimeType:"text/plain", buffer:Buffer.from("Asha Rao\nasha@example.com\n\nI would like to work in a small shop close to home, and I can start straight away.\n") });
+  await sheet.locator('input[name="goal"]').fill("Barista");
+  await sheet.getByText(/^Barista$/).waitFor();
   await button(/^Save/, sheet).click();
   await page.locator("dialog[open]").waitFor({ state:"detached" });
-  await page.locator('[data-poster^="experience0"]').first().getByText(/Barista/).waitFor();
+  await button("Add a job").click();
+  await page.keyboard.type("Barista");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Opened the shop six days a week.");
+  await page.keyboard.press("Tab");
+  await settledIn(page);
+  await page.reload();
+  assert.equal(await line(page, "Line 1 of Barista").inputValue(), "Opened the shop six days a week.");
+  assert.equal(await line(page, "Email").inputValue(), "asha@example.com");
+  assert.deepEqual(me.wrong, []);
+});
+
+test("what was read is checked on the same page, and every fix in it is kept", async t => {
+  const me = await visitor(t, { path:"#profile" }), { page, sheet, button } = me;
+  await button("Add your résumé").waitFor();
+  await page.locator("input[type=file]").first().setInputFiles(join(root, "tests/resumes/developer.txt"));
+  await line(page, "Line 1 of Frontend Engineer").fill("Checked before it was saved.");
+  await line(page, "Phone").fill("+91 90000 00001");
+  await button(/^Senior Frontend Engineer, /, sheet).click();
+  await sheet.locator('input[name="goal"]').fill("Staff Engineer");
+  await button("Close", sheet).click();
+  await button("Keep editing").click();
+  await button(/^Save/, sheet).click();
+  await page.locator("dialog[open]").waitFor({ state:"detached" });
+  assert.equal(await line(page, "Line 1 of Frontend Engineer").inputValue(), "Checked before it was saved.");
+  assert.equal(await line(page, "Phone").inputValue(), "+91 90000 00001");
+  await page.getByRole("button", { name:/^Staff Engineer, 6 years/ }).waitFor();
   assert.deepEqual(me.wrong, []);
 });
 
@@ -870,12 +902,11 @@ test("an older tab can't overwrite newer edits, and a failed save keeps the last
   await me.go("profile");
   const other = await me.context.newPage();
   await other.goto(url + "#profile");
-  await button("Edit profile", other).click();
-  await other.getByLabel("Full name").fill("Riya Older");
-  await button("Edit profile").click();
-  await page.locator('textarea[name="introduction"]').fill("The newest words.");
-  await button(/^Save/, me.sheet).last().click();
-  await page.locator("dialog[open]").waitFor({ state:"detached" });
+  await other.locator(".wants").click();
+  await other.getByLabel("Target role").fill("An older goal");
+  await line(page, "About you").fill("The newest words.");
+  await page.keyboard.press("Tab");
+  await settledIn(page);
   await button(/^Save/, other.locator("dialog[open]").last()).last().click();
   await other.getByText(/changed in another tab/).waitFor();
   await other.close();
@@ -883,15 +914,15 @@ test("an older tab can't overwrite newer edits, and a failed save keeps the last
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (...args) { const request = put.apply(this, args); this.transaction.abort(); return request; };
   });
-  await button("Edit profile").click();
-  await page.getByLabel("Full name").fill("Riya Failed");
-  await button(/^Save/, me.sheet).last().click();
+  await line(page, "Your name").fill("Riya Failed");
+  await page.keyboard.press("Enter");
   await page.getByText(/Check available space/).waitFor();
-  assert.equal(await page.getByLabel("Full name").inputValue(), "Riya Failed");
+  assert.equal(await line(page, "Your name").inputValue(), "Riya Failed", "the words stay on the page");
   page.on("dialog", dialog => dialog.accept());
   await page.reload();
-  await page.getByText("The newest words.").first().waitFor();
-  await page.getByText("Riya Sharma").first().waitFor();
+  // They come back with the page, and storage works again.
+  await settledName(page, "Riya Failed");
+  assert.equal(await line(page, "About you").inputValue(), "The newest words.");
 });
 
 test("a browser without storage says so instead of pretending to save", async t => {
@@ -944,26 +975,26 @@ test("deleting local data clears this tab and any other", async t => {
   await ranked(me);
   const other = await me.context.newPage();
   await other.goto(url + "#profile");
-  await other.getByText("Riya Sharma").first().waitFor();
+  await settledName(other, "Riya Sharma");
   await me.go("profile");
   await me.button("Delete local data").first().click();
   await me.button("Delete from this browser").click();
-  await me.page.getByText("Riya Sharma").first().waitFor({ state:"detached" });
-  await other.getByText("Riya Sharma").first().waitFor({ state:"detached" });
+  for (const page of [me.page, other]) await page.locator(".cv").waitFor({ state:"detached" });
   await me.page.reload();
-  assert.equal(await me.page.getByText("Riya Sharma").count(), 0);
+  await me.button("Add your résumé").waitFor();
+  assert.equal(await me.page.getByText("Riya").count(), 0);
 });
 
 test("unsaved edits are never lost to Back", async t => {
   const me = await visitor(t);
   await me.cards.first().waitFor();
   await me.go("profile");
-  await me.button("Create my profile").click();
-  await me.sheet.locator('input[name="full_name"]').fill("Riya Sharma");
+  await me.button("type it in").click();
+  await line(me.page, "Your name").fill("Riya Sharma");
   await me.page.goBack();
   await me.page.getByRole("dialog", { name:"Discard changes?" }).waitFor();
   await me.button(/keep/i).click();
-  assert.equal(await me.page.locator('input[name="full_name"]').inputValue(), "Riya Sharma");
+  assert.equal(await line(me.page, "Your name").inputValue(), "Riya Sharma");
 });
 
 test("an unavailable server keeps the last board, and a first visit says what to do", async t => {
@@ -976,10 +1007,10 @@ test("an unavailable server keeps the last board, and a first visit says what to
   await me.page.reload();
   await me.cards.first().waitFor();
   const early = await visitor(t, { path:"#profile" });
-  await early.button("Upload résumé").waitFor();
+  await early.button("Add your résumé").waitFor();
   await addResume(early, join(root, "tests/resumes/developer.txt"));
-  await early.page.locator('[data-poster="experience0.1"]').waitFor();
-  await early.page.getByRole("status").filter({ hasText:"Open jobs couldn’t be loaded" }).waitFor();
+  await line(early.page, "Line 1 of Frontend Engineer").waitFor();
+  assert.equal(await early.page.locator(".chip small").count(), 0, "no count is shown when there are no jobs to count");
   const stranger = await visitor(t, { front:true });
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
   down = false;
@@ -1278,7 +1309,7 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.paper.waitFor();
     await fits("added");
     await me.go("profile", "tap");
-    await me.button("Edit profile").tap();
+    await me.page.locator(".wants").tap();
     await me.page.locator("dialog[open]").waitFor();
     await fits("edit");
     await me.button("Close").tap();

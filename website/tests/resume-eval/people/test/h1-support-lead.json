@@ -1,0 +1,183 @@
+{
+ "id": "h1-support-lead",
+ "about": "Customer support team lead with no degree; overlapping jobs, comma/slash/paren titles, employers that read like titles",
+ "lang": "en",
+ "name": "Imran Qureshi",
+ "headline": "Team Lead, Customer Support",
+ "email": "imran.q@example.com",
+ "phone": "+91 97000 68342",
+ "place": {
+  "city": "Indore",
+  "country": "India",
+  "printed": "Indore (MP)",
+  "also": []
+ },
+ "links": [],
+ "summary": "I've spent nine years on phones, chat and email, the last three running a team of 18. No degree, lots of queues.",
+ "experience": [
+  {
+   "title": "Team Lead, Customer Support (Voice & Chat)",
+   "employer": "Parcelwala Logistics Pvt Ltd",
+   "place": "Indore",
+   "start": "2023-08",
+   "end": "present",
+   "bullets": [
+    "18 agents, 2 shifts.",
+    "CSAT went from 3.6 to 4.4 in three quarters.",
+    "Average handle time: 7m10s down to 5m35s, without capping calls.",
+    "Rosters, leave, appraisals, and the awkward conversations.",
+    "Wrote the refund macro library (60+ macros) that the Bhopal centre now uses too."
+   ]
+  },
+  {
+   "title": "Senior Process Associate",
+   "employer": "Parcelwala Logistics Pvt Ltd",
+   "place": "Indore",
+   "start": "2021-11",
+   "end": "2023-07",
+   "bullets": [
+    "Handled escalations from social media and consumer forum",
+    "Quality score above 95 for 11 months straight"
+   ]
+  },
+  {
+   "title": "Weekend Tutor (Spoken English)",
+   "employer": "Degree Path Education Trust",
+   "place": "Indore",
+   "start": "2022-01",
+   "end": "2024-03",
+   "bullets": [
+    "Batches of 25, mostly job seekers"
+   ]
+  },
+  {
+   "title": "Acting Manager, Operations (North)",
+   "employer": "Head Office Solutions Ltd",
+   "place": "Noida",
+   "start": "2021-02",
+   "end": "2021-10",
+   "bullets": [
+    "Covered for the manager during 2021 second wave; 40 field technicians"
+   ]
+  },
+  {
+   "title": "HR/Payroll Executive",
+   "employer": "Head Office Solutions Ltd",
+   "place": "Noida",
+   "start": "2019-06",
+   "end": "2021-01",
+   "bullets": [
+    "Attendance and PF for 300 people"
+   ]
+  },
+  {
+   "title": "Customer Care Executive",
+   "employer": "Hello-Connect BPO",
+   "place": "Gwalior",
+   "start": "2017-05",
+   "end": "2019-05",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "Class XII (Arts), MP Board",
+   "school": "Nav Kiran Vidya Niketan",
+   "place": "Gwalior",
+   "start": "2015",
+   "end": "2017",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Zendesk",
+    "Freshdesk",
+    "Exotel",
+    "Excel (pivots, lookups)",
+    "Coaching",
+    "Escalation handling",
+    "Hindi & English typing"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Hindi",
+   "level": "Native"
+  },
+  {
+   "name": "Urdu",
+   "level": "Native"
+  },
+  {
+   "name": "English",
+   "level": "Professional"
+  }
+ ],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Best Team Leader, FY 2024-25",
+   "issuer": "Parcelwala Logistics",
+   "date": "2025"
+  },
+  {
+   "name": "Employee of the month x3",
+   "issuer": "Hello-Connect",
+   "date": "2018"
+  }
+ ],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Where I've worked",
+  "skills": "Good at",
+  "education": "Schooling",
+  "languages": "I speak",
+  "awards": "Shout-outs",
+  "summary": "In short",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "skills",
+  "awards",
+  "languages",
+  "education"
+ ]
+}

@@ -1,0 +1,194 @@
+[
+{
+"person": "br-logistica-01",
+"template": "chrome-plain"
+},
+{
+"person": "br-logistica-01",
+"template": "d-docx-tabs"
+},
+{
+"person": "br-logistica-01",
+"template": "d-gdocs"
+},
+{
+"person": "ca-construction-01",
+"template": "d-employer-first"
+},
+{
+"person": "ca-construction-01",
+"template": "d-gutter"
+},
+{
+"person": "ca-construction-01",
+"template": "d-office-india"
+},
+{
+"person": "de-ingenieur-01",
+"template": "d-linkedin"
+},
+{
+"person": "de-ingenieur-01",
+"template": "d-office-plain"
+},
+{
+"person": "de-ingenieur-01",
+"template": "d-sidebar-right"
+},
+{
+"person": "de-personal-01",
+"template": "d-one-line"
+},
+{
+"person": "de-personal-01",
+"template": "d-tex-icons"
+},
+{
+"person": "de-personal-01",
+"template": "d-text"
+},
+{
+"person": "fr-chefprojet-01",
+"template": "d-tex-moderncv"
+},
+{
+"person": "fr-chefprojet-01",
+"template": "d-typst"
+},
+{
+"person": "fr-chefprojet-01",
+"template": "d-docx-box"
+},
+{
+"person": "in-dataeng-01",
+"template": "word-plain"
+},
+{
+"person": "in-dataeng-01",
+"template": "d-docx-table"
+},
+{
+"person": "in-dataeng-01",
+"template": "d-europass"
+},
+{
+"person": "in-frontend-01",
+"template": "d-docx-tabs"
+},
+{
+"person": "in-frontend-01",
+"template": "d-gdocs"
+},
+{
+"person": "in-frontend-01",
+"template": "d-office-box"
+},
+{
+"person": "in-sales-01",
+"template": "d-gutter"
+},
+{
+"person": "in-sales-01",
+"template": "d-office-india"
+},
+{
+"person": "in-sales-01",
+"template": "d-sidebar-left"
+},
+{
+"person": "in-student-01",
+"template": "d-office-plain"
+},
+{
+"person": "in-student-01",
+"template": "d-sidebar-right"
+},
+{
+"person": "in-student-01",
+"template": "d-tex-rows"
+},
+{
+"person": "in-teacher-01",
+"template": "d-tex-icons"
+},
+{
+"person": "in-teacher-01",
+"template": "d-text"
+},
+{
+"person": "in-teacher-01",
+"template": "chrome-plain"
+},
+{
+"person": "nz-driver-01",
+"template": "d-typst"
+},
+{
+"person": "nz-driver-01",
+"template": "d-docx-box"
+},
+{
+"person": "nz-driver-01",
+"template": "d-employer-first"
+},
+{
+"person": "uk-chef-01",
+"template": "d-docx-table"
+},
+{
+"person": "uk-chef-01",
+"template": "d-europass"
+},
+{
+"person": "uk-chef-01",
+"template": "d-linkedin"
+},
+{
+"person": "uk-civil-01",
+"template": "d-gdocs"
+},
+{
+"person": "uk-civil-01",
+"template": "d-office-box"
+},
+{
+"person": "uk-civil-01",
+"template": "d-one-line"
+},
+{
+"person": "us-accountant-01",
+"template": "d-office-india"
+},
+{
+"person": "us-accountant-01",
+"template": "d-sidebar-left"
+},
+{
+"person": "us-accountant-01",
+"template": "d-tex-moderncv"
+},
+{
+"person": "us-nurse-01",
+"template": "d-sidebar-right"
+},
+{
+"person": "us-nurse-01",
+"template": "d-tex-rows"
+},
+{
+"person": "us-nurse-01",
+"template": "word-plain"
+},
+{
+"person": "us-warehouse-01",
+"template": "d-text"
+},
+{
+"person": "us-warehouse-01",
+"template": "chrome-plain"
+},
+{
+"person": "us-warehouse-01",
+"template": "d-docx-tabs"
+}
+]

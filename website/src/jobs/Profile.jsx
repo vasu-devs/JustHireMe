@@ -1,20 +1,18 @@
-import "./profile.css";
 import { profileGraph, sections } from "./fit.js";
 import { skillDemand } from "./demand.js";
-import { isLanguage } from "./languages.js";
 import { mentions } from "./terms.js";
 import { exportEntries } from "./resume.js";
-import { openSpace } from "./wall.js";
-import { Wall } from "./Wall.jsx";
-import React, { useMemo, useRef, useState } from "react";
+import { Resume } from "./Resume.jsx";
+import React, { useEffect, useMemo, useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
-import { PageTop } from "./PageTop.jsx";
+import { Welcome } from "./Front.jsx";
+import { unkept } from "./storage.js";
 
 function downloadProfile(profile, skills) {
   const data = {
     basics: { name: profile.full_name, label: profile.goal, location: { city: profile.region },
       email: profile.email, phone: profile.phone, priorities: profile.priorities,
-      years: profile.years, workplace: profile.workplace, summary: profile.introduction, url: profile.portfolio },
+      years: profile.years, workplace: profile.workplace, move: profile.move, summary: profile.introduction, url: profile.portfolio },
     ...Object.fromEntries(Object.keys(sections).map(kind => [
       kind === "experience" ? "work" : kind, exportEntries(profile[kind], kind),
     ])),
@@ -143,167 +141,33 @@ export function Profile(props) {
   </main>;
 }
 
-function ResumeStart({ upload, edit, dropResume, visit }) {
-  const [dragging, setDragging] = useState(false);
-  return <>
-    <div className="wrap"><PageTop title="My profile" note="Put your résumé on the wall. Lift any line to see which open jobs want it." leave={() => visit("find")} /></div>
-    <section className="wall bare" aria-label="Your work">
-      <button className="resume-drop" data-dragging={dragging} onClick={upload} aria-label="Upload résumé"
-        onDragOver={event => { event.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={event => {
-          event.preventDefault();
-          setDragging(false);
-          dropResume(event.dataTransfer.files[0]);
-        }}>
-        <strong>{dragging ? "Let go" : "Your résumé goes here"}</strong>
-        <span className="choose"><Icon name="upload" />Upload résumé</span>
-        <span>PDF, Word or text file, up to 10 MB</span>
-      </button>
-    </section>
-    <div className="wrap wall-foot">
-      <p className="storage-note"><Icon name="lock" />Your résumé stays in this browser.</p>
-      <p>Prefer to type? <button className="plain" onClick={() => edit()}>Create my profile</button></p>
-    </div>
-  </>;
-}
-
-function SectionTitle({ label, field, edit }) {
-  return <div className="section-title">
-    <h2>{label}</h2>
-    <button className="plain" aria-label={"Edit " + label} title={"Edit " + label}
-      onClick={() => edit(field)}><Icon name="edit" /></button>
-  </div>;
-}
-
-function ResumeFile({ original, upload }) {
-  const format = original?.name?.split(".").pop().toUpperCase();
-  const size = original && (original.size < 1024 * 1024
-    ? Math.ceil(original.size / 1024) + " KB" : (original.size / (1024 * 1024)).toFixed(1) + " MB");
-  return <section className="resume-file">
-    <h2>Résumé</h2>
-    {original && <p>{[format, size].filter(Boolean).join(", ")}, kept as you uploaded it.</p>}
-    <div className="quiet-actions">
-      {original && <button aria-label="Download original résumé" onClick={() => downloadFile(original, original.name || "original-resume.json")}>
-        <Icon name="download" />Download</button>}
-      <button className={original ? undefined : "primary"} onClick={upload} aria-label={original ? "Replace résumé" : undefined}>
-        {original ? "Replace" : "Upload résumé"}</button>
-    </div>
-  </section>;
-}
-
-// Pressing a skill leaves up the posters that show it. A skill no line shows
-// takes over the empty space on the wall instead.
-function Skills({ listed, proven, demand, skill, pick, edit }) {
-  const all = [...new Set([...listed, ...proven])];
-  const asked = new Map(demand?.groups.map(group => [group.skill.toLowerCase(), group.jobs.length]));
-  const work = all.filter(name => !isLanguage(name)), languages = all.filter(isLanguage);
-  const jobs = name => asked.get(name.toLowerCase()) || 0;
-  const rows = work.slice().sort((a, b) => proven.has(b) - proven.has(a));
-  const shown = work.filter(name => proven.has(name)).length;
-  return <section className="skills">
-    <SectionTitle label="Skills" field="skills" edit={edit} />
-    {work.length > 0 ? <>
-      <p>{shown === work.length ? "Every skill you list is on your wall." : (shown || "None") + " of your " + work.length + " skills " + (shown > 1 ? "are" : "is") + " on your wall. Dashed ones need a line that shows them."}</p>
-      <ul>{rows.map(name => <li key={name}><button aria-pressed={skill === name} data-shown={proven.has(name) || undefined}
-        title={jobs(name) ? jobs(name).toLocaleString() + (jobs(name) === 1 ? " open job asks for " : " open jobs ask for ") + name : undefined}
-        onClick={() => pick(skill === name ? null : name)}>{name}{jobs(name) > 0 && <b>{jobs(name).toLocaleString()}</b>}</button></li>)}</ul>
-    </> : <button onClick={() => edit("skills")}><Icon name="plus" />Add skills</button>}
-    {languages.length > 0 && <p>You speak {languages.length > 1 ? languages.slice(0, -1).join(", ") + " and " + languages.at(-1) : languages[0]}.</p>}
-  </section>;
-}
-
-function LiveProfile({ board, market, edit, upload, erase, visit, notice, dropResume, skills, graph, Mark }) {
-  const { profile, personal, original } = board, page = useRef(null);
-  const [picked, setSkill] = useState(null);
-  // The posters come from the résumé at once. The jobs follow when ranked.
-  const demand = useMemo(() => market && graph ? skillDemand({ live:true, profile:market.profile, graph:market.graph, roles:market.roles }) : null, [market, graph]);
-  const proven = useMemo(() => new Set(graph?.edges.filter(edge => edge.relation === "uses").map(edge => edge.to.slice("skill:".length))), [graph]);
-  // A skill that was since taken off the profile is no longer picked.
-  const skill = skills.includes(picked) || proven.has(picked) ? picked : null;
-  const space = useMemo(() => {
-    const field = profile.experience?.trim() || !profile.projects?.trim() ? "experience" : "projects";
-    const chosen = skill && !proven.has(skill) && { skill, jobs:demand?.groups.find(group => group.skill.toLowerCase() === skill.toLowerCase())?.jobs || [] };
-    const next = chosen || demand && openSpace(graph, demand);
-    if (!next) return graph?.nodes.some(node => node.units) ? { field, jobs:[], big:"Room for one more", small:"Your next line goes here." } :
-      { field, jobs:[], big:"Your first line", small:"Add a job, a project or a result you’re proud of." };
-    const count = next.jobs.length, listed = graph.nodes.some(node => node.kind === "skill" && node.label.toLowerCase() === next.skill.toLowerCase());
-    return { ...next, field, big:next.skill + "?", small:count ? count.toLocaleString() + (count === 1 ? " open job asks" : " open jobs ask") + " for this, and nothing on your wall shows it." : "Nothing on your wall shows this yet.",
-      hint:listed ? "It’s on your skills list. Say what you did with it, and it goes up here." : "If you’ve used it, say what you did and it goes up here." };
-  }, [skill, demand, graph, proven, profile]);
-  if (!personal) return <main className="live-profile posted new-profile">
-    {notice && <p className="wrap" role="alert">{notice}</p>}
-    <ResumeStart {...{upload, edit, dropResume, visit}} />
-    {board.stored && <div className="wrap profile-note"><p>Clearing site data removes your saved work from this browser.</p>
-      <button className="plain" onClick={erase}>Delete local data</button></div>}
+function LiveProfile({ board, market, edit, fix, upload, erase, visit, notice, dropResume, skills, graph }) {
+  const { profile, personal, original } = board;
+  // The résumé is here at once. What the open jobs ask for follows when they are ranked.
+  const asked = useMemo(() => new Map(market && graph ? skillDemand({ live:true, profile:market.profile, graph:market.graph, roles:market.roles }).groups
+    .map(group => [group.skill.toLowerCase(), group.jobs.length]) : []), [market, graph]);
+  // Words typed just before the page went away are on it from the start, and are kept now.
+  const [late, setLate] = useState(() => personal ? unkept() : null);
+  useEffect(() => { if (late) fix(late).then(() => setLate(null), () => {}); }, []);
+  const shown = useMemo(() => late ? { ...profile, ...late } : profile, [profile, late]);
+  if (!personal) return <main className="find cv-start">
+    {notice && <p role="alert">{notice}</p>}
+    <Welcome state="ask" upload={upload} take={dropResume} type={() => edit()} />
+    {board.stored && <p>Your saved work is in this browser only. <button type="button" className="plain" onClick={erase}>Delete local data</button></p>}
   </main>;
-  function pick(name) {
-    setSkill(name);
-    if (name) requestAnimationFrame(() => {
-      const bills = [...page.current.querySelectorAll(".bill:not([data-dim])")], boxes = bills.map(bill => bill.getBoundingClientRect());
-      if (!bills.length || boxes.some(box => box.top > 70 && box.bottom < innerHeight)) return;
-      bills[0].scrollIntoView({ block:"center", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    });
-  }
-  const state = !market ? "loading" : market.roles.length ? "ready" : "none";
-  const preferences = [
-    ["Target role", profile.goal], ["Location", profile.region], ["Workplace", profile.workplace],
-    ["Prioritise", profile.priorities],
-    ["Experience", profile.years && profile.years + (Number(profile.years) === 1 ? " year" : " years")],
-  ].filter(([, value]) => value);
-  const missing = Object.entries(sections).filter(([field]) => !profile[field]?.trim());
-  return <main className="live-profile posted" ref={page}>
-    {notice && <p className="wrap" role="alert">{notice}</p>}
-    <div className="wrap wall-top">
-      <div>
-        <h1>{profile.full_name}</h1>
-        <p>{[profile.goal, profile.region].filter(Boolean).join(/^(?:remote|anywhere|worldwide)\b/i.test(profile.region) ? ", " : " in ")}</p>
-        <p role="status">{state === "loading" ? "Reading today’s open jobs…" : demand?.compared ? demand.compared.toLocaleString() + (demand.compared === 1 ? " open job" : " open jobs") + " like yours. Lift a poster to see which want it." :
-          state === "none" ? "Open jobs couldn’t be loaded. Your wall is saved in this browser." : !profile.goal ? "Add a target role under Preferences, and we’ll count the jobs like yours." : "No open jobs like yours today. Your wall is ready for when there are."}</p>
-      </div>
-      <div className="quiet-actions">
-        <button onClick={() => edit()}><Icon name="edit" /><span>Edit profile</span></button>
-        <button className="leave" aria-label="Back to all jobs" title="Back to all jobs" onClick={() => visit("find")}><span>All jobs</span><Icon name="clear" /></button>
-      </div>
-    </div>
-    <Wall {...{graph, demand, state, space, skill, edit, visit, Mark}} />
-    <div className="wrap wall-notes">
-      <div>
-        <Skills listed={skills} {...{proven, demand, skill, pick, edit}} />
-        {profile.introduction && <section>
-          <SectionTitle label="About me" field="introduction" edit={edit} />
-          <p className="prose">{profile.introduction}</p>
-        </section>}
-        {(!profile.introduction || missing.length > 0) && <section>
-          <h2>Not here yet</h2>
-          <div className="quiet-actions">
-            {!profile.introduction && <button onClick={() => edit("introduction")}><Icon name="plus" />About me</button>}
-            {missing.map(([field, label]) => <button key={field} onClick={() => edit(field)}><Icon name="plus" />{label}</button>)}
-          </div>
-        </section>}
-      </div>
-      <aside aria-label="Profile details">
-        <section>
-          <SectionTitle label="Preferences" field="goal" edit={edit} />
-          {preferences.length ? <dl>{preferences.map(([label, value]) =>
-            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> :
-            <button onClick={() => edit("goal")}><Icon name="plus" />Add preferences</button>}
-        </section>
-        <ResumeFile original={original} upload={upload} />
-        <section>
-          <h2>Look closer</h2>
-          <div className="quiet-actions">
-            <button onClick={() => visit("skills")}><Icon name="skills" />Skill gaps</button>
-            <button onClick={() => visit("graph")}><Icon name="graph" />Profile graph</button>
-          </div>
-        </section>
-        {profile.portfolio && <a href={profile.portfolio} rel="noopener noreferrer" target="_blank">Résumé or portfolio <Icon name="outward" /></a>}
-      </aside>
-    </div>
-    <div className="wrap profile-note">
-      <p><Icon name="lock" />Saved in this browser only. Clearing site data removes it.</p>
-      <button className="plain" onClick={() => downloadProfile(profile, skills)}><Icon name="download" />Export profile</button>
-      <button className="plain" onClick={erase}>Delete local data</button>
-    </div>
+  return <main className="cv-page">
+    {notice && <p role="alert">{notice}</p>}
+    <Resume asked={asked} profile={shown} change={fix} aim={() => edit("goal")}
+      actions={<button type="button" className="pill" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}>{original ? "Replace" : "Upload"}<span> résumé</span></button>}
+      underSkills={<div className="quiet"><button type="button" onClick={() => visit("skills")}>Skill gaps</button><button type="button" onClick={() => visit("graph")}>Profile graph</button></div>}>
+      <footer>
+        <p><Icon name="lock" />Saved in this browser only. Clearing site data removes it.</p>
+        <div className="quiet">
+          {original && <button type="button" onClick={() => downloadFile(original, original.name || "original-resume.json")}>Download original résumé</button>}
+          <button type="button" onClick={() => downloadProfile(profile, skills)}>Export profile</button>
+          <button type="button" onClick={erase}>Delete local data</button>
+        </div>
+      </footer>
+    </Resume>
   </main>;
 }

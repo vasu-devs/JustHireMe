@@ -34,7 +34,7 @@ try {
   await page.getByText(/^An example\./).waitFor();
   await page.getByRole("button",{name:"Upload résumé",exact:true}).waitFor();
   await page.locator('input[type=file]').setInputFiles({ name:"example.json", mimeType:"application/json",buffer:Buffer.from(JSON.stringify(profile)) });
-  await click("Save on this device");
+  await click("Save & see matches");
   await click("My profile");
   await click("Profile graph");
   const scene = page.locator(".network-stage");

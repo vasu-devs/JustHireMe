@@ -1,0 +1,362 @@
+[
+ {
+  "person": "h1-btech-final",
+  "template": "h1-canva-sidebar",
+  "file": "h1-btech-final__h1-canva-sidebar.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Canva two-column design, coloured left sidebar",
+  "sha256": "37a6e5bf707714e48cae356f6ffacb51f4c5571a3808f4a3cba45be753a06373"
+ },
+ {
+  "person": "h1-btech-final",
+  "template": "h1-gdocs",
+  "file": "h1-btech-final__h1-gdocs.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Google Docs resume template",
+  "sha256": "355ba85eea59ffcfca099c24f4ed514235b73d1acac709bce2ca5c99e6a2b0e2"
+ },
+ {
+  "person": "h1-btech-final",
+  "template": "d-sidebar-left",
+  "file": "h1-btech-final__d-sidebar-left.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Canva: coloured sidebar on the left, spaced capitals",
+  "sha256": "ba3005891f5a7620783bfd7179746802cf42d6fbc030afdb74b5b979ad3001a1"
+ },
+ {
+  "person": "h1-nurse",
+  "template": "h1-gdocs",
+  "file": "h1-nurse__h1-gdocs.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Google Docs resume template",
+  "sha256": "eec5913742d038a1fa012b2b05bca950915523d10b7570b0c6edcf234730ea8b"
+ },
+ {
+  "person": "h1-nurse",
+  "template": "h2-serif-one-line",
+  "file": "h1-nurse__h2-serif-one-line.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "classic serif CV, justified, page number in the footer",
+  "sha256": "db959f56602299ffc86241eb14d344fd1e647eaf8000148d9a77fa579397cff5"
+ },
+ {
+  "person": "h1-nurse",
+  "template": "d-one-line",
+  "file": "h1-nurse__d-one-line.pdf",
+  "kind": "weasy",
+  "precision": "month",
+  "omits": [],
+  "imitates": "title at employer with dates in brackets, all on one line",
+  "sha256": "fc979ad2d8c98b1ea41e60394d4af64de3956d618946927e9fbba1feb749520c"
+ },
+ {
+  "person": "h1-phd",
+  "template": "h2-header-typed-bullets",
+  "file": "h1-phd__h2-header-typed-bullets.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, contact details in the page header, hand-typed bullets and tab-aligned dates",
+  "sha256": "33cbbf44baf1d303ac0519465fab21ad5d995a3bd91c09961cbf266e27501467"
+ },
+ {
+  "person": "h1-phd",
+  "template": "h1-canva-sidebar",
+  "file": "h1-phd__h1-canva-sidebar.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Canva two-column design, coloured left sidebar",
+  "sha256": "9a35e7c1d03173b1a13b7eedfee2d442b57f257bc898596dd966fb81f3cd48e4"
+ },
+ {
+  "person": "h1-phd",
+  "template": "d-typst",
+  "file": "h1-phd__d-typst.pdf",
+  "kind": "typst",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Typst r\u00e9sum\u00e9, skills in a grid",
+  "sha256": "627f73650ab45435a69a0dcd65a64aee11df567f24663e4cfefb600af11d5a82"
+ },
+ {
+  "person": "h2-uk-pm-01",
+  "template": "h2-serif-one-line",
+  "file": "h2-uk-pm-01__h2-serif-one-line.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "classic serif CV, justified, page number in the footer",
+  "sha256": "b3e8e72cb261039beaad9b6f974df7890e1565410fa94e703d70ed71175e3577"
+ },
+ {
+  "person": "h2-uk-pm-01",
+  "template": "h2-header-typed-bullets",
+  "file": "h2-uk-pm-01__h2-header-typed-bullets.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, contact details in the page header, hand-typed bullets and tab-aligned dates",
+  "sha256": "95080cbb82418fdae906f52d313cd55788752f094cf34e048ecf77ddefd48f7b"
+ },
+ {
+  "person": "h2-uk-pm-01",
+  "template": "d-docx-box",
+  "file": "h2-uk-pm-01__d-docx-box.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word: sidebar in a floating text box",
+  "sha256": "05abe5d7c7a19564846c5f3ee348b0cd4f93d7831475921c93580a7a5983c104"
+ },
+ {
+  "person": "h2-uk-short-01",
+  "template": "h1-typst-academic",
+  "file": "h2-uk-short-01__h1-typst-academic.pdf",
+  "kind": "typst",
+  "precision": "month",
+  "omits": [],
+  "imitates": "academic CV set in Typst",
+  "sha256": "ad52423d30a053b46230127be35e1163f1ef932bb4a8c939659ce59bc5b32894"
+ },
+ {
+  "person": "h2-uk-short-01",
+  "template": "h2-header-typed-bullets",
+  "file": "h2-uk-short-01__h2-header-typed-bullets.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, contact details in the page header, hand-typed bullets and tab-aligned dates",
+  "sha256": "c778e8abb8829ac70f3d5048c2f56d3545b2e6f5b24ca7341502943dc2c033a2"
+ },
+ {
+  "person": "h2-uk-short-01",
+  "template": "word-plain",
+  "file": "h2-uk-short-01__word-plain.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, headings and bulleted lists",
+  "sha256": "b9d416db3d79309b3615f920a5e583cd7187e1b4c3e073bc571b9f98ace19488"
+ },
+ {
+  "person": "h2-us-nurse-01",
+  "template": "h1-canva-sidebar",
+  "file": "h2-us-nurse-01__h1-canva-sidebar.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Canva two-column design, coloured left sidebar",
+  "sha256": "8b9755f9a338671aca4e22de45e24b27b6c8978560afb80a95c6b5b0505d4be8"
+ },
+ {
+  "person": "h2-us-nurse-01",
+  "template": "h1-gdocs",
+  "file": "h2-us-nurse-01__h1-gdocs.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Google Docs resume template",
+  "sha256": "a4a7852ee81965e7d7b8372941f5d6ac658d9823a9036c170b9080a7480f5935"
+ },
+ {
+  "person": "h2-us-nurse-01",
+  "template": "d-gdocs",
+  "file": "h2-us-nurse-01__d-gdocs.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Google Docs r\u00e9sum\u00e9 template: employer, place \u2014 title, dates in capitals below",
+  "sha256": "8502703d684d60d611e88c1c11eeba6bf61dd5ba65fba7a93c3b8ad65bf12ecc"
+ },
+ {
+  "person": "h3-br-dados-01",
+  "template": "h1-gdocs",
+  "file": "h3-br-dados-01__h1-gdocs.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Google Docs resume template",
+  "sha256": "dba0b198773a1768dcfda96119f10e9a17e5c2a2f4b359d30d03086f0c316ef0"
+ },
+ {
+  "person": "h3-br-dados-01",
+  "template": "h2-serif-one-line",
+  "file": "h3-br-dados-01__h2-serif-one-line.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "classic serif CV, justified, page number in the footer",
+  "sha256": "7a238252d46b41016ea7f02523ffac3bcd0dc1a8f73ccdae54ec44776a81d613"
+ },
+ {
+  "person": "h3-br-dados-01",
+  "template": "d-tex-icons",
+  "file": "h3-br-dados-01__d-tex-icons.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Awesome-CV: icons before contact details, employer first, dates right",
+  "sha256": "fa2b476e663ffe8c05398331ab8fa4694fa688c640eb3ea1954811f92a3893f3"
+ },
+ {
+  "person": "h3-de-pflege-01",
+  "template": "h2-header-typed-bullets",
+  "file": "h3-de-pflege-01__h2-header-typed-bullets.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, contact details in the page header, hand-typed bullets and tab-aligned dates",
+  "sha256": "5d3535c4d58fda0bc2e04f84e0592ce4d1354f852269d419c08d986afbd19b93"
+ },
+ {
+  "person": "h3-de-pflege-01",
+  "template": "h1-canva-sidebar",
+  "file": "h3-de-pflege-01__h1-canva-sidebar.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Canva two-column design, coloured left sidebar",
+  "sha256": "394629d38b7d482826afef4f0b2857090e5a929d62938ede28c54e930b7be0cf"
+ },
+ {
+  "person": "h3-de-pflege-01",
+  "template": "d-docx-tabs",
+  "file": "h3-de-pflege-01__d-docx-tabs.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word: contact details in the page header, dates at a right tab",
+  "sha256": "738d1cbf627d01237e76509199d66dbefba2fdc83be225ed7fa966d041c6048c"
+ },
+ {
+  "person": "h3-ng-engineer-01",
+  "template": "h2-serif-one-line",
+  "file": "h3-ng-engineer-01__h2-serif-one-line.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "classic serif CV, justified, page number in the footer",
+  "sha256": "674efd89ccd9aa893cdfd1455d9eb08e99c3e86ecade04c3f928b86e28edb7a8"
+ },
+ {
+  "person": "h3-ng-engineer-01",
+  "template": "h2-header-typed-bullets",
+  "file": "h3-ng-engineer-01__h2-header-typed-bullets.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, contact details in the page header, hand-typed bullets and tab-aligned dates",
+  "sha256": "8326506a60dbf0b5b26ce9dd0e7a715894b979ea2cdd9769903835f1939780cf"
+ },
+ {
+  "person": "h3-ng-engineer-01",
+  "template": "chrome-plain",
+  "file": "h3-ng-engineer-01__chrome-plain.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "one column, printed from an online builder",
+  "sha256": "31b7a2d508f18c727454bdd967833d0d881b67f71ef56fc5e7a93dd702f4ceff"
+ },
+ {
+  "person": "h4-au-electrician-01",
+  "template": "h1-typst-academic",
+  "file": "h4-au-electrician-01__h1-typst-academic.pdf",
+  "kind": "typst",
+  "precision": "month",
+  "omits": [],
+  "imitates": "academic CV set in Typst",
+  "sha256": "9deccceb9df0d2912f2f7b3e5ff7401714dcb823908cfc49102480f1935f33fa"
+ },
+ {
+  "person": "h4-au-electrician-01",
+  "template": "h2-header-typed-bullets",
+  "file": "h4-au-electrician-01__h2-header-typed-bullets.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word, contact details in the page header, hand-typed bullets and tab-aligned dates",
+  "sha256": "0fe37c916de43b9197cb57d76209be0ef872e9d9696dc7149fdbbdee15b3cbdb"
+ },
+ {
+  "person": "h4-au-electrician-01",
+  "template": "d-employer-first",
+  "file": "h4-au-electrician-01__d-employer-first.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "employer in bold with dates right, title in italics below",
+  "sha256": "4227f55369362dfdb2094ce617acb760b19131a4290c246369f01c38afb6fc4a"
+ },
+ {
+  "person": "h4-au-retail-01",
+  "template": "h1-canva-sidebar",
+  "file": "h4-au-retail-01__h1-canva-sidebar.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Canva two-column design, coloured left sidebar",
+  "sha256": "972c981cbebe41d8f0cfeb1f413b2da8ffc8d149dba9d72bd11bb748e44771e7"
+ },
+ {
+  "person": "h4-au-retail-01",
+  "template": "h1-gdocs",
+  "file": "h4-au-retail-01__h1-gdocs.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Google Docs resume template",
+  "sha256": "ce80e1d7801040057a4ebd5292584fcd0e11ac97412fb194b7e9b831c9a24464"
+ },
+ {
+  "person": "h4-au-retail-01",
+  "template": "d-tex-moderncv",
+  "file": "h4-au-retail-01__d-tex-moderncv.pdf",
+  "kind": "tex",
+  "precision": "month",
+  "omits": [],
+  "imitates": "moderncv class, casual style",
+  "sha256": "93eaa420803102b2e01b82c4fa0b061e8913327afcb17d2cff547b0706a71ec3"
+ },
+ {
+  "person": "h4-za-forklift-01",
+  "template": "h1-gdocs",
+  "file": "h4-za-forklift-01__h1-gdocs.pdf",
+  "kind": "chrome",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Google Docs resume template",
+  "sha256": "2d4d2039be4ca6558ee1339ef9f81e3ad03bde07868c6960703360827331b122"
+ },
+ {
+  "person": "h4-za-forklift-01",
+  "template": "h2-serif-one-line",
+  "file": "h4-za-forklift-01__h2-serif-one-line.pdf",
+  "kind": "office",
+  "precision": "month",
+  "omits": [],
+  "imitates": "classic serif CV, justified, page number in the footer",
+  "sha256": "a910550b5852dd43881f895a2f2137ba8cae141673c1ab39946d3a44918625cc"
+ },
+ {
+  "person": "h4-za-forklift-01",
+  "template": "d-docx-table",
+  "file": "h4-za-forklift-01__d-docx-table.docx",
+  "kind": "docx",
+  "precision": "month",
+  "omits": [],
+  "imitates": "Word template: whole page is a two-column table, narrow column left",
+  "sha256": "4ad565dbfc4dea188d6c1e414b4a0e86c412d142a933ddb73b2c0d68cc3fa8a1"
+ }
+]

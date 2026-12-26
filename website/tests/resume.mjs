@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile as read } from "node:fs/promises";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { pageLines } from "../src/jobs/pageLines.js";
-import { exportEntries, profileFromText, readFile, readSkills } from "../src/jobs/resume.js";
+import { layOut, readPages } from "../src/jobs/pageLines.js";
+import { exportEntries, profileFromLines, profileFromText, readFile, readSkills } from "../src/jobs/resume.js";
 import { headingParts, readEntries } from "../src/jobs/entries.js";
 import { compose, employerOf, plainTitle } from "../src/jobs/compose.js";
 import { buildIndex, profileGraph } from "../src/jobs/fit.js";
@@ -12,11 +12,10 @@ const file = name => new URL("resumes/" + name, import.meta.url);
 const text = async name => profileFromText(await read(file(name + ".txt"), "utf8"));
 const titles = profile => readEntries(profile.experience).map(entry => [headingParts(entry.heading).title, entry.points.length]);
 async function pdf(name) {
-  const doc = await getDocument({ data:new Uint8Array(await read(file(name + ".pdf"))), verbosity:0 }).promise;
-  const page = await doc.getPage(1), links = (await page.getAnnotations()).map(item => item.url).filter(Boolean);
-  const lines = pageLines((await page.getTextContent()).items, page.view[2], true);
+  const doc = await getDocument({ data:new Uint8Array(await read(file(name + ".pdf"))), fontExtraProperties:true, verbosity:0 }).promise;
+  const { pages, links } = await readPages(doc);
   await doc.loadingTask.destroy();
-  return profileFromText(lines.join("\n"), { links, joined:true });
+  return profileFromLines(layOut(pages), links);
 }
 
 test("a developer résumé keeps every job, date and point, and leaves private facts behind", async () => {
@@ -43,7 +42,7 @@ test("résumés outside software read just as well", async () => {
   assert.equal(sales.full_name, "James O'Brien");
   assert.match(sales.experience, /Jan 2021 – Present\n• Closed 42 deals/);
   assert.equal(sales.awards, "President's Club 2023");
-  assert.match(sales.experience, /Shamrock Boxing Club, 2019 – Present · Volunteer/);
+  assert.match(sales.experience, /Shamrock Boxing Club · Volunteer · 2019 – Present/);
 });
 test("design-tool exports with spaced letters and lone bullets are readable", async () => {
   const p = await text("canva");

@@ -1,0 +1,290 @@
+[
+{
+"person": "h1-ca",
+"template": "h1-right-rail"
+},
+{
+"person": "h1-ca",
+"template": "h2-two-column-table"
+},
+{
+"person": "h1-ca",
+"template": "chrome-plain"
+},
+{
+"person": "h1-designer",
+"template": "h1-linkedin-pdf"
+},
+{
+"person": "h1-designer",
+"template": "h2-table-per-job"
+},
+{
+"person": "h1-designer",
+"template": "d-gutter"
+},
+{
+"person": "h1-fresher",
+"template": "h1-tex-swe"
+},
+{
+"person": "h1-fresher",
+"template": "h2-textbox-sidebar"
+},
+{
+"person": "h1-fresher",
+"template": "d-europass"
+},
+{
+"person": "h1-itsm",
+"template": "h1-europass-table"
+},
+{
+"person": "h1-itsm",
+"template": "h2-indian-cv"
+},
+{
+"person": "h1-itsm",
+"template": "d-typst"
+},
+{
+"person": "h1-sophomore",
+"template": "h2-two-column-table"
+},
+{
+"person": "h1-sophomore",
+"template": "h2-moderncv-classic"
+},
+{
+"person": "h1-sophomore",
+"template": "d-docx-tabs"
+},
+{
+"person": "h1-support-lead",
+"template": "h2-table-per-job"
+},
+{
+"person": "h1-support-lead",
+"template": "h1-right-rail"
+},
+{
+"person": "h1-support-lead",
+"template": "d-office-plain"
+},
+{
+"person": "h2-uk-changer-01",
+"template": "h2-textbox-sidebar"
+},
+{
+"person": "h2-uk-changer-01",
+"template": "h1-linkedin-pdf"
+},
+{
+"person": "h2-uk-changer-01",
+"template": "d-sidebar-right"
+},
+{
+"person": "h2-uk-marketing-01",
+"template": "h2-indian-cv"
+},
+{
+"person": "h2-uk-marketing-01",
+"template": "h1-tex-swe"
+},
+{
+"person": "h2-uk-marketing-01",
+"template": "d-one-line"
+},
+{
+"person": "h2-uk-teacher-01",
+"template": "h2-moderncv-classic"
+},
+{
+"person": "h2-uk-teacher-01",
+"template": "h1-europass-table"
+},
+{
+"person": "h2-uk-teacher-01",
+"template": "d-tex-icons"
+},
+{
+"person": "h2-us-logistics-01",
+"template": "h1-right-rail"
+},
+{
+"person": "h2-us-logistics-01",
+"template": "h2-two-column-table"
+},
+{
+"person": "h2-us-logistics-01",
+"template": "d-docx-table"
+},
+{
+"person": "h2-us-paralegal-01",
+"template": "h1-linkedin-pdf"
+},
+{
+"person": "h2-us-paralegal-01",
+"template": "h2-table-per-job"
+},
+{
+"person": "h2-us-paralegal-01",
+"template": "d-office-india"
+},
+{
+"person": "h2-us-staffeng-01",
+"template": "h1-tex-swe"
+},
+{
+"person": "h2-us-staffeng-01",
+"template": "h2-textbox-sidebar"
+},
+{
+"person": "h2-us-staffeng-01",
+"template": "d-sidebar-left"
+},
+{
+"person": "h3-br-marketing-01",
+"template": "h1-europass-table"
+},
+{
+"person": "h3-br-marketing-01",
+"template": "h2-indian-cv"
+},
+{
+"person": "h3-br-marketing-01",
+"template": "d-gdocs"
+},
+{
+"person": "h3-de-controlling-01",
+"template": "h2-two-column-table"
+},
+{
+"person": "h3-de-controlling-01",
+"template": "h2-moderncv-classic"
+},
+{
+"person": "h3-de-controlling-01",
+"template": "d-tex-moderncv"
+},
+{
+"person": "h3-de-instandhaltung-01",
+"template": "h2-table-per-job"
+},
+{
+"person": "h3-de-instandhaltung-01",
+"template": "h1-right-rail"
+},
+{
+"person": "h3-de-instandhaltung-01",
+"template": "d-text"
+},
+{
+"person": "h3-fr-travaux-01",
+"template": "h2-textbox-sidebar"
+},
+{
+"person": "h3-fr-travaux-01",
+"template": "h1-linkedin-pdf"
+},
+{
+"person": "h3-fr-travaux-01",
+"template": "d-office-box"
+},
+{
+"person": "h3-mx-contadora-01",
+"template": "h2-indian-cv"
+},
+{
+"person": "h3-mx-contadora-01",
+"template": "h1-tex-swe"
+},
+{
+"person": "h3-mx-contadora-01",
+"template": "word-plain"
+},
+{
+"person": "h3-vn-design-01",
+"template": "h2-moderncv-classic"
+},
+{
+"person": "h3-vn-design-01",
+"template": "h1-europass-table"
+},
+{
+"person": "h3-vn-design-01",
+"template": "d-employer-first"
+},
+{
+"person": "h4-ca-linecook-01",
+"template": "h1-right-rail"
+},
+{
+"person": "h4-ca-linecook-01",
+"template": "h2-two-column-table"
+},
+{
+"person": "h4-ca-linecook-01",
+"template": "d-tex-rows"
+},
+{
+"person": "h4-ie-schoolleaver-01",
+"template": "h1-linkedin-pdf"
+},
+{
+"person": "h4-ie-schoolleaver-01",
+"template": "h2-table-per-job"
+},
+{
+"person": "h4-ie-schoolleaver-01",
+"template": "d-linkedin"
+},
+{
+"person": "h4-ph-hairdresser-01",
+"template": "h1-tex-swe"
+},
+{
+"person": "h4-ph-hairdresser-01",
+"template": "h2-textbox-sidebar"
+},
+{
+"person": "h4-ph-hairdresser-01",
+"template": "d-docx-box"
+},
+{
+"person": "h4-uk-care-01",
+"template": "h1-europass-table"
+},
+{
+"person": "h4-uk-care-01",
+"template": "h2-indian-cv"
+},
+{
+"person": "h4-uk-care-01",
+"template": "word-plain"
+},
+{
+"person": "h4-uk-siteman-01",
+"template": "h2-two-column-table"
+},
+{
+"person": "h4-uk-siteman-01",
+"template": "h2-moderncv-classic"
+},
+{
+"person": "h4-uk-siteman-01",
+"template": "d-employer-first"
+},
+{
+"person": "h4-us-trucker-01",
+"template": "h2-table-per-job"
+},
+{
+"person": "h4-us-trucker-01",
+"template": "h1-right-rail"
+},
+{
+"person": "h4-us-trucker-01",
+"template": "d-tex-rows"
+}
+]

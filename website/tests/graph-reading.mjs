@@ -25,7 +25,7 @@ try {
   await page.route("**/api/openings", route => route.fulfill({json:{checked:new Date().toISOString(),jobs:[]}}));
   const click = name => page.getByRole("button", {name,exact:true}).click();
   await page.goto(url + "#profile");
-  await page.getByRole("button",{name:"Upload résumé",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Add your résumé",exact:true}).waitFor();
   await page.locator('input[type=file]').setInputFiles({ name:"example.json", mimeType:"application/json",buffer:Buffer.from(JSON.stringify(profile)) });
   await click("Save on this device");
   await click("My profile");
