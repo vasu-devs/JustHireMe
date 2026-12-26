@@ -241,7 +241,7 @@ export function DeskView({ view, board, catalog, go, track, filter, setFilter, e
     <div className="nothing"><h2>Start with your résumé</h2><p>It’s compared with what employers ask for, here in your browser.</p>
       <div><button className="primary" onClick={upload}>Upload résumé</button></div></div>
   </main>;
-  if (view === "profile") return <Profile {...{board, market, edit, fix, upload, erase, searches, notice, dropResume, Mark}} visit={go} />;
+  if (view === "profile") return <Profile {...{board, market, edit, fix, upload, erase, searches, notice, dropResume}} visit={go} />;
   return <main className={board.live ? "page desk-page" : "wrap desk-page"}>
     {notice && <p role="status">{notice}</p>}
     {view === "pipeline" && <Pipeline {...{board, track, filter, setFilter, Mark, prepare, go}} />}

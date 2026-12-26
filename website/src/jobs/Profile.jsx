@@ -146,8 +146,10 @@ function LiveProfile({ board, market, edit, fix, upload, erase, visit, notice, d
   // The résumé is here at once. What the open jobs ask for follows when they are ranked.
   const asked = useMemo(() => new Map(market && graph ? skillDemand({ live:true, profile:market.profile, graph:market.graph, roles:market.roles }).groups
     .map(group => [group.skill.toLowerCase(), group.jobs.length]) : []), [market, graph]);
-  // Words typed just before the page went away.
-  useEffect(() => { const words = personal && unkept(); if (words) fix(words).catch(() => {}); }, [personal]);
+  // Words typed just before the page went away are on it from the start, and are kept now.
+  const [late, setLate] = useState(() => personal ? unkept() : null);
+  useEffect(() => { if (late) fix(late).then(() => setLate(null), () => {}); }, []);
+  const shown = useMemo(() => late ? { ...profile, ...late } : profile, [profile, late]);
   if (!personal) return <main className="find cv-start">
     {notice && <p role="alert">{notice}</p>}
     <Welcome state="ask" upload={upload} take={dropResume} type={() => edit()} />
@@ -155,7 +157,7 @@ function LiveProfile({ board, market, edit, fix, upload, erase, visit, notice, d
   </main>;
   return <main className="cv-page">
     {notice && <p role="alert">{notice}</p>}
-    <Resume {...{ profile, asked }} change={fix} aim={() => edit("goal")}
+    <Resume asked={asked} profile={shown} change={fix} aim={() => edit("goal")}
       actions={<button type="button" className="pill" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}>{original ? "Replace" : "Upload"}<span> résumé</span></button>}
       underSkills={<div className="quiet"><button type="button" onClick={() => visit("skills")}>Skill gaps</button><button type="button" onClick={() => visit("graph")}>Profile graph</button></div>}>
       <footer>

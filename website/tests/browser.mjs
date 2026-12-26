@@ -1009,8 +1009,8 @@ test("an unavailable server keeps the last board, and a first visit says what to
   const early = await visitor(t, { path:"#profile" });
   await early.button("Add your résumé").waitFor();
   await addResume(early, join(root, "tests/resumes/developer.txt"));
-  await early.page.locator('[data-poster="experience0.1"]').waitFor();
-  await early.page.getByRole("status").filter({ hasText:"Open jobs couldn’t be loaded" }).waitFor();
+  await line(early.page, "Line 1 of Frontend Engineer").waitFor();
+  assert.equal(await early.page.locator(".chip small").count(), 0, "no count is shown when there are no jobs to count");
   const stranger = await visitor(t, { front:true });
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
   down = false;

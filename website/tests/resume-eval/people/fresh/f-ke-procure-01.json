@@ -1,0 +1,209 @@
+{
+ "id": "f-ke-procure-01",
+ "about": "Kenyan public sector procurement officer: referees, memberships, acronym-heavy",
+ "lang": "en",
+ "name": "Brian Otieno Wekesa",
+ "headline": "Supply Chain Management Officer",
+ "email": "b.wekesa@example.org",
+ "phone": "+254 700 000 362",
+ "place": {
+  "city": "Kisumu",
+  "country": "Kenya",
+  "printed": "P.O. Box 4471-40100, Kisumu",
+  "also": []
+ },
+ "links": [],
+ "summary": "A results-driven supply chain professional with over 9 years in county government and NGO procurement. Well versed with the PPADA 2015 and donor procurement rules.",
+ "experience": [
+  {
+   "title": "Senior Supply Chain Officer",
+   "employer": "County Government of Lake Basin",
+   "place": "Kisumu",
+   "start": "2021-03",
+   "end": "present",
+   "bullets": [
+    "Prepare the annual procurement plan (KES 1.2B) and consolidate departmental needs",
+    "Secretary to tender evaluation committees",
+    "Moved 85% of RFQs to the e-procurement portal",
+    "Ensured AGPO reservation of 30% for youth, women and PWDs"
+   ]
+  },
+  {
+   "title": "Procurement Assistant",
+   "employer": "Tumaini Health Initiative (NGO)",
+   "place": "Homa Bay",
+   "start": "2017-06",
+   "end": "2021-02",
+   "bullets": [
+    "Sourced medical consumables for 14 rural clinics",
+    "Fleet & stores management",
+    "Passed 3 donor audits with no material findings"
+   ]
+  },
+  {
+   "title": "Stores Clerk",
+   "employer": "Nyanza Millers Ltd",
+   "place": "Kisumu",
+   "start": "2015-01",
+   "end": "2017-05",
+   "bullets": [
+    "Bin cards, GRNs, monthly stock take"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Bachelor of Commerce (Procurement & Supply Chain)",
+   "school": "Maseno University",
+   "place": "Maseno",
+   "start": "2016",
+   "end": "2020",
+   "note": "Second Class Honours, Upper Division (part time)"
+  },
+  {
+   "degree": "Diploma in Supplies Management",
+   "school": "Lakeside National Polytechnic",
+   "place": "Kisumu",
+   "start": "2012",
+   "end": "2014",
+   "note": "Credit"
+  },
+  {
+   "degree": "KCSE",
+   "school": "Ringa Hills Boys High School",
+   "place": "Siaya",
+   "start": "2008",
+   "end": "2011",
+   "note": "B-"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Tendering",
+    "Contract management",
+    "IFMIS",
+    "Negotiation",
+    "Inventory control",
+    "Report writing"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "English",
+   "level": "Excellent"
+  },
+  {
+   "name": "Kiswahili",
+   "level": "Excellent"
+  },
+  {
+   "name": "Dholuo",
+   "level": "Fluent"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "CPSP (K) Part III",
+   "issuer": "KASNEB",
+   "date": "2022"
+  },
+  {
+   "name": "Full Member, No. MS/0000",
+   "issuer": "Kenya Institute of Supplies Management",
+   "date": "2022-08"
+  },
+  {
+   "name": "Senior Management Course",
+   "issuer": "Kenya School of Government",
+   "date": "2025-05"
+  }
+ ],
+ "awards": [],
+ "volunteering": [
+  {
+   "title": "Treasurer",
+   "employer": "Manyatta Youth Football Trust",
+   "place": "Kisumu",
+   "start": "2019",
+   "end": "present",
+   "bullets": [
+    "Budgets and kit purchases"
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [
+  [
+   "Date of Birth",
+   "7th June 1993"
+  ],
+  [
+   "Gender",
+   "Male"
+  ],
+  [
+   "ID No.",
+   "Available on request"
+  ]
+ ],
+ "references": "Mr. J. Odhiambo, Director Supply Chain, County Government of Lake Basin; Mrs. A. Chebet, Country Programmes Lead, Tumaini Health Initiative",
+ "words": {
+  "summary": "Career Summary",
+  "experience": "Professional Experience",
+  "education": "Academic & Professional Qualifications",
+  "projects": "Projects",
+  "skills": "Core Competencies",
+  "languages": "Languages",
+  "certificates": "Certifications & Memberships",
+  "awards": "Honours",
+  "volunteering": "Community Service",
+  "interests": "Interests",
+  "contact": "Contacts",
+  "personal": "Bio Data",
+  "references": "Referees",
+  "present": "To date",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "education",
+  "certificates",
+  "skills",
+  "volunteering",
+  "languages",
+  "personal",
+  "references"
+ ]
+}

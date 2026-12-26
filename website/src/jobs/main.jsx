@@ -853,9 +853,10 @@ function Notebook() {
     let active = true;
     const read = () => rpc(session, "overview", { ...initialFilters, view_name: "find", best_match: true, page_start: 0 })
       .then(data => { if (active && !data.waiting) setMarket(data); }).catch(() => {});
-    read();
+    // Several lines fixed in a row are ranked once, after the last.
+    const timer = setTimeout(read, market ? 2500 : 0);
     window.addEventListener("jhm-ranking", read);
-    return () => { active = false; window.removeEventListener("jhm-ranking", read); };
+    return () => { active = false; clearTimeout(timer); window.removeEventListener("jhm-ranking", read); };
   }, [session, wall]);
 
   useEffect(() => {
