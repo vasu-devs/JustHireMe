@@ -15,6 +15,7 @@ const parts = {
 };
 // Finds the words to mark in a line. Without one, nothing is marked.
 export const Marks = createContext(null);
+export const Notes = createContext(null);
 const kinds = Object.keys(parts), plain = text => text.replace(/\s+/g, " ").trim();
 // A press lands where it was aimed: nothing above it folds away until it has.
 const settled = act => setTimeout(act, 180);
@@ -79,6 +80,7 @@ const blankRow = () => ({ id:++made, heading:"", title:"", detail:"", dates:"", 
 const isBlank = row => !headingOf(row) && !row.points.some(point => point.line);
 
 function Part({ kind, value = "", start, save, refuse, emptied }) {
+  const note = useContext(Notes);
   const part = parts[kind], box = useRef(null), written = useRef(value);
   // A part someone just asked for starts with an empty row, ready to type in.
   const [rows, setRows] = useState(() => start && !value.trim() ? [blankRow()] : rowsOf(value, kind)), held = useRef(rows);
@@ -158,6 +160,7 @@ function Part({ kind, value = "", start, save, refuse, emptied }) {
       {row.points.length > 0 && <ul>{row.points.map(({ id, line }, n) => <li key={id}>
         <Line id={id} value={line} marked label={"Line " + (n + 1) + (row.title && " of " + row.title)} hint="What you did, and what changed" max={1200} save={text => setPoint(row.id, id, text)}
           enter={text => text ? below(row.id, id) : erase(row.id, id, true)} erase={() => erase(row.id, id, true)} left={text => text || settled(() => erase(row.id, id))} />
+        {note?.(kind + i, line)}
       </li>)}</ul>}
       <div className="tools" onMouseDown={event => event.preventDefault()}>
         {button("Add a line", () => below(row.id))}

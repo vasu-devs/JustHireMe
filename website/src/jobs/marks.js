@@ -1,6 +1,36 @@
 import { firmness } from "./fit.js";
+import { merge, reasonFor } from "./gist.js";
+import { bestFor, isStretch, shortList } from "./rows.js";
 import { skillDemand } from "./demand.js";
 import { vocabulary } from "./skills.js";
+
+// Start with the same shortlist as For you. Show a sentence once, preferring
+// an actual responsibility over a related tool or a skill used in context.
+export function workExamples({ roles, passed }, place) {
+  const { best } = bestFor(merge(roles), place);
+  const examples = [];
+  for (const role of shortList(best.filter(role => !passed?.has(role.id)))) {
+    const reason = reasonFor(role.job.fit);
+    if (reason) examples.push({ job:role.job, reason, stretch:isStretch(role) });
+  }
+  const order = ({ reason, stretch }) => (stretch ? 4 : 0) +
+    (reason.duty != null ? (reason.activity ? 0 : 1) : reason.transfer ? 2 : 3);
+  const seen = new Set(), connected = examples.some(({ reason }) => !reason.skill);
+  return examples.sort((a, b) => order(a) - order(b)).filter(({ reason }) => {
+    if (connected && reason.skill || seen.has(reason.line) || seen.has(reason.unit)) return false;
+    seen.add(reason.line);
+    seen.add(reason.unit);
+    return true;
+  });
+}
+
+export function markSentence(line) {
+  return text => {
+    const at = text.indexOf(line);
+    if (at < 0) return [];
+    return [{ text:text.slice(0, at) }, { text:line, skill:0 }, { text:text.slice(at + line.length) }].filter(piece => piece.text);
+  };
+}
 
 // Where a résumé says what jobs ask for, so those words can be marked on it.
 const letter = /[\p{L}\p{N}]/u;
