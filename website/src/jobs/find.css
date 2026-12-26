@@ -142,7 +142,7 @@
   .toast { background:#000; border-radius:22px; padding:11px 20px; font:520 15px/1.4 var(--body) }
 
   /* Sheets opened from here: the same letters, the same round corners. */
-  dialog { border-radius:34px; padding:26px 30px } @media (min-height:500px) { dialog.editor { padding-bottom:0 } } dialog::backdrop { background:rgba(255,255,255,.84) }
+  dialog { border-radius:34px; padding:26px 30px } @media (min-height:300px) { dialog:is(.editor, .filter-sheet) { padding-bottom:0 } } dialog::backdrop { background:rgba(255,255,255,.84) }
   dialog { box-shadow:0 30px 90px -30px #00000059, 0 0 0 1px #0000000f }
   dialog input[type=checkbox] { accent-color:#000 } dialog h2 { font:400 27px/1.14 var(--inky); letter-spacing:-.018em }
   dialog :is(input:not([type=checkbox]), textarea, .picker) { border-radius:16px } .sheet-actions button { border-radius:26px; font-weight:560 } .sheet-actions .primary { background:#000; color:#fff }
@@ -162,6 +162,8 @@
     /* However far someone reads, the way out stays under their thumb. */
     .over-head { position:sticky; top:0; z-index:1; margin:-20px -20px 0; padding:20px 20px 10px; background:var(--k) } .over .paper > .over-head + * { margin-top:-10px } .over .paper { padding:20px 20px max(20px, env(safe-area-inset-bottom)) } .over .paper h2 { font-size:23px }
     .over-posting > div { margin-inline:-8px; padding:18px 18px } .over-do .pill { padding:0 19px } .over-do .pill.black { flex:1; text-align:center } .over-do .at { display:none }
+    /* And so does applying. */
+    .over { scroll-padding:90px 0 96px } .over .paper { padding-bottom:0 } .over-do { order:1; position:sticky; bottom:0; z-index:1; margin:0 -20px; padding:10px 20px max(16px, env(safe-area-inset-bottom)); background:var(--k) }
     .over h3 span { display:block; margin:1px 0 0 } .toast { bottom:max(24px, env(safe-area-inset-bottom)) } .did-you { width:max-content }
     dialog { padding:22px 20px }
   }

@@ -57,6 +57,8 @@
 .inside aside h2 { font:820 clamp(36px,3.4vw,66px)/.92 var(--display); display:flex; align-items:center; gap:.24em; margin-bottom:.32em; letter-spacing:-.004em }
 .inside aside .mark { width:.92em; height:auto; font-size:inherit; flex:none }
 .inside aside .mark:not(.employer-icon) { display:none }
+/* On a phone the posting is a screen further down, so your notes say which job they are about. */
+.inside aside .inside-job { display:none }
 
 /* The job reads like a page, not a panel. */
 .inside .paper { background:none; border:0; border-radius:0; padding:6px 0 60px; position:static; max-height:none; overflow:visible; max-width:1000px; margin:0; box-shadow:none; container-type:inline-size }
@@ -90,6 +92,7 @@
   .inside { display:block; min-height:0 }
   .inside aside { position:relative; top:0; max-height:300px; min-height:0; margin-bottom:22px; padding:16px 16px 10px }
   .inside aside h2 { font-size:44px; margin-bottom:8px }
+  .inside aside .inside-job { display:block; margin:0 0 14px; font-size:17px; font-weight:560; line-height:1.3 }
   .inside .paper { padding-bottom:30px }
   .inside .actions .employer-link { flex:1 1 auto; justify-content:center }
   .paper-top .leave span { display:none } .paper-top .leave { width:44px; padding:0; border-radius:50% }

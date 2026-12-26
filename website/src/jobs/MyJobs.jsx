@@ -93,7 +93,7 @@ function Progress({ item, save, remove }) {
     <div className="stages" role="group" aria-label="Where this stands">{stages.map(([key, name]) =>
       <button key={key} aria-pressed={now.stage === key} onClick={() => now.stage === key || change({ stage:key })}>{name}</button>)}</div>
     <label>Follow up on<input type="date" value={now.deadline} onChange={event => change({ deadline:event.target.value })} /></label>
-    <label>Notes<textarea value={now.note} rows={4} maxLength={2500} placeholder="Who you spoke to, what to ask, what’s next"
+    <label>Notes<textarea spellCheck value={now.note} rows={4} maxLength={2500} placeholder="Who you spoke to, what to ask, what’s next"
       onChange={event => change({ note:event.target.value }, true)} onBlur={() => store.current()} /></label>
     <div className="progress-foot">
       <button className="plain" onClick={remove}>Remove from My jobs</button>
@@ -118,7 +118,7 @@ export function MyJobs({ rows, job, choose, Mark, children, save, remove, add, l
       <h2>Nothing saved yet</h2>
       <p>Save a job and it waits here, with your notes, your drafts and the day to follow up.</p>
       <div><button className="primary" onClick={leave}>See who’s hiring</button><button onClick={add}>Add a job from another site</button></div>
-    </div> : <TileWall {...{ lay, Mark, busy }} open={job && { id:job.id, name:job.company }} choose={tile => choose(tile.row)} current={job?.id}
+    </div> : <TileWall {...{ lay, Mark, busy }} open={job && { id:job.id, name:job.company, job:job.title }} choose={tile => choose(tile.row)} current={job?.id}
       label={job && "Your notes on " + job.title}
       aside={job && <Progress key={job.id} item={job.track} save={save} remove={() => remove(job)} />}
       after={() => <div className="wall-after"><button className="plain" onClick={history}>What you did, and when</button></div>}>

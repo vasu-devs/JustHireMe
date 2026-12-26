@@ -74,7 +74,7 @@ export function TrackEditor({ item, close, save, remove, live }) {
       <label>Stage<Picker name="stage" label="Stage" defaultValue={item.stage} options={steps} /></label>
       <label>Follow-up date<input type="date" name="deadline" defaultValue={item.deadline} /></label>
     </div>
-    <label>Notes<textarea name="note" defaultValue={item.note} rows={3} maxLength={2500} placeholder="What’s the next step?" /></label>
+    <label>Notes<textarea spellCheck name="note" defaultValue={item.note} rows={3} maxLength={2500} placeholder="What’s the next step?" /></label>
     <p>{item.sample ? "This example disappears when you create a profile." : "For your own records. This won’t send an application or change an employer’s decision."}</p>
     {(item.kept || item.id && !item.linked) && <button type="button" className="plain danger" onClick={() => setConfirm(true)}>Remove from pipeline</button>}
   </Sheet>;

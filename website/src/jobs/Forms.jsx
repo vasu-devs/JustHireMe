@@ -9,6 +9,8 @@ import { rpc, sendCode, verifyCode } from "./api.js";
 export const workplaces = ["Remote", "Hybrid", "On-site"];
 export const commitments = ["Full-time", "Part-time", "Contract", "Internship", "Temporary", "Other"];
 
+const byFinger = () => matchMedia("(pointer:coarse)").matches, typed = "input:not([type=checkbox], [type=file], [type=hidden])";
+
 export function Sheet({ title, close, submit, action, secondary, children, className = "", editor = false, changed, focusField, focusText }) {
   const dialog = useRef(null);
   const original = useRef("");
@@ -25,6 +27,7 @@ export function Sheet({ title, close, submit, action, secondary, children, class
   useEffect(() => {
     const element = dialog.current;
     if (editor) original.current = JSON.stringify([...new FormData(element.querySelector("form"))]);
+    if (editor && byFinger()) element.querySelectorAll(typed).forEach(input => { input.enterKeyHint = "done"; });
     element.showModal();
     const field = focusField && element.querySelector("form").elements.namedItem(focusField);
     if (field) {
@@ -61,6 +64,13 @@ export function Sheet({ title, close, submit, action, secondary, children, class
     }
   }
 
+  // On a phone's keyboard, Return means this line is done, not the whole form.
+  function finished(event) {
+    if (!editor || event.key !== "Enter" || event.defaultPrevented || !byFinger() || !event.target.matches(typed)) return;
+    event.preventDefault();
+    event.target.blur();
+  }
+
   return <>
     <dialog className={editor ? "editor " + className : className} ref={dialog} aria-labelledby={titleId}
       onPointerDown={event => { startedOutside.current = event.button === 0 && outside(event); }}
@@ -71,7 +81,7 @@ export function Sheet({ title, close, submit, action, secondary, children, class
         startedOutside.current = false;
       }}
       onCancel={event => { event.preventDefault(); requestClose(); }}>
-      <form onSubmit={handleSubmit} autoComplete="off" spellCheck={false}>
+      <form onSubmit={handleSubmit} autoComplete="off" onKeyDown={finished}>
         <div className="row">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="plain close" aria-label="Close" disabled={busy} onClick={requestClose}>×</button>
@@ -204,7 +214,7 @@ function EntryFields({ field, value }) {
               title="Remove entry" onClick={() => remove(index)}><Icon name="trash" /></button>
           </div>
         </div>
-        <textarea id={"entry-" + id} name={index ? field + "-" + index : field} rows={Math.min(12, Math.max(3, text.split("\n").length + 1))} defaultValue={text}
+        <textarea spellCheck id={"entry-" + id} name={index ? field + "-" + index : field} rows={Math.min(12, Math.max(3, text.split("\n").length + 1))} defaultValue={text}
           placeholder={{ projects:"Bookshop checkout\n• Built the payment flow with Stripe", experience:"Designer · Acme · Mar 2022 – Present\n• What you did and what changed",
             education:"BSc Statistics · Fergusson College · 2020 – 2023" }[field] || "Name · Issuer · Year"} />
       </div>
@@ -277,13 +287,13 @@ function SectionEditor({ focusField, focusText, profile, close, submit }) {
     close={close} action="Save on this device" submit={save}>
     {sections[field] && <EntryFields field={field} value={profile[field]} />}
     {field === "introduction" && <label>Introduction
-      <textarea name="introduction" maxLength={1800} rows={6} defaultValue={profile.introduction} />
+      <textarea spellCheck name="introduction" maxLength={1800} rows={6} defaultValue={profile.introduction} />
     </label>}
     {field === "skills" && <SkillFields value={profile.skills} />}
     {field === "goal" && <>
       <label>Target role<input name="goal" maxLength={120} defaultValue={profile.goal} /></label>
       <Preferences profile={profile} session={{ live:true }} />
-      <label>Years of relevant experience (optional)<input name="years" type="number" min="0" max="80" step="0.5" defaultValue={profile.years} /></label>
+      <label>Years of relevant experience (optional)<input name="years" type="number" inputMode="decimal" min="0" max="80" step="0.5" defaultValue={profile.years} /></label>
     </>}
   </Sheet>;
 }
@@ -297,28 +307,28 @@ export function ProfileEditor({ session, profile, close, submit, remove, importe
   const action = quick && session.live && !fromProfile ? "Save & see matches" : session.device ? "Save on this device" : "Save profile";
   const more = <>
     {session.live && <>
-      <label>Work experience<textarea name="experience" maxLength={entryLimit} rows={6}
+      <label>Work experience<textarea spellCheck name="experience" maxLength={entryLimit} rows={6}
         defaultValue={profile?.experience} placeholder={"Designer · Acme · Mar 2022 – Present\n• What you did and what changed\n\nLeave a blank line between jobs"} /></label>
-      <label>Projects<textarea name="projects" maxLength={entryLimit} rows={4}
+      <label>Projects<textarea spellCheck name="projects" maxLength={entryLimit} rows={4}
         defaultValue={profile?.projects} placeholder={"Bookshop checkout\n• Built the payment flow with Stripe"} /></label>
       <details className="resume-review"><summary>Education, certifications and achievements</summary>
         {["education", "certificates", "awards"].map((key, i) => <label key={key}>
           {["Education", "Certifications", "Achievements"][i]}
-          <textarea name={key} maxLength={entryLimit} rows={3} defaultValue={profile?.[key]} /></label>)}
+          <textarea spellCheck name={key} maxLength={entryLimit} rows={3} defaultValue={profile?.[key]} /></label>)}
       </details>
     </>}
     {session.device && !session.live && ["experience", "education", "certificates", "awards"].map(key =>
       <input key={key} type="hidden" name={key} value={profile?.[key] || ""} />)}
     {session.device && !session.live && profile?.years && <input type="hidden" name="years" value={profile.years} />}
-    <label>Introduction<textarea name="introduction" maxLength={1800} rows={4} defaultValue={profile?.introduction}
+    <label>Introduction<textarea spellCheck name="introduction" maxLength={1800} rows={4} defaultValue={profile?.introduction}
       placeholder="Describe a project or achievement you’d like to share." /></label>
-    {session.device && !session.live && <label>Projects<textarea name="projects" maxLength={entryLimit} rows={4}
+    {session.device && !session.live && <label>Projects<textarea spellCheck name="projects" maxLength={entryLimit} rows={4}
       defaultValue={profile?.projects} placeholder="One project per line. Include the skills you used and what changed." /></label>}
     {session.live && <div className="pair">
-      <label>Your email for documents<input type="email" name="email" maxLength={254} defaultValue={profile?.email} /></label>
-      <label>Your phone (optional)<input type="tel" name="phone" maxLength={40} defaultValue={profile?.phone} /></label>
+      <label>Your email for documents<input type="email" name="email" autoComplete="email" spellCheck={false} maxLength={254} defaultValue={profile?.email} /></label>
+      <label>Your phone (optional)<input type="tel" name="phone" autoComplete="tel" maxLength={40} defaultValue={profile?.phone} /></label>
     </div>}
-    <label>Résumé or portfolio link<input type="url" name="portfolio" maxLength={500} pattern="https://.+" placeholder="https://"
+    <label>Résumé or portfolio link<input type="url" name="portfolio" spellCheck={false} maxLength={500} pattern="https://.+" placeholder="https://"
       defaultValue={profile?.portfolio} /></label>
   </>;
   return <Sheet editor title={title} className="profile-sheet" focusField={focusField} close={close} action={action} submit={submit}>
@@ -328,16 +338,16 @@ export function ProfileEditor({ session, profile, close, submit, remove, importe
       <p>{session.device ? "Your profile and board activity stay in this browser, including drafts. Anyone using this browser profile can see them." : session.demo ? "Try the sample profile. Changes last until you reload." :
         "Your profile is private. You decide what to include in each application."}</p>}
     <div className="pair">
-      <label>Full name<input name="full_name" required maxLength={100} autoComplete={session.demo ? "off" : "name"}
+      <label>Full name<input name="full_name" required maxLength={100} autoComplete={session.demo && !session.device ? "off" : "name"} spellCheck={false}
         defaultValue={profile?.full_name} /></label>
       <label>Target role<input name="goal" maxLength={120} defaultValue={profile?.goal} placeholder="e.g. Designer" /></label>
     </div>
     <Preferences profile={profile} session={session} custom={session.live} />
-    {session.live && <label>Years of relevant experience (optional)<input name="years" type="number" min="0" max="80" step="0.5" defaultValue={profile?.years} /></label>}
+    {session.live && <label>Years of relevant experience (optional)<input name="years" type="number" inputMode="decimal" min="0" max="80" step="0.5" defaultValue={profile?.years} /></label>}
     {!quick && more}
     <label>Skills{quick ?
-      <textarea name="skills" rows={3} maxLength={skillsLength} defaultValue={profile.skills} placeholder="Separated by commas" /> :
-      <input name="skills" maxLength={skillsLength} defaultValue={profile?.skills} placeholder="Separated by commas" />}</label>
+      <textarea name="skills" spellCheck={false} rows={3} maxLength={skillsLength} defaultValue={profile.skills} placeholder="Separated by commas" /> :
+      <input name="skills" spellCheck={false} maxLength={skillsLength} defaultValue={profile?.skills} placeholder="Separated by commas" />}</label>
     {quick ? <details className="resume-review">
       <summary>Experience and preferences</summary>
       {more}
@@ -358,9 +368,9 @@ function Apply({ job, session, profile, close, submit }) {
       action={session.demo ? "Submit demo application" : "Send application"} secondary="Save draft">
       <strong>{job.title}</strong>
       {draft && draft.revision !== job.revision && <p role="alert">This job changed since you saved this draft. Check the current details before sending.</p>}
-      <label>Your name<input name="full_name" required autoComplete={session.demo ? "off" : "name"} maxLength={100}
+      <label>Your name<input name="full_name" required autoComplete={session.demo && !session.device ? "off" : "name"} spellCheck={false} maxLength={100}
         defaultValue={draft?.full_name ?? profile?.full_name ?? ""} /></label>
-      <label>Application note<textarea name="message" rows={7} required minLength={10} maxLength={4000}
+      <label>Application note<textarea spellCheck name="message" rows={7} required minLength={10} maxLength={4000}
         value={message} onChange={e => setMessage(e.target.value)}
         placeholder="Introduce yourself and include any relevant work or résumé links." /></label>
       {profile && !message && <button type="button" onClick={() => setMessage(letter)}>Write from my profile</button>}

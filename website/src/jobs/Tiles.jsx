@@ -116,6 +116,7 @@ export function TileWall({ lay, open, choose, Mark, label, aside, children, afte
     {open && <div className="inside" style={{ "--back":colour.back, "--text":colour.text }}>
       <aside ref={side} aria-label={label} style={wall && { maxHeight:phone ? undefined : wall.columnHeight }}>
         <h2><Mark company={open.name} />{open.name}</h2>
+        {open.job && <p className="inside-job">{open.job}</p>}
         {aside}
       </aside>
       {children}

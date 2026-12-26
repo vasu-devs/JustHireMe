@@ -128,7 +128,7 @@ export function Writer({ board, role, kind, close, save, remove }) {
       {!dm && <button type="button" onClick={() => window.print()}>Print</button>}
     </div>
     {error && <p role="alert">{error}</p>}
-    {editing ? <label>{mail || dm ? "Message" : "Document text"}<textarea aria-label="Document text" rows={dm ? 5 : mail ? 9 : 14}
+    {editing ? <label>{mail || dm ? "Message" : "Document text"}<textarea spellCheck aria-label="Document text" rows={dm ? 5 : mail ? 9 : 14}
       name="text" value={text} required maxLength={40000} onChange={e => setText(e.target.value)} /></label> :
       <><input type="hidden" name="text" value={text}/><DraftPreview kind={kind} text={text}/></>}
     {dm && <small>{Array.from(text).length} characters</small>}

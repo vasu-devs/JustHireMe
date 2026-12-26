@@ -4,6 +4,7 @@
 .writing-actions strong { margin-right:auto; overflow-wrap:anywhere }
 .writing-mode button { font-size:15px; padding:6px 11px; min-height:36px }
 .writing-mode .plain { color:var(--accent); padding:4px 0; text-align:left; min-height:32px }
+@media(pointer:coarse) { .writing-mode button, .writing-mode .plain { min-height:44px } }
 .writing-mode .forget-key { justify-self:start; font-size:14px; font-weight:400; text-decoration:underline }
 .writing-mode p { color:var(--copy); font-size:15px; margin:0 }
 .writing-mode [role=alert] { color:#943c35 }

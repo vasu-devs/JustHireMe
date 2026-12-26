@@ -15,7 +15,7 @@ import { configured, readSession, rpc, signOut, storeSession } from "./api.js";
 import { CandidateSheet, ProfileEditor, PostRole, Sheet, SignIn } from "./Forms.jsx";
 import { ActiveFilters, Compare, Icon, initialFilters, SavedSearches, Search, StreetHeading } from "./Discovery.jsx";
 import { Blank, Board } from "./Board.jsx";
-import { BlankRows, Front, Seek, Welcome } from "./Front.jsx";
+import { BlankRows, Front, machine, Seek, Welcome } from "./Front.jsx";
 import { bestFor, enoughFor, shownIn, topicRows } from "./rows.js";
 import { DidYouSend, Opened, Places } from "./Opened.jsx";
 import { Logo, hop } from "./Logo.jsx";
@@ -44,7 +44,13 @@ import "./front.css";
 const device = document.documentElement.hasAttribute("data-demo");
 const demo = device || new URLSearchParams(location.search).get("demo") === "1";
 const live = device && location.protocol !== "file:" && new URLSearchParams(location.search).get("demo") !== "1";
-if (live) document.documentElement.dataset.live = "";
+if (live) {
+  const page = document.documentElement;
+  page.dataset.live = "";
+  page.toggleAttribute("data-touch", matchMedia("(pointer:coarse)").matches);
+  addEventListener("pointerdown", event => page.toggleAttribute("data-touch", event.pointerType === "touch"), true);
+  addEventListener("keydown", event => { if (/^(Tab|Arrow)/.test(event.key)) page.removeAttribute("data-touch"); }, true);
+}
 // Leave the connection to the board before installing the offline package.
 async function prepareOffline() {
   if (!import.meta.env.PROD || !live || !("serviceWorker" in navigator) || navigator.onLine === false) return;
@@ -125,7 +131,11 @@ function ActionList({ label, children, compact }) {
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
+    // Going back leaves the menu behind too.
+    const left = () => setExpanded(false);
+    window.addEventListener("popstate", left);
     return () => {
+      window.removeEventListener("popstate", left);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
@@ -1576,7 +1586,7 @@ function Notebook() {
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !compared ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
     silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
-  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this computer." : near ? "The more colour, the better it fits. Your résumé never leaves this computer." : "New jobs arrive every day. Here is everything that’s open." :
+  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this " + machine + "." : near ? "The more colour, the better it fits. Your résumé never leaves this " + machine + "." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
   const arrived = roles?.length || jobs && (checked || session.catalog.failed);
   const others = mentioned > 0 && <button className={"pill " + (roles?.length ? "soft" : "black")} onClick={() => filterBy({ wide:true })}>Show {mentioned.toLocaleString()} {roles?.length ? "more " : ""}{silent === "pay" ? "that don’t say what they pay" : silent === "years" ? "that don’t say how much experience they want" : roles?.length ? "that only mention it" : mentioned === 1 ? "that mentions it" : "that mention it"}</button>;
