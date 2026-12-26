@@ -1,0 +1,205 @@
+{
+ "id": "f-es-hotel-01",
+ "about": "Spanish hotel receptionist in Spanish, seasonal jobs, functional mixed with history",
+ "lang": "es",
+ "name": "Lucía Ferrándiz Robledo",
+ "headline": "Recepcionista de hotel",
+ "email": "lucia.ferrandiz@example.org",
+ "phone": "+34 600 000 517",
+ "place": {
+  "city": "Málaga",
+  "country": "Spain",
+  "printed": "Málaga (Teatinos)",
+  "also": [
+   "Malaga"
+  ]
+ },
+ "links": [],
+ "summary": "Recepcionista con 6 temporadas en la Costa del Sol. Me gusta el trato con el huésped y no me agobio con un autocar entero en el mostrador.",
+ "experience": [
+  {
+   "title": "Jefa de turno de recepción",
+   "employer": "Hotel Mirador de la Caleta",
+   "place": "Torremolinos",
+   "start": "2025-03",
+   "end": "present",
+   "bullets": [
+    "Coordino a 4 recepcionistas en turno de tarde",
+    "Gestión de overbooking y reclamaciones",
+    "Subimos la nota de «atención en recepción» de 8,1 a 9,0"
+   ]
+  },
+  {
+   "title": "Recepcionista",
+   "employer": "Aparthotel Las Jábegas",
+   "place": "Fuengirola",
+   "start": "2022-04",
+   "end": "2025-02",
+   "bullets": [
+    "Check-in / check-out (unas 120 llegadas en sábados de agosto)",
+    "Cierre de caja",
+    "Venta de excursiones"
+   ]
+  },
+  {
+   "title": "Recepcionista (temporada)",
+   "employer": "Hostal La Buganvilla",
+   "place": "Nerja",
+   "start": "2021-05",
+   "end": "2021-10",
+   "bullets": [
+    "Reservas por teléfono y correo"
+   ]
+  },
+  {
+   "title": "Camarera de sala",
+   "employer": "Restaurante El Espetón de Curro",
+   "place": "Málaga",
+   "start": "2019-06",
+   "end": "2020-03",
+   "bullets": [
+    "Terraza y comedor"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Técnico Superior en Gestión de Alojamientos Turísticos",
+   "school": "IES Bahía de Gibralfaro",
+   "place": "Málaga",
+   "start": "2019",
+   "end": "2021",
+   "note": "Nota media: 8,6"
+  },
+  {
+   "degree": "Bachillerato de Humanidades",
+   "school": "IES Sierra Bermeja Alta",
+   "place": "Estepona",
+   "start": "2017",
+   "end": "2019",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Opera PMS",
+    "Mews",
+    "Booking Extranet",
+    "Excel",
+    "Protocolo",
+    "Primeros auxilios"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Español",
+   "level": "Nativo"
+  },
+  {
+   "name": "Inglés",
+   "level": "C1"
+  },
+  {
+   "name": "Alemán",
+   "level": "B2"
+  },
+  {
+   "name": "Francés",
+   "level": "A2"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Goethe-Zertifikat B2",
+   "issuer": "Goethe-Institut",
+   "date": "2023-06"
+  },
+  {
+   "name": "Manipulador de alimentos",
+   "issuer": "Formación Axarquía",
+   "date": "2019"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Empleada del año",
+   "issuer": "Aparthotel Las Jábegas",
+   "date": "2023"
+  }
+ ],
+ "volunteering": [],
+ "interests": [
+  "Senderismo",
+  "Baile flamenco"
+ ],
+ "personal": [
+  [
+   "Fecha de nacimiento",
+   "14/02/2001"
+  ],
+  [
+   "Carné de conducir",
+   "B, coche propio"
+  ]
+ ],
+ "references": "",
+ "words": {
+  "summary": "Perfil",
+  "experience": "Experiencia laboral",
+  "education": "Formación académica",
+  "projects": "Proyectos",
+  "skills": "Competencias",
+  "languages": "Idiomas",
+  "certificates": "Cursos",
+  "awards": "Reconocimientos",
+  "volunteering": "Voluntariado",
+  "interests": "Aficiones",
+  "contact": "Contacto",
+  "personal": "Datos personales",
+  "references": "Referencias",
+  "present": "actualidad",
+  "months": [
+   "ene",
+   "feb",
+   "mar",
+   "abr",
+   "may",
+   "jun",
+   "jul",
+   "ago",
+   "sep",
+   "oct",
+   "nov",
+   "dic"
+  ],
+  "monthsLong": [
+   "enero",
+   "febrero",
+   "marzo",
+   "abril",
+   "mayo",
+   "junio",
+   "julio",
+   "agosto",
+   "septiembre",
+   "octubre",
+   "noviembre",
+   "diciembre"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "education",
+  "languages",
+  "skills",
+  "certificates",
+  "awards",
+  "interests",
+  "personal"
+ ]
+}

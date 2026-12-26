@@ -65,8 +65,7 @@ button, a { font: inherit; }
   gap: 18px;
   padding: 12px clamp(18px, 4vw, 54px);
   border-bottom: 1px solid var(--line);
-  background: rgba(244, 243, 238, 0.9);
-  backdrop-filter: blur(18px);
+  background: var(--paper);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset;
 }
 
@@ -79,7 +78,7 @@ button, a { font: inherit; }
   min-width: max-content;
 }
 
-.logo-mark { width: 32px; height: 32px; flex: 0 0 auto; }
+.wordmark { width: min(150px, 38vw); height: auto; display: block; }
 .icon { width: 16px; height: 16px; flex: 0 0 auto; }
 
 nav {
@@ -106,6 +105,9 @@ nav a, .header-link {
 }
 
 nav a:hover, .header-link:hover { background: var(--card); color: var(--ink); }
+
+.header-link.board-link { background: var(--ink); color: var(--paper); }
+.header-link.board-link:hover { background: var(--ink-2); }
 
 .support-link {
   background: var(--yellow-soft);
@@ -485,7 +487,7 @@ p {
   border-radius: 16px;
   border: 1px solid rgba(31, 26, 20, 0.1);
   background: var(--card);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  box-shadow: 0 24px 44px -24px rgba(31, 26, 20, 0.24);
 }
 
 .device-chrome {
@@ -515,12 +517,6 @@ p {
   object-fit: cover;
   object-position: top;
 }
-
-.tone-frame-pink { box-shadow: 0 30px 60px -28px rgba(138, 61, 82, 0.38); }
-.tone-frame-orange { box-shadow: 0 30px 60px -28px rgba(140, 74, 28, 0.34); }
-.tone-frame-green { box-shadow: 0 30px 60px -28px rgba(63, 98, 50, 0.32); }
-.tone-frame-purple { box-shadow: 0 30px 60px -28px rgba(83, 61, 128, 0.34); }
-.tone-frame-blue { box-shadow: 0 30px 60px -28px rgba(46, 79, 126, 0.32); }
 
 .hero-visual {
   position: relative;
@@ -742,10 +738,10 @@ p {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: var(--ink);
+  background: var(--orange-soft);
 }
 
-.intel-hub-icon .logo-mark { width: 26px; height: 26px; }
+.intel-hub-icon .logo-mark { width: 32px; height: 32px; }
 
 .intel-hub strong {
   display: block;
@@ -944,6 +940,16 @@ p {
 .feedback-card select {
   min-height: 42px;
   padding: 0 11px;
+}
+
+.feedback-card select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%234a463e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  cursor: pointer;
 }
 
 .feedback-card textarea {
@@ -1154,6 +1160,11 @@ footer {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (min-width: 761px) and (max-width: 1320px) {
+  .site-header { flex-wrap: wrap; gap: 10px; }
+  .site-header nav { order: 3; flex-basis: 100%; }
+}
+
 @media (max-width: 1080px) {
   .hero, .split { grid-template-columns: 1fr; }
   .hero-copy { max-width: 780px; }
@@ -1173,8 +1184,9 @@ footer {
   .site-header { align-items: center; gap: 8px; padding-inline: 16px; }
   nav { display: none; }
   .header-actions { gap: 4px; }
+  .header-link.board-link { min-height: 38px; padding-inline: 12px; font-size: 13px; }
   .header-link { font-size: 11px; padding: 6px 8px; gap: 4px; }
-  .header-link span { display: none; }
+  .header-link .icon + span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .hero { min-height: auto; padding-top: 34px; }
   .metric-strip { grid-template-columns: 1fr; }
   .ledger-2col, .ledger-4col { grid-template-columns: 1fr; }
@@ -1193,7 +1205,8 @@ footer {
 }
 
 @media (max-width: 480px) {
-  .brand span { display: none; }
+  .site-header .brand { min-width: 0; }
+  .site-header .wordmark { max-width: 100%; }
   .hide-mobile { display: none !important; }
   .header-link { padding-inline: 8px; }
   .hero-actions, .button, .platform-button { width: 100%; }
@@ -1201,6 +1214,11 @@ footer {
   .feedback-actions .button { width: 100%; }
   .metric-strip strong { font-size: 24px; }
   h1 { font-size: clamp(44px, 15vw, 70px); }
+}
+
+@media (max-width: 365px) {
+  .header-actions { gap: 0; }
+  .header-link { padding-inline: 5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

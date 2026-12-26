@@ -1,0 +1,22 @@
+{"id":"de-ingenieur-01","about":"German mechanical engineer: German headings and months, umlauts, Werkstudent overlapping studies, personal data block","lang":"de","name":"Jonas Brinkmann","headline":"Entwicklungsingenieur Maschinenbau","email":"j.brinkmann@example.com","phone":"+49 151 0000 4738",
+"place":{"city":"Nürnberg","country":"Germany","printed":"90459 Nürnberg","also":["Nuremberg","Nuernberg"]},"links":["linkedin.com/in/jonas-brinkmann-example","xing.example.com/profile/Jonas_Brinkmann"],
+"summary":"Entwicklungsingenieur mit 6 Jahren Berufserfahrung seit dem Studienabschluss in der Konstruktion von Pumpen und Ventilen. Schwerpunkte: FEM-Berechnung, Serienanlauf und Zusammenarbeit mit Lieferanten.",
+"experience":[
+{"title":"Entwicklungsingenieur / Projektleiter","employer":"Falkner & Sohn Pumpentechnik GmbH & Co. KG","place":"Nürnberg","start":"2023-03","end":"present","bullets":["Leitung der Neuentwicklung einer Kreiselpumpenbaureihe (5 Baugrößen) vom Lastenheft bis zum SOP","Reduzierung der Herstellkosten um 14 % durch Gleichteilestrategie","Budgetverantwortung: 620.000 €","FMEA-Moderation"]},
+{"title":"Konstrukteur","employer":"Riedl Ventilwerke AG","place":"Fürth","start":"2020-10","end":"2023-02","bullets":["3D-Konstruktion und Zeichnungsableitung in Siemens NX","Festigkeitsnachweise nach AD 2000","Betreuung von 2 Werkstudenten"]},
+{"title":"Werkstudent Versuch","employer":"Riedl Ventilwerke AG","place":"Fürth","start":"2018-04","end":"2020-03","bullets":["Aufbau eines Prüfstands für Dauerlaufversuche, Auswertung in MATLAB"]}],
+"education":[
+{"degree":"M.Sc. Maschinenbau, Vertiefung Strömungsmechanik","school":"Friedrich-Alexander-Universität Erlangen-Nürnberg","place":"Erlangen","start":"2018-04","end":"2020-09","note":"Note 1,7"},
+{"degree":"B.Eng. Maschinenbau","school":"Technische Hochschule Ansbach-West","place":"Ansbach","start":"2014-10","end":"2018-03","note":"Note 2,1"},
+{"degree":"Abitur","school":"Lindenhof-Gymnasium","place":"Bamberg","start":"2006","end":"2014","note":""}],
+"projects":[{"name":"Masterarbeit: Kavitationsverhalten von Laufrädern bei Teillast","link":"","date":"2020","bullets":["CFD-Simulation in ANSYS CFX und Validierung am Prüfstand"]}],
+"skills":[{"label":"CAD/CAE","items":["Siemens NX","SolidWorks","ANSYS (Mechanical, CFX)","Teamcenter"]},{"label":"Programmierung","items":["MATLAB","Python","VBA"]},{"label":"Methoden","items":["FMEA","GD&T","Wertanalyse"]}],
+"languages":[{"name":"Deutsch","level":"Muttersprache"},{"name":"Englisch","level":"C1"},{"name":"Spanisch","level":"A2"}],
+"certificates":[{"name":"Projektmanagement-Fachmann (GPM) Level D","issuer":"GPM","date":"2024-02"}],
+"awards":[],
+"volunteering":[{"title":"Jugendbetreuer","employer":"Technikclub Zahnrad e.V.","place":"Nürnberg","start":"2016","end":"present","bullets":[]}],
+"interests":["Rennrad","3D-Druck"],
+"personal":[["Geburtsdatum","17.08.1995"],["Geburtsort","Bamberg"],["Staatsangehörigkeit","deutsch"],["Führerschein","Klasse B"]],
+"references":"",
+"words":{"experience":"Berufserfahrung","education":"Ausbildung","projects":"Abschlussarbeit","skills":"EDV-Kenntnisse","languages":"Sprachen","certificates":"Weiterbildung","awards":"Auszeichnungen","volunteering":"Ehrenamt","interests":"Interessen","summary":"Kurzprofil","contact":"Kontakt","personal":"Persönliche Daten","references":"Referenzen","present":"heute","months":["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"],"monthsLong":["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"]},
+"order":["personal","summary","experience","education","projects","certificates","skills","languages","volunteering","interests"]}

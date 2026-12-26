@@ -1,26 +1,21 @@
-User-agent: GPTBot
-Disallow: /
-
+# Public pages are available to search engines and answer engines.
+User-agent: *
+User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
-Disallow: /
-
-User-agent: CCBot
-Disallow: /
-
-User-agent: ClaudeBot
-Disallow: /
-
+User-agent: Claude-SearchBot
 User-agent: Claude-User
-Disallow: /
-
 User-agent: PerplexityBot
-Disallow: /
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /*?demo=
 
+# Retain the separate opt-out for general-purpose training crawlers.
+User-agent: GPTBot
+User-agent: CCBot
+User-agent: ClaudeBot
 User-agent: Amazonbot
-Disallow: /
-
 User-agent: Bytespider
 Disallow: /
 
-User-agent: *
-Allow: /
+Sitemap: https://justhireme.ai/sitemap.xml

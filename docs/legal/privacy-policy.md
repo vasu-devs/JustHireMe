@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** 2026-05-29
+**Effective date:** 2026-12-24
 **Applies to:** the JustHireMe desktop application ("the Software") and the JustHireMe website/download pages ("the Site").
 
 > This Privacy Policy reflects how JustHireMe handles data today and is not a substitute for professional legal advice.
@@ -62,7 +62,7 @@ You can object to legitimate-interest processing; because Site analytics are ano
 
 ## 7. Sub-processors / service providers
 
-The Site relies on a small set of providers to function: **Vercel** (static/edge hosting), **Upstash Redis** (view/download counters), and **GitHub** (release hosting and the feedback issue tracker). These providers process data on our behalf under their own terms and privacy/security programs.
+The Site relies on a small set of providers to function: **Vercel** (static/edge hosting), **Neon** (submissions, waitlists and view/download counters), **Upstash** and **Supabase** (earlier records of the same kind, being retired), and **GitHub** (release hosting and the feedback issue tracker). These providers process data on our behalf under their own terms and privacy/security programs.
 
 ## 8. International transfers
 

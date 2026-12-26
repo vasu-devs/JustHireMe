@@ -1,0 +1,17 @@
+Ana Souza
+Lead engineer at a small agency
+São Paulo, Brazil
+ana@example.org
+
+Experience
+Lead Engineer, Pixel Agency (2020 – 2024)
+Lead a team of five and own the hosting budget.
+Moved 30 client sites from cPanel to AWS.
+Support Engineer, HostBR (2017–2020)
+Answered 40 tickets a day.
+Design Manager
+Loja
+2015-2017
+Ran a team of three designers.
+Publications
+Souza A. Faster builds for small teams. DevConf 2022.

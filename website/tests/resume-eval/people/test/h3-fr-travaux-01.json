@@ -1,0 +1,197 @@
+{
+ "id": "h3-fr-travaux-01",
+ "about": "French site manager: dotted month abbreviations, apprenticeship overlapping studies, degree with commas, title with parentheses, apostrophes, surname with space and hyphen",
+ "lang": "fr",
+ "name": "Clément Le Goff-Marchal",
+ "headline": "Conducteur de travaux principal",
+ "email": "clement.legoff@example.org",
+ "phone": "06 39 98 41 27",
+ "place": {
+  "city": "Nantes",
+  "country": "France",
+  "printed": "44200 Nantes",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/clement-lgm-example"
+ ],
+ "summary": "10 ans dans le bâtiment, du chantier de rénovation au programme de logements neufs. J'aime les plannings tenus et les réunions courtes.",
+ "experience": [
+  {
+   "title": "Conducteur de travaux principal (gros œuvre)",
+   "employer": "Bâti-Loire Construction",
+   "place": "Saint-Herblain",
+   "start": "2022-01",
+   "end": "present",
+   "bullets": [
+    "Pilotage de 3 opérations en parallèle, jusqu'à 74 logements pour la plus grosse",
+    "Budget travaux : 9,8 M€ sur la résidence des Salorges",
+    "Encadrement de 2 conducteurs de travaux et d'un chef de chantier",
+    "Zéro accident avec arrêt depuis 2023"
+   ]
+  },
+  {
+   "title": "Conducteur de travaux",
+   "employer": "Entreprise Kerbrat & Fils",
+   "place": "Vannes",
+   "start": "2018-09",
+   "end": "2021-12",
+   "bullets": [
+    "Réhabilitation d'écoles et de gymnases en site occupé, souvent pendant les vacances scolaires pour limiter la gêne",
+    "Consultation des sous-traitants, métrés, situations de travaux mensuelles.",
+    "Levée des réserves"
+   ]
+  },
+  {
+   "title": "Assistant chef de chantier (alternance)",
+   "employer": "Armor Rénovation",
+   "place": "Rennes",
+   "start": "2016-09",
+   "end": "2018-08",
+   "bullets": [
+    "Implantation, suivi des approvisionnements"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Licence professionnelle Bâtiment et construction, parcours conduite de travaux",
+   "school": "IUT de Rennes",
+   "place": "Rennes",
+   "start": "2017",
+   "end": "2018",
+   "note": ""
+  },
+  {
+   "degree": "BTS Bâtiment",
+   "school": "Lycée Pierre-Mendès-Ouest",
+   "place": "Rennes",
+   "start": "2015",
+   "end": "2017",
+   "note": ""
+  },
+  {
+   "degree": "Baccalauréat STI2D, mention assez bien",
+   "school": "Lycée de la Vilaine",
+   "place": "Redon",
+   "start": "2015",
+   "end": "2015",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Logiciels",
+   "items": [
+    "AutoCAD",
+    "Revit (notions)",
+    "MS Project",
+    "Excel"
+   ]
+  },
+  {
+   "label": "Technique",
+   "items": [
+    "lecture de plans",
+    "RE2020",
+    "CACES R482 (catégories A, C1)",
+    "SST"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Français",
+   "level": "langue maternelle"
+  },
+  {
+   "name": "Anglais",
+   "level": "B1 – usage professionnel limité"
+  },
+  {
+   "name": "Breton",
+   "level": "notions"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Habilitation électrique B0-H0V",
+   "issuer": "Apave",
+   "date": "2024-05"
+  }
+ ],
+ "awards": [],
+ "volunteering": [
+  {
+   "title": "Bénévole charpente",
+   "employer": "Association Les Vieux Gréements de Trentemoult",
+   "place": "Rezé",
+   "start": "2023-04",
+   "end": "present",
+   "bullets": [
+    "Restauration d'une toue de Loire"
+   ]
+  }
+ ],
+ "interests": [
+  "voile",
+  "rugby (entraîneur des U12)"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Parcours professionnel",
+  "education": "Formation",
+  "projects": "Réalisations",
+  "skills": "Compétences",
+  "languages": "Langues",
+  "certificates": "Habilitations",
+  "awards": "Distinctions",
+  "volunteering": "Engagement associatif",
+  "interests": "Centres d'intérêt",
+  "summary": "Profil",
+  "contact": "Coordonnées",
+  "personal": "Informations personnelles",
+  "references": "Références",
+  "present": "aujourd'hui",
+  "months": [
+   "janv.",
+   "févr.",
+   "mars",
+   "avr.",
+   "mai",
+   "juin",
+   "juil.",
+   "août",
+   "sept.",
+   "oct.",
+   "nov.",
+   "déc."
+  ],
+  "monthsLong": [
+   "janvier",
+   "février",
+   "mars",
+   "avril",
+   "mai",
+   "juin",
+   "juillet",
+   "août",
+   "septembre",
+   "octobre",
+   "novembre",
+   "décembre"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "education",
+  "skills",
+  "certificates",
+  "languages",
+  "volunteering",
+  "interests"
+ ]
+}

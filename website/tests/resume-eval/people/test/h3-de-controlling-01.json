@@ -1,0 +1,189 @@
+{
+ "id": "h3-de-controlling-01",
+ "about": "German controller: degrees with commas, 'seit'-style current job, title with comma, parental leave inside a job, bullets containing years and colons, project and scholarship",
+ "lang": "de",
+ "name": "Sophie Charlotte Achterberg",
+ "headline": "Senior Controllerin",
+ "email": "sc.achterberg@example.com",
+ "phone": "+49 (0)40 5550 8813",
+ "place": {
+  "city": "Hamburg",
+  "country": "Deutschland",
+  "printed": "Eppendorfer Weg, 20259 Hamburg",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/sc-achterberg-example",
+  "xing.com/profile/SophieC_Achterberg-example"
+ ],
+ "summary": "Controllerin mit gut sieben Jahren Erfahrung in Handel und Logistik. Schwerpunkte: Forecasting, Vertriebssteuerung und die Ablösung gewachsener Excel-Landschaften durch Power BI.",
+ "experience": [
+  {
+   "title": "Senior Controllerin",
+   "employer": "Nordkai Frischelogistik SE",
+   "place": "Hamburg",
+   "start": "2023-05",
+   "end": "present",
+   "bullets": [
+    "Rollierender Forecast für 4 Standorte aufgebaut; Abweichung zum Ist im Geschäftsjahr 2025 unter 3 %",
+    "Berichtswesen an die Geschäftsführung: monatlich, plus Ad-hoc-Analysen",
+    "Fachliche Führung von 2 Werkstudierenden",
+    "Projektleitung SAP S/4HANA Migration (Teilprojekt CO), Go-live 01.2026"
+   ]
+  },
+  {
+   "title": "Referentin Controlling, Schwerpunkt Vertrieb",
+   "employer": "Kontor Lüders & Ahrens",
+   "place": "Hamburg",
+   "start": "2019-04",
+   "end": "2023-04",
+   "bullets": [
+    "Deckungsbeitragsrechnung je Kunde und Filiale",
+    "Elternzeit 2021 – 2022 (8 Monate)",
+    "Provisionsmodell für den Außendienst überarbeitet und mit dem Betriebsrat abgestimmt, was länger gedauert hat als gedacht"
+   ]
+  },
+  {
+   "title": "Werkstudentin Finanzbuchhaltung",
+   "employer": "Summit Bildungsstiftung",
+   "place": "Lüneburg",
+   "start": "2016-10",
+   "end": "2018-09",
+   "bullets": [
+    "Kreditorenbuchhaltung mit DATEV"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "M.Sc. Betriebswirtschaftslehre, Schwerpunkt Finanzen, Rechnungswesen und Steuern",
+   "school": "Universität Hamburg",
+   "place": "Hamburg",
+   "start": "2016-10",
+   "end": "2019-02",
+   "note": "Note 1,8; Masterarbeit zu treiberbasierter Planung"
+  },
+  {
+   "degree": "B.A. Wirtschaftswissenschaften",
+   "school": "Leuphana Universität Lüneburg",
+   "place": "Lüneburg",
+   "start": "2012",
+   "end": "2016",
+   "note": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Kassensturz",
+   "link": "sophie-a.example.dev/kassensturz",
+   "date": "2024",
+   "bullets": [
+    "Kleines R-Skript, das Vereinskassen aus CSV-Dateien prüft; wird von 3 Sportvereinen genutzt."
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Tools",
+   "items": [
+    "SAP CO",
+    "SAP S/4HANA",
+    "Power BI (DAX, Power Query)",
+    "Excel/VBA",
+    "R",
+    "SQL"
+   ]
+  },
+  {
+   "label": "Methoden",
+   "items": [
+    "Treiberbasierte Planung",
+    "Abweichungsanalyse",
+    "Scrum (PSM I)"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Deutsch",
+   "level": "Muttersprache"
+  },
+  {
+   "name": "Englisch",
+   "level": "verhandlungssicher (C1)"
+  },
+  {
+   "name": "Spanisch",
+   "level": "A2"
+  }
+ ],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Deutschlandstipendium",
+   "issuer": "Universität Hamburg",
+   "date": "2017"
+  }
+ ],
+ "volunteering": [],
+ "interests": [
+  "Rudern",
+  "Sauerteig"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Berufliche Stationen",
+  "education": "Studium",
+  "projects": "Eigene Projekte",
+  "skills": "IT & Methodik",
+  "languages": "Sprachen",
+  "certificates": "Zertifikate",
+  "awards": "Stipendien",
+  "volunteering": "Engagement",
+  "interests": "Privat",
+  "summary": "Profil",
+  "contact": "Kontakt",
+  "personal": "Persönliches",
+  "references": "Referenzen",
+  "present": "heute",
+  "months": [
+   "Jan",
+   "Feb",
+   "März",
+   "Apr",
+   "Mai",
+   "Juni",
+   "Juli",
+   "Aug",
+   "Sept",
+   "Okt",
+   "Nov",
+   "Dez"
+  ],
+  "monthsLong": [
+   "Januar",
+   "Februar",
+   "März",
+   "April",
+   "Mai",
+   "Juni",
+   "Juli",
+   "August",
+   "September",
+   "Oktober",
+   "November",
+   "Dezember"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "education",
+  "skills",
+  "projects",
+  "languages",
+  "awards",
+  "interests"
+ ]
+}

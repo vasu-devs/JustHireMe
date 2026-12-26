@@ -1,0 +1,180 @@
+{
+ "id": "h2-uk-changer-01",
+ "about": "Retail manager turned data analyst with a two-year caring gap explained only in the summary; projects before jobs; promotions at one shop",
+ "lang": "en",
+ "name": "Siobhan Meredith",
+ "headline": "Data Analyst",
+ "email": "siobhan.meredith@example.com",
+ "phone": "07700 900123",
+ "place": {
+  "city": "Stockport",
+  "country": "United Kingdom",
+  "printed": "Stockport, Greater Manchester",
+  "also": []
+ },
+ "links": [
+  "github.com/smeredith-example"
+ ],
+ "summary": "Data analyst with a shop-floor background. I spent 9 years in retail, then two years (late 2021 to late 2023) caring full-time for my dad, and retrained while I did the last bit of it. I ask 'what will you do with this number?' before I build anything.",
+ "experience": [
+  {
+   "title": "Data Analyst",
+   "employer": "Brindle Housing Association",
+   "place": "Manchester",
+   "start": "2025-01",
+   "end": "present",
+   "bullets": [
+    "Built the repairs dashboard: open jobs, days to fix, repeat visits",
+    "Automated a monthly board pack that took 2 days; now 40 minutes",
+    "Found that 1 in 8 'completed' repairs was reopened within a fortnight"
+   ]
+  },
+  {
+   "title": "Junior Reporting Assistant (fixed term)",
+   "employer": "Brindle Housing Association",
+   "place": "Manchester",
+   "start": "2024-03",
+   "end": "2024-12",
+   "bullets": [
+    "Data cleaning for the 2024 tenant survey"
+   ]
+  },
+  {
+   "title": "Assistant Store Manager",
+   "employer": "Hollins & Drake",
+   "place": "Stockport",
+   "start": "2017-04",
+   "end": "2021-10",
+   "bullets": [
+    "Rotas for 22 staff",
+    "Stock loss down from 2.4% to 1.1% in 18 months",
+    "Ran Christmas 2019 trading: best week the branch had had"
+   ]
+  },
+  {
+   "title": "Sales Assistant, then Supervisor",
+   "employer": "Hollins & Drake",
+   "place": "Stockport",
+   "start": "2012-09",
+   "end": "2017-03",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "BTEC Level 3 Extended Diploma in Business",
+   "school": "Heaton Moor College",
+   "place": "Stockport",
+   "start": "2010",
+   "end": "2012",
+   "note": "DDM"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Bus punctuality in Greater Manchester",
+   "link": "github.com/smeredith-example/buses",
+   "date": "2023",
+   "bullets": [
+    "Scraped 3 months of arrival data and mapped the worst 20 stops",
+    "Written in R with ggplot2"
+   ]
+  },
+  {
+   "name": "Charity shop pricing tracker",
+   "link": "",
+   "date": "2024",
+   "bullets": [
+    "Google Sheet the volunteers actually fill in"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Excel (Power Query, pivot tables)",
+    "SQL",
+    "Power BI",
+    "R",
+    "a bit of Python",
+    "explaining charts to people who hate charts"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Google Data Analytics Certificate",
+   "issuer": "Coursera",
+   "date": "2023"
+  },
+  {
+   "name": "Microsoft PL-300: Power BI Data Analyst",
+   "issuer": "Microsoft",
+   "date": "2025-06"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [
+  "allotment",
+  "pub quiz (music round)",
+  "parkrun, slowly"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Work history",
+  "education": "Education",
+  "projects": "Portfolio",
+  "skills": "Tools I know",
+  "languages": "Languages",
+  "certificates": "Courses",
+  "awards": "Awards",
+  "volunteering": "Volunteering",
+  "interests": "Outside work",
+  "summary": "Hello",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "skills",
+  "projects",
+  "experience",
+  "certificates",
+  "education",
+  "interests"
+ ]
+}

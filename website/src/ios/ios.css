@@ -30,11 +30,6 @@
   --margin: rgb(220 116 95 / 0.22);
   --shadow: rgb(53 57 70 / 0.05);
   --bezel: #2b2e38;
-  --scroll-track: #f6f5f0;
-  --scroll-thumb: #bcaeee;
-  --scroll-grain: rgb(255 255 255 / 0.35);
-  --scroll-thumb-hover: #9b8ad6;
-  --scroll-thumb-active: #596ba0;
 
   --display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
@@ -66,40 +61,13 @@
     --margin: rgb(238 129 109 / 0.25);
     --shadow: rgb(0 0 0 / 0.25);
     --bezel: #0f1015;
-    --scroll-track: #20222b;
-    --scroll-thumb: #4d4566;
-    --scroll-grain: rgb(255 255 255 / 0.06);
-    --scroll-thumb-hover: #6f6394;
-    --scroll-thumb-active: #c3baf2;
   }
+  /* The favicon mark is a dark tile; give it a paper backing so it reads on the dark chrome. */
+  .brand img { background: #f4f3ee; border-radius: 9px; padding: 1px; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-
-/* ---------- scrollbar: a lavender crayon stroke on the paper ---------- */
-
-/* Chrome, Edge, Safari: full styling. The paper-coloured border insets the thumb
-   so it reads as a drawn stroke floating on the page, not a grey OS control. */
-::-webkit-scrollbar { width: 14px; height: 14px; }
-::-webkit-scrollbar-track { background: var(--scroll-track); }
-::-webkit-scrollbar-thumb {
-  border: 3px solid var(--scroll-track);
-  border-radius: 99px;
-  background-color: var(--scroll-thumb);
-  /* Faint diagonal grain, like wax crayon on paper. */
-  background-image: repeating-linear-gradient(115deg, transparent 0 3px, var(--scroll-grain) 3px 4px);
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
-::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-active); }
-::-webkit-scrollbar-corner { background: var(--scroll-track); }
-
-/* Firefox only supports colour and width; skip where ::-webkit-scrollbar works,
-   because Chromium lets the standard properties override the richer styling. */
-@supports not selector(::-webkit-scrollbar) {
-  html { scrollbar-color: var(--scroll-thumb) var(--scroll-track); scrollbar-width: thin; }
-}
-html { scroll-padding-top: 100px; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--bg);
@@ -190,77 +158,36 @@ main > section { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
 .nb-button:disabled { cursor: progress; opacity: 0.75; }
 .nb-button svg { width: 18px; height: 18px; }
 
-/* ---------- header: a floating notebook strip ---------- */
+/* ---------- header ---------- */
 
-.top-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
-.nav-wrap { position: sticky; top: 12px; z-index: 10; padding: 0 16px; margin-top: 12px; }
 .site-header {
-  position: relative;
-  max-width: 1180px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
   align-items: center;
-  gap: 20px;
-  height: 64px;
-  padding: 0 10px 0 12px;
-  border-radius: 14px;
-  background: var(--card);
-  box-shadow: 3px 4px 0 var(--shadow);
-  transition: box-shadow 0.35s var(--ease);
+  gap: 24px;
+  height: 68px;
+  padding: 0 max(16px, calc((100% - 1180px) / 2));
+  background: color-mix(in srgb, var(--chrome) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rule);
 }
-.site-header.is-scrolled { box-shadow: 3px 4px 0 var(--shadow), 0 16px 32px -20px rgb(35 38 52 / 0.4); }
-.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; border-radius: 10px; }
-/* The JustHireMe mark sits on its own paper tile, like the app icon. */
-.brand img { border-radius: 9px; box-shadow: 0 0 0 1px var(--line); }
-.brand-name { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
-.brand-tag {
-  padding: 4px 8px;
-  border-radius: 5px;
-  background: var(--butter);
-  color: var(--ink);
-  font: 700 11px/1.2 var(--sans);
-  white-space: nowrap;
-}
-.header-nav { justify-self: center; display: flex; gap: 2px; }
-.header-nav a {
-  position: relative;
-  padding: 8px 13px 10px;
-  border-radius: 8px;
-  color: var(--copy);
-  font-size: 15px;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
-}
-.header-nav a:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); }
-.header-nav a[aria-current] { color: var(--ink); }
-.nav-stroke {
-  position: absolute;
-  left: 13px;
-  bottom: 3px;
-  width: calc(100% - 26px);
-  height: 7px;
-  opacity: 0;
-  transform: scaleX(0.4);
-  transform-origin: left center;
-  transition: opacity 0.25s var(--ease), transform 0.45s var(--ease);
-}
-.header-nav a:hover .nav-stroke, .header-nav a[aria-current] .nav-stroke { opacity: 1; transform: none; }
-.header-actions { display: flex; align-items: center; gap: 16px; }
-.header-quiet {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--copy);
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; }
+.header-nav { display: flex; gap: 22px; margin-left: auto; font-size: 15px; color: var(--copy); }
+.header-nav a { text-decoration: none; }
+.header-nav a:hover { color: var(--ink); }
+.header-cta {
+  padding: 9px 16px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--button-ink);
+  font-weight: 700;
   font-size: 15px;
   text-decoration: none;
   white-space: nowrap;
 }
-.header-quiet:hover { color: var(--ink); }
-.header-quiet svg { width: 14px; height: 14px; }
-.header-cta { min-height: 44px; padding: 0 16px; font-size: 15px; gap: 10px; text-decoration: none; }
-.header-cta svg { width: 16px; height: 16px; }
 
 /* ---------- hero ---------- */
 
@@ -307,22 +234,6 @@ main > section { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
 .waitlist-form input[aria-invalid="true"] { border-color: var(--red); }
 .form-note { font-size: 14px; color: var(--copy); }
 .form-error { font-size: 14px; color: var(--red); font-weight: 700; }
-/* Live waitlist number: a serif figure with a crayon underline, like a tally in the margin. */
-.waitlist-counter { display: flex; align-items: baseline; gap: 12px; min-height: 52px; }
-.waitlist-counter.is-loading { visibility: hidden; }
-.counter-num {
-  position: relative;
-  isolation: isolate;
-  font: 400 48px/1 var(--display);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-.counter-stroke { position: absolute; left: -4px; right: -4px; bottom: -2px; width: calc(100% + 8px); height: 12px; z-index: -1; }
-.counter-stroke path { opacity: 0.8; stroke-width: 3; }
-.counter-label { font-size: 16px; color: var(--copy); }
-.waitlist-counter.is-compact { min-height: 44px; }
-.waitlist-counter.is-compact .counter-num { font-size: 40px; }
 .honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
 .waitlist-done {
@@ -357,8 +268,7 @@ main > section { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
   display: flex;
   flex-direction: column;
 }
-.phone-screen { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #f6f5f0; }
-.phone-screen img, .screen-fill { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.phone-glass > img, .phone-glass > [role="img"] { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: top; }
 .status-bar {
   display: flex;
   justify-content: space-between;
@@ -435,15 +345,9 @@ main > section { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
 .how { display: grid; gap: 48px; }
 .how-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); }
 .how-phone { position: relative; }
-.phone-sticky { position: sticky; top: 104px; display: grid; justify-items: center; }
-.screen-stack { position: absolute; inset: 0; }
-.screen { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.45s var(--ease), visibility 0s linear 0.45s; }
-.screen.is-active { opacity: 1; visibility: visible; transition: opacity 0.45s var(--ease), visibility 0s; }
-/* While GSAP scrubs the screens (iOS-style push), it owns transforms; keep CSS transitions out of its way. */
-.screen-stack.is-scrubbed .screen { transition: none; will-change: transform; box-shadow: -14px 0 28px -10px rgb(35 38 52 / 0.28); }
-.screen-stack.is-scrubbed .screen:first-child { box-shadow: none; }
-/* Dims the screen being pushed back, the way iOS does. */
-.screen-shade { position: absolute; inset: 0; background: rgb(35 38 52 / 0.12); opacity: 0; pointer-events: none; }
+.phone-stack { position: sticky; top: 104px; display: grid; justify-items: center; }
+.phone-stack .phone { grid-area: 1 / 1; opacity: 0; transform: translateY(12px) rotate(-1.5deg); transition: opacity 0.5s var(--ease), transform 0.6s var(--ease); }
+.phone-stack .phone.is-active { opacity: 1; transform: none; }
 .how-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .how-step { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
 .how-step > .nb-card { display: grid; gap: 12px; padding: 28px; transition: transform 0.5s var(--ease), opacity 0.5s var(--ease); opacity: 0.72; transform: scale(0.98); }
@@ -550,16 +454,10 @@ main > section { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .site-header, .header-nav a, .nav-stroke { transition: none; }
-  .screen, .how-step > .nb-card, .nb-button, .faq summary svg { transition: none; }
+  .phone-stack .phone, .how-step > .nb-card, .nb-button, .faq summary svg { transition: none; }
 }
 
 /* ---------- responsive ---------- */
-
-@media (max-width: 1000px) {
-  .header-nav { display: none; }
-  .site-header { grid-template-columns: auto auto; justify-content: space-between; }
-}
 
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; gap: 0; }
@@ -577,17 +475,13 @@ main > section { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
   .plan-list li .plan { margin-left: 0 !important; }
 }
 
-@media (max-width: 420px) {
-  .brand-tag { display: none; }
-}
-
 @media (max-width: 560px) {
   body { font-size: 16px; }
-  .header-quiet { display: none; }
-  .site-header { height: 58px; gap: 10px; padding: 0 8px 0 10px; }
-  .brand img { width: 30px; height: 30px; }
-  .header-cta { min-height: 40px; padding: 0 14px; }
-  .header-cta svg { display: none; }
+  .hide-sm { display: none; }
+  .header-nav { gap: 16px; font-size: 14px; }
+  .header-nav a[href="#plans"] { display: none; }
+  .site-header { gap: 14px; }
+  .brand span { display: none; }
   .hero-sheet { padding: 28px 22px 28px 34px; }
   .waitlist-row { flex-direction: column; }
   .nb-button { width: 100%; }

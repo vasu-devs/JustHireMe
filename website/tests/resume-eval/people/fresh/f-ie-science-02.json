@@ -1,0 +1,214 @@
+{
+ "id": "f-ie-science-02",
+ "about": "Irish environmental scientist, long degree titles and long wrapping bullets, awards",
+ "lang": "en",
+ "name": "Dr. Aoife Ní Bhraonáin",
+ "headline": "Environmental Scientist – Water Quality",
+ "email": "aoife.nibhraonain@example.org",
+ "phone": "+353 85 000 0274",
+ "place": {
+  "city": "Galway",
+  "country": "Ireland",
+  "printed": "Salthill, Galway",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/aoife-nb-example",
+  "orcid.example.org/0000-0000-0000-0000"
+ ],
+ "summary": "Freshwater ecologist with a PhD on phosphorus retention in peatland catchments. Seven years combining field sampling, lab analysis and regulatory reporting.",
+ "experience": [
+  {
+   "title": "Senior Scientist",
+   "employer": "Corrib Catchment Agency",
+   "place": "Galway",
+   "start": "2024-01",
+   "end": "present",
+   "bullets": [
+    "Lead the monthly monitoring programme across 62 river and lake stations and sign off Water Framework Directive status returns before they go to the national regulator",
+    "Manage 2 graduate scientists",
+    "Wrote the incident protocol used during the August 2025 cyanobacteria bloom"
+   ]
+  },
+  {
+   "title": "Postdoctoral Researcher",
+   "employer": "Atlantic Institute for Freshwater Research",
+   "place": "Westport",
+   "start": "2022-10",
+   "end": "2023-12",
+   "bullets": [
+    "Modelled nutrient export under three land-use scenarios (SWAT+, R)",
+    "Co-authored 4 peer reviewed papers"
+   ]
+  },
+  {
+   "title": "Laboratory Analyst (part-time)",
+   "employer": "Glenmara Environmental Ltd",
+   "place": "Oranmore",
+   "start": "2018",
+   "end": "2019",
+   "bullets": [
+    "ICP-MS, ion chromatography, BOD/COD",
+    "Kept the INAB accreditation paperwork in order"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "PhD, Environmental Science",
+   "school": "University of Galway",
+   "place": "Galway",
+   "start": "2018-09",
+   "end": "2022-09",
+   "note": "Thesis: Legacy phosphorus in drained peat soils"
+  },
+  {
+   "degree": "BSc (Hons) Marine & Freshwater Biology",
+   "school": "Atlantic Technological University",
+   "place": "Galway",
+   "start": "2014",
+   "end": "2018",
+   "note": "First Class Honours"
+  }
+ ],
+ "projects": [
+  {
+   "name": "PeatSense",
+   "link": "github.com/aoife-nb-example/peatsense",
+   "date": "2023-05",
+   "bullets": [
+    "Low-cost turbidity logger network (Arduino + LoRa), 9 units deployed, one eaten by a cow"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Field",
+   "items": [
+    "Kick sampling",
+    "Electrofishing support",
+    "Sonde calibration",
+    "Flow gauging"
+   ]
+  },
+  {
+   "label": "Analysis",
+   "items": [
+    "R",
+    "QGIS",
+    "Python (pandas)",
+    "SWAT+",
+    "PRIMER"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Irish",
+   "level": "Native"
+  },
+  {
+   "name": "English",
+   "level": "Native"
+  },
+  {
+   "name": "French",
+   "level": "B1"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Manual Handling",
+   "issuer": "SafeStart Éire",
+   "date": "2024-11"
+  },
+  {
+   "name": "Swiftwater Rescue Technician",
+   "issuer": "Western Rescue School",
+   "date": "2022"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Government of Ireland Postgraduate Scholarship",
+   "issuer": "Irish Research Council",
+   "date": "2018-09"
+  },
+  {
+   "name": "Best Early Career Talk",
+   "issuer": "Irish Freshwater Sciences Meeting",
+   "date": "2023"
+  }
+ ],
+ "volunteering": [
+  {
+   "title": "Citizen science coordinator",
+   "employer": "Friends of the Lough",
+   "place": "Galway",
+   "start": "2020-03",
+   "end": "present",
+   "bullets": [
+    "Train volunteers to count mayfly larvae"
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [],
+ "references": "Prof. C. Mac Donncha and Ms. R. Devane, contact details on request",
+ "words": {
+  "summary": "Profile",
+  "experience": "Professional Experience",
+  "education": "Academic Background",
+  "projects": "Research Projects",
+  "skills": "Technical Competencies",
+  "languages": "Languages",
+  "certificates": "Professional Development",
+  "awards": "Grants and Awards",
+  "volunteering": "Outreach",
+  "interests": "Interests",
+  "contact": "Contact",
+  "personal": "Personal",
+  "references": "Referees",
+  "present": "to date",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "education",
+  "experience",
+  "projects",
+  "skills",
+  "awards",
+  "certificates",
+  "volunteering",
+  "languages",
+  "references"
+ ]
+}
