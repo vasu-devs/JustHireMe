@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import test, { after } from "node:test";
 import { failure, publish, stored } from "../server/archive.js";
 import { store as database } from "../server/store.js";
+import { patient } from "../server/patient.js";
 import { jobPath } from "../src/jobs/publicLinks.js";
 import { memoryStore } from "./memory-store.mjs";
 import { scratchPostgres } from "./scratch-postgres.mjs";
@@ -70,6 +71,30 @@ for (const [name, store, skip] of [["the stand-in", memoryStore()], ["a real Pos
     const last = await claim("f", third.revision);
     assert.equal(last.result, "claimed");
     await store.call("fail", { token:last.token, report:{ state:"failed", mark } });
+  });
+
+  test(name + ": a run whose claim and whose publishing both lose their answers is still one good run", { skip }, async () => {
+    const known = (await store.call("catalog"))?.revision ?? null, token = randomUUID(), lost = [], started = new Date().toISOString();
+    const line = patient({ async call(part, values) {
+      const answer = await store.call(part, values);
+      if (["claim", "publish", "add_file"].includes(part) && !lost.includes(part)) { lost.push(part); throw new Error("Store request failed with ECONNRESET: read ECONNRESET"); }
+      return answer;
+    } }, "/var/tmp/jhm-unused", { pause:0 }), quiet = { call:line.call, recall:async () => null, keep:async () => {} };
+    const claim = who => line.call("claim", { token:who, slot:mark + "lost", known, report:{ state:"running", started }, seconds:60 });
+    assert.equal(await claim(token), "claimed");
+    const meta = await publish(snapshot(), token, { store:quiet, report:{ state:"complete", started } });
+    assert.deepEqual(lost, ["claim", "add_file", "publish"]);
+    assert.equal((await store.call("catalog")).revision, meta.revision);
+    assert.equal((await stored(meta, quiet, null).jobs()).jobs.length, 300);
+    assert.equal((await store.call("status")).runs[0].state, "complete");
+    assert.equal(await claim(randomUUID()), "attempted");
+    // Somebody else's run is not taken for this one.
+    const other = randomUUID();
+    assert.equal(await store.call("claim", { token:other, slot:mark + "other", known:meta.revision, report:{ started:"2026-12-01T00:00:00.000Z" }, seconds:60 }), "claimed");
+    lost.length = 0;
+    const late = line.call("claim", { token, slot:mark + "third", known:meta.revision, report:{ started }, seconds:60 });
+    assert.equal(await late, "running");
+    await store.call("fail", { token:other, report:{ state:"failed", mark } });
   });
 
   test(name + ": visitors can only cost so much in a day, and the nightly run is never refused", { skip }, async () => {
