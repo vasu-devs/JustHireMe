@@ -1137,10 +1137,10 @@ test("the name someone points at stays put, and a click meant for a job never pa
 test("an open job follows a finger down, and its close button stays in reach", async t => {
   if (!server) return t.skip("needs the made-up board");
   const me = await visitor(t, { front:true, width:390, height:640, hasTouch:true, isMobile:true }), { page, context } = me, finger = await context.newCDPSession(page);
-  const pull = async (far, steps, rest = 0) => {
+  const pull = async (far, steps, rest = 0, from = 300) => {
     const touch = (type, y) => finger.send("Input.dispatchTouchEvent", { type, touchPoints:type === "touchEnd" ? [] : [{ x:195, y }] });
-    await touch("touchStart", 300);
-    for (let i = 1; i <= steps; i++) { await touch("touchMove", 300 + far * i / steps); await page.waitForTimeout(16); }
+    await touch("touchStart", from);
+    for (let i = 1; i <= steps; i++) { await touch("touchMove", from + far * i / steps); await page.waitForTimeout(16); }
     await page.waitForTimeout(rest);
     const at = await page.locator(".over-card").evaluate(card => card.getBoundingClientRect().top);
     await touch("touchEnd");
@@ -1156,9 +1156,48 @@ test("an open job follows a finger down, and its close button stays in reach", a
   await page.locator(".over").evaluate(sheet => sheet.scrollTo(0, sheet.scrollHeight));
   const shut = await me.button("Close this job").boundingBox();
   assert.ok(shut.y >= 0 && shut.y < 60, "it is at " + shut.y);
-  await page.locator(".over").evaluate(sheet => sheet.scrollTo(0, 0));
-  await pull(220, 10);
+  const apply = await page.locator(".over-do .pill.black").boundingBox();
+  assert.ok(apply.y > 500 && apply.y + apply.height <= 640, "Apply is at " + apply.y);
+  // The strip along the top pulls it down from any depth. The words under it only scroll.
+  await pull(220, 10, 0, 40);
   await me.paper.waitFor({ state:"detached" });
+  assert.deepEqual(me.wrong, []);
+});
+
+test("a phone takes a double tap, Return and Back for what they mean", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const me = await visitor(t, { front:true, width:320, height:568, hasTouch:true, isMobile:true }), { page } = me, sheet = page.locator("dialog[open]"), cards = page.locator(".rows.mine .card");
+  const within = async (found, what) => { const { y, height } = await found.boundingBox(); assert.ok(y >= 0 && y + height <= 568, what + " is at " + y); };
+  await page.locator(".front .card").first().waitFor();
+  await page.locator("input[type=file]").first().setInputFiles(join(root, "tests/resumes/classic.pdf"));
+  const save = sheet.locator(".sheet-actions .primary"), name = sheet.locator("[name=full_name]");
+  await save.waitFor({ timeout:30000 });
+  await name.tap();
+  await page.keyboard.press("Enter");
+  assert.equal(await sheet.count(), 1, "Return only puts the keyboard away");
+  assert.equal(await name.evaluate(input => input === document.activeElement), false);
+  await save.tap();
+  await cards.first().waitFor({ timeout:60000 });
+  await page.waitForTimeout(3500);
+  const count = await cards.count(), pass = cards.first().getByRole("button", { name:/for me$/ });
+  await pass.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await pass.boundingBox(), at = [x + width / 2, y + height / 2];
+  await page.touchscreen.tap(...at);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(...at);
+  await page.getByRole("button", { name:"Bring back the one you passed on" }).waitFor();
+  assert.equal(await cards.count(), count - 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole("button", { name:"All jobs", exact:true }).tap();
+  await page.locator(".asking .refine").tap();
+  await within(sheet.getByRole("button", { name:"Show results" }), "Show results");
+  await page.keyboard.press("Escape");
+  await sheet.waitFor({ state:"detached" });
+  await page.locator(".head .action-list > button").tap();
+  await page.locator(".head .action-options").waitFor();
+  await page.goBack();
+  await page.locator(".head .action-options").waitFor({ state:"detached" });
   assert.deepEqual(me.wrong, []);
 });
 

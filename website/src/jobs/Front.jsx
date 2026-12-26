@@ -87,6 +87,7 @@ function Card({ role, on, gone, late, side, colour, tab, stage, Mark, shared, pa
   </li>;
 }
 
+export const machine = matchMedia("(pointer:coarse)").matches ? "device" : "computer";
 const hue = (at, i) => colours[(at * 2 + i) % 5];
 
 function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
@@ -145,7 +146,12 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
   function away() { clearTimeout(timer.current); tilt(null); }
   function drop(role) {
     if (gone) return;
-    if (phone) return glide(() => pass(role));
+    if (phone) {
+      // The next job slides up under the finger, so a double tap would throw that one away too.
+      if (performance.now() - passedAt < 500) return;
+      passedAt = performance.now();
+      return glide(() => pass(role));
+    }
     const at = roles.indexOf(role), next = roles[at + 1] || roles[at - 1];
     // The next one opens the same way round, with its buttons where these were.
     if (next && sides.current.has(role.id)) sides.current.add(next.id); else sides.current.delete(next?.id);
@@ -174,7 +180,7 @@ function Row({ row, at, width, mine, stages, Mark, shared, pass, all }) {
   </section>;
 }
 
-let moving, sliding = false;
+let moving, sliding = false, passedAt = -Infinity;
 // Every card slides from where it was to where it's going, and the ones that leave or arrive fade.
 function glide(change) {
   if (!document.startViewTransition || calm() || document.hidden) return change();
@@ -349,7 +355,7 @@ export function Welcome({ state, graph, profile, words, busy, upload, take, type
         <div><input name="goal" aria-label="The work you want" autoComplete="off" maxLength={80} defaultValue={profile?.goal} placeholder="Barista, shop assistant, driver" /><button className="pill black" disabled={busy}>{busy ? "Looking…" : "Look again"}</button></div>
       </form> : <>
         <h1>Start with your résumé.</h1>
-        <p>We’ll show you who’s hiring for what you’ve already done. It’s free, and your résumé never leaves this {matchMedia("(pointer:coarse)").matches ? "device" : "computer"}.</p>
+        <p>We’ll show you who’s hiring for what you’ve already done. It’s free, and your résumé never leaves this {machine}.</p>
         <div><button className="pill black add-resume" onClick={upload}>Add your résumé</button><span><i>or drop it here, </i>or <button className="plain" onClick={type}>type it in</button></span></div>
       </>}
     </div>

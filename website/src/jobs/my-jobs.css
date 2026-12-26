@@ -1,8 +1,6 @@
 /* My jobs: the same cards, colours and lettering as the jobs themselves, one row for each stage. */
 :root[data-live] {
-  .page:has(> .kept) { padding-block:8px 60px; font-size:15px; line-height:1.4 }
   .kept-top { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:70px; padding:8px 0 10px }
-  .kept h1 { font:400 30px/1.15 var(--inky); letter-spacing:-.018em; outline:0 }
   .kept .pill.soft { background:var(--rest); border:0 } @media(hover:hover) { .kept .pill.soft:hover { background:#e6e6ee } }
   .kept .pill svg { width:16px; height:16px; stroke-width:2.4 } .kept .pill i { font-style:normal }
   .page .kept .lane > .lane-head h2:not(.inside h2) { font:400 20px/1.3 var(--inky) }
@@ -37,18 +35,5 @@
     .over .stages { gap:4px; flex-wrap:nowrap } .over .stages button { flex:1 1 auto; padding:0 6px; font-size:clamp(12.5px,3.6vw,14px) }
     .kept-none { border-radius:26px; padding:28px 22px 30px } .page .kept .kept-none h2:not(.inside h2) { font-size:29px }
   }
-  /* What you did, and when: opened from My jobs, so it wears the same. */
-  .page[data-view=activity] { padding-block:8px 60px; font-size:15px; line-height:1.4 }
-  .page[data-view=activity] .page-top { align-items:center; min-height:70px; margin:0; padding:8px 0 10px } .page[data-view=activity] .page-top h1 { font:400 30px/1.15 var(--inky); letter-spacing:-.018em }
-  .page[data-view=activity] .page-actions { flex-direction:row; flex-wrap:nowrap; align-items:center; gap:8px }
-  .page[data-view=activity] .desk-search { height:40px; min-height:40px; width:260px; border:0; border-radius:20px; padding:0 18px; background:var(--rest); font:440 15px/1 var(--body) } .page[data-view=activity] .desk-search:focus { background:#fff; outline:0; box-shadow:0 0 0 2px #000 }
-  .page[data-view=activity] .leave { height:40px; min-height:40px; border:0; border-radius:20px; background:var(--rest); font:560 15px/1 var(--body) }
-  .page[data-view=activity] .event-day { font:400 20px/1.3 var(--inky); color:#000; margin:0 0 9px } .page[data-view=activity] .event-line + .event-day { margin-top:26px }
-  .page[data-view=activity] .event-line { max-width:none; border:0; border-radius:18px; background:var(--rest); padding:12px 18px 13px; margin-bottom:6px; font:640 15.5px/1.35 var(--body) } .page[data-view=activity] .event-line small { font:440 15px/1.4 var(--body); color:#000 } .page[data-view=activity] .event-line time { font:440 15px/1.4 var(--body); color:#000 }
-  @media(max-width:760px) {
-    .page[data-view=activity] .page-top { min-height:0; padding:8px 0 12px; flex-wrap:nowrap } .page[data-view=activity] .page-top h1 { font-size:25px }
-    .page[data-view=activity] .page-actions { width:auto; flex:none; margin:0 } .page[data-view=activity] .leave { width:40px; padding:0; justify-content:center }
-  }
-
   @media(prefers-reduced-motion:reduce) { .kept-cards .card, .over .stages button { transition-duration:.01s } }
 }

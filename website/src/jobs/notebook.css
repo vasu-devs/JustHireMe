@@ -558,15 +558,19 @@ form .check { display: flex; align-items: center; gap: 10px; cursor: pointer }
 .sheet-actions { display: flex; flex-wrap: wrap; gap: 10px }
 .sheet-actions button { flex: 1 1 135px }
 .sheet-actions [role="alert"] { flex-basis: 100% }
-@media(min-height: 500px) {
-  .editor { padding-bottom: 0; scroll-padding-bottom: 138px }
-  .editor .sheet-actions {
+@media(min-height: 300px) {
+  .editor, .filter-sheet { padding-bottom: 0; scroll-padding-bottom: 138px }
+  :is(.editor, .filter-sheet) .sheet-actions {
     position: sticky;
     bottom: 0;
     background: var(--card);
     padding: 14px 0 18px;
     border-top: 1px solid var(--line);
   }
+}
+@media(min-height: 300px) and (max-height: 499px) {
+  .editor, .filter-sheet { scroll-padding-bottom: 80px }
+  :is(.editor, .filter-sheet) .sheet-actions { padding: 8px 0 }
 }
 .profile-sheet { width: min(590px, 94%) }
 .profile-sheet form { gap: 14px }

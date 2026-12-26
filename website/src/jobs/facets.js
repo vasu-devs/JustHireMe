@@ -79,8 +79,9 @@ function facets(job) {
   let found = cache.get(job);
   if (found) return found;
   const text = (job.title || "").toLowerCase().replace(/[^\p{L}\p{N}&]+/gu, " ").trim();
-  let category = exact.find(([, test]) => test.test(text))?.[0] || families[occupation(job.title || "")];
-  if (job.title && occupation(job.title) === "content-ops") category = /business development/.test(text) ? "sales" : "marketing";
+  const work = occupation(job.title || "");
+  let category = exact.find(([, test]) => test.test(text))?.[0] || families[work];
+  if (work === "content-ops") category = /business development/.test(text) ? "sales" : "marketing";
   category ||= fallback.find(([, test]) => test.test(text))?.[0] || "other";
   found = { category, level: level(job.title || "", job.commitment) || "mid" };
   cache.set(job, found);

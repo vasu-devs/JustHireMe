@@ -75,7 +75,7 @@ export function TrackEditor({ item, close, save, remove, live }) {
       <label>Stage<Picker name="stage" label="Stage" defaultValue={item.stage} options={steps} /></label>
       <label>Follow-up date<input type="date" name="deadline" defaultValue={item.deadline} /></label>
     </div>
-    <label>Notes<textarea name="note" defaultValue={item.note} rows={3} maxLength={2500} placeholder="What’s the next step?" /></label>
+    <label>Notes<textarea spellCheck name="note" defaultValue={item.note} rows={3} maxLength={2500} placeholder="What’s the next step?" /></label>
     <p>{item.sample ? "This example disappears when you create a profile." : "For your own records. This won’t send an application or change an employer’s decision."}</p>
     {(item.kept || item.id && !item.linked) && <button type="button" className="plain danger" onClick={() => setConfirm(true)}>Remove from pipeline</button>}
   </Sheet>;
@@ -243,7 +243,7 @@ export function DeskView({ view, board, catalog, go, track, filter, setFilter, e
       <div><button className="primary" onClick={upload}>Upload résumé</button></div></div>
   </main>;
   if (view === "profile") return <Profile {...{board, market, edit, upload, erase, searches, notice, dropResume, Mark}} visit={go} />;
-  return <main className={board.live ? "page desk-page" : "wrap desk-page"} data-view={view}>
+  return <main className={board.live ? "page desk-page" : "wrap desk-page"}>
     {notice && <p role="status">{notice}</p>}
     {view === "pipeline" && <Pipeline {...{board, track, filter, setFilter, Mark, prepare, go}} />}
     {view === "documents" && <Documents {...{board, write, remove, initial, choose, edit, upload, track, hiring, need}} />}
