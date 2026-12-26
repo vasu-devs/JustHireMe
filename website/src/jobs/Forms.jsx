@@ -148,15 +148,16 @@ export function CandidateSheet({ session, job, close, submit, remove }) {
   return <ProfileEditor {...{ session, profile, close, submit, remove }} />;
 }
 
-function Preferences({ profile, custom = true }) {
-  return <><div className="pair">
-    <label>Preferred location<input name="region" maxLength={120} defaultValue={profile?.region} placeholder="City or region" /></label>
-    <label>Preferred workplace<Picker label="Preferred workplace" name="workplace" defaultValue={profile?.workplace}
-      options={[["", "Any workplace"], ...workplaces]} /></label>
-  </div>
-    {custom && <label>Prioritise jobs that mention
-      <input name="priorities" maxLength={160} defaultValue={profile?.priorities} placeholder="Up to 5, separated by commas" /></label>}
-  </>;
+function Preferences({ profile, session, custom = true }) {
+  const place = <label>Where you’d work<input name="region" maxLength={120} defaultValue={profile?.region} placeholder="Pune, Bengaluru" /></label>;
+  const workplace = <label>Preferred workplace<Picker label="Preferred workplace" name="workplace" defaultValue={profile?.workplace}
+    options={[["", "Any workplace"], ...workplaces]} /></label>;
+  const words = custom && <label>Prioritise jobs that mention
+    <input name="priorities" maxLength={160} defaultValue={profile?.priorities} placeholder="Up to 5, with commas" /></label>;
+  if (!session?.live) return <><div className="pair">{place}{workplace}</div>{words}</>;
+  return <><div className="pair">{place}
+    <label>Would you move for a job?<Picker label="Would you move for a job?" name="move" defaultValue={profile?.move} options={[["", "Maybe"], ["no", "No"], ["yes", "Yes"]]} /></label>
+  </div><div className="pair">{workplace}{words}</div></>;
 }
 
 // What they want next. The work they have done is fixed on the résumé itself.
@@ -226,7 +227,7 @@ export function ProfileEditor({ session, profile, close, submit, remove, importe
         defaultValue={profile?.full_name} /></label>
       <label>Target role<input name="goal" maxLength={120} defaultValue={profile?.goal} placeholder="e.g. Designer" /></label>
     </div>
-    <Preferences profile={profile} custom={false} />
+    <Preferences profile={profile} session={session} custom={false} />
     {!quick && more}
     <label>Skills{quick ?
       <textarea name="skills" rows={3} maxLength={skillsLength} defaultValue={profile.skills} placeholder="Separated by commas" /> :

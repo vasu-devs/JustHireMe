@@ -3,6 +3,7 @@ import { headingParts, readEntries } from "./entries.js";
 import { compareIntent, postingFacts, searchIntent } from "./intent.js";
 import { chanceOf, creditFor } from "./chance.js";
 import { jobsNaming, recall } from "./facts.js";
+import { kindOf } from "./kinds.js";
 import { implied, spellings, standard, vocabulary } from "./skills.js";
 export { locationMatches } from "./intent.js";
 
@@ -192,6 +193,9 @@ export function usedIn(node, edge) {
 // the work only when the title does.
 // "Java" or "Figma", as against a field of work such as "accounting".
 const tools = new Set(vocabulary.flatMap((terms, id) => terms[0] === terms[0].toLowerCase() ? [] : [id]));
+// A field of work, unless it is a licence or a certificate, which someone has or hasn't.
+const soft = name => name === name.toLowerCase() && !/licen[cs]e|certif/.test(name);
+const fields = vocabulary.map(([name]) => name).filter(soft);
 const everyJob = new Set(["training", "recruiting"].map(name => vocabulary.findIndex(terms => terms[0] === name)));
 const peopleWork = /\b(?:train|enable|learn|teach|instruct|coach|curricul|recruit|talent|people|human|hr\b|sourc)/i;
 
@@ -266,9 +270,14 @@ export function openIndex(jobs, now = Date.now()) {
     // How sure we are of each skill. One shown at work or in a project counts in full.
     const deep = new Set(graph.nodes.filter(node => node.kind === "experience" || node.kind === "projects").map(node => node.id)), has = new Map([...assumed].map(name => [name, 0.7]));
     for (const { id, label } of skills) has.set(standard(label), graph.edges.some(edge => edge.relation === "uses" && edge.to === id && deep.has(edge.from)) ? 1 : 0.75);
+    // "MS Excel" is Excel, and "Flutter/Dart" is both.
+    for (const { label } of skills) if (standard(label) === label && !spellings.has(label.toLowerCase())) for (const name of detectedSkills(label)) if (!(has.get(name) >= .75)) { has.set(name, .75); assumed.add(name); }
     // An "iOS Engineer" who never lists iOS most likely knows it. That is a guess, so it counts half.
     for (const name of detectedSkills(profile.goal || "")) if (!has.has(standard(name))) has.set(standard(name), 0.5);
-    const credit = creditFor(has), intent = searchIntent(profile, new Date(now)), { person } = intent, empty = !person.aims.length && !has.size && !person.wantsIntern;
+    const intent = searchIntent(profile, new Date(now)), { person } = intent;
+    // A product manager who never writes "product management" has done it all the same.
+    for (const name of fields) if (!has.has(name) && person.done.has(kindOf(name))) { has.set(name, 0.7); assumed.add(name); }
+    const credit = creditFor(has), empty = !person.aims.length && !has.size && !person.wantsIntern;
     // Preferences influence ordering only. They are never evidence of a skill.
     const priorities = [...new Set((profile.priorities || "").split(",").map(s => s.trim()).filter(Boolean))].slice(0, 5).map(name => {
       const stock = vocabulary.findIndex(term => term.stock && term.name.toLowerCase() === name.toLowerCase() || spellings.get(name.toLowerCase()) === term.name), find = lookup(name);
@@ -297,7 +306,7 @@ export function openIndex(jobs, now = Date.now()) {
         else if (known.has(term.name)) listed.push(term.name);
         else if (term.weight > 0 && !term.passing && !assumed.has(term.name)) gaps.push(term.name);
       }
-      const { chance, kind, level, step } = chanceOf(person, job, facts.standing, { asked:relevant.map(({ name, weight, titled }) => ({ name:standard(name), weight, titled })), credit, where, age, blocked });
+      const { chance, kind, level, step } = chanceOf(person, job, facts.standing, { asked:relevant.map(({ name, weight, titled }) => ({ name:standard(name), weight, titled, soft:soft(name) })), credit, where, age, blocked });
       // Preferences say what someone would like more of, among the jobs that already fit.
       const focus = priorities.filter(term => term.asked(entry)).map(term => term.name), wish = focus.length / Math.max(1, priorities.length);
       const roleMatch = kind >= 0.7, sameLevel = person.stage !== null && level >= 0.9;
