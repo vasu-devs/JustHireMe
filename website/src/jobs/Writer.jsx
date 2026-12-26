@@ -6,6 +6,7 @@ import { Generation } from "./Generation.jsx";
 import { DraftPreview, Lines, documentLines } from "./DraftPreview.jsx";
 import { withEvidence } from "./fit.js";
 import { compose, emailSubject, orderedExamples } from "./compose.js";
+import { twice } from "./twice.js";
 import { hiringContact, personalContact } from "./recruiting.js";
 
 function download(filename, blob) {
@@ -85,7 +86,7 @@ export function Writer({ board, role, kind, close, save, remove }) {
   async function pdf() {
     setCreating(true); setError("");
     try {
-      const {exportPdf, printable}=await import("./exportPdf.js");
+      const {exportPdf, printable}=await twice(() => import("./exportPdf.js"));
       if (!printable(exported)) return setError("The PDF font can’t show some of these letters. Use Word file, or Print and choose Save as PDF.");
       download(kind+" - "+role.company+".pdf",await exportPdf(lines));
     } catch { setError("Couldn’t export the PDF. Try Print and choose Save as PDF."); }
@@ -93,7 +94,7 @@ export function Writer({ board, role, kind, close, save, remove }) {
   }
   async function word() {
     try {
-      const {wordDocument} = await import("./word.js");
+      const {wordDocument} = await twice(() => import("./word.js"));
       download(kind + " - " + role.company + ".docx", new Blob([wordDocument(lines)],
         {type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}));
     } catch { setError("Couldn’t create the Word file. Try printing or saving the text."); }

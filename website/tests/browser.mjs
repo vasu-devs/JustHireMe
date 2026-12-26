@@ -1065,6 +1065,22 @@ test("an unavailable server keeps the last board, and a first visit says what to
   down = true;
   await me.page.reload();
   await me.cards.first().waitFor();
+  // Each new try leaves the page as it is, and what someone has open.
+  await me.cards.nth(2).click();
+  await me.button("The whole posting", me.paper).click();
+  await me.paper.locator(".posting").waitFor();
+  await me.page.getByRole("alert").filter({ hasText:"This is a saved copy" }).waitFor();
+  const reading = await text(me.paper);
+  await me.page.evaluate(() => {
+    window.first = document.querySelector(".job"); window.moved = [];
+    new MutationObserver(list => moved.push(...list.map(change => change.target.className))).observe(document.querySelector(".jobs"), { subtree:true, childList:true });
+  });
+  let tries = 0;
+  me.page.on("response", response => { if (/api\/openings$/.test(response.url())) tries++; });
+  while (tries < 2) await me.page.waitForTimeout(250);
+  await me.page.waitForTimeout(500);
+  assert.deepEqual(await me.page.evaluate(() => [first.isConnected, moved]), [true, []]);
+  assert.equal(await text(me.paper), reading);
   const early = await visitor(t, { path:"#profile" });
   await early.button("Add your résumé").waitFor();
   await addResume(early, join(root, "tests/resumes/developer.txt"));
@@ -1072,9 +1088,47 @@ test("an unavailable server keeps the last board, and a first visit says what to
   assert.equal(await early.page.locator(".chip small").count(), 0, "no count is shown when there are no jobs to count");
   const stranger = await visitor(t, { front:true });
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
+  const patient = await visitor(t, { front:true });
+  await patient.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
   down = false;
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().click();
   await stranger.page.locator(".front .card").first().waitFor();
+  // Nobody has to press anything. The page goes on asking by itself.
+  await patient.page.locator(".front .card").first().waitFor();
+  assert.equal(await patient.page.getByRole("alert").filter({ hasText:"Couldn’t reach" }).count(), 0);
+});
+
+test("a file that a patchy line drops never takes away what someone is doing, and a new release still starts the page again", async t => {
+  let drop = 1, released = false;
+  const me = await visitor(t, { front:true, serviceWorkers:"block", start:async context => {
+    await context.route(/\/assets\/pdf-/, route => drop-- > 0 ? route.abort("connectionreset") : route.continue());
+    // What the site answers once another release is out: the same page, made of other files.
+    await context.route(url, route => released && route.request().resourceType() === "fetch" ? route.fulfill({ contentType:"text/html", body:'<script type="module" src="/assets/main-another.js"></script>' }) : route.continue());
+  } });
+  const same = () => me.page.evaluate(() => window.untouched === true).catch(() => false), file = join(root, "tests/resumes/classic.pdf");
+  const choose = () => me.page.locator("input[type=file]").first().setInputFiles(file), save = me.sheet.getByRole("button", { name:/save/i }).last();
+  await me.page.locator(".front .card").first().waitFor();
+  await me.page.evaluate(() => { window.untouched = true; });
+  await choose();
+  await me.sheet.or(save).first().waitFor();
+  await me.page.waitForTimeout(1500);
+  if (!await save.isVisible()) await choose();
+  await save.waitFor();
+  assert.ok(await same(), "the page started again");
+
+  await me.page.reload();
+  await me.page.locator(".front .card").first().waitFor();
+  await me.page.evaluate(() => { window.untouched = true; });
+  drop = 9; released = true;
+  await choose();
+  await me.page.waitForFunction(() => window.untouched !== true);
+  await me.page.locator(".front .card").first().waitFor();
+
+  // The visitor count can hang for as long as it likes. The page doesn't wait for it.
+  await me.context.route("**/pageviews.js", () => {});
+  await me.page.goto(url, { waitUntil:"commit" });
+  await me.page.locator(".front .card-face").first().waitFor({ timeout:5000 });
+  assert.deepEqual(me.wrong, []);
 });
 
 test("the front page asks for a résumé, then opens it into the jobs that fit, best first", async t => {
@@ -1354,12 +1408,14 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.page.locator(".writer").waitFor();
     await fits("document");
     await me.button("Close").tap();
-    // With a job kept, the header is still one line above the GitHub link, and the icons beside a title have names.
+    // With a job kept, the header is still one line with the profile in it, and the icons beside a title have names.
     await me.button("Save", me.paper).tap();
     await me.button("Close this job").tap();
     await me.paper.waitFor({ state:"detached" });
-    const line = await me.page.locator(".head").evaluate(node => [...node.children].filter(item => item.getBoundingClientRect().height && !item.matches(".open-source")).map(item => { const { top, height } = item.getBoundingClientRect(); return top + height / 2; }));
-    assert.ok(Math.max(...line) - Math.min(...line) < 6, "the header wraps at " + width);
+    const line = await me.page.locator(".head").evaluate(node => [...node.children].filter(item => item.getBoundingClientRect().height).map(item => { const { top, height, left, right } = item.getBoundingClientRect(); return { middle:top + height / 2, left, right, words:item.scrollWidth - item.clientWidth }; }));
+    assert.ok(Math.max(...line.map(item => item.middle)) - Math.min(...line.map(item => item.middle)) < 6, "the header wraps at " + width);
+    assert.ok(line.every((item, i) => item.words <= 0 && (!i || item.left - line[i - 1].right > 5)), "the header runs together at " + width);
+    assert.ok(await me.button("My profile", me.page.locator(".head")).isVisible(), "the profile left the header at " + width);
     await me.go("saved", "tap");
     await me.button("Add a job from another site").tap();
     await me.page.getByLabel("Company", { exact:true }).fill("Blue Tokai");

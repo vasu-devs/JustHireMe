@@ -155,31 +155,43 @@ async function readPart(stream, revision, chunks, heard) {
 
 // Public GETs, without credentials. The only thing an address ever says is which country's descriptions
 // are wanted, or the file about skills that is the same for everyone. Never which job, search or skill.
-async function ask(address, signal, cache) {
-  const response = await fetch(address, { credentials: "omit", referrerPolicy: "no-referrer", signal, cache, redirect: "error" });
-  if (!response.ok) throw Object.assign(new Error("Could not refresh employer listings."), { status:response.status });
-  return response;
+//
+// Home and phone lines drop things. A connection that breaks is tried twice more, and one that says nothing
+// for this long is dropped and tried once more. What the server itself answers is final.
+const silence = 12000, pauses = [400, 1500];
+async function ask(address, signal, cache, read) {
+  for (let turn = 0;; turn++) {
+    const call = new AbortController(), stop = () => call.abort();
+    let timer;
+    const heard = () => { clearTimeout(timer); timer = setTimeout(stop, silence); };
+    signal?.throwIfAborted();
+    signal?.addEventListener("abort", stop);
+    heard();
+    try {
+      const response = await fetch(address, { credentials: "omit", referrerPolicy: "no-referrer", signal:call.signal, cache, redirect: "error" });
+      heard();
+      if (!response.ok) throw Object.assign(new Error("Could not refresh employer listings."), { status:response.status });
+      return await read(response, heard);
+    } catch (error) {
+      // Browsers call a broken connection a TypeError, whether it breaks before the answer or halfway through it.
+      const hung = call.signal.aborted, broken = error instanceof TypeError;
+      if (signal?.aborted || turn >= (hung ? 1 : broken ? pauses.length : 0)) throw error;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", stop);
+    }
+    await new Promise(done => setTimeout(done, pauses[turn]));
+  }
 }
 
-// A connection can die without a word, and the list would wait for it for good.
-// One that stays silent this long is dropped and asked once more.
-const silence = 12000;
-async function fetchPart(address, revision, signal, again) {
-  const call = new AbortController(), stop = () => call.abort(), chunks = [];
-  let timer;
-  const heard = () => { clearTimeout(timer); timer = setTimeout(stop, silence); };
-  signal?.throwIfAborted();
-  signal?.addEventListener("abort", stop);
-  heard();
-  try {
-    return { text:await readPart((await ask(address, call.signal, "no-store")).body, revision, chunks, heard), chunks };
-  } catch (error) {
-    if (again || signal?.aborted || !call.signal.aborted) throw error;
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", stop);
+async function words(response, heard) {
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  for (let text = "";;) {
+    const { done, value } = await reader.read();
+    heard();
+    if (done) return text + decoder.decode();
+    text += decoder.decode(value, { stream:true });
   }
-  return fetchPart(address, revision, signal, true);
 }
 
 // Read some parts, from this device if they are here. What comes back goes to
@@ -190,9 +202,9 @@ export async function loadText(catalog, parts, signal) {
     const address = partUrl(catalog.revision, at), saved = await kept(address).catch(() => null);
     let text = saved && await readPart(saved.body, catalog.revision).catch(() => null);
     if (!text) {
-      const part = await fetchPart(address, catalog.revision, signal);
-      text = part.text;
-      keeping = keeping.then(() => keep(address, new Blob(part.chunks))).catch(() => {});
+      let chunks;
+      text = await ask(address, signal, "no-store", (response, heard) => readPart(response.body, catalog.revision, chunks = [], heard));
+      keeping = keeping.then(() => keep(address, new Blob(chunks))).catch(() => {});
     }
     for (const [id, words] of text) found.set(id, words);
   }));
@@ -203,7 +215,7 @@ export async function loadText(catalog, parts, signal) {
 export async function loadPhrases(revision, signal) {
   const address = partUrl(revision, "skills"), saved = await kept(address).catch(() => null);
   if (saved) return (await new Response(saved.body).json()).phrases;
-  const body = await (await ask(address, signal, "no-store")).text(), found = JSON.parse(body);
+  const body = await ask(address, signal, "no-store", words), found = JSON.parse(body);
   if (found.revision !== revision) throw new Error("Another day’s skills");
   keep(address, body).catch(() => {});
   return found.phrases;
@@ -211,17 +223,17 @@ export async function loadPhrases(revision, signal) {
 
 export async function loadCatalog(signal, { show, stored, kept:done } = {}) {
   for (let again = false;; again = true) {
-    const response = await ask(listUrl, signal, again ? "reload" : "no-cache");
-    // Browsers present a revalidated 304 as a 200 with the full cached body.
-    // Reuse the copy that is already read instead of parsing it twice.
-    const tag = response.headers.get("ETag");
-    const prior = tag && await stored;
-    let catalog, body;
-    if (prior?.revision && prior.tag === tag && recentCatalog(prior.checked)) {
+    let tag, prior, catalog;
+    const body = await ask(listUrl, signal, again ? "reload" : "no-cache", async (response, heard) => {
+      // Browsers present a revalidated 304 as a 200 with the full cached body.
+      // Reuse the copy that is already read instead of parsing it twice.
+      tag = response.headers.get("ETag");
+      prior = tag && await stored;
+      if (!prior?.revision || prior.tag !== tag || !recentCatalog(prior.checked)) return words(response, heard);
       response.body.cancel().catch(() => {});
-      catalog = pruneCatalog({ ...prior, failed:false });
-    } else {
-      body = await response.text();
+    });
+    if (body === undefined) catalog = pruneCatalog({ ...prior, failed:false, stuck:undefined });
+    else {
       catalog = accept(JSON.parse(body));
       if (!catalog.facts) show?.({ ...catalog, preview:true });
     }

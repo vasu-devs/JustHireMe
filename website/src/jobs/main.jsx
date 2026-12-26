@@ -19,6 +19,7 @@ import { BlankRows, Front, Seek, Welcome } from "./Front.jsx";
 import { bestFor, enoughFor, shownIn, topicRows } from "./rows.js";
 import { DidYouSend, Opened, Places } from "./Opened.jsx";
 import { Logo, hop } from "./Logo.jsx";
+import { twice } from "./twice.js";
 import { howMany, inWords, merge } from "./gist.js";
 import { MyJobs, myJobs } from "./MyJobs.jsx";
 import { PageTop } from "./PageTop.jsx";
@@ -67,14 +68,17 @@ async function keepTools() {
   if (!import.meta.env.PROD || !live || !("serviceWorker" in navigator) || navigator.connection?.saveData) return;
   (await navigator.serviceWorker.ready).active?.postMessage("webtest-keep");
 }
-// A release can replace a part of the page that hasn't been opened yet.
-window.addEventListener("vite:preloadError", event => {
-  const last = Number(sessionStorage.getItem("reloaded") || 0);
-  if (navigator.onLine === false || Date.now() - last < 60000) return;
-  event.preventDefault();
+// A release can replace a part of the page that hasn't been opened yet, and only starting again gets the new one.
+// A line that dropped a file is no reason to take away what someone is filling in, so look which of the two it was.
+window.addEventListener("vite:preloadError", async () => {
+  const mine = document.querySelector('script[type="module"][src]')?.getAttribute("src");
+  if (!mine || Date.now() - Number(sessionStorage.getItem("reloaded") || 0) < 60000) return;
+  const page = await fetch(location.pathname, { cache:"no-store", credentials:"omit" }).then(answer => answer.ok ? answer.text() : mine).catch(() => mine);
+  if (page.includes(mine)) return;
   sessionStorage.setItem("reloaded", String(Date.now()));
   location.reload();
 });
+const lookingWords = "Checking for new openings…";
 const narrowed = filters => Boolean(filters.guide || filters.adjacent || filters.employer || filters.since) || Object.keys(initialFilters).some(key => key !== "oldest_first" && key !== "best_match" &&
   (typeof filters[key] === "string" ? filters[key].trim() : filters[key]));
 // For someone with a résumé the front page is theirs alone. One step from it is the page to browse from, and a
@@ -169,13 +173,12 @@ function Navigation({ view, session, busy, action, open, board, home, browse, br
       event.preventDefault();
       home();
     }}><Logo /></a>
-    <OpenSource />
     <button className="plain" aria-current={view === "find" && !(mine && browsing) ? "page" : undefined} disabled={busy} onClick={home}>{mine ? "For you" : "Jobs"}</button>
     {mine && <button className="plain" aria-current={view === "find" && browsing ? "page" : undefined} disabled={busy} onClick={browse}>All jobs</button>}
     <button className="plain" aria-current={view === "saved" ? "page" : undefined} disabled={busy} onClick={() => action("saved")}>My jobs{board?.saved > 0 && <>{" "}<b>{board.saved}</b></>}</button>
-    <button className="plain profile-link" aria-current={["profile", "graph", "skills"].includes(view) ? "page" : undefined} disabled={busy} onClick={() => action("profile")}>My profile</button>
+    <button className="plain profile-link" aria-current={["profile", "graph", "skills"].includes(view) ? "page" : undefined} aria-label="My profile" disabled={busy} onClick={() => action("profile")}>Profile</button>
+    <OpenSource />
     <ActionList label="More" compact>
-      {tab("profile", "profile-item")}
       {refresh && <button className="plain" onClick={refresh}><Icon name="refresh" />Check for new jobs</button>}
       {tab("tools")}
       {services}
@@ -199,7 +202,7 @@ function Navigation({ view, session, busy, action, open, board, home, browse, br
   </header>;
 }
 
-const EmployerLogo = React.lazy(() => import("./EmployerLogo.jsx").catch(() => ({
+const EmployerLogo = React.lazy(() => twice(() => import("./EmployerLogo.jsx")).catch(() => ({
   default: ({ children }) => children,
 })));
 const sampleMarks = new Map([
@@ -506,11 +509,11 @@ function Notebook() {
   useEffect(() => {
     if (!live || !feedStarted) return;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 50000);
     let active = true, settled = false;
     const online = navigator.onLine !== false;
     setChecking(online);
-    const stored = offlineCatalog().catch(() => null);
+    // Trying again after a failure starts from the list on the page. Reading the saved copy each time costs a phone half a second.
+    const here = catalogNow.current, stored = here?.failed && here.tag && !here.erased ? Promise.resolve(here) : offlineCatalog().catch(() => null);
     if (online && !feedRevision) stored.then(cached => {
       if (!active || settled || !cached?.checked) return;
       setSession(current => ({ ...current, catalog: { ...cached, failed:false } }));
@@ -536,17 +539,19 @@ function Notebook() {
       settled = true;
       const cached = await stored;
       if (!active) return;
-      setSession(current => ({ ...current, catalog: !current.catalog.preview && recentCatalog(current.catalog.checked) &&
-        (!cached || current.catalog.checked > cached.checked) ? pruneCatalog({ ...current.catalog, failed:true }) :
-        cached ? pruneCatalog(cached) : {jobs:[],failed:true} }));
-      if (feedRevision) setNotice("");
+      setSession(current => {
+        const shown = current.catalog;
+        if (!shown.preview && recentCatalog(shown.checked) && !(cached?.checked > shown.checked))
+          return shown.failed ? current : { ...current, catalog:pruneCatalog({ ...shown, failed:true }) };
+        return { ...current, catalog:cached ? pruneCatalog({ ...cached, failed:true }) : {jobs:[],failed:true} };
+      });
+      setNotice(words => words === lookingWords ? "" : words);
     }).finally(() => {
-      clearTimeout(timeout);
       if (!active) return;
       setChecking(false);
       if (online && !feedRevision) prepareOffline();
     });
-    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+    return () => { active = false; controller.abort(); };
   }, [feedRevision, feedStarted]);
   useEffect(() => {
     if (!live || !feedStarted) return;
@@ -574,13 +579,16 @@ function Notebook() {
       window.removeEventListener("pageshow", expire);
     };
   }, [session?.catalog]);
+  // A list that didn't come is asked for again soon, then less and less often. One that did is checked every day.
+  const misses = useRef(0), missed = !!session?.catalog.failed;
   useEffect(() => {
-    if (!live || !feedStarted) return;
-    const timer = setInterval(() => {
+    if (!live || !feedStarted || checking) return;
+    misses.current = missed ? misses.current + 1 : 0;
+    const timer = setTimeout(() => {
       if (navigator.onLine !== false) setFeedRevision(n => n + 1);
-    }, 86400000);
-    return () => clearInterval(timer);
-  }, [feedStarted, feedRevision]);
+    }, missed ? Math.min(300000, 2500 * 2 ** misses.current) : 86400000);
+    return () => clearTimeout(timer);
+  }, [feedStarted, checking, missed]);
   // Descriptions arrive one country at a time: someone's own with the list, and
   // the others when something needs them.
   const catalogNow = useRef(), coming = useRef(new Map()), [wanted, setWanted] = useState({});
@@ -1529,7 +1537,7 @@ function Notebook() {
   const experience = overview?.personal ? String(overview.profile?.years ?? "").trim() : "";
   const years = experience && +experience >= 0 && +experience <= 80 ? +experience : undefined;
   function checkAgain() {
-    setNotice("Checking for new openings…");
+    setNotice(lookingWords);
     setFeedRevision(n => n + 1);
   }
   const credits = <footer className="board-links">
