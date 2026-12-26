@@ -204,9 +204,9 @@ test("a part that is cut short or fails leaves every job listed, and can be aske
 });
 
 test("a part that goes silent is dropped and asked for once more, and never waited for without end",async t=>{
-  const here = site(), near = part(here,here.list.parts.findIndex(part=>part.place==="in")), whole = here.answers.get(near), wait = setTimeout;
+  const here = site(), wait = setTimeout;
   t.mock.method(globalThis,"setTimeout",(done,ms,...rest)=>wait(done,ms > 1000 ? 20 : ms,...rest));
-  let silent = 1, asked = 0;
+  let near = part(here,here.list.parts.findIndex(part=>part.place==="in")), whole = here.answers.get(near), silent = 1, asked = 0;
   t.mock.method(globalThis,"fetch",async(url,{signal})=>{
     if (url !== near || asked++ >= silent) return here.fetch(url);
     // A few descriptions come, and then nothing.
@@ -220,6 +220,43 @@ test("a part that goes silent is dropped and asked for once more, and never wait
   assert.equal(asked,2);
   assert.equal(stuck.stuck,true);
   assert.equal(stuck.jobs.length,rows.length);
+  // The same goes for the list itself.
+  near = "/api/openings"; whole = here.answers.get(near); silent = 1; asked = 0;
+  assert.equal((await loadCatalog()).jobs.length,rows.length);
+  assert.equal(asked,2);
+});
+
+test("a connection that breaks is tried twice more, and a server that answers is taken at its word",async t=>{
+  const here = site(), near = part(here,here.list.parts.findIndex(part=>part.place==="in")), wait = setTimeout;
+  t.mock.method(globalThis,"setTimeout",(done,ms,...rest)=>wait(done,ms > 100 ? 5 : ms,...rest));
+  let broken, times, status, asked = 0;
+  t.mock.method(globalThis,"fetch",async(url,{signal})=>{
+    if (url !== broken || asked++ >= times) return here.fetch(url);
+    if (status) return new Response("",{status});
+    // Halfway through, or before anything came.
+    if (asked % 2) return new Response(new ReadableStream({start(stream){ stream.enqueue(here.answers.get(url).subarray(0,200)); wait(()=>stream.error(new TypeError("network error")),1); }}));
+    throw new TypeError("Failed to fetch");
+  });
+  for (broken of ["/api/openings",near]) {
+    times = 2; asked = 0;
+    const catalog = await loadCatalog();
+    assert.equal(asked,3);
+    assert.ok(!catalog.stuck && catalog.jobs.length === rows.length);
+  }
+  broken = "/api/openings";
+  times = 9; asked = 0;
+  await assert.rejects(loadCatalog(),TypeError);
+  assert.equal(asked,3);
+  status = 503; asked = 0;
+  await assert.rejects(loadCatalog(),error=>error.status===503);
+  assert.equal(asked,1);
+  // Someone who has left isn't asked for.
+  status = 0; asked = 0;
+  const gone = new AbortController(), leaving = loadCatalog(gone.signal);
+  gone.abort();
+  await assert.rejects(leaving);
+  await new Promise(done=>wait(done,40));
+  assert.ok(asked <= 1);
 });
 
 test("one unreachable employer is ordinary, a tenth of them is worth saying",async t=>{

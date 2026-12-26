@@ -982,9 +982,42 @@ test("an unavailable server keeps the last board, and a first visit says what to
   await early.page.getByRole("status").filter({ hasText:"Open jobs couldn’t be loaded" }).waitFor();
   const stranger = await visitor(t, { front:true });
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
+  const patient = await visitor(t, { front:true });
+  await patient.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
   down = false;
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().click();
   await stranger.page.locator(".front .card").first().waitFor();
+  // Nobody has to press anything. The page goes on asking by itself.
+  await patient.page.locator(".front .card").first().waitFor();
+  assert.equal(await patient.page.getByRole("alert").filter({ hasText:"Couldn’t reach" }).count(), 0);
+});
+
+test("a file that a patchy line drops never takes away what someone is doing, and a new release still starts the page again", async t => {
+  let drop = 1, released = false;
+  const me = await visitor(t, { front:true, serviceWorkers:"block", start:async context => {
+    await context.route(/\/assets\/pdf-/, route => drop-- > 0 ? route.abort("connectionreset") : route.continue());
+    // What the site answers once another release is out: the same page, made of other files.
+    await context.route(url, route => released && route.request().resourceType() === "fetch" ? route.fulfill({ contentType:"text/html", body:'<script type="module" src="/assets/main-another.js"></script>' }) : route.continue());
+  } });
+  const same = () => me.page.evaluate(() => window.untouched === true).catch(() => false), file = join(root, "tests/resumes/classic.pdf");
+  const choose = () => me.page.locator("input[type=file]").first().setInputFiles(file), save = me.sheet.getByRole("button", { name:/save/i }).last();
+  await me.page.locator(".front .card").first().waitFor();
+  await me.page.evaluate(() => { window.untouched = true; });
+  await choose();
+  await me.sheet.or(save).first().waitFor();
+  await me.page.waitForTimeout(1500);
+  if (!await save.isVisible()) await choose();
+  await save.waitFor();
+  assert.ok(await same(), "the page started again");
+
+  await me.page.reload();
+  await me.page.locator(".front .card").first().waitFor();
+  await me.page.evaluate(() => { window.untouched = true; });
+  drop = 9; released = true;
+  await choose();
+  await me.page.waitForFunction(() => window.untouched !== true);
+  await me.page.locator(".front .card").first().waitFor();
+  assert.deepEqual(me.wrong, []);
 });
 
 test("the front page asks for a résumé, then opens it into the jobs that fit, best first", async t => {

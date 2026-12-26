@@ -1,6 +1,7 @@
 import { Documents } from "./Application.jsx";
 import { Generation } from "./Generation.jsx";
 import { downloadText } from "./Writer.jsx";
+import { twice } from "./twice.js";
 import { skillDemand } from "./demand.js";
 import { placeLabel } from "./places.js";
 import React, { useEffect, useState } from "react";
@@ -11,7 +12,7 @@ import { PageTop } from "./PageTop.jsx";
 import { MatchGraph, Profile } from "./Profile.jsx";
 
 // Download the force layout and graph controls only when the graph is opened.
-const ProfileGraph = React.lazy(() => import("./ProfileGraph.jsx").catch(() => ({
+const ProfileGraph = React.lazy(() => twice(() => import("./ProfileGraph.jsx")).catch(() => ({
   default: () => <p role="alert">Couldn’t load the graph. Reload the page to try again.</p>,
 })));
 
