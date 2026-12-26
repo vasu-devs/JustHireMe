@@ -38,6 +38,12 @@ test("a role is found under the names employers use, in the title", async () => 
   assert.equal(await drivers.mentioned, 1);
 });
 
+test("a multiword role can change order without losing the rest of the query", async () => {
+  const jobs = [job("Designer (Senior), Product"), job("Senior Product Designer"), job("Product Designer"), job("Senior Designer")];
+  assert.deepEqual(titles(await search(jobs, "senior product designer")), ["Senior Product Designer", "Designer (Senior), Product"]);
+  assert.deepEqual(titles(await search(jobs, "product designer")), ["Senior Product Designer", "Product Designer", "Designer (Senior), Product"]);
+});
+
 test("a skill counts when the posting asks for it", async () => {
   const jobs = [job("Web Engineer", { description:"Requirements: React and TypeScript." }), job("Analyst", { description:"You will excel at your work." }), job("Office Lead", { description:"Must have Excel." }),
     job("Reactivation Manager"), job("Excellence Lead")];
