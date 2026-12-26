@@ -1,6 +1,6 @@
 import { OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { closeUp, headingOf } from "./headings.js";
-import { hasDates, hasRange, isMarked, isToday, onlyDates, pointInTime } from "./entries.js";
+import { hasDates, hasRange, isMarked, isToday, onlyDates, pointInTime, unmark } from "./entries.js";
 import { readPlaces } from "./places.js";
 
 // A PDF is a pile of positioned words. This puts them back into the lines a
@@ -163,6 +163,16 @@ function linesOf(segments, page, zone = 0) {
     if (next.cells.length) next.x = next.cells[0].x; else next.gone = true;
   }
   // "05/2023" in the margin and "Present" under it, one line each: a start and its end.
+  // "Sunday Vietnamese Language ⇥ Norlane" and "School" under it: the first cell ran into the second.
+  for (const [i, line] of lines.entries()) {
+    const next = lines[i + 1], [one, two] = line.cells;
+    if (line.gone || line.cells.length !== 2 || next?.cells.length !== 1 || Math.abs(next.x - line.x) > 1.5 || line.y - next.y > line.size * 1.6 || next.end - next.x > (one.end - one.x) * .7 || hasDates(next.cells[0].text) || isMarked(next.cells[0].text) || headingOf(next.cells[0].text)) continue;
+    const word = next.cells[0].text.split(" ")[0].length / next.cells[0].text.length * (next.end - next.x), [before, after] = [one.runs.at(-1), next.cells[0].runs[0]];
+    if (one.end + word + line.size < two.x || !before || !after || before.bold !== after.bold || before.italic !== after.italic || Math.abs(before.size - after.size) > .5) continue;
+    one.text += " " + next.cells[0].text;
+    one.runs.push(...next.cells[0].runs.map((run, at) => at ? run : { ...run, text:" " + run.text }));
+    next.gone = true;
+  }
   const lead = line => line?.cells.length > 1 && (onlyDates(line.cells[0].text) || isToday(line.cells[0].text)) && !hasRange(line.cells[0].text) ? pointInTime(line.cells[0].text) : undefined, kept = lines.filter(line => !line.gone);
   for (let i = 1; i < kept.length; i++) {
     const [one, two] = [kept[i - 1], kept[i]], from = lead(one), to = lead(two), then = lead(kept[i + 1]);
@@ -190,7 +200,12 @@ function linesOf(segments, page, zone = 0) {
 function streamsOf(page, number) {
   const segments = segmentsOf(page), gutter = gutterOf(segments, page.width);
   if (!gutter) return { main:linesOf(segments, number), side:[] };
-  const { x, top, bottom, left, right } = gutter, above = segments.filter(item => item.y >= top - 1), below = segments.filter(item => item.y <= bottom + 1);
+  const { x, bottom, left, right } = gutter;
+  // Dates set against the far edge, higher up than the second column begins, belong to the lines they stand beside.
+  const inset = Math.min(...right.map(item => item.x)) + 16, begins = Math.max(...right.filter(item => item.x < inset).map(item => item.y)), early = right.filter(item => item.y > begins + 1), far = Math.max(...early.map(item => item.end));
+  const top = early.length && early.every(item => far - item.end < 3) && early.every(item => left.some(other => Math.abs(other.y - item.y) < 1.5)) ? Math.min(gutter.top, begins + 2) : gutter.top;
+  if (top < gutter.top) for (const side of [left, right]) side.splice(0, side.length, ...side.filter(item => item.y < top - 1));
+  const above = segments.filter(item => item.y >= top - 1), below = segments.filter(item => item.y <= bottom + 1);
   const wide = side => Math.max(...side.map(item => item.end)) - Math.min(...side.map(item => item.x)), biggest = Math.max(...segments.map(item => item.size));
   const work = side => side.some(item => headingOf(item.text) === "experience"), named = side => side.some(item => item.size === biggest);
   const flip = work(left) !== work(right) ? work(right) : above.length < 3 && named(left) !== named(right) ? named(right) : wide(right) > wide(left) * 1.1;
@@ -258,6 +273,9 @@ export function layOut(pages) {
 }
 
 function finish(line) {
+  // The dot on a timeline marks the date beside it. It is no bullet.
+  const [first] = line.cells;
+  if (/^[•●○◦▪■]/u.test(first.text) && onlyDates(unmark(first.text))) Object.assign(first, { text:unmark(first.text), inner:undefined, runs:[{ ...first.runs[0], text:unmark(first.text) }] });
   const cells = line.cells, text = cells.map(cell => cell.text).join("\t"), runs = cells.flatMap(cell => cell.runs).filter(run => run.text.trim()), all = test => runs.length > 0 && runs.every(test);
   // Where a bullet's text begins, when the bullet and the text were one piece.
   const inner = cells[0].inner ?? cells[0].x, loose = isMarked(text) && !cells[0].inner;

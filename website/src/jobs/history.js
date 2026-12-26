@@ -14,8 +14,8 @@ const schoolWord = /(?<!\p{L})(?:universit\p{L}*|universidade?|univ|college|coll
 const degreeWord = /(?<!\p{L})(?:b\.? ?(?:a|s|sc|e|tech|com|ed|eng|arch|des|pharm|ba|ca|cs|n|f\.?a|voc)|m\.? ?(?:a|s|sc|e|tech|com|ed|eng|arch|des|pharm|ba|ca|phil|res|d|usic)|ll\.? ?[bm]|mbbs|bds|bsn|msn|adn|rn|ph\.? ?d|dphil|d\.? ?phil|bachelor\p{L}*|master\p{L}*|associate(?:'s|’s)?(?= (?:degree|of|in))|doctora\p{L}*|doktor\p{L}*|diplom\p{L}*|degree|certificate|certificat\p{L}*|zertifikat|ged|a[- ]levels?|as[- ]levels?|o[- ]levels?|gcses?|btec|hnd|hnc|nvq|city & guilds|pgce|pgdm|pgd|pg|ssc|hsc|cbse|icse|isc|ssce|waec|matric\p{L}*|intermediate|class (?:x|xi|xii|10|11|12)(?:th)?|(?:10|12)th|senior secondary|higher secondary|secondary(?= (?:certificate|school certificate))|high school diploma|abitur|fachabitur|mittlere reife|ausbildung|fachhochschulreife|hochschulreife|realschulabschluss|licence|maîtrise|baccalauréat|baccalaureat|bac(?: ?[+] ?\d)?|bts|dut|but|cap|bep|bpjeps|diplôme|grado|licenciatura|licenciad[oa]|bacharel\p{L}*|máster|maestría|mestrado|doutorado|doctorado|bachillerato|técnico|tecnólogo|tecnico|graduação|graduado|pós-graduação|especialização|ensino (?:médio|fundamental|superior)|enem|eso|fp|ciclo formativo|laurea\p{L}*|diploma|maturità|mbo|hbo|havo|vwo|honou?rs|minor|major|level \d|foundation|apprenticeship|trade certificate|engineer|journeyman)(?!\p{L})/iu;
 const gradeWord = /(?<!\p{L})(?:s?c?gpa|cpi|grade|grades|marks|score|percentage|percentile|note|nota|media|moyenne|mention|distinction|merit|first[- ]class|second[- ]class|third[- ]class|upper second|lower second|2[:.][12]|1st|honou?rs|cum laude|magna|summa|dean'?s list|abschlussnote|voto|cijfer|cr)(?!\p{L})|\d(?:[.,]\d+)? ?\/ ?\d|\d{2}(?:[.,]\d+)? ?%/iu;
 const extra = /^(?:relevant|key|selected)? ?(?:coursework|courses|modules|subjects|focus|thesis|dissertation|minor|activities|specialization|specialisation|schwerpunkte?|abschlussarbeit|thema|matières|asignaturas|disciplinas)\b/iu;
-const labels = [["title", /^(?:designation|position|positie|role|title|job title|job role|poste|puesto|cargo|função|funktion|stelle|titel|ruolo|degree|course|qualification|project(?: name| title)?)$/], ["org", /^(?:company|company name|employer|organi[sz]ation|firm|client|firma|unternehmen|arbeitgeber|entreprise|société|empresa|azienda|bedrijf|institution|institute|school|college|university|university\/board|board)$/],
-  ["place", /^(?:location|place|city|ort|standort|lieu|ville|lugar|local|ciudad|cidade|sede|plaats)$/], ["dates", /^(?:duration|period|dates?|tenure|from|years?|year of passing|passing year|zeitraum|dauer|période|periodo|período|duración|duração|durata)$/]];
+const labels = [["title", /^(?:designation|position|positie|role|title|name|job title|job role|position held|post held|occupation|bezeichnung|tätigkeit|abschluss|beruf|título|titulo|titulación|titulacion|intitulé|diplôme|intitule|diplome|curso|poste|puesto|cargo|função|funktion|stelle|titel|ruolo|degree|course|qualification|project(?: name| title)?)$/], ["org", /^(?:company|company name|employer|organi[sz]ation|firm|client|firma|unternehmen|arbeitgeber|entreprise|société|empresa|azienda|bedrijf|institution|institute|school|college|university|university\/board|board|issuer|issued by|awarded by|awarding body|einrichtung|aussteller|schule|entidad|centro|établissement|etablissement|organisme|instituição|instituicao|escola|escuela)$/],
+  ["place", /^(?:location|place|city|ort|standort|lieu|ville|lugar|local|localidad|localidade|ciudad|cidade|sede|plaats)$/], ["dates", /^(?:duration|period|dates?|tenure|from|years?|year of passing|passing year|datum|fecha|fechas|data|zeitraum|dauer|période|periodo|período|duración|duração|durata)$/]];
 const labelled = text => { const [, label, value] = /^([\p{L} \/]{2,24}?)\s*[:：]\s*(.+)$/u.exec(text) || []; const found = label && labels.find(([, test]) => test.test(fold(label)) || test.test(label.toLowerCase())); return found && { is:found[0], value }; };
 const spell = "(?:\\d+(?:[.,]\\d)?\\+?|less than an?|one|two)\\s*(?:years?|yrs?|y|months?|mos?|m|jahre?n?|monate?n?|ans?|années?|mois|años?|anos?|mes(?:es)?|mês|anni|anno|mesi|jaar|maanden)\\b\\.?";
 const lasting = new RegExp("[·,|]?\\s*\\(?\\s*(?:" + spell + ")(?:[ ,]*(?:and |und |et |y |e )?" + spell + ")?\\s*\\)?", "iu"), lastingOnly = new RegExp("^\\(?\\s*" + spell + "(?:[ ,]*(?:and |und |et |y |e )?" + spell + ")?\\s*\\)?$", "iu");
@@ -40,6 +40,22 @@ function dated(line, kind) {
   if (onlyDates(line.text) || line.cells.some(cell => onlyDates(cell.text))) return true;
   if (kind === "education") return left.length <= 130 && !extra.test(line.text) && !(gradeWord.test(line.text) && !degreeWord.test(line.text) && !schoolWord.test(line.text));
   return left.length <= 90 && !saysAction(line.text) && (line.text.trim().endsWith(found) || /\)$/.test(line.text)) && /[,(|·–—-]\s*$/.test(line.text.slice(0, line.text.lastIndexOf(found)));
+}
+
+// "Period: … Position held: … Employer: …", as application forms print it. A label that comes round again starts the next entry.
+function formOf(lines, kind) {
+  const told = lines.map(line => line.marked ? undefined : labelled(line.text.replace("\t", " ")));
+  if (told.filter(Boolean).length < 2 || new Set(told.filter(Boolean).map(item => item.is)).size < 2 || !told.some(item => item?.is === "title" || item?.is === "org") || lines.some(line => !line.marked && !/^[^:]{2,40}:(?:\s|$)/.test(line.text))) return;
+  const entries = [];
+  let entry;
+  lines.forEach((line, i) => {
+    const label = told[i], text = clean(unmark(line.text).replace(/\t/g, " "));
+    if (label) {
+      if (!entry || entry[label.is]) entries.push(entry = { points:[] });
+      entry[label.is] = clean(label.value);
+    } else if (entry && !/^[^:]{2,30}:$/.test(text)) entry.points.push(line.marked || !line.text.includes("\t") ? text : text.replace(/^[^:]{2,30}:\s+(?=(?:https?:|www\.)?\S+\.\S+$)/, ""));
+  });
+  return entries.filter(entry => entry.title || entry.org || entry.points.length).map(({ title, org, place, dates, points }) => ({ heading:[title, [org, place].filter(Boolean).join(", "), dates && (takeDates(dates).dates || dates)].filter(Boolean).join(" · "), points }));
 }
 
 // Split a section into entries: the lines of each heading, then what stands under it.
@@ -157,6 +173,8 @@ const score = (text, kind) => kind === "education" ? (degreeWord.test(text) ? 1 
 export function entriesOf(lines, kind = "experience") {
   lines = lines.filter(line => !lastingOnly.test(line.text) || kind === "projects").map(line => line.cells ? line : { ...line, cells:line.text.split("\t").map(text => ({ text, runs:[] })) });
   if (!lines.length) return [];
+  const form = formOf(lines, kind);
+  if (form) return form;
   if (kind === "certificates" || kind === "awards") return listed(lines);
   if (kind === "projects") return projectsOf(lines);
   if (kind === "education") { const rows = tableOf(lines); if (rows) return rows; }

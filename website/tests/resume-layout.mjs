@@ -51,6 +51,15 @@ test("a start and an end on two lines of the margin are one stretch of time", ()
   assert.match(profile(page([...top, [50, 110, "Experience", "bold", 13], ...job, [50, 200, "Awards", "bold", 13], [50, 216, "2024"], [130, 216, "Regional prize"], [50, 230, "2023"], [130, 230, "Club medal"]])).awards, /2024[\s\S]*2023/);
 });
 
+test("a dot on a timeline is no bullet, and a form's labels are not its answers", () => {
+  const timeline = profile(page([...top, [50, 110, "Experience", "bold", 13], [58, 130, "• 2022 – 2024"], [58, 144, "Payroll Officer", "bold"], [58, 158, "Harbour Foods Ltd"], [69, 172, "• Paid 300 people on time"],
+    [58, 192, "• 2019 – 2022"], [58, 206, "Receptionist", "bold"], [58, 220, "Mill Street Dental"], [69, 234, "• Ran the front desk"]]));
+  assert.deepEqual(readEntries(timeline.experience).map(entry => [entry.heading, entry.points]), [["Payroll Officer · Harbour Foods Ltd · 2022 – 2024", ["Paid 300 people on time"]], ["Receptionist · Mill Street Dental · 2019 – 2022", ["Ran the front desk"]]]);
+  const answer = (down, name, value) => [[56, down, name], [180, down, value]];
+  const form = profile(page([...top, [50, 110, "Experience", "bold", 13], ...answer(130, "Period:", "11/2022 - current"), ...answer(144, "Position held:", "Payroll Officer"), ...answer(158, "Employer:", "Harbour Foods Ltd"), ...answer(172, "Location:", "Leeds"), [78, 186, "• Paid 300 people on time"]]));
+  assert.equal(form.experience, "Payroll Officer · Harbour Foods Ltd, Leeds · Nov 2022 – Present\n• Paid 300 people on time");
+});
+
 test("a colleague's address inside a job is not the person's own", () => {
   const read = profile(page([[50, 50, "Dana Whitcomb", "bold", 20], [50, 70, "Leeds, UK"], [50, 110, "Experience", "bold", 13], ...job, [60, 186, "• Reported to sam.okoro@example.org"]]));
   assert.equal(read.email, "");

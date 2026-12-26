@@ -199,6 +199,9 @@ function readLanguages(lines) {
 
 const suffix = /,?\s*\b(?:RN|BSN|MSN|LPN|CPA|CFA|ACCA|MBA|Ph\.?D\.?|MD|MBBS|PMP|Esq\.?|CA|PE|B\.?Tech|M\.?Tech|CISSP)\b\.?/g;
 function readName(text) {
+  // "MT" in a circle beside "Minh-Anh Tran" is a monogram.
+  const [, mark, rest] = /^(\p{Lu}{2,3}) (.+)$/u.exec(text) || [], initials = rest && rest.split(/\s+/).map(word => word[0]).join("");
+  if (rest && / /.test(rest) && rest !== rest.toUpperCase() && initials[0] === mark[0] && initials.at(-1) === mark.at(-1)) text = rest;
   const name = text.replace(/^(?:name|full name)\s*:\s*/i, "").replace(/\s*,?\s*(?:ph\.?d\.?|doctoral|mba|ma|msc) (?:candidate|student)$/i, "").replace(suffix, "").replace(/^(?:mr|mrs|ms|miss|dr)\.?\s+/i, "").replace(/[\s,]+$/, "").trim();
   if (!/^[\p{L}\p{M} .’'()"“”-]{2,70}$/u.test(name) || name.split(" ").length > 6 || hasRole(name) || headingOf(name) || /^(?:curriculum vitae|curriculum|r[eé]sum[eé]|lebenslauf|bewerbung|currículo|cv)$/i.test(name)) return "";
   return name === name.toUpperCase() && / /.test(name) ? name.replace(/\p{L}[\p{L}\p{M}]{2,}/gu, word => word[0] + word.slice(1).toLowerCase()) : sentenceCase(name);
