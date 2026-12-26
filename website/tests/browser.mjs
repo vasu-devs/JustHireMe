@@ -1264,11 +1264,11 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     await me.page.locator(".writer").waitFor();
     await fits("document");
     await me.button("Close").tap();
-    // With a job kept, the header is still one line, and the icons beside a title have names.
+    // With a job kept, the header is still one line above the GitHub link, and the icons beside a title have names.
     await me.button("Save", me.paper).tap();
     await me.button("Close this job").tap();
     await me.paper.waitFor({ state:"detached" });
-    const line = await me.page.locator(".head").evaluate(node => [...node.children].filter(item => item.getBoundingClientRect().height).map(item => { const { top, height } = item.getBoundingClientRect(); return top + height / 2; }));
+    const line = await me.page.locator(".head").evaluate(node => [...node.children].filter(item => item.getBoundingClientRect().height && !item.matches(".open-source")).map(item => { const { top, height } = item.getBoundingClientRect(); return top + height / 2; }));
     assert.ok(Math.max(...line) - Math.min(...line) < 6, "the header wraps at " + width);
     await me.go("saved", "tap");
     await me.button("Add a job from another site").tap();
