@@ -248,10 +248,10 @@ async def _fill_dom(p, j: dict, a: str):
 
 
 _SENSITIVE_QUESTION_RE = re.compile(
-    r"\b(sponsor(?:ship)?|work authori[sz]ation|visa|citizen(?:ship)?|race|ethnic|"
-    r"gender|sex(?:ual)?|disab|veteran|criminal|conviction|background check|"
-    r"salary|compensation|expected pay|notice period|relocat|privacy|terms|"
-    r"non[- ]?compete|bond|legal agreement|demographic)\b",
+    r"\b(sponsor\w*|work authori[sz]ation|authori[sz]ed to work|visas?|citizen\w*|race|ethnic\w*|"
+    r"gender|sex(?:ual\w*)?|disab\w*|veterans?|criminal|convict\w*|background checks?|"
+    r"salary|compensation|expected pay|notice period|relocat\w*|privacy|terms|"
+    r"non[- ]?compete|bonds?|legal agreements?|demographics?)\b",
     re.I,
 )
 

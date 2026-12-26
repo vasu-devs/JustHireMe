@@ -166,11 +166,13 @@ def _classify(context: str) -> str:
     return ""
 
 
-def _maybe_negate(context: str, value: bool) -> bool:
-    """A question phrased in the negative ("not willing to relocate", "unable
-    to work without sponsorship") flips the plain-English answer -- a cheap
-    guard against confidently checking the wrong radio on a negated question."""
-    return (not value) if _NEGATION_RE.search(context) else value
+def _yes_no(context: str, value: bool) -> dict:
+    """Answer a yes/no question, unless it is worded in the negative ("unable to
+    work without sponsorship", "if you are not a citizen, ..."). Working out what
+    "yes" means there is guesswork, and a wrong answer is a false legal statement."""
+    if _NEGATION_RE.search(context):
+        return {"value": None, "note": "question is worded in the negative -- answer it manually"}
+    return {"value": value, "note": ""}
 
 
 def _detect_region(lead: dict, cfg: dict) -> str:
@@ -280,22 +282,22 @@ def _resolve(field_key: str, *, context: str, control_kind: str, control_type: s
         if not region:
             return {"value": None, "note": "couldn't tell India vs. overseas from this posting -- answer work authorization manually"}
         authorized = bool(cfg["work_authorization"][region]["authorized"])
-        return {"value": _maybe_negate(context, authorized), "note": ""}
+        return _yes_no(context, authorized)
     if field_key == "sponsorship_required":
         if is_text:
             return {"value": cfg.get("work_authorization", {}).get("statement", ""), "note": ""}
         if not region:
             return {"value": None, "note": "couldn't tell India vs. overseas from this posting -- answer the sponsorship question manually"}
         needs_sponsorship = bool(cfg["work_authorization"][region]["sponsorship_required"])
-        return {"value": _maybe_negate(context, needs_sponsorship), "note": ""}
+        return _yes_no(context, needs_sponsorship)
     if field_key == "willing_to_relocate":
         if is_text:
             return {"value": cfg.get("relocation_statement", ""), "note": ""}
-        return {"value": _maybe_negate(context, bool(cfg.get("willing_to_relocate", False))), "note": ""}
+        return _yes_no(context, bool(cfg.get("willing_to_relocate", False)))
     if field_key == "open_to_remote":
         if is_text:
             return {"value": cfg.get("remote_statement", ""), "note": ""}
-        return {"value": _maybe_negate(context, bool(cfg.get("requires_remote", True))), "note": ""}
+        return _yes_no(context, bool(cfg.get("requires_remote", True)))
     if field_key == "why_company":
         text = apply_assist._field_text("why_company", folder, profile) if folder else ""
         return {"value": text or None, "note": "" if text else "no tailored 'why this company' text available for this lead"}

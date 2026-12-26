@@ -468,6 +468,9 @@ def lead_cleanup_reasons(lead: dict) -> list[str]:
 
 
 def cleanup_bad_leads(limit: int = 1000, dry_run: bool = False, db_path: str = DEFAULT_DB_PATH) -> dict:
+    """Discard junk leads nobody has acted on yet. Listing the statuses it may
+    touch, rather than the ones it may not, keeps drafts, proposals and offers
+    safe when a new status is added."""
     limit = max(1, min(int(limit or 1000), 5000))
     conn = get_connection(db_path)
     try:
@@ -475,7 +478,7 @@ def cleanup_bad_leads(limit: int = 1000, dry_run: bool = False, db_path: str = D
             f"""
             SELECT {LEAD_SELECT_COLUMNS}
             FROM leads
-            WHERE status NOT IN ('approved','applied','interviewing','rejected','accepted','discarded','completed')
+            WHERE status IN ('discovered','evaluating','matched')
             ORDER BY created_at DESC
             LIMIT ?
             """,
@@ -490,6 +493,21 @@ def cleanup_bad_leads(limit: int = 1000, dry_run: bool = False, db_path: str = D
                 continue
 
             note = "DB cleanup: " + "; ".join(reasons)
+            if not dry_run:
+                changed = conn.execute(
+                    """
+                    UPDATE leads
+                    SET status='discarded', feedback='incorrect_category', feedback_note=?
+                    WHERE job_id=? AND status=?
+                    """,
+                    (note[:1000], lead["job_id"], lead["status"]),
+                ).rowcount
+                if not changed:
+                    continue  # the user acted on it after we read it
+                conn.execute(
+                    "INSERT INTO events(job_id,action) VALUES(?,?)",
+                    (lead["job_id"], note[:1000]),
+                )
             touched.append({
                 "job_id": lead["job_id"],
                 "title": lead.get("title", ""),
@@ -497,20 +515,6 @@ def cleanup_bad_leads(limit: int = 1000, dry_run: bool = False, db_path: str = D
                 "platform": lead.get("platform", ""),
                 "reasons": reasons,
             })
-            if dry_run:
-                continue
-            conn.execute(
-                """
-                UPDATE leads
-                SET status='discarded', feedback='incorrect_category', feedback_note=?
-                WHERE job_id=?
-                """,
-                (note[:1000], lead["job_id"]),
-            )
-            conn.execute(
-                "INSERT INTO events(job_id,action) VALUES(?,?)",
-                (lead["job_id"], note[:1000]),
-            )
 
         conn.commit()
     finally:

@@ -525,5 +525,5 @@ def test_cleanup_bad_leads_skips_already_discarded_rows():
         cleanup_bad_leads()
 
     cleanup_query = queries[0]
-    assert "status NOT IN" in cleanup_query
-    assert "'discarded'" in cleanup_query
+    assert "status IN ('discovered','evaluating','matched')" in cleanup_query
+    assert "'discarded'" not in cleanup_query
