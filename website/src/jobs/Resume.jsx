@@ -69,7 +69,9 @@ function Line({ value = "", save, label, hint = label, className = "", required,
 }
 
 let made = 0;
-const rowsOf = (text, kind) => readEntries(text, kind).map(({ heading, points }) => ({ id:++made, heading, ...headingParts(heading), points:points.map(line => ({ id:++made, line })) }));
+// Several details read as a list, as someone would write them.
+const spoken = parts => ({ ...parts, detail:parts.detail.replaceAll(" · ", ", ") });
+const rowsOf = (text, kind) => readEntries(text, kind).map(({ heading, points }) => ({ id:++made, heading, ...spoken(headingParts(heading)), points:points.map(line => ({ id:++made, line })) }));
 // A heading nobody touched goes back exactly as it was read.
 const headingOf = row => row.changed ? [row.title, row.detail, row.dates].filter(Boolean).join(" · ") : row.heading;
 const textOf = rows => writeEntries(rows.map(row => ({ heading:headingOf(row), points:row.points.map(point => point.line).filter(Boolean) })).filter(row => row.heading || row.points.length), entryLimit);
