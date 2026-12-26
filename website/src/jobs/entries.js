@@ -194,6 +194,9 @@ export function readEntries(text, kind = "experience") {
       entry.closed = !joined.open;
     } else if (fresh && !marked && line.includes(" · ") && lines[at + 1] !== undefined ? isMarked(lines[at + 1]) || !lines[at + 1].trim() : false) {
       start(line);
+    } else if (fresh && !marked && line.length <= 100 && !/[.!?;:]$/.test(line) && isMarked(lines[at + 1] || "") && !detail.test(line)) {
+      // "Managed Services Desk" with points under it is a name, not something they did.
+      start(line);
     } else if (marked || saysAction(line)) {
       if (follows(fresh, marked)) entry.points.push(line);
       else start("", [line]);

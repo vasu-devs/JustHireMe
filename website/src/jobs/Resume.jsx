@@ -42,6 +42,7 @@ function Line({ value = "", save, label, hint = label, className = "", required,
   function press(event) {
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
+      event.preventDefault();
       event.stopPropagation();
       now.current.text = kept.current;
       setText(kept.current);
@@ -55,7 +56,7 @@ function Line({ value = "", save, label, hint = label, className = "", required,
     }
   }
   return <span className={"line " + className} data-text={text || hint} data-empty={!text || undefined}>
-    <textarea ref={box} rows={1} value={text} aria-label={label} placeholder={hint} maxLength={max} data-id={id} inputMode={mode} autoComplete="off" spellCheck={false}
+    <textarea ref={box} rows={1} value={text} aria-label={label} placeholder={hint} required={required} maxLength={max} data-id={id} inputMode={mode} autoComplete="off" spellCheck={false}
       onChange={event => setText(event.target.value)} onKeyDown={press} onBlur={() => { keep(); left?.(now.current.text.trim()); }} />
   </span>;
 }
@@ -65,18 +66,20 @@ const rowsOf = (text, kind) => readEntries(text, kind).map(({ heading, points })
 // A heading nobody touched goes back exactly as it was read.
 const headingOf = row => row.changed ? [row.title, row.detail, row.dates].filter(Boolean).join(" · ") : row.heading;
 const textOf = rows => writeEntries(rows.map(row => ({ heading:headingOf(row), points:row.points.map(point => point.line).filter(Boolean) })).filter(row => row.heading || row.points.length), entryLimit);
+const blankRow = () => ({ id:++made, heading:"", title:"", detail:"", dates:"", points:[], asks:"title detail dates" });
 const isBlank = row => !headingOf(row) && !row.points.some(point => point.line);
 
 function Part({ kind, value = "", start, save, refuse, emptied }) {
-  const part = parts[kind], box = useRef(null), wanted = useRef(null), written = useRef(value);
-  const [rows, setRows] = useState(() => rowsOf(value, kind)), held = useRef(rows);
+  const part = parts[kind], box = useRef(null), written = useRef(value);
+  // A part someone just asked for starts with an empty row, ready to type in.
+  const [rows, setRows] = useState(() => start && !value.trim() ? [blankRow()] : rowsOf(value, kind)), held = useRef(rows);
+  const wanted = useRef(start && !value.trim() ? rows[0].id + "-title" : null);
   function show(list) { held.current = list; setRows(list); }
   useEffect(() => {
     if (value === written.current) return;
     written.current = value;
     show(rowsOf(value, kind));
   }, [value]);
-  useEffect(() => { if (start) insert(); }, []);
   useLayoutEffect(() => {
     const field = wanted.current && box.current?.querySelector('[data-id="' + wanted.current + '"]');
     wanted.current = null;
@@ -96,8 +99,8 @@ function Part({ kind, value = "", start, save, refuse, emptied }) {
   }
   const edit = (id, change, focus) => update(held.current.map(row => row.id === id ? { ...row, ...change(row) } : row), focus);
   function insert() {
-    const id = ++made;
-    update([{ id, heading:"", title:"", detail:"", dates:"", points:[], asks:"title detail dates" }, ...held.current], id + "-title");
+    const row = blankRow();
+    update([row, ...held.current], row.id + "-title");
   }
   function setField(id, name, text) {
     edit(id, () => ({ [name]:name === "dates" && takeDates(text).range ? tidyDates(text) : plain(text), changed:true }));
@@ -188,16 +191,11 @@ function SkillList({ value = "", asked, save, refuse, children }) {
   </section>;
 }
 
-// Saving takes a moment. If the page goes away first, the words are here when it comes back.
-const spare = "jhm-unsaved";
-function setAside(fields) { try { fields ? sessionStorage.setItem(spare, JSON.stringify(fields)) : sessionStorage.removeItem(spare); } catch { /* Private windows may refuse. */ } }
-function leftOver() { try { return JSON.parse(sessionStorage.getItem(spare)); } catch { return null; } }
-
-// `change` keeps a few fields, and settles once they are kept. `asked` says how many open jobs want each skill.
-export function Resume({ profile, change, aim, asked = new Map(), actions, underSkills, children }) {
-  const [mine, setMine] = useState(profile), held = useRef(profile), waiting = useRef(0), failed = useRef({}), aside = useRef({});
+// `change` keeps a few fields, and settles once they are kept. A `draft` is kept later, all at once.
+// `aim` opens what they want next, `wants` is where it opens, and `asked` says how many open jobs want each skill.
+export function Resume({ profile, change, draft, aim, aiming, wants:form, asked = new Map(), actions, underSkills, children }) {
+  const [mine, setMine] = useState(profile), held = useRef(profile), waiting = useRef(0), failed = useRef({});
   const [said, setSaid] = useState(null), [opened, setOpened] = useState([]);
-  useEffect(() => { const words = leftOver(); if (words) keep(words); }, []);
   // An answer to an older edit never replaces a newer one still on its way.
   useEffect(() => {
     if (waiting.current || Object.keys(failed.current).length) return;
@@ -209,21 +207,20 @@ export function Resume({ profile, change, aim, asked = new Map(), actions, under
     const timer = setTimeout(() => setSaid(null), 6000);
     return () => clearTimeout(timer);
   }, [said]);
-  async function keep(patch, words = "Saved") {
+  async function keep(patch, words) {
     const before = Object.fromEntries(Object.keys(patch).map(key => [key, held.current[key] || ""])), all = { ...failed.current, ...patch };
     held.current = { ...held.current, ...patch };
     setMine(held.current);
     waiting.current++;
-    setAside(aside.current = { ...aside.current, ...all });
     try {
       await change(all);
       failed.current = {};
-      setSaid({ words, before:words === "Saved" && before });
+      setSaid({ words:words || (draft ? "Changed" : "Saved"), before:!words && before });
     } catch (error) {
       failed.current = all;
       setSaid({ words:error.message, wrong:true, again:true });
     }
-    if (!--waiting.current) setAside(aside.current = Object.keys(failed.current).length ? failed.current : null);
+    waiting.current--;
   }
   const save = field => text => keep({ [field]:text }), refuse = words => setSaid({ words, wrong:true });
   function saveLink(text) {
@@ -238,7 +235,8 @@ export function Resume({ profile, change, aim, asked = new Map(), actions, under
       <h1><Line value={mine.full_name} label="Your name" required max={100} save={save("full_name")} /></h1>
       {actions}
     </div>
-    <button type="button" className="wants" title="Change the work you want" onClick={aim}>{wants || "Say what work you want"}</button>
+    <button type="button" className="wants" title="Change the work you want" aria-expanded={form && !!aiming} onClick={aim}>{wants || "Say what work you want"}</button>
+    {form}
     <div className="reach">
       <Line value={mine.email} label="Email" hint="Add your email" mode="email" max={254} save={save("email")} />
       <Line value={mine.phone} label="Phone" hint="Add your phone" mode="tel" max={40} save={save("phone")} />

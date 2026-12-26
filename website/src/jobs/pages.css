@@ -14,15 +14,14 @@
   [role=status] { color:inherit }
 
   .page { padding-block:6px 60px; min-height:calc(100svh - 160px) }
-  .page h1, .live-profile h1 { font:820 clamp(50px,5.2vw,88px)/.92 var(--display); letter-spacing:-.006em; outline:0 }
+  .page h1 { font:820 clamp(50px,5.2vw,88px)/.92 var(--display); letter-spacing:-.006em; outline:0 }
   .page h2:not(.inside h2) { font:800 31px/1.05 var(--display) }
   .page-top { display:flex; align-items:flex-end; justify-content:space-between; gap:12px 28px; margin-bottom:26px }
   .page-top p { font-size:18px; line-height:1.4; color:var(--copy); margin-top:8px; max-width:62ch }
-  .page-actions, .wall-top .quiet-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:10px; flex:none }
-  :is(.page-actions, .quiet-actions) > button, .leave { background:var(--field); border:0; border-radius:11px; min-height:44px; padding:0 17px; font-size:16px; font-weight:640; white-space:nowrap; flex:none }
+  .page-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:10px; flex:none }
+  .page-actions > button, .leave { background:var(--field); border:0; border-radius:11px; min-height:44px; padding:0 17px; font-size:16px; font-weight:640; white-space:nowrap; flex:none }
   .leave { padding-right:13px }
-  :is(.page-actions, .quiet-actions) > button:hover:not(:disabled), .leave:hover:not(:disabled) { background:#e2e6ee; color:var(--ink) }
-  .quiet-actions > button.primary { background:var(--ink) } .quiet-actions > button.primary:hover { background:#2b3040; color:#fff }
+  .page-actions > button:hover:not(:disabled), .leave:hover:not(:disabled) { background:#e2e6ee; color:var(--ink) }
 
   /* My jobs */
   .page-top[data-quiet] { display:none }
@@ -152,30 +151,15 @@
   .contact-page .primary { min-height:54px; border-radius:12px; font-size:18px; padding:0 24px }
   .contact-page .permission input { background:var(--field); border:0 } .contact-page .permission input:checked { background:var(--accent) }
 
-  /* My profile */
-  main.live-profile { padding-block:6px 40px }
-  .live-profile .wrap { width:auto; max-width:none; margin:0; padding-inline:clamp(12px,1.75vw,36px) }
-  .live-profile h2 { font-size:31px }
-  .wall { --pen:#2446e8; --clay:#e2401a; --sun:#12855a; --leaf:#dfe6ff; background:none; border:0; padding-block:4px 26px }
-  .bills { width:auto; margin-inline:clamp(12px,1.75vw,36px) }
-  .bill { transform:none } .wall .face { border-radius:10px; box-shadow:none } .wall .face.sun { color:#fff } .wall .face.white { --paper-color:#f0f2f6 }
-  .under { border:0; border-radius:10px; box-shadow:0 0 0 1.5px var(--edge) }
-  .wall .resume-drop { border-radius:18px; background:var(--wash); border-color:var(--accent) } .resume-drop strong { color:var(--accent) }
-  .wall .resume-drop:is(:hover,[data-dragging=true]) { background:#e2e8ff; transform:none }
-  .skills li button { border-radius:9px; font:640 16px/1 var(--body) } .skills li button[data-shown] { border:1.5px solid transparent; background:var(--field) }
-  .skills li button[aria-pressed=true], .skills li button[data-shown][aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink) }
-  .skills li button[aria-pressed=true] b { color:inherit }
-
   .board-links { border-top:1.5px solid var(--edge); justify-content:flex-start; padding-top:20px } .board-links .creator { text-align:left }
 
   @media(max-width:760px) {
     .page-top { align-items:flex-start; margin-bottom:18px }
     .page-top p { font-size:16.5px }
     .leave { width:44px; padding:0; border-radius:50% } .leave span { display:none }
-    .page-actions > button:not(.leave) span, .wall-top .quiet-actions > button:not(.leave) span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-    .page-actions > button:not(.leave), .wall-top .quiet-actions > button:not(.leave) { width:44px; padding:0; border-radius:50% }
-    .page-actions, .wall-top .quiet-actions { flex-wrap:nowrap; gap:8px; margin:0 }
-    .wall-top { display:flex; align-items:flex-start }
+    .page-actions > button:not(.leave) span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+    .page-actions > button:not(.leave) { width:44px; padding:0; border-radius:50% }
+    .page-actions { flex-wrap:nowrap; gap:8px; margin:0 }
     .stages { grid-template-columns:repeat(6,1fr) } .stages button { justify-content:center; padding:0 4px; font-size:15.5px; grid-column:span 2 } .stages button:nth-child(n+4) { grid-column:span 3 }
     .page .inside aside { max-height:none; overflow:visible; padding-bottom:16px }
     .fit-notes summary { flex-wrap:wrap; gap:0 8px; position:relative; padding-right:40px } .fit-notes summary::after { position:absolute; right:18px; top:21px }

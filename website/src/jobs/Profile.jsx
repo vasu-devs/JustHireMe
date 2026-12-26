@@ -1,13 +1,12 @@
-import "./profile.css";
 import { profileGraph, sections } from "./fit.js";
 import { skillDemand } from "./demand.js";
 import { mentions } from "./terms.js";
 import { exportEntries } from "./resume.js";
 import { Resume } from "./Resume.jsx";
-import "./wall.css";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
-import { PageTop } from "./PageTop.jsx";
+import { Welcome } from "./Front.jsx";
+import { unkept } from "./storage.js";
 
 function downloadProfile(profile, skills) {
   const data = {
@@ -142,41 +141,17 @@ export function Profile(props) {
   </main>;
 }
 
-function ResumeStart({ upload, edit, dropResume, visit }) {
-  const [dragging, setDragging] = useState(false);
-  return <>
-    <div className="wrap"><PageTop title="My profile" note="Put your résumé on the wall. Lift any line to see which open jobs want it." leave={() => visit("find")} /></div>
-    <section className="wall bare" aria-label="Your work">
-      <button className="resume-drop" data-dragging={dragging} onClick={upload} aria-label="Upload résumé"
-        onDragOver={event => { event.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={event => {
-          event.preventDefault();
-          setDragging(false);
-          dropResume(event.dataTransfer.files[0]);
-        }}>
-        <strong>{dragging ? "Let go" : "Your résumé goes here"}</strong>
-        <span className="choose"><Icon name="upload" />Upload résumé</span>
-        <span>PDF, Word or text file, up to 10 MB</span>
-      </button>
-    </section>
-    <div className="wrap wall-foot">
-      <p className="storage-note"><Icon name="lock" />Your résumé stays in this browser.</p>
-      <p>Prefer to type? <button className="plain" onClick={() => edit()}>Create my profile</button></p>
-    </div>
-  </>;
-}
-
 function LiveProfile({ board, market, edit, fix, upload, erase, visit, notice, dropResume, skills, graph }) {
   const { profile, personal, original } = board;
   // The résumé is here at once. What the open jobs ask for follows when they are ranked.
   const asked = useMemo(() => new Map(market && graph ? skillDemand({ live:true, profile:market.profile, graph:market.graph, roles:market.roles }).groups
     .map(group => [group.skill.toLowerCase(), group.jobs.length]) : []), [market, graph]);
-  if (!personal) return <main className="live-profile posted new-profile">
-    {notice && <p className="wrap" role="alert">{notice}</p>}
-    <ResumeStart {...{upload, edit, dropResume, visit}} />
-    {board.stored && <div className="wrap profile-note"><p>Clearing site data removes your saved work from this browser.</p>
-      <button className="plain" onClick={erase}>Delete local data</button></div>}
+  // Words typed just before the page went away.
+  useEffect(() => { const words = personal && unkept(); if (words) fix(words).catch(() => {}); }, [personal]);
+  if (!personal) return <main className="find cv-start">
+    {notice && <p role="alert">{notice}</p>}
+    <Welcome state="ask" upload={upload} take={dropResume} type={() => edit()} />
+    {board.stored && <p>Your saved work is in this browser only. <button type="button" className="plain" onClick={erase}>Delete local data</button></p>}
   </main>;
   return <main className="cv-page">
     {notice && <p role="alert">{notice}</p>}
