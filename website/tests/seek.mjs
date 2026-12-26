@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demoRequest } from "../src/jobs/demo.js";
+import { demoRequest, prepareSearch } from "../src/jobs/demo.js";
 import { payAsked, paysAtLeast } from "../src/jobs/pay.js";
 import { readSearch, spelled, vocabulary } from "../src/jobs/seek.js";
 
@@ -9,6 +9,23 @@ const job = (title, more = {}) => ({ id:title + (more.location || "") + (more.co
 const filters = { search_text:"", region:"", work_filter:"", job_type:"", posted_days:0, with_pay:false, oldest_first:false, category:"", level:"", view_name:"find", best_match:true, wall:true, all:true, page_start:0 };
 const search = (jobs, search_text, more) => demoRequest({ live:true, device:false, catalog:{ jobs, checked:"2026-12-24" } }, "jobs", { ...filters, search_text, ...more });
 const titles = ({ rows }) => rows.map(row => row.title);
+
+test("search preparation yields for slow work and finishes every description", async t => {
+  let now = 0, reads = 0;
+  t.mock.method(performance, "now", () => now);
+  const jobs = Array.from({ length:400 }, (_, i) => ({
+    ...job("Developer " + i),
+    get description() {
+      if (++reads === 200) now += 10;
+      return i === 399 ? "Requirements: React." : "";
+    },
+  }));
+  const preparing = prepareSearch(jobs);
+  assert.equal(reads, 200, "fast rows do not cost a timer, slow work gives the page a turn");
+  await preparing;
+  assert.equal(reads, jobs.length);
+  assert.deepEqual(titles(await search(jobs, "react")), ["Developer 399"]);
+});
 
 test("a role is found under the names employers use, in the title", async () => {
   const jobs = [job("Software Development Engineer II"), job("Chartered Accountant", { location:"Mumbai, India" }), job("Office Lead", { location:"Sacramento, CA" }), job("People Partner"),
