@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { collectionStatus, runCollection } from "../server/collector.js";
+import { collectionStatus, newList, passOn, runCollection } from "../server/collector.js";
 import { collect } from "../server/catalog.js";
 import { forget, readArchive } from "../server/archive.js";
 import { pruneCatalog } from "../src/jobs/catalog.js";
@@ -27,17 +27,17 @@ async function activeCatalog(store, now) {
 // A fixed clock and the in-memory store. tests/store.mjs checks that store
 // against a real database.
 function fixture() {
-  let refreshed = 0, clock = start;
+  let clock = start;
   const store = memoryStore({ now:() => clock });
   const run = (now, read = fetchRows, recovery = false, options = {}) => {
     clock = now;
-    return runCollection({ store, refresh() { refreshed++; }, spare:async () => null, targets:sourcesUnderTest, now, read, recovery, ...options });
+    return runCollection({ store, spare:async () => null, targets:sourcesUnderTest, now, read, recovery, ...options });
   };
-  return { store, run, refreshed:() => refreshed };
+  return { store, run };
 }
 
 test("normal and recovery invocations cannot republish a successful day",async()=>{
-  const {refreshed,run,store}=fixture(), {runs}=store;
+  const {run,store}=fixture(), {runs}=store;
   const attempts=await Promise.all([run(start),run(start)]);
   assert.equal(attempts.filter(a=>a.action==="published").length,1);
   const first=await activeCatalog(store,start);
@@ -50,7 +50,6 @@ test("normal and recovery invocations cannot republish a successful day",async()
   // A missed day keeps the last board up; after a week it is no longer honest.
   assert.equal((await activeCatalog(store,start+2*day)).total,2);
   await assert.rejects(activeCatalog(store,start+7*day),/No recent catalog/);
-  assert.equal(refreshed(),1);
   assert.equal(runs.length,1);
 });
 
@@ -100,12 +99,53 @@ test("a total outage preserves the last valid revision until a successful recove
   assert.equal((await collectionStatus(store,start+day+5*3600000)).state,"complete");
 });
 
+test("Vercel hands out a list stored elsewhere, once, and never visits an employer",async t=>{
+  const visited=t.mock.method(globalThis,"fetch",async()=>{ throw new Error("offline"); });
+  const {run,store}=fixture();
+  let refreshed=0;
+  const pass=()=>passOn({store,refresh(){ refreshed++; }});
+  await assert.rejects(pass(),/No recent catalog/);
+  const {catalog}=await run(start);
+  store.kept.clear();
+  assert.equal((await pass()).action,"passed on");
+  store.reads.length=0;
+  forget();
+  assert.equal(await readArchive(async c=>{ await c.index(); return (await c.list()).length>0; },{store,now:start}),true);
+  assert.deepEqual(store.reads,[]);
+  assert.equal((await pass()).action,"current");
+  assert.deepEqual([refreshed,store.reads.map(read=>read.name)],[1,["catalog"]]);
+  // A new list that can't be read whole stays back, and visitors keep the one they have.
+  const next=(await run(start+day)).catalog;
+  store.kept.delete(next.revision+"/index.0"); store.kept.delete(next.revision+"/index");
+  const index=store.files.get(next.revision+"/index");
+  store.files.delete(next.revision+"/index");
+  await assert.rejects(pass(),/missing/);
+  forget();
+  assert.equal(await readArchive(c=>c.meta.revision,{store,now:start+day}),catalog.revision);
+  store.files.set(next.revision+"/index",index);
+  assert.equal((await pass()).action,"passed on");
+  forget();
+  assert.equal(await readArchive(c=>c.meta.revision,{store,now:start+day}),next.revision);
+  assert.equal(refreshed,2);
+  assert.equal(visited.mock.callCount(),0);
+});
+
+test("only the scheduler may ask for the new list to be handed out",async t=>{
+  const before=process.env.CRON_SECRET;
+  process.env.CRON_SECRET="made up for this test";
+  t.after(()=>{ if (before===undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET=before; });
+  const ask=async(method,authorization)=>{ const res={setHeader(){},status(code){ this.code=code; return this; },end(){},json(){}}; await newList({method,headers:{authorization}},res); return res.code; };
+  assert.equal(await ask("GET"),401);
+  assert.equal(await ask("GET","Bearer something else"),401);
+  assert.equal(await ask("POST","Bearer made up for this test"),405);
+});
+
 test("interrupted runs are visible and a missing public page can be rebuilt",async()=>{
   const {run,store}=fixture(), {runs}=store;
   await run(start);
   runs.unshift({slot:"killed",report:{state:"running",started:new Date(start).toISOString()}});
-  assert.equal((await collectionStatus(store,start+91000)).state,"running");
-  assert.equal((await collectionStatus(store,start+331000)).state,"interrupted");
+  assert.equal((await collectionStatus(store,start+1799000)).state,"running");
+  assert.equal((await collectionStatus(store,start+1801000)).state,"interrupted");
   const feed=[...store.files.keys()].find(name=>name.endsWith("/text.0.0"));
   assert.ok(feed);
   store.files.delete(feed);
@@ -211,6 +251,9 @@ test("an opening published several times is shown once, under the ID people alre
   const stale = { ...copies[0], posted:new Date(start - 90 * day).toISOString() };
   const mixed = await collect(null, start, async () => [stale, copies[1]], board);
   assert.deepEqual(mixed.jobs.map(job => job.id), ["greenhouse:b"]);
+  // One published again while the run is going keeps its place and its age.
+  const again = await collect(first, start + day, async () => [{ ...copies[1], posted:new Date(start + day + 60000).toISOString() }], board);
+  assert.deepEqual(again.jobs.map(job => [job.id, job.posted]), [["greenhouse:b", copies[1].posted]]);
 });
 
 test("titles and plain-text descriptions read cleanly", () => {

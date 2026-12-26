@@ -16,7 +16,7 @@ import { store as database } from "./store.js";
 //   text.0.0, text.1.0 … its descriptions, one country at a time (see feed.js)
 //   skills.0 …           which jobs ask for the skills our own list doesn't know (see phrases.js)
 //   index                listings with a public page, without descriptions
-//   pages.0 … pages.255  the same listings in full, shelved by ID
+//   shelf.0 …            the same listings in full, in the order of their IDs
 // The catalog row names the live revision. A request reads only what it renders,
 // and looks in Vercel's cache first. If every crawler visit reached the database,
 // it would never sleep, and Neon's free plan counts the hours it is awake.
@@ -24,12 +24,30 @@ const slice = 1200000, shelves = 256, hour = 3600;
 // Vercel's cache outlives a release. When one reads the jobs differently, give this a new name, and publish the list again
 // before it goes live: the release then looks for the new list instead of being handed the one before it.
 const live = "catalog.kinds";
-// What visitors may read from the database itself. 140 MB a day stays inside
-// the free 5 GB a month.
-const dailyKilobytes = 140000;
-const shelf = id => "pages." + createHash("sha256").update(id).digest()[0] % shelves;
+// What visitors may read from the database itself. 120 MB a day, and the 33 MB
+// that `handOut` reads each night, stay inside the free 5 GB a month.
+const dailyKilobytes = 120000;
 const squeeze = value => brotliCompressSync(JSON.stringify(value), { params:{ [constants.BROTLI_PARAM_QUALITY]:9 } });
 const expand = value => JSON.parse(brotliDecompressSync(value));
+
+// One employer's postings share most of their words, so neighbours pack into about
+// half the room that jobs shelved at random need. `firsts` holds the first ID on each shelf.
+function shelve(pages) {
+  const rows = [...pages].sort((a, b) => a.id < b.id ? -1 : 1), length = job => (job.description?.length || 0) + 500;
+  const room = rows.reduce((sum, job) => sum + length(job), 0) / shelves, cut = [];
+  let used = Infinity;
+  for (const job of rows) {
+    if (used + length(job) > room) { cut.push([]); used = 0; }
+    cut.at(-1).push(job);
+    used += length(job);
+  }
+  return { shelved:cut, firsts:cut.map(([job]) => job.id) };
+}
+function shelfOf(id, firsts) {
+  let low = 0, high = firsts.length;
+  while (low < high) { const middle = low + high >> 1; if (firsts[middle] <= id) low = middle + 1; else high = middle; }
+  return low - 1;
+}
 
 // Everything a page needs to rank these jobs. A job carried over from the last collection is read again, like the rest.
 export function described(snapshot) {
@@ -51,8 +69,9 @@ export async function publish(snapshot, token, { store = database, report = {}, 
   // A release from before the split looks for one file, finds none and serves its own copy.
   meta.slices = 1;
   files.set("index", squeeze(pages.map(({ description, ...row }) => row)));
-  const shelved = Map.groupBy(pages, job => shelf(job.id));
-  for (let i = 0; i < shelves; i++) files.set("pages." + i, squeeze(shelved.get("pages." + i) || []));
+  const { shelved, firsts } = shelve(pages);
+  meta.shelves = firsts;
+  shelved.forEach((rows, i) => files.set("shelf." + i, squeeze(rows)));
 
   for (const [name, bytes] of files) {
     const body = bytes.toString("base64");
@@ -63,8 +82,17 @@ export async function publish(snapshot, token, { store = database, report = {}, 
   // The previous revision stays for requests already reading it.
   const done = { ...report, revision, total:jobs.length, finished:new Date().toISOString() };
   if (!await store.call("publish", { token, meta, report:done })) throw new Error("Collection superseded");
-  await store.keep(live, meta, 6 * hour);
   return meta;
+}
+
+// Puts a stored collection where visitors read it. Vercel's free cache counts what is
+// written to it, so descriptions wait until somebody asks for them. The rest goes in now:
+// crawlers open pages at all hours, and each would wake the database.
+export async function handOut(meta, store = database) {
+  const { file } = stored(meta, store, null), { sizes, shelves = [] } = meta;
+  const names = [...["list", "skills"].flatMap(part => Array.from({ length:sizes[part] || 0 }, (_, i) => part + "." + i)), "index", ...shelves.map((_, i) => "shelf." + i)];
+  for (const name of names) await file(name);
+  await store.keep(live, meta, 6 * hour);
 }
 
 // `most` caps what visitors read in a day. The nightly run passes null, for no cap.
@@ -82,7 +110,7 @@ export function stored(meta, store = database, most = dailyKilobytes) {
   }
   const joined = async (name, count, from) => Buffer.concat(await Promise.all(Array.from({ length:count }, (_, i) => file(name + "." + i, from))));
   return {
-    meta,
+    meta, file,
     list:() => hold(revision, "list", () => joined("list", sizes.list)),
     // Nothing is read for a revision or a part that doesn't exist.
     async part(at, from) {
@@ -92,8 +120,10 @@ export function stored(meta, store = database, most = dailyKilobytes) {
     jobs:async () => joinFeed(await joined("list", sizes.list), await Promise.all(sizes.text.map((count, i) => joined("text." + i, count)))),
     index:() => hold(revision, "index", async () => expand(await file("index"))),
     async listing(slug) {
-      const id = slugId(slug);
-      return id ? expand(await file(shelf(id))).find(job => job.id === id) : undefined;
+      const id = slugId(slug), at = id && meta.shelves ? shelfOf(id, meta.shelves) : -1;
+      if (at >= 0) return expand(await file("shelf." + at)).find(job => job.id === id);
+      // A collection from before the shelves were in order. Delete this once one from after 27 December 2026 is live.
+      if (id && !meta.shelves) return expand(await file("pages." + createHash("sha256").update(id).digest()[0] % shelves)).find(job => job.id === id);
     },
   };
 }

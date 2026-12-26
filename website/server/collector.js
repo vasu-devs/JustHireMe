@@ -6,14 +6,15 @@ import { setTimeout as wait } from "node:timers/promises";
 import { invalidateByTag } from "@vercel/functions";
 import { catalogAge, day } from "../src/jobs/freshness.js";
 import { collect, due } from "./catalog.js";
-import { bundled, failure, pause, publish, stored } from "./archive.js";
+import { bundled, failure, handOut, pause, publish, stored } from "./archive.js";
 import { store as database } from "./store.js";
 
-// Longer than the function may run, so a killed run cannot overlap the next.
-const leaseSeconds = 330;
+// Longer than a run takes, so a killed one cannot overlap the next. It writes about 50 MB over a home line.
+const leaseSeconds = 1800;
 const recoveryHour = 4;
 
-export async function runCollection({ recovery = false, now = Date.now(), store = database, spare = bundled, refresh = refreshPages, read, targets } = {}) {
+// Reads every employer and stores a new list. The maintainer's laptop runs this at night (scripts/nightly.mjs).
+export async function runCollection({ recovery = false, now = Date.now(), store = database, spare = bundled, read, targets } = {}) {
   const started = new Date(now).toISOString();
   const prior = await store.call("catalog");
   if (recovery && new Date(now).getUTCHours() < recoveryHour) return { action: "early", catalog: prior };
@@ -57,21 +58,31 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     report.sources = snapshot.boards.length;
     if (report.failed.length === report.sources) throw new Error("All boards failed");
     const alone = !previous;
-    // The run has only so much memory, and packing the new list needs the room.
+    // Packing the new list needs the room.
     previous = null;
     if (expansion && (alone || snapshot.boards.every(board=>existing.has(board.key) || board.failed)))
       throw new Error("Expansion unavailable");
     step = "publish";
     const catalog = await publish({ ...snapshot, supply: supplySummary(snapshot, now) }, token, { store, prior,
       report: { ...report, changes: snapshot.changes, state: snapshot.partial ? "partial" : "complete" } });
-    // Visitors read from the edge. Tell it there is a newer collection.
-    await refresh();
     return { action: "published", catalog };
   } catch (error) {
     await store.call("fail", { token, report: { ...report, state: "failed", step, finished: new Date().toISOString() } });
     throw error;
   }
 }
+
+// Vercel's part: hand visitors the list the laptop stored. It never visits an employer.
+export async function passOn({ store = database, refresh = refreshPages } = {}) {
+  const catalog = await store.call("catalog");
+  if (!catalog?.sizes) throw new Error("No recent catalog");
+  if (await store.recall(passed) === catalog.revision) return { action:"current", catalog };
+  await handOut(catalog, store);
+  await refresh();
+  await store.keep(passed, catalog.revision, 48 * 3600);
+  return { action:"passed on", catalog };
+}
+const passed = "passed-on";
 
 export const pageTag = "jobs";
 async function refreshPages() {
@@ -116,21 +127,18 @@ export async function collectionStatus(store = database, now = Date.now()) {
   };
 }
 
-export function scheduled(recovery) {
-  return async function handler(req, res) {
-    res.setHeader("Cache-Control", "no-store");
-    if (req.method !== "GET") return res.status(405).end();
-    if (process.env.CRON_SECRET && req.headers.authorization !== "Bearer " + process.env.CRON_SECRET)
-      return res.status(401).end();
-    try {
-      const { action, catalog } = await runCollection({ recovery });
-      await carryOver();
-      const available = catalog && !due(catalog, Date.now());
-      return res.status(available ? 200 : action === "running" ? 202 : 503).json({ ...catalog, action });
-    } catch (error) {
-      const code = failure(error);
-      console.error("JOBS_COLLECT_FAILED", { code, message:error.message });
-      return res.status(503).json({ error: "Collection failed.", code });
-    }
-  };
+export async function newList(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "GET") return res.status(405).end();
+  if (process.env.CRON_SECRET && req.headers.authorization !== "Bearer " + process.env.CRON_SECRET)
+    return res.status(401).end();
+  try {
+    const { action, catalog:{ revision, total, checked } } = await passOn();
+    await carryOver();
+    return res.status(200).json({ action, revision, total, checked });
+  } catch (error) {
+    const code = failure(error);
+    console.error("JOBS_PASS_ON_FAILED", { code, message:error.message });
+    return res.status(503).json({ error: "The new list could not be passed on.", code });
+  }
 }

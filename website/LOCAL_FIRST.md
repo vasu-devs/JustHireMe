@@ -25,11 +25,22 @@ Three checks need extra setup. `tests/analytics-browser.mjs` takes a saved copy 
 
 ### Collecting
 
-`vercel.json` runs `/api/collect` at 00:00 UTC (05:30 IST) and `/api/collect-retry` at 04:00 UTC (09:30 IST). The second run does nothing after a complete day. Otherwise it retries only the employers that didn’t answer. One whose board no longer exists is not retried. The database allows one attempt per run per day, and no request can name a URL or force another. With `CRON_SECRET` set, only the scheduler can call either address.
+Employers are read by a timer on the maintainer’s laptop, not by Vercel. It runs `npm run nightly` at 05:32 IST and again at 09:32. The second run does nothing after a complete day. Otherwise it retries only the employers that didn’t answer. One whose board no longer exists is not retried. If the laptop is off, it catches up when it is next on, and until then the site keeps the last list. The database allows one attempt per run per day.
 
-Ten workers share 120 seconds of the function’s 300. Reading the postings and storing them takes the rest. `npm run collect` allows 15 minutes and does the same work without the database.
+After each run the laptop calls `/api/new-list` on Vercel, which puts the stored list where visitors read it. It never visits an employer. `vercel.json` calls it once more at 05:00 UTC in case the first call was lost. With `CRON_SECRET` set, only the scheduler can call it.
 
-The function has 2 GB of memory, and Node may take about half of that before it gives up. A run on 18,000 jobs still finishes with 700 MB. To keep it there, `collect` lets go of old postings as each employer is read, `runCollection` lets go of the last collection before it packs the new one, and `phrases.js` reads one employer at a time.
+By hand, from a folder linked to the project:
+
+```sh
+vercel env run -e production -- npm --prefix website run nightly   # reads employers and stores the list
+vercel crons run /api/new-list                                     # hands it to visitors
+```
+
+The first line also collects at once when `boards.js` has gained employers, once a day at most. It needs the code that is live: a list read by newer code can hold what the page doesn’t know yet. The database address is given to the program and never shown.
+
+A home line loses requests now and then, so `server/patient.js` asks again and checks whether a lost answer had already done its work. It also keeps the last list in `~/.local/share/justhireme/collected`, which saves downloading it back from the database.
+
+Ten workers share 120 seconds. Reading the postings and storing them takes one or two minutes more. A run on 18,000 jobs needs about 1.1 GB of memory and still finishes with 700 MB. To keep it there, `collect` lets go of old postings as each employer is read, `runCollection` lets go of the last collection before it packs the new one, and `phrases.js` reads one employer at a time. `npm run collect` does the same work without the database and allows 15 minutes.
 
 `server/boards.js` lists the employers: 466 on Ashby, Greenhouse, Lever, Recruitee and Workday. A few rules keep the list useful.
 
@@ -52,14 +63,14 @@ If collection stops, the last good board stays up with its date for seven days. 
 
 ### Storing and sending
 
-The database is Postgres on [Neon](https://neon.com), and [server/store.sql](server/store.sql) is all of it. To set it up, run that file once in Neon’s SQL editor or with `psql`, set `DATABASE_URL` in Vercel for Production only, and release. The address contains the password, so store it as a Secret. Set `COUNTER_HASH_SALT` once too, to any long random text, so a new password doesn’t count returning visitors again. Any other Postgres works the same way, with no change to the code. Only the server connects, through `server/store.js` and the functions in that file.
+The database is Postgres on [Neon](https://neon.com), and [server/store.sql](server/store.sql) is all of it. To set it up, run that file once in Neon’s SQL editor or with `psql`, set `DATABASE_URL` in Vercel for Production only, and release. The address contains the password, so never print it. The nightly run loads it on the laptop with `vercel env run`, which can’t read values marked Secret, so leave this one as the Neon integration sets it. Set `COUNTER_HASH_SALT` once too, to any long random text, so a new password doesn’t count returning visitors again. Any other Postgres works the same way, with no change to the code. Only the server connects, through `server/store.js` and the functions in that file.
 
-Each collection is one unchanging revision, stored as compressed files: the feed in slices, an index for the public pages, and 256 small shelves that hold the public job pages. The catalog row names the live revision, and changes only after everything is written. The previous revision stays for requests already reading it. A 330-second lease prevents two runs at once.
+Each collection is one unchanging revision, stored as compressed files: the feed in slices, an index for the public pages, and about 256 small shelves that hold the public job pages in the order of their IDs. The catalog row names the first ID on each shelf. The catalog row names the live revision, and changes only after everything is written. The previous revision stays for requests already reading it. A 30-minute lease prevents two runs at once.
 
-**Staying inside the free plan.** Neon’s free plan gives each project 100 compute-hours and 5 GB of traffic a month, and stops the whole project when either runs out. It sleeps after five quiet minutes. Search engines open about 14 job pages an hour, which would keep it awake for some 125 compute-hours. So visitors read from Vercel’s cache, which the nightly run fills, and Neon is left for the run, the forms and the counters.
+**Staying inside the free plan.** Neon’s free plan gives each project 100 compute-hours and 5 GB of traffic a month, and stops the whole project when either runs out. It sleeps after five quiet minutes. Search engines open about 14 job pages an hour, which would keep it awake for some 125 compute-hours. So visitors read from Vercel’s cache, which `/api/new-list` fills, and Neon is left for the run, the forms and the counters.
 
-- Vercel’s cache is free up to 1,000,000 read units and 200,000 write units of 8 KB a month. One run writes about 4,100. At today’s traffic, reads should come to about half the allowance. That is an estimate. See **Observability → Runtime Cache** in Vercel.
-- If that cache forgets or is paused, pages read from Neon, up to 140 MB a day (`dailyKilobytes` in `server/archive.js`). After that the board shows its shipped copy until the next day. The limit is there so that a busy month can’t also stop the forms.
+- Vercel’s cache is free up to 1,000,000 read units and 200,000 write units of 8 KB a month. A list of 18,000 jobs writes about 4,100 a night, or 128,000 in a month of 31 days. Descriptions come on top, because they are kept only once somebody asks for them. If every one were opened every day, that would be 2,500 more a night and slightly over the allowance. All projects on the Vercel team share it. Over it, Vercel pauses the cache for up to 30 days, so look at the real count in **Observability → Runtime Cache** before the list grows. At today’s traffic, reads should come to about half the allowance. That is an estimate.
+- If that cache forgets or is paused, pages read from Neon, up to 120 MB a day (`dailyKilobytes` in `server/archive.js`). Filling the cache reads another 33 MB a night. Together that is at most 4.6 GB a month. After that the board shows its shipped copy until the next day. The limit is there so that a busy month can’t also stop the forms.
 - Each read that reaches Neon is logged as `STORE_READ` with its size.
 
 A page must never load the whole feed to show one job. The earlier version did, at about 5 MB a visit, and is the likely cause of the December 2026 outage.

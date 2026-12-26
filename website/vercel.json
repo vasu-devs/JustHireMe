@@ -50,20 +50,14 @@
     { "source": "/webtest/index.html", "destination": "/", "permanent": false }
   ],
   "crons": [
-    { "path": "/api/collect", "schedule": "0 0 * * *" },
-    { "path": "/api/collect-retry", "schedule": "0 4 * * *" }
+    { "path": "/api/new-list", "schedule": "0 5 * * *" }
   ],
   "functions": {
     "api/openings.js": {
       "includeFiles": "data/openings.br"
     },
-    "api/collect.js": {
-      "maxDuration": 300,
-      "includeFiles": "data/openings.br"
-    },
-    "api/collect-retry.js": {
-      "maxDuration": 300,
-      "includeFiles": "data/openings.br"
+    "api/new-list.js": {
+      "maxDuration": 300
     }
   }
 }
