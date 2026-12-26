@@ -42,9 +42,19 @@ const range = new RegExp("(?<![\\d./-]|\\p{L})(" + moment + "|" + bare + "|" + s
 const open = new RegExp("(?<!\\p{L})(?:since|seit|ab|depuis|desde(?: el)?|dal|sinds|from)\\s+(" + moment + ")(?![\\p{L}\\d])", "iu");
 const single = new RegExp("(?<![\\d./-]|\\p{L})" + moment + "(?![\\d./-]*\\d)", "iu");
 export const isToday = text => new RegExp("^" + today + "$", "iu").test(text.trim());
-const find = text => { const match = range.exec(text); if (match) return { text:match[0], index:match.index, from:withYear(match[1], match[2]), to:match[2] }; const since = open.exec(text); return since && { text:since[0], index:since.index, from:since[1], to:"present" }; };
+// Even “Jun – Aug 2024” and “Sep ’21 – Present” need two consecutive year digits.
+// Most lines are ordinary prose. Skip the multilingual date patterns on those.
+const hasYearDigits = text => /\d\d/.test(text);
+const singleMatch = text => hasYearDigits(text) ? single.exec(text) : null;
+function find(text) {
+  if (!hasYearDigits(text)) return null;
+  const match = range.exec(text);
+  if (match) return { text:match[0], index:match.index, from:withYear(match[1], match[2]), to:match[2] };
+  const since = open.exec(text);
+  return since && { text:since[0], index:since.index, from:since[1], to:"present" };
+}
 export const hasRange = text => !!find(text);
-export const hasDates = text => !!find(text) || single.test(text);
+export const hasDates = text => !!find(text) || !!singleMatch(text);
 // "Nov – Feb 2024" began the year before.
 function withYear(from, to) {
   if (/\d/.test(from)) return from;
@@ -114,14 +124,14 @@ function oneWay(text) {
 export function tidyDates(text) {
   const match = find(text);
   if (match) return oneWay(match.from) + " – " + oneWay(endOf(match));
-  const one = single.exec(text);
+  const one = singleMatch(text);
   return one ? oneWay(one[0]) : "";
 }
 // "Expected May 2027" and "2023 – 2027 (expected)": the word belongs to the date, not to the school beside it.
 const ahead = "(?:expected|anticipated|voraussichtlich|prévue?|previst[oa])", before = new RegExp("(?<!\\p{L})(?:" + ahead + "(?: (?:graduation|completion|date|in|by|to graduate))*|graduating(?: in)?)[:,]?\\s*$", "iu"), after = new RegExp("^\\s*(?:\\(" + ahead + "\\)|,?\\s*" + ahead + "(?!\\s*\\p{L}))", "iu");
 // The dates in a line, and the line without them.
 export function takeDates(text) {
-  const match = find(text), one = match || single.exec(text), end = one && one.index + (one.text ?? one[0]).length;
+  const match = find(text), one = match || singleMatch(text), end = one && one.index + (one.text ?? one[0]).length;
   const found = one && text.slice(one.index - (before.exec(text.slice(0, one.index))?.[0].length || 0), end + (after.exec(text.slice(end))?.[0].length || 0));
   return found ? { found, dates:tidyDates(found), rest:text.replace(found, " "), range:!!match } : { found:"", dates:"", rest:text, range:false };
 }
@@ -147,7 +157,7 @@ export function looksLikeHeading(text, kind) {
   if (hasRange(text)) return true;
   if (/[.!?;]$/.test(text) && !/\b(?:inc|ltd|pvt|co|corp|llc)\.$/i.test(text)) return false;
   if (text.length <= 60 && /^[\p{Lu}\p{N}]/u.test(text) && (kind === "projects" || role.test(text))) return true;
-  return text.length <= 100 && (startsProperly(text) || single.test(text) && text.length <= 80);
+  return text.length <= 100 && (startsProperly(text) || !!singleMatch(text) && text.length <= 80);
 }
 
 const joinDates = text => text.replace(/(\d{4}(?:-\d{2})*) · (?=\d{4}|Present)/gi, "$1 – ");
