@@ -52,6 +52,12 @@ test("a doctorate still under way is neither eight years of work nor a first job
   assert.deepEqual([person.studying, person.stage], [true, 1.8]);
 });
 
+test("the Department of Defense is no thesis defence", () => {
+  const soon = new Date("2027-02-10"), at = employer => personOf({ goal:"", experience:"Program Analyst · " + employer + " · Jan 2027 – Present\n\nAnalyst · Acme · 2016 – 2026" }, soon);
+  assert.deepEqual([at("Department of Defense").studying, at("Department of Defense").stage], [false, at("Department of Transport").stage]);
+  assert.equal(personOf({ goal:"", education:"PhD Biology, thesis defense June 2027", experience:"Graduate Researcher · Example University · 2022 – 2026" }, soon).studying, true);
+});
+
 test("a staff sergeant is no staff engineer", () => assert.equal(personOf({ goal:"", years:"3", experience:"Staff Sergeant, Supply · Army · 2023 – Present" }, now).stage, 2));
 
 test("without a goal, what they say of themselves and what they studied stand in for it", () => {

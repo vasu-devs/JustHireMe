@@ -43,7 +43,7 @@ export function personOf(profile, now = new Date()) {
   const ends = readEntries(profile.education, "education").map(entry => [entry.heading, ...entry.points].join(" ")).filter(text => school.test(text))
     .flatMap(text => [...text.matchAll(/\b(?:19|20)\d{2}\b/g)].map(([year]) => +year));
   // "Expected May 2027", wherever it stands.
-  for (const text of [profile.introduction, profile.education, ...work.map(job => job.heading)]) for (const [, year] of (text || "").matchAll(/\b(?:expect\w+|graduat(?:ing|ion)|defen[cs]e|anticipated)\b[^\n]{0,30}?\b(20\d{2})\b/gi)) ends.push(+year);
+  for (const text of [profile.introduction, profile.education, ...work.map(job => job.heading)]) for (const [, year] of (text || "").matchAll(/\b(?:expect\w+|graduat(?:ing|ion)|(?:thesis|dissertation|ph\.?\s?d|doctoral|viva) defen[cs]e|anticipated)\b[^\n]{0,30}?\b(20\d{2})\b/gi)) ends.push(+year);
   const finished = ends.length ? Math.max(...ends) : null, studying = work.some(job => job.span?.current && doctoral.test(job.title)) || finished !== null && (finished > now.getFullYear() || finished === now.getFullYear() && now.getMonth() < 5);
 
   // Each month at work counts once. An internship, freelancing and work beside a degree count half, and another trade a fifth, up to a year in all.
