@@ -30,6 +30,7 @@ const paths = {
   laptop: "M4 16V5h16v11M4 16h16l2 3H2zM10 16h4",
   trash: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
   clear: "M6 6l12 12M18 6 6 18",
+  star: "M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z",
   profile: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2Z",
   plus: "M5 12h14 M12 5v14",
   edit: "M4 16 17 3l4 4L8 20l-5 1z M14 6l4 4",

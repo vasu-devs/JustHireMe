@@ -1,4 +1,5 @@
 import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from "./Contact.jsx";
+import { OpenSource, repository } from "./OpenSource.jsx";
 import { watchNotebook } from "./storage.js";
 import { forgetRanking, prepareRanking } from "./ranking.js";
 import { arriving, loadCatalog, loadText, nearby, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, frugal, withText } from "./catalog.js";
@@ -168,6 +169,7 @@ function Navigation({ view, session, busy, action, open, board, home, browse, br
       event.preventDefault();
       home();
     }}><Logo /></a>
+    <OpenSource />
     <button className="plain" aria-current={view === "find" && !(mine && browsing) ? "page" : undefined} disabled={busy} onClick={home}>{mine ? "For you" : "Jobs"}</button>
     {mine && <button className="plain" aria-current={view === "find" && browsing ? "page" : undefined} disabled={busy} onClick={browse}>All jobs</button>}
     <button className="plain" aria-current={view === "saved" ? "page" : undefined} disabled={busy} onClick={() => action("saved")}>My jobs{board?.saved > 0 && <>{" "}<b>{board.saved}</b></>}</button>
@@ -1513,6 +1515,7 @@ function Notebook() {
     <a href="/how-it-works/">How it works</a>
     <a href="/web-privacy/">Web privacy</a>
     <a href="/about/">About JustHireMe</a>
+    <a href={repository} target="_blank" rel="noopener noreferrer">Open source on GitHub</a>
     <button className="plain" onClick={() => visit("contact")}><Icon name="mail" />Contact us</button>
     <Coffee />
     <span className="creator">Built by <a href="https://www.siddhvasudev.com/" rel="author noreferrer" target="_blank">Vasudev Siddh</a>

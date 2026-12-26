@@ -21,7 +21,12 @@
 
   /* His name, your jobs, you. */
   header.head { position:relative; display:flex; align-items:center; gap:clamp(16px,2vw,26px); min-height:80px; padding:0 var(--side); background:none; border:0; z-index:6 }
-  .head .brand { display:flex; align-items:center; gap:12px; color:#000; margin-right:auto }
+  .head .brand { display:flex; align-items:center; gap:12px; color:#000 }
+  /* It stands beside his name, so the count can arrive without moving anything. */
+  .open-source { display:flex; align-items:center; gap:8px; margin-right:auto; min-height:40px; border-radius:8px; font:440 15.5px/1.2 var(--body); color:var(--soft); text-decoration:none; white-space:nowrap }
+  .open-source:hover { color:#000; text-decoration:none } .open-source:focus-visible { outline:2.5px solid #000; outline-offset:4px }
+  .open-source span { display:flex; align-items:center; gap:5px; margin-left:8px } .open-source b { font-weight:600; color:#000 }
+  .open-source svg { width:18px; height:18px; flex:none; color:#000 } .open-source span path { transition:fill .15s } .open-source:hover span path { fill:currentColor }
   .bird { width:52px; overflow:visible; flex:none } .application { fill:var(--sheet,#fff); transition:fill .4s } .lettering { width:150px; height:auto }
   .head > button.plain, .head .action-list > button.plain { font:440 15.5px/1.2 var(--body); color:var(--soft); padding:9px 0; min-height:40px; border-radius:8px; white-space:nowrap; gap:5px; background:none }
   .head > button.plain:hover, .head > button.plain[aria-current], .head .action-list > button.plain:hover { color:#000; background:none }
@@ -160,6 +165,9 @@
     .over h3 span { display:block; margin:1px 0 0 } .toast { bottom:max(24px, env(safe-area-inset-bottom)) } .did-you { width:max-content }
     dialog { padding:22px 20px }
   }
+  /* No room beside his name: it takes its own line underneath. */
+  @media(max-width:960px) { header.head { min-height:106px; padding-bottom:26px } .head .brand { margin-right:auto } .open-source { position:absolute; left:var(--side); bottom:4px; min-height:36px; font-size:15px } }
+  @media(max-width:760px) { header.head { min-height:94px } }
   .action-options button.profile-item { display:none }
   @media(min-width:1700px) { --side:calc(50vw - 826px) }
   @media(max-width:430px) { .head > button.profile-link { display:none } .action-options button.profile-item { display:flex } .lettering { width:104px } }
