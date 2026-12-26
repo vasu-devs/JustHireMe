@@ -240,7 +240,7 @@ export function headingParts(heading) {
   const { found, dates } = takeDates(last || heading), text = last ? written.join(" · ") : heading.replace(found, "");
   const rest = text.replace(/\(\s*\)/g, "").split(last || written.length > 2 ? /\s*[·|\t]\s*/ : /\s*[·|\t]\s*|\s+[-–—]\s+/)
     .map(part => part.replace(/^[\s,–-]+|[\s,–-]+$/g, "")).filter(Boolean);
-  const comma = rest.length === 1 && !last ? rest[0].match(/^(.*?)(?:,\s*|\s+(?:at|@)\s+)(.+)$/) : null;
+  const comma = rest.length === 1 && !last ? rest[0].match(/^(.*?)(?:,\s*|\s+(?:at(?! (?:work|home|sea|height|heart|risk)\b)|@)\s+)(.+)$/i) : null;
   const [title = "", ...detail] = comma ? [comma[1], comma[2]] : rest;
-  return { title, detail:detail.join(" · "), dates:found.replace(/\s*(?:[-–—~]|\bto\b)\s*/i, " – ").trim() || dates };
+  return { title, detail:detail.join(" · "), dates };
 }

@@ -62,6 +62,7 @@ function readResume(data) {
     goal:clean(basics.label).slice(0, 120),
     region:clean(basics.location?.city).slice(0, 120),
     workplace:["Remote","Hybrid","On-site"].includes(basics.workplace) ? basics.workplace : "",
+    move:["no","yes"].includes(basics.move) ? basics.move : "",
     skills:skillText(terms.map(clean)),
     introduction:clean(basics.summary).slice(0, 1800),
     portfolio:clean(basics.url).startsWith("https://") ? clean(basics.url).slice(0, 500) : "",

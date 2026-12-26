@@ -1419,6 +1419,23 @@ function Notebook() {
       hiringContact: data.contact ? "Contact saved for this job." : "Contact removed." }[name]);
   }
 
+  // Lines fixed on the profile itself. A quick second fix waits for the first, and starts from what it left.
+  const newest = useRef(null), fixing = useRef(Promise.resolve());
+  newest.current = overview;
+  function fixProfile(fields) {
+    const turn = fixing.current.then(async () => {
+      const { profile, revision } = newest.current;
+      const saved = await rpc(session, "setprofile", { fields:{ ...profile, ...fields }, editing:true, expectedRevision:revision });
+      tabs.current = {};
+      if (locationView() !== "profile") return reload();
+      pendingOverview.current?.abort();
+      newest.current = saved;
+      setOverview(saved);
+    });
+    fixing.current = turn.catch(() => {});
+    return turn;
+  }
+
   function editProfile(field, text) {
     editorField.current = typeof field === "string" ? field : null;
     editorText.current = text;
@@ -1650,7 +1667,7 @@ function Notebook() {
     {overview?.unavailable && <p className="wrap" role="alert">Browser storage is unavailable. You can browse jobs, but changes won’t be saved.</p>}
     {contact ? <Contact key={view} sponsor={view === "sponsor"} back={() => visit("find")} /> : keeping ? myScreen() : device && Object.hasOwn(deskPages, view) ? overview ?
         <DeskView view={view} board={overview} catalog={storedRevision && session.catalog.revision === storedRevision ?
-          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={editProfile} leave={visit}
+          {...session.catalog, cached:true} : session.catalog} notice={error} upload={selectResume} market={market} edit={editProfile} fix={fixProfile} leave={visit}
         erase={() => setSheet("erase")} help={() => setSheet("demo")} go={openFromProfile} searches={() => setSheet("searches")}
         Mark={Mark} track={startTracking} dropResume={importResume} need={want}
         filter={pipelineFilter} setFilter={setPipelineFilter}

@@ -1,0 +1,69 @@
+/* My profile, as a page of a résumé. The words are the controls. */
+:root[data-live] {
+  .cv-page { padding:14px var(--side) 90px }
+  .cv { max-width:940px; font:440 15px/1.45 var(--body); color:#000 }
+  .cv :is(h1, h2, h3) { margin:0; font:400 17px/1.25 var(--inky); letter-spacing:-.015em }
+  .cv h1 { flex:1; min-width:0; font-size:30px; line-height:1.15; letter-spacing:-.018em }
+  .cv h2 { display:flex; align-items:center; gap:6px; min-height:34px; margin:20px 0 2px; font-size:19px }
+  .cv-top { display:flex; align-items:flex-start; justify-content:space-between; gap:20px }
+  .cv-top .pill { gap:.25em } .cv .pill { background:var(--rest) } @media(hover:hover) { .cv .pill:hover { background:#e6e6ee } }
+
+  /* A box the size of its words. The copy in ::after holds it open. */
+  .cv .line { display:grid; margin-inline:-9px; border-radius:9px; transition:background-color .12s }
+  .cv .line::after { content:attr(data-text) " "; visibility:hidden }
+  .cv .line::after, .cv .line textarea { grid-area:1/1; min-width:0; padding:2px 9px; font:inherit; letter-spacing:inherit; white-space:pre-wrap; overflow-wrap:anywhere; text-wrap:wrap }
+  .cv .line textarea { width:0; min-width:100%; height:100%; min-height:0; margin:0; border:0; border-radius:inherit; background:none; box-shadow:none; color:inherit; resize:none; overflow:hidden; outline:0; cursor:text }
+  .cv .line textarea::placeholder { color:#6b6b74; opacity:1 }
+  .cv .line:focus-within { background:#fff; box-shadow:0 0 0 2px #000 }
+  @media(hover:hover) { .cv :is(.line, .wants):hover:not(:focus-within) { background:var(--rest) } }
+
+  .cv button.wants { display:block; width:auto; max-width:100%; min-height:0; margin:5px -9px 0; padding:2px 9px; border:0; border-radius:9px; background:none; color:#000; font:inherit; text-align:left; white-space:normal; transition:background-color .12s }
+  .cv .reach { display:flex; flex-wrap:wrap; gap:0 22px; color:var(--soft) } .cv .reach .line { max-width:calc(100% + 18px) }
+  .cv .intro { margin-top:14px }
+
+  .cv article { position:relative; display:grid; grid-template-columns:152px minmax(0,1fr); gap:0 18px; padding:13px 0 26px }
+  .cv article:last-child { padding-bottom:22px }
+  .cv article + article { border-top:1px solid #ececf1 }
+  .cv :is(.when, .detail) { color:var(--soft) } .cv .when { padding-top:1px }
+  .cv ul { margin:5px 0 0; padding:0; list-style:none }
+  .cv li { position:relative; padding-left:17px } .cv li::before { content:""; position:absolute; left:3px; top:.83em; width:5px; height:5px; border-radius:50%; background:#000; opacity:.4 }
+  .cv li .line::after, .cv li .line textarea { padding-block:3px }
+
+  .cv .tools { position:absolute; left:170px; bottom:1px; display:flex; gap:16px; opacity:0; transition:opacity .14s }
+  .cv article:focus-within .tools { opacity:1 } @media(hover:hover) { .cv article:hover .tools { opacity:1 } }
+  .cv :is(.tools, .quiet, .kept) button { min-height:24px; padding:0; border:0; background:none; color:var(--soft); font:500 14px/1.3 var(--body); white-space:nowrap }
+  .cv :is(.tools, .quiet) button:hover { color:#000 }
+  .cv h2 .add { width:32px; height:32px; min-height:0; padding:0; border:0; border-radius:50%; background:none; color:var(--soft) } .cv h2 .add:hover { background:var(--rest); color:#000 } .cv h2 .add svg { width:17px; height:17px; stroke-width:2.4 }
+
+  .cv .chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:6px }
+  .cv .chip { position:relative; display:inline-flex; align-items:center; max-width:100%; min-height:33px; border-radius:17px; background:var(--rest); font-weight:500 }
+  .cv .chip .line { margin:0; border-radius:17px } .cv .chip .line::after, .cv .chip .line textarea { padding:5px 14px 6px }
+  .cv .chip:has(small) .line::after, .cv .chip:has(small) .line textarea { padding-right:7px }
+  .cv .chip small { padding-right:14px; color:var(--soft); font-size:13.5px; font-weight:440; white-space:nowrap; animation:show .3s }
+  .cv .chip > button { position:absolute; right:3px; top:3px; width:27px; height:27px; min-height:0; padding:0; border:0; border-radius:50%; background:#000; color:#fff; opacity:0; pointer-events:none; transition:opacity .12s } .cv .chip > button svg { width:13px; stroke-width:3 }
+  .cv .chip:focus-within > button { opacity:1; pointer-events:auto }
+  .cv .chip.new { background:none; box-shadow:inset 0 0 0 1.5px #dcdce4 } .cv .chip.new .line { min-width:112px }
+  .cv .more-parts { margin-top:30px } .cv .more-parts .pill { height:36px; padding:0 15px 0 12px; font-weight:500 } .cv .more-parts svg { width:16px; height:16px }
+
+  .cv .quiet { display:flex; flex-wrap:wrap; gap:4px 20px; margin-top:12px } .cv .quiet button { min-height:32px }
+  .cv footer { margin-top:44px; padding-top:16px; border-top:1px solid #ececf1; color:var(--soft); font-size:14px } .cv footer p { display:flex; align-items:center; gap:7px; margin:0 } .cv footer svg { width:16px } .cv footer .quiet { margin-top:2px }
+
+  .cv .kept { position:fixed; z-index:9; inset:auto 16px max(24px, env(safe-area-inset-bottom)); display:grid; justify-items:center; pointer-events:none; color:#fff } .cv .kept p { display:flex; align-items:center; gap:16px; margin:0; max-width:100%; pointer-events:auto; padding:9px 20px; border-radius:22px; background:#000; font-weight:520; animation:rise .24s var(--make) }
+  .cv .kept button { color:#fff; font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:4px } .cv .kept svg { width:15px; stroke-width:3 }
+  .cv button:focus-visible { outline:2.5px solid #000; outline-offset:2px } .cv .kept button:focus-visible { outline-color:#fff }
+
+  /* On a wide window each part's name stands beside it, so the page fills the room it has. */
+  @media(min-width:1400px) {
+    .cv { max-width:none } .cv article > div:last-child, .cv > .intro { max-width:920px } .cv > section { display:grid; grid-template-columns:200px minmax(0,1fr); margin-top:14px; padding-top:14px; border-top:1px solid #d9d9e1 } .cv > .intro { margin-bottom:26px }
+    .cv > section > h2 { grid-row:1/99; align-self:start; margin:7px 0 0 } .cv > section > :not(h2) { grid-column:2 } .cv > section > .chips { margin-top:8px }
+    .cv > .more-parts { margin-left:200px }
+  }
+
+  /* On a phone the dates stand over the job, and 16px letters keep Safari from zooming in. */
+  @media(max-width:760px) {
+    .cv { font-size:16px } .cv h1 { font-size:26px } .cv-top { gap:12px } .cv-top .pill { height:36px; padding:0 15px } .cv-top .pill { gap:4px } .cv-top .pill span { display:none }
+    .cv article { grid-template-columns:minmax(0,1fr); padding-bottom:30px } .cv article:last-child { padding-bottom:26px } .cv .tools { left:0; right:0; bottom:3px; gap:12px; overflow:auto hidden; scrollbar-width:none }
+    .cv .quiet button, .cv .tools button { min-height:32px }
+  }
+  @media(prefers-reduced-motion:reduce) { .cv *, .cv .kept p { transition:none !important; animation:none !important } }
+}
