@@ -98,6 +98,13 @@
   .job[data-on] .job-card { height:var(--tall) }
   .jobs.blank .job { cursor:default }
 
+  /* On a phone a tile in a list says what the cards say, with Apply in the same place. */
+  .jobs[data-phone] {
+    &:not([data-fits]) .job-card { background:var(--k) } .job-card, .job-top { border-radius:20px } .job-top { gap:10px; padding:0 86px 0 14px } .mark { width:34px; height:34px; border-radius:10px; font-size:14px }
+    .job-name { font-size:13.5px; line-height:18px } .job-name > b { font-size:15.5px; -webkit-line-clamp:2 } .job-name > span { margin-top:1px; gap:8px } .job-name small { flex:none; font-weight:560; font-size:13px } .job-name small svg { display:block; width:14px; height:14px }
+    .job-name > em { display:block; font-style:normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .job-name > em::first-letter { text-transform:uppercase } .job-card > .pill { position:absolute; right:14px; top:26px; height:32px; padding:0 14px; font-size:13px }
+  }
+
   .after { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:26px } .after:empty { display:none }
   .find .pill.soft { background:var(--rest) } .find .job .pill.soft { background:rgba(255,255,255,.42) } @media(hover:hover) { .find .pill.soft:hover { background:#e6e6ee } .find .job .pill.soft:hover { background:rgba(255,255,255,.62) } }
   .find .empty { text-align:left; padding:26px 4px 34vh; color:var(--soft); display:grid; justify-items:start; gap:16px } .find .empty p { margin:0; font-size:16px }
@@ -159,10 +166,6 @@
     .pill { height:36px; padding:0 16px; font-size:14px } .pill.round { width:36px; padding:0 } .find, .narrowed, .did-you, .toast { font-size:13.5px }
     .find h1 { font-size:clamp(18px,5.4vw,21px) } .seek .asking { height:44px; border-radius:22px; padding:0 4px 0 15px; gap:4px } .asking > svg { width:18px; height:18px } .asking .refine { width:36px; padding:0; position:relative } .asking .refine span { display:none }
     .asking .refine b { position:absolute; top:-4px; right:-3px } .asking .add-resume { padding:0 13px; font-size:13.5px } .asking .add-resume i { display:none }
-    /* A tile in a list says what the cards say, with Apply in the same place. */
-    .jobs { gap:10px } .jobs:not([data-fits]) .job-card { background:var(--k) } .job-card, .job-top { border-radius:20px } .job-top { gap:10px; padding:0 86px 0 14px } .job .mark { width:34px; height:34px; border-radius:10px; font-size:14px }
-    .job-name { font-size:13.5px; line-height:18px } .job-name > b { font-size:15.5px !important; -webkit-line-clamp:2 !important } .job-name > span { margin-top:1px; gap:8px } .job-name small { flex:none; font-weight:560; font-size:13px } .job-name small svg { display:block; width:14px; height:14px }
-    .job-name > em { display:block; font-style:normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .job-name > em::first-letter { text-transform:uppercase } .job-card > .pill { position:absolute; right:14px; top:26px; height:32px; padding:0 14px; font-size:13px }
     .over-room { padding:0; align-items:end } .over-card { border-radius:28px 28px 0 0; width:100%; overflow:clip }
     /* However far someone reads, the way out stays under their thumb. */
     .over-head { position:sticky; top:0; z-index:1; margin:-16px -16px 0; padding:16px 16px 9px; gap:10px; background:var(--k) } .over .paper > .over-head + * { margin-top:-9px } .over .paper { padding:16px 16px max(16px, env(safe-area-inset-bottom)); gap:13px; font-size:14px } .over .paper h2 { font-size:20px }

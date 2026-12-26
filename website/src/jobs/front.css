@@ -76,9 +76,9 @@
     .lane > .lane-head { min-height:22px; margin-bottom:7px } .lane > .lane-head h2 { font-size:17px } .lane > .lane-head :is(small, button.plain) { font-size:13px }
     .welcome { height:316px; border-radius:24px; transition:height .4s var(--make) } .welcome[data-state=ask] { height:248px } .sheet { width:calc(100% - 28px); padding:22px 20px; height:340px; top:22px } .find .sheet h1 { font-size:24px } .sheet > p, .sheet form > p { font-size:14px; margin:8px 0 16px } .sheet .pill { height:42px; border-radius:21px; padding:0 20px; font-size:15px } .sheet > div:not(.page-lines), .sheet form > div { font-size:14px } .sheet button.plain { font-size:14px } .sheet input { height:42px; font-size:16px }
     .welcome:not([data-state=ask]) .sheet, .welcome:is(:hover, :focus-within) .sheet { top:18px } .welcome[data-state=read] .sheet { width:calc(100% - 28px); padding:18px 20px } .sheet > div:not(.page-lines), .sheet form > div { flex-wrap:wrap } .sheet > div > span i { display:none }
-    .lane.blank :is(.cards, .card) { height:78px; border-radius:20px } .lane.blank .card { --open:330px; --closed:330px }
     .page-lines { line-height:25px; font-size:13.5px } .page-lines b { font-size:15px }
   }
+  @media(max-width:731px) { .lane.blank :is(.cards, .card) { height:78px; border-radius:20px } .lane.blank .card { --open:330px; --closed:330px } }
   /* Under a finger every card stands open, and the row goes sideways. */
   .lane[data-phone] {
     > .lane-head { white-space:normal; gap:3px 12px; flex-wrap:wrap } > .lane-head h2 { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; flex-basis:100% }

@@ -391,7 +391,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
   calls.current = { save, applied };
   const shared = useMemo(() => ({ profile, waiting, save:job => calls.current.save(job), applied:job => calls.current.applied(job) }), [profile, waiting]);
   return <>
-    <section className="jobs" aria-label="Open jobs" ref={grid} tabIndex={-1} data-fits={fits || undefined} data-fresh={fresh || undefined}
+    <section className="jobs" aria-label="Open jobs" ref={grid} tabIndex={-1} data-phone={phone || undefined} data-fits={fits || undefined} data-fresh={fresh || undefined}
       style={{ gridTemplateColumns:`repeat(${across},minmax(0,1fr))`, paddingTop:first * step + extra[0], paddingBottom:Math.max(0, lines - end) * step + extra[1] }}
       onPointerDown={event => { touch.current = event.pointerType === "touch"; }} onPointerMove={move} onPointerLeave={leave} onClick={press} onKeyDown={arrows}
       onFocus={event => {
@@ -408,7 +408,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
       {visible.map((role, i) => {
         const at = first * across + i, by = aside(at);
         return <Tile key={role.id} role={role} at={at} colour={colourOf(at, across)} hot={hot?.id === role.id ? hot : up?.id === role.id ? up : null} by={by} wait={by && Math.min(6, Math.max(0, Math.abs(at - spot) / across - 1)) * 8} tab={tabbed === at} short={phone} stage={role.openings.map(item => stages.get(item.id)).find(Boolean)}
-          long={lettered && measure(headline(role.job)) > wide * 1.84} Mark={Mark} shared={shared} />;
+          long={!phone && lettered && measure(headline(role.job)) > wide * 1.84} Mark={Mark} shared={shared} />;
       })}
     </section>
     <Over open={!!open} from={from} colour={origin.current?.colour || colours[0]} close={close}>
