@@ -2,14 +2,10 @@ import { workdaySites } from "../src/jobs/employerLinks.js";
 // These employers publish hundreds of roles a month. Keep their last month, so
 // that no single one fills the board. Everyone else's stay for two (see catalog.js).
 const busy = 30, busiest = new Set((
-    "BoschGroup DrReddysLaboratoriesLimited AECOM2 NielsenIQ Eurofins SopraSteria1 EgisGroup SyngentaGroup Experian Sutherland " +
-    "TurnerTownsend SikaAG Ubisoft2 IQEQ Cielo2 AccorHotel NorthwesternMedicine Equinox KIPP Entain lucidmotors " +
-    "openai snowflake anthropic elastic roblox rocketlab nebius scaleai reddit pinterest gopuff weloglobal spotify wpp charliehealth " +
-    "sierra epicgames scopely ogilvy riotgames grafanalabs Primark SWIGGY Ramboll3 airwallex hellofresh formlabs robinhood brex paytmpayments purestorage doordashusa okx").split(" "));
-// SmartRecruiters lists one country at a time. India unless named here.
-const countries = { AccorHotel:["in","gb"], AECOM2:["in","gb"], Experian:["in","gb"], Wise:["in","gb"], Entain:["gb","in"], Primark:["gb","in"],
-  NorthwesternMedicine:["us"], Equinox:["us"], KIPP:["us"],
-  sutterhealth:["us"], nyp:["us"], labcorp:["us"], ochsner:["us"], mckesson:["us"], target:["us","in"], postman:null };
+    "lucidmotors openai snowflake anthropic elastic roblox rocketlab nebius scaleai reddit pinterest gopuff weloglobal spotify wpp charliehealth " +
+    "sierra epicgames scopely ogilvy riotgames grafanalabs airwallex hellofresh formlabs robinhood brex paytmpayments purestorage doordashusa okx").split(" "));
+// A large Workday employer's list is cut to India and the UK unless named here. Null means all of it.
+const countries = { sutterhealth:["us"], nyp:["us"], labcorp:["us"], ochsner:["us"], mckesson:["us"], target:["us","in"], postman:null };
 // Employers whose every job is in one country, and who only name the town.
 const homes = { tcs:"United Kingdom", autotrader:"United Kingdom" };
 // Public postings only. A submission cannot add a target to this list.
@@ -83,12 +79,6 @@ const boards = {
     superside:"Superside", weloglobal:"Welo Global", angellist:"AngelList", kogan:"Kogan", toptal:"Toptal", workwave:"WorkWave", matchgroup:"Match Group", ro:"Ro", houzz:"Houzz", rover:"Rover", fampay:"FamPay" },
   workday: {postman:"Postman"},
   recruitee: { bunq:"bunq", channable:"Channable" },
-  smartrecruiters: { BoschGroup:"Bosch Group", DrReddysLaboratoriesLimited:"Dr. Reddy's Laboratories",
-    AECOM2:"AECOM", NielsenIQ:"NielsenIQ", Eurofins:"Eurofins", SopraSteria1:"Sopra Steria", EgisGroup:"Egis Group",
-    SyngentaGroup:"Syngenta Group", Experian:"Experian", Sutherland:"Sutherland", TurnerTownsend:"Turner & Townsend", SikaAG:"Sika",
-    Ubisoft2:"Ubisoft", IQEQ:"IQ-EQ", Cielo2:"Cielo", Freshworks:"Freshworks", Wise:"Wise", Endava:"Endava", WesternDigital:"Western Digital",
-    AccorHotel:"Accor", NorthwesternMedicine:"Northwestern Medicine", KIPP:"KIPP", Equinox:"Equinox", Entain:"Entain", Primark:"Primark",
-    SWIGGY:"Swiggy", Ramboll3:"Ramboll", AbbVie:"AbbVie", Intuitive:"Intuitive", Nagarro1:"Nagarro", SGS:"SGS", AveryDennison:"Avery Dennison" },
 };
 
 // A source has no configurable host, scheme, path or query. Only the offline
@@ -106,11 +96,9 @@ export function sourceFor(provider, slug, company) {
     greenhouse: "https://boards-api.greenhouse.io/v1/boards/" + slug + "/jobs?content=true&pay_transparency=true",
     lever: "https://api.lever.co/v0/postings/" + slug + "?mode=json",
     recruitee: "https://" + slug + ".recruitee.com/api/offers/",
-    smartrecruiters: "https://api.smartrecruiters.com/v1/companies/" + slug + "/postings",
   }[provider];
   if (typeof url !== "string") throw Error("Unsupported provider");
-  return { provider, slug, company, url, ...(busiest.has(slug) ? { windowDays:busy } : {}), ...(homes[slug] ? { home:homes[slug] } : {}),
-    ...(provider === "smartrecruiters" ? { countries:countries[slug] || ["in"] } : {}) };
+  return { provider, slug, company, url, ...(busiest.has(slug) ? { windowDays:busy } : {}), ...(homes[slug] ? { home:homes[slug] } : {}) };
 }
 
 export const sources = Object.entries(boards).flatMap(([provider, employers]) =>

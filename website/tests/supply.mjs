@@ -4,7 +4,7 @@ import { sources,sourceFor } from "../server/boards.js";
 import { boardLinks } from "../server/careers.js";
 import { readBoard,normalize } from "../server/sources.js";
 import { collect } from "../server/catalog.js";
-import { postingKey,publicId } from "../src/jobs/openingLinks.js";
+import { isPublicId,postingKey,publicId } from "../src/jobs/openingLinks.js";
 
 const now=Date.parse("2026-12-12T12:00:00Z"), signal=new AbortController().signal;
 const source=slug=>sources.find(s=>s.slug===slug);
@@ -15,6 +15,8 @@ test("all boards are unique and source URLs are fixed",()=>{
   assert.throws(()=>sourceFor("greenhouse","test?url=bad","Test"));
   assert.throws(()=>sourceFor("workday","other","Test"));
   assert.throws(()=>sourceFor("unknown","test","Test"));
+  // Its site lets only LinkedIn read it.
+  assert.throws(()=>sourceFor("smartrecruiters","test","Test"));
 });
 test("employer links agree on domain, route, ID and query",()=>{
   const link="https://www.rubrik.com/company/careers/departments/job.123?gh_jid=123";
@@ -23,29 +25,15 @@ test("employer links agree on domain, route, ID and query",()=>{
     "https://jobs.smartrecruiters.com/Wise/1-data?url=x","https://careers.bunq.com/o/../fake",
     "https://postman.wd108.myworkdayjobs.com/not-careers/job/India/Developer_JR123"])assert.equal(postingKey(u),undefined);
 });
+test("a job saved from a hiring system we stopped reading still opens",()=>{
+  const id="smartrecruiters:Wise:744000098765432";
+  assert.equal(publicId(postingKey("https://jobs.smartrecruiters.com/Wise/744000098765432-data-analyst")),id);
+  assert.ok(isPublicId(id));
+});
 test("discovery reports a migrated or unknown board without following it",()=>{
   const text="https://jobs.ashbyhq.com/linear/abc https://jobs.ashbyhq.com/linear/def https://jobs.lever.co/newboard/1 https://jobs.lever.co.fake.org/not-an-employer";
   const result=boardLinks(text,"Linear");
   assert.deepEqual(result.map(x=>[x.slug,x.review]),[["linear",false],["newboard",true]]);
-});
-test("SmartRecruiters paginates and fetches details only for current public India postings",async t=>{
-  const s=source("Endava"),paths=[];
-  const row={id:"123",company:{identifier:"Endava"},name:"Analyst",visibility:"PUBLIC",location:{country:"in",fullLocation:"Hyderabad, , India"},
-    releasedDate:"2026-12-01",ref:"https://example.invalid/never"};
-  t.mock.method(globalThis,"fetch",async (url,options)=>{
-    paths.push(url);
-    assert.equal(options.redirect,"error");
-    if(url.endsWith("offset=0"))return response({totalFound:3,content:[row,{...row,id:"2",visibility:"PRIVATE"}]});
-    if(url.endsWith("offset=2"))return response({totalFound:3,content:[{...row,id:"3",releasedDate:"2025-01-01"}]});
-    assert.equal(url,s.url+"/123");
-    return response({...row,postingUrl:"https://jobs.smartrecruiters.com/Endava/123-data",
-      jobAd:{sections:{jobDescription:{text:"<p>Work on data.</p>"},qualifications:{title:"Requirements",text:"SQL"}}}});
-  });
-  const jobs=await readBoard(s,now,signal);
-  assert.equal(paths.length,3);
-  assert.equal(jobs.length,1);
-  assert.equal(jobs[0].location,"Hyderabad, India");
-  assert.equal(jobs[0].description,"Work on data.\n\nRequirements\nSQL");
 });
 test("Recruitee only accepts live offers on the registered career domain",()=>{
   const job={title:"Analyst",status:"published",slug:"analyst",careers_url:"https://careers.bunq.com/o/analyst",
@@ -149,7 +137,7 @@ test("where the work happens is read from the opening itself, not from the compa
 });
 
 test("busy boards keep the shorter deadline on the server, during outages and offline",async()=>{
-  const s=source("BoschGroup");
+  const s=source("openai");
   const row={id:"test",provider:s.provider,source:s.slug,posted:new Date(now-29*day).toISOString()};
   let requestDays;
   const first=await collect(null,now,(_s,_n,_signal,_stats,days)=>{requestDays=days;return [row]},[s]);
@@ -166,17 +154,6 @@ test("busy boards keep the shorter deadline on the server, during outages and of
   const other=source("gitlab"), asked=async(...rest)=>{ let seen; await collect(null,now,(_s,_n,_signal,_stats,days)=>{seen=days;return []},[other],false,...rest); return seen; };
   assert.equal(await asked(),60);
   assert.equal(await asked(14),14);
-});
-
-test("substantial SmartRecruiters qualifications can contain the whole role",()=>{
-  const row={id:"123",company:{identifier:"Eurofins"},name:"Analyst",visibility:"PUBLIC",location:{country:"in"},
-    releasedDate:"2026-12-10",postingUrl:"https://jobs.smartrecruiters.com/Eurofins/123-analyst"};
-  const role=text=>normalize(source("Eurofins"),{...row,jobAd:{sections:{jobDescription:{text:"<p> </p>"},
-    qualifications:{title:"Requirements",text},additionalInformation:{text:"Other information ".repeat(20)}}}},now);
-  assert.equal(role("N/A"),undefined);
-  assert.equal(role("<br>".repeat(100)),undefined);
-  const detail="Manage analytical studies, write SQL queries and document findings for clinical trials. Present results to the clinical research team.";
-  assert.ok(role(detail).description.startsWith("Requirements\n"+detail));
 });
 
 test("publication metrics exclude stale boards, reviewed items and older new imports",()=>{
@@ -212,20 +189,20 @@ test("a paragraph about benefits is not pay, and an empty bullet is not a line",
   assert.equal(role({}).description,"Build.\n\nYou will\n\n• Ship\n• Learn");
 });
 test("a detail board reads only new jobs, keeps the newest and saves what a deadline allows",async t=>{
-  const s=source("Endava"),opened=[];
+  const s=source("postman"),opened=[];
   let stop;
-  const row=i=>({id:String(i),company:{identifier:"Endava"},visibility:"PUBLIC",location:{country:"in"},releasedDate:new Date(now-i*60000).toISOString()});
-  const rows=Array.from({length:200},(_,i)=>row(i+1));
-  t.mock.method(globalThis,"fetch",async url=>{
-    if (url.includes("offset=")) {
-      const from=Number(url.split("offset=")[1]);
-      return response({totalFound:200,content:rows.slice(from,from+100)});
+  const path=i=>"/job/Bangalore-India/Analyst_JR"+i;
+  t.mock.method(globalThis,"fetch",async (url,options)=>{
+    if (url===s.url+"/jobs") {
+      const {offset}=JSON.parse(options.body);
+      return response({total:offset?0:200,jobPostings:Array.from({length:20},(_,i)=>({postedOn:"Posted Today",externalPath:path(offset+i+1)}))});
     }
-    const id=url.split("/").at(-1);
-    opened.push(Number(id));
-    if (id==="5") return {ok:false,status:404};
+    const id=Number(url.split("_JR")[1]);
+    opened.push(id);
+    if (id===5) return {ok:false,status:404};
     if (opened.length===stop) limit.abort();
-    return response({...row(id),name:"Analyst "+id,postingUrl:"https://jobs.smartrecruiters.com/Endava/"+id+"-analyst",jobAd:{sections:{jobDescription:{text:"Work."}}}});
+    return response({jobPostingInfo:{externalUrl:"https://postman.wd108.myworkdayjobs.com/careers"+path(id),posted:true,canApply:true,
+      title:"Analyst "+id,location:"Bangalore, India",startDate:"2026-12-11",jobDescription:"<p>Work.</p>"}});
   });
   const stats={};
   const jobs=await readBoard(s,now,signal,stats,30);
@@ -244,15 +221,6 @@ test("a detail board reads only new jobs, keeps the newest and saves what a dead
   const partial=await readBoard(s,now,limit.signal,cut,30);
   assert.ok(partial.length>=18 && partial.length<=22,String(partial.length));
   assert.equal(cut.limited,true);
-});
-test("one employer's jobs in several countries are read country by country",async t=>{
-  const s=source("Wise"),asked=[];
-  t.mock.method(globalThis,"fetch",async url=>{
-    asked.push(new URL(url).searchParams.get("country"));
-    return response({totalFound:0,content:[]});
-  });
-  assert.deepEqual(await readBoard(s,now,signal,{},30),[]);
-  assert.deepEqual(asked,["in","gb"]);
 });
 test("pay set by region is given as the whole span, and says it depends on the place",()=>{
   assert.equal(facts("Pay range\nZone A: $150,000 - $180,000 USD\nZone B: $130,000 - $160,000 USD").pay,"$130,000 – $180,000 · depends on the place or level");

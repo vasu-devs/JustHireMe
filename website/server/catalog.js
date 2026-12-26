@@ -48,7 +48,7 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
         catch (error) {
           reason = signal.aborted ? "deadline" : error.name === "TimeoutError" ? "timeout" :
             typeof error.retry === "boolean" ? error.code : "network";
-          if (error.retry === false || ["smartrecruiters","workday"].includes(source.provider)) break;
+          if (error.retry === false || source.provider === "workday") break;
           if (!attempt && read === readBoard && !signal.aborted)
             await new Promise(resolve=>setTimeout(resolve,250));
         }

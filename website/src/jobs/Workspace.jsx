@@ -162,7 +162,7 @@ function Skills({ board, go, leave }) {
 export function FeatureGuide({ close, live }) {
   if (live) return <Sheet title="How matching works" close={close}>
     <strong>The same openings for everyone</strong>
-    <p>We collect public listings daily from employer boards including Greenhouse, Ashby, SmartRecruiters and Lever. Some listings may close between checks.</p>
+    <p>We collect public listings daily from employer boards including Greenhouse, Ashby and Lever. Some listings may close between checks.</p>
     <strong>Your device ranks the jobs</strong>
     <p>We ask whether each opening is your kind of work, your level, covered by your skills and somewhere you can work. The ones you could take now come first, then work close to yours, then a few that ask for more experience than you have, marked as a stretch. A skill you’ve used counts more than a skill on a list.</p>
     <p>Open a job to see which lines of your résumé support the match.</p>
