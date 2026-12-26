@@ -27,4 +27,16 @@ p{margin-top:10px;max-width:68ch}
 header,footer,.end,.pager{font-size:15px}
 footer{padding:0 0 40px}
 .end{padding:24px 0}
-@media(max-width:480px){header{flex-wrap:nowrap;min-height:68px;padding:12px 0;gap:8px}header nav{flex-wrap:nowrap;gap:12px}header img{width:132px;height:auto}header .action{min-height:40px;padding:0 15px}header a{white-space:nowrap}}
+.jobs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.jobs a{display:grid;grid-template-columns:1fr auto;gap:3px 18px;align-items:center;padding:16px 18px 17px;border-radius:24px;background:#43b0ff;font-weight:440;text-decoration:none}
+.jobs li:nth-child(5n+2) a{background:#ff9238}.jobs li:nth-child(5n+3) a{background:#ff82c6}.jobs li:nth-child(5n+4) a{background:#a48dff}.jobs li:nth-child(5n) a{background:#46dd86}
+.jobs strong{font:400 18px/1.2 "Young Serif",Georgia,serif;letter-spacing:-.018em}
+.jobs a:hover strong{text-decoration:underline}
+.jobs a:focus-visible{border-radius:24px}
+.jobs span{grid-column:1;font-size:15px;line-height:1.4}
+.jobs time{grid-column:2;grid-row:1/3;font-size:15px}
+.pager{justify-content:space-between;margin-top:24px}
+main>a:first-child{display:inline-block;margin-bottom:14px}
+p+.action{margin-top:20px}
+code{display:block;padding:16px;border-radius:16px;background:#f3f3f7;user-select:all;margin:14px 0}
+@media(max-width:480px){header{flex-wrap:nowrap;min-height:68px;padding:12px 0;gap:8px}header nav{flex-wrap:nowrap;gap:12px}header img{width:132px;height:auto}header .action{min-height:40px;padding:0 15px}header a{white-space:nowrap}.jobs a{display:block}.jobs :is(span,time){display:block;margin-top:4px}}

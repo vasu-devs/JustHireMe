@@ -15,7 +15,7 @@ dialog.writer { width:min(790px,96%); scrollbar-width:none }
   padding:clamp(20px,4vw,48px); font:400 17px/1.5 var(--body);
   white-space:pre-wrap; overflow-wrap:anywhere; user-select:text;
 }
-.draft-preview .line-name { font: 800 40px/1 var(--display); margin-bottom:5px }
+.draft-preview .line-name { font: 400 29px/1.15 var(--inky, var(--display)); margin-bottom:5px }
 .draft-preview .line-heading { font-weight:700; color:#244d36; border-bottom:1px solid var(--line); padding-bottom:3px; margin-bottom:6px }
 .draft-preview .line-contact { color:var(--copy) }
 .line-space { height:.7em }
@@ -33,7 +33,7 @@ dialog.writer { width:min(790px,96%); scrollbar-width:none }
 @media(max-width:560px) {
   dialog.writer { padding:16px }
   .writer .doc-export button { flex:1 1 auto; padding:6px 9px }
-  .draft-preview .line-name { font-size:31px }
+  .draft-preview .line-name { font-size:25px }
 }
 
 .writing-mode .key-form { max-width:660px }

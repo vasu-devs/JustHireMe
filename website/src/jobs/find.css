@@ -5,7 +5,7 @@
 @keyframes pour { from { transform:scaleX(0) } } @keyframes show { from { opacity:0 } } @keyframes rise { from { opacity:0; transform:translateY(14px) } }
 
 :root[data-live] {
-  --body:"Instrument Sans", system-ui, sans-serif; --inky:"Young Serif", Georgia, serif; --rest:#f3f3f7; --soft:#55555d; --ink:#000; --copy:#55555d; --field:#f3f3f7;
+  --body:"Instrument Sans", system-ui, sans-serif; --inky:"Young Serif", Georgia, serif; --rest:#f3f3f7; --soft:#55555d; --ink:#000; --accent:#000; --copy:#55555d; --field:#f3f3f7;
   --go:cubic-bezier(.3,0,.1,1); --make:cubic-bezier(.16,.84,.24,1); --spring:cubic-bezier(.2,1.5,.4,1); --side:max(20px,50vw - 660px);
   font-variant-numeric:lining-nums;
   color:#000; word-spacing:normal;
