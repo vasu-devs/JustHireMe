@@ -40,3 +40,46 @@ main>a:first-child{display:inline-block;margin-bottom:14px}
 p+.action{margin-top:20px}
 code{display:block;padding:16px;border-radius:16px;background:#f3f3f7;user-select:all;margin:14px 0}
 @media(max-width:480px){body{font-size:14.5px}h1{font-size:25px;margin-bottom:14px}h2{font-size:18px;margin-top:26px}main{margin-top:16px}.jobs strong{font-size:15.5px}.jobs a{padding:12px 14px 13px;border-radius:20px}.jobs :is(span,time),header,footer,.end,.pager{font-size:13.5px}header{flex-wrap:nowrap;min-height:56px;padding:12px 0;gap:8px}header nav{flex-wrap:nowrap;gap:12px}header img{width:112px;height:auto}header .action{min-height:36px;padding:0 14px;font-size:14px}header a{white-space:nowrap}.jobs a{display:block}.jobs :is(span,time){display:block;margin-top:4px}}
+
+/* The guide opens with the board’s résumé and job example. Keep the steps at reading width. */
+body:has(.how) :is(header,main,footer){max-width:1320px;width:calc(100% - 40px)}
+body:has(.how) header{padding:0}
+body:has(.how) header img{width:214px;height:auto}
+main:has(.how){margin-top:4px}
+.how-intro{display:grid;grid-template-columns:40% 54%;gap:6%;align-items:center;border-radius:30px;background:#a48dff;padding:44px clamp(30px,3.6vw,62px)}
+.how h1{font-size:clamp(38px,2.9vw,58px);line-height:1.04;letter-spacing:-.02em}
+.how-intro>div>p{max-width:25em;font-size:clamp(16.5px,.95vw,19px);line-height:1.42}
+.how .actions{margin:26px 0 0;gap:14px 18px}
+.how .action{min-height:50px;border-radius:25px;padding:0 25px;font-size:16.5px}
+.how figure{margin:0;font-size:15px;line-height:1.42}
+.how figcaption{width:min(88%,520px);padding:26px 32px 78px;background:#fff;border-radius:16px;rotate:-1.4deg}
+.how figcaption span{font:400 21px/1.2 "Young Serif",Georgia,serif;letter-spacing:-.018em}
+.how figcaption p{margin-top:16px}
+.how figure strong{display:block;margin-bottom:4px}
+.how figure>div{position:relative;width:min(84%,480px);margin:-56px 0 0 auto;padding:18px 20px;border-radius:22px;background:#43b0ff;box-shadow:0 16px 34px -20px #2a146080}
+.how mark{color:inherit;background:#46dd86;padding:1px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.how ol,.how>h2,.how>p{max-width:760px;margin-inline:auto}
+.how ol{list-style:none;padding:0}
+.how li,.how>h2,.how>p{position:relative;padding-left:52px}
+.how li{counter-increment:step}
+.how li::before{content:counter(step);position:absolute;left:0;top:-3px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#43b0ff;font:400 20px/1 "Young Serif",Georgia,serif}
+.how li:nth-child(2)::before{background:#46dd86}.how li:nth-child(3)::before{background:#ff9238}.how li:nth-child(4)::before{background:#a48dff}
+@media(min-width:1700px){body:has(.how) :is(header,main,footer){max-width:1652px}}
+@media(max-width:760px){
+  body:has(.how) :is(header,main,footer){width:calc(100% - 32px)}
+  body:has(.how) header{min-height:56px}
+  body:has(.how) header img{width:134px}
+  .how-intro{display:block;padding:24px 20px 14px;border-radius:24px}
+  .how h1{font-size:clamp(28px,8.3vw,34px);margin-bottom:10px}
+  .how-intro>div>p{font-size:15px}
+  .how .actions{margin-top:16px;font-size:14px}
+  .how .action{min-height:42px;padding:0 20px;font-size:15px}
+  .how figure{margin:24px 0 0;font-size:14px}
+  .how figcaption{width:100%;padding:18px 17px 78px}
+  .how figcaption span{font-size:18px}
+  .how figcaption p{margin-top:10px}
+  .how figure>div{width:auto;margin-inline:-8px;padding:14px 16px;border-radius:20px}
+  .how li,.how>h2,.how>p{padding-left:35px}
+  .how li::before{width:26px;height:26px;font-size:16px}
+}
+@media(max-width:370px){body:has(.how) header img{width:106px}.how .actions{column-gap:10px}.how .action{padding-inline:14px}}

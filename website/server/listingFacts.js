@@ -43,8 +43,16 @@ function workMode(title, text) {
   return found.size === 1 ? [...found][0] : undefined;
 }
 
+// Previously collected ranges could lose the peso code and look like US dollars.
+// Only restore it when the posting gives the same numbers with an explicit code.
+export function restoreCurrency(job) {
+  if (!job.pay?.startsWith("$") || !/\d\s*(?:MXN|COP|CLP|ARS|BRL)\b/.test(job.description)) return job;
+  const pay = statedPay(job.description, name => (job.location || "").toLowerCase().includes(name.toLowerCase()));
+  return /^(?:MXN|COP|CLP|ARS|BRL) /.test(pay) && pay.replace(/[A-Z]{3} /g, "$") === job.pay ? { ...job, pay } : job;
+}
+
 export function listingFacts(listing) {
-  const { called, years, only, ...job } = listing;
+  const { called, years, only, ...job } = restoreCurrency(listing);
   const name = job.title && plainTitle(job.title, job.location), fields = name === job.title ? {} : { called:name };
   if (!job.description || job.provider === "reviewed") return { ...job, ...fields };
   // The years of experience it asks for. Null says the posting was read and doesn't name any.

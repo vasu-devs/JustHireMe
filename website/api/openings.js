@@ -33,7 +33,7 @@ async function sendPage(req, res) {
 async function sendList(req, res) {
   const { tag, body, shipped } = await readArchive(async catalog => {
     // A revision never changes. The browser drops listings as they expire.
-    const tag = `W/"list1-${catalog.meta.revision}"`;
+    const tag = `W/"list2-${catalog.meta.revision}"`;
     const known = req.headers?.["if-none-match"] === tag;
     return { tag, shipped:catalog.shipped, body:known ? null : await catalog.list() };
   });

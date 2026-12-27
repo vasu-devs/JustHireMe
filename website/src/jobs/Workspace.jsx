@@ -8,6 +8,8 @@ import React, { useEffect, useState } from "react";
 import { Icon } from "./Discovery.jsx";
 import { Sheet } from "./Forms.jsx";
 import { Picker } from "./Picker.jsx";
+import { payGuide, steps as guideSteps } from "./howItWorks.js";
+import { PaySetting } from "./Pay.jsx";
 import { PageTop } from "./PageTop.jsx";
 import { MatchGraph, Profile } from "./Profile.jsx";
 
@@ -160,16 +162,10 @@ function Skills({ board, go, leave }) {
 }
 
 export function FeatureGuide({ close, live }) {
-  if (live) return <Sheet title="How matching works" close={close}>
-    <strong>The same openings for everyone</strong>
-    <p>We collect public listings daily from employer boards including Greenhouse, Ashby and Lever. Some listings may close between checks.</p>
-    <strong>Your device ranks the jobs</strong>
-    <p>We ask whether each opening is your kind of work, your level, covered by your skills and somewhere you can work. The ones you could take now come first, then work close to yours, then a few that ask for more experience than you have, marked as a stretch. A skill you’ve used counts more than a skill on a list.</p>
-    <p>Open a job to compare your work with what the employer describes. Related tools can help a job surface. You can switch them off under Filter by skill.</p>
-    <p>These are clues. Check the posting for eligibility, location and required qualifications.</p>
-    <strong>You decide what to share</strong>
-    <p>Local drafts and matching run in this browser. Optional AI rewrites send the text you approve directly to your provider. Opening a job takes you to the employer’s site. You submit the application yourself.</p>
-    <a href="?demo=1">Open the simulated hiring board ↗</a>
+  if (live) return <Sheet className="quick-guide" title="How it works" close={close}>
+    <ol>{guideSteps.map(({ id, title, text }) => <li key={id}><h3>{title}</h3><p>{text}</p></li>)}</ol>
+    <p className="guide-pay"><Icon name="pay" />Choose US dollars or your local currency in Settings. {payGuide}</p>
+    <div><a className="pill black" href="/how-it-works/">Full guide and example</a><a href="?demo=1">Try the hiring demo</a></div>
   </Sheet>;
   return <Sheet title="Feature guide" close={close}>
     <strong>Available in this browser</strong>
@@ -258,6 +254,7 @@ export function DeskView({ view, board, catalog, go, track, filter, setFilter, e
     {view === "activity" && <Activity board={board} go={go} leave={() => leave("saved")} />}
     {view === "tools" && <>
       {board.live ? <PageTop title="Settings" leave={() => leave("find")} /> : <div className="work-title"><h1>Settings</h1></div>}
+      {board.live && <PaySetting />}
       {board.live && <section className="settings-row"><h2>Writing preferences</h2><Generation /></section>}
       <section className="settings-row"><h2>Browser storage</h2><div>
         {import.meta.env.PROD && board.live && <OfflineStatus catalog={catalog} personal={board.personal} />}

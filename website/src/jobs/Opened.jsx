@@ -41,7 +41,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     </div>
     <h2>{headline(job)}</h2>
     <div className="over-facts">
-      <Pay job={job} />
+      <Pay job={job} detail />
       {job.posted && <span>{posted(job.posted)}</span>}
       {role.openings.length > 1 && <span className="over-places">{howMany(role.openings)} <Places {...{ job, choose }} openings={role.openings} /></span>}
     </div>

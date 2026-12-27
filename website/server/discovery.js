@@ -1,3 +1,5 @@
+import { displayPay } from "../src/jobs/pay.js";
+import { recentRates } from "../src/jobs/currency.js";
 import { jobPath } from "../src/jobs/publicLinks.js";
 import { freshJobs } from "../src/jobs/freshness.js";
 import { postingKey, publicId } from "../src/jobs/openingLinks.js";
@@ -64,22 +66,23 @@ export function landingPages(jobs) {
 
 const date = value => new Date(value).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 const xml = '<?xml version="1.0" encoding="UTF-8"?>';
-const summary = job => [...new Set([job.company,job.location,job.workplace,job.commitment,job.pay].filter(v=>v && v!=="Not listed" && v!=="Other"))].join(" · ");
+// Public pages and feeds are shared, so they use US dollars for every visitor.
+const summary = (job, exchange) => [...new Set([job.company,job.location,job.workplace,job.commitment,displayPay(job,{exchange}).label].filter(v=>v && v!=="Not listed" && v!=="Other"))].join(" · ");
 const missing = () => ({status:404,body:page("/openings","Opening unavailable · JustHireMe","This link is no longer active.",
   '<h1>Opening unavailable</h1><p>The role may have closed or the address may have changed.</p><a class="action" href="/openings">Browse current jobs</a>',{},true)});
 
 // Read only what the page shows: one record for a job, the index for the rest.
 export async function publicPage({view,slug,number}, catalog, now=Date.now()) {
-  const {meta}=catalog;
+  const {meta}=catalog, exchange=recentRates(meta.exchange,now);
   if (view==="job") {
     const [job]=freshJobs([await catalog.listing(slug)].filter(Boolean),meta.retentionDays,now);
-    return {rows:job ? [job] : [],...renderJob(job,meta.checked)};
+    return {rows:job ? [job] : [],...renderJob(job,meta.checked,exchange)};
   }
   const rows=freshJobs(await catalog.index(),meta.retentionDays,now);
-  return {rows,...renderList({view,number},rows,meta.checked)};
+  return {rows,...renderList({view,number},rows,meta.checked,exchange)};
 }
 
-function renderList({view,number}, jobs, checked) {
+function renderList({view,number}, jobs, checked, exchange) {
   const pages=Math.max(1,Math.ceil(jobs.length/pageSize));
   if (view==="sitemap") {
     const paths=[...routes,...Array.from({length:pages},(_,i)=>pagePath(i+1)),...jobs.map(jobPath)];
@@ -90,7 +93,7 @@ function renderList({view,number}, jobs, checked) {
     return {type:"application/rss+xml",body:xml+'<rss version="2.0"><channel><title>JustHireMe · Latest jobs</title><link>'+base+
       '/openings</link><description>Recent openings from public employer boards.</description><lastBuildDate>'+new Date(checked).toUTCString()+'</lastBuildDate>'+
       jobs.slice(0,40).map(job=>'<item><title>'+escape(job.title+" at "+job.company)+'</title><link>'+base+jobPath(job)+'</link><guid>'+base+jobPath(job)+
-        '</guid><pubDate>'+new Date(job.posted).toUTCString()+'</pubDate><description>'+escape(summary(job))+'</description></item>').join("")+'</channel></rss>'};
+        '</guid><pubDate>'+new Date(job.posted).toUTCString()+'</pubDate><description>'+escape(summary(job,exchange))+'</description></item>').join("")+'</channel></rss>'};
   }
   const n=Number(number||1);
   if (view!=="directory" || !Number.isInteger(n) || n<1 || n>pages || number && String(n)!==number) return missing();
@@ -101,18 +104,20 @@ function renderList({view,number}, jobs, checked) {
     "Browse recent roles from employer career pages, see requirements and apply directly with the hiring company.",
     '<h1>Open jobs</h1><p>'+jobs.length.toLocaleString("en-US")+' openings · Checked '+date(checked)+
     '</p><div class="actions"><a class="action" href="/">Search and filter</a><a href="/#post-job">Post a job</a><a href="/jobs.xml">RSS feed</a></div>'+
-    '<ol class="jobs">'+rows.map(job=>'<li><a href="'+jobPath(job)+'"><strong>'+escape(job.title)+'</strong><span>'+escape(summary(job))+
+    '<ol class="jobs">'+rows.map(job=>'<li><a href="'+jobPath(job)+'"><strong>'+escape(job.title)+'</strong><span>'+escape(summary(job,exchange))+
     '</span><time datetime="'+escape(job.posted)+'">'+date(job.posted)+'</time></a></li>').join("")+'</ol>'+pager,
     {"@type":"CollectionPage",mainEntity:{"@type":"ItemList",itemListElement:rows.map((job,i)=>({"@type":"ListItem",position:i+1,url:base+jobPath(job),name:job.title+" at "+job.company}))}})};
 }
 
-function renderJob(job, checked) {
+function renderJob(job, checked, exchange) {
   if (!job) return missing();
   const title=job.title+" at "+job.company;
-  const description=title+summary(job).slice(job.company.length)+". View requirements and apply on the employer’s site.";
+  const byline=summary(job,exchange), {date:asOf,label}=displayPay(job,{exchange});
+  const description=title+byline.slice(job.company.length)+". View requirements and apply on the employer’s site.";
   return {body:page(jobPath(job),title+" | JustHireMe",description,
-    '<a href="/openings">← All openings</a><h1>'+escape(job.title)+'</h1><p class="byline">'+escape(summary(job))+
-    '</p><p>Posted '+date(job.posted)+(job.expires ? " · Listed until "+date(job.expires) : "")+'</p><div class="actions">'+
+    '<a href="/openings">← All openings</a><h1>'+escape(job.title)+'</h1><p class="byline">'+escape(byline)+'</p>'+
+    (job.pay && (asOf || !label) ? '<p>Listed as '+escape(job.pay)+(asOf ? ' · USD estimate, '+date(asOf) : '')+'</p>' : '')+
+    '<p>Posted '+date(job.posted)+(job.expires ? " · Listed until "+date(job.expires) : "")+'</p><div class="actions">'+
     '<a class="action" rel="noopener noreferrer" href="'+escape(job.url)+'">Apply at '+escape(job.company)+' ↗</a>'+
     '<a href="/#job/'+encodeURIComponent(job.id)+'">Match my profile and draft an application</a></div>'+
     '<h2>Job description</h2><div class="posting">'+escape(job.description)+'</div>'+

@@ -3,7 +3,7 @@
 import { saysAction } from "./entries.js";
 import { asks } from "./fit.js";
 import { homeCountry, placeName, placeSummary, readPlaces } from "./places.js";
-import { payLabel } from "./pay.js";
+import { compactPay, payLabel } from "./pay.js";
 import { called } from "./titles.js";
 
 // No line starts with a dash.
@@ -21,7 +21,7 @@ export function merge(rows) {
 }
 
 // "$156K–$205K" is "$156–205k" on a tile.
-export const shortPay = pay => payLabel(pay).replace(/([^\d\s.]+)([\d.]+)([KML])–\1([\d.]+)\3/, "$1$2–$4$3").replace(/(\d)K/g, "$1k");
+export const shortPay = pay => compactPay(payLabel(pay));
 
 const the = { "United States":"the US", "United Kingdom":"the UK", "United Arab Emirates":"the UAE", Netherlands:"the Netherlands", Philippines:"the Philippines", Worldwide:"any country" };
 export const inWords = place => the[place] || place;

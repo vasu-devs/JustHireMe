@@ -33,6 +33,11 @@ export function localApi() {
     const { rewrites } = JSON.parse(await readFile(new URL("vercel.json", root), "utf8"));
     server.middlewares.use(async (req, res, next) => {
       const url = rewrite(new URL(req.url, "http://localhost"), rewrites);
+      // Vite's SPA fallback otherwise sends directory links back to the board.
+      if (/^\/(?:how-it-works|web-privacy|about)\/?$/.test(url.pathname)) {
+        req.url = url.pathname.replace(/\/?$/, "/index.html") + url.search;
+        return next();
+      }
       const name = /^\/api\/([a-z-]+)$/.exec(url.pathname)?.[1];
       if (!name || !existsSync(new URL("api/"+name+".js", root))) return next();
       req.query = Object.fromEntries(url.searchParams);

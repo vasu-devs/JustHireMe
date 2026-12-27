@@ -829,6 +829,91 @@ const line = (page, name, exact = true) => page.locator(".cv").last().getByRole(
 const settledName = (page, name) => page.waitForFunction(name => document.querySelector(".cv h1 textarea")?.value === name, name);
 const settledIn = page => page.locator(".kept").getByText("Saved", { exact:true }).waitFor();
 
+test("Pay currency follows the device, keeps the posted range and remembers a manual choice", async t => {
+  const { site, jobs } = await fixture();
+  const job = jobs.find(item => item.pay?.includes("$120,000"));
+  const feed = JSON.parse(site.get("/api/openings"));
+  feed.exchange = { date:new Date().toISOString().slice(0,10), rates:{ INR:80 } };
+  site.set("/api/openings", JSON.stringify(feed));
+  const me = await visitor(t, { path:"#job/" + encodeURIComponent(job.id), width:390, isMobile:true, hasTouch:true,
+    start:context => context.route(url + "api/openings*", route => {
+      const { pathname, search } = new URL(route.request().url());
+      return route.fulfill({ contentType:"application/json", body:site.get(pathname + search) });
+    }) });
+  const { page, button, paper } = me;
+  await paper.getByText("≈₹96–120L", { exact:true }).waitFor();
+  assert.ok((await paper.locator(".pay-note").innerText()).includes(job.pay));
+  await button("Close this job", paper).click();
+  await paper.waitFor({ state:"detached" });
+  await button("More", page.locator(".head")).click();
+  await button("Settings", page.locator(".head")).click();
+  const picker = page.getByRole("combobox", { name:"Pay currency" });
+  await picker.click();
+  await page.getByRole("option", { name:/^USD/ }).click();
+  await page.reload();
+  assert.match(await picker.innerText(), /USD/);
+  await page.goto(url + "#job/" + encodeURIComponent(job.id));
+  await paper.getByText("$120–150k", { exact:true }).waitFor();
+  assert.equal(await paper.locator(".pay-note").count(), 0);
+  await button("Close this job", paper).click();
+  await paper.waitFor({ state:"detached" });
+  await page.setViewportSize({ width:320, height:720 });
+  await everyJob(page);
+  const pay = page.locator(".job-top .pay-scrap").first();
+  await pay.waitFor();
+  assert.equal(await pay.innerText(), "$120–150k");
+  assert.ok(await pay.evaluate(node => node.getBoundingClientRect().right <= node.closest(".job-card").querySelector("a").getBoundingClientRect().left));
+  assert.deepEqual(me.wrong, []);
+});
+
+test("Profile and How it works share the home panel and heading on desktop and mobile", async t => {
+  const me = await visitor(t, { front:true, reducedMotion:"reduce" }), { page } = me;
+  async function appearance(panel, title) {
+    const styles = [];
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height:844 });
+      styles.push(await page.locator(panel).evaluate(async (node, title) => {
+        await Promise.all(node.getAnimations().map(animation => animation.finished));
+        const panel = getComputedStyle(node), heading = getComputedStyle(node.querySelector(title));
+        const { left, width } = node.getBoundingClientRect();
+        return [left, width, panel.backgroundColor, panel.borderRadius, heading.fontFamily, heading.fontSize, heading.color];
+      }, title));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), panel + " fits at " + width);
+    }
+    return styles;
+  }
+  const home = await appearance(".welcome", ".say h1");
+  await me.go("profile");
+  assert.deepEqual(await appearance(".cv-start .welcome", ".say h1"), home);
+  await addResume(me, join(root, "tests/resumes/developer.txt"));
+  assert.deepEqual(await appearance(".cv-desk", ".cv-title"), home);
+  await page.goto(url + "how-it-works/");
+  assert.deepEqual(await appearance(".how-intro", "h1"), home);
+  assert.deepEqual(me.wrong, []);
+});
+
+test("How it works leads from the profile menu to the same four steps and current controls", async t => {
+  const me = await visitor(t, { path:"#profile", width:320, isMobile:true, hasTouch:true });
+  const { page, button } = me;
+  await button("Add your résumé").waitFor();
+  await button("More", page.locator(".head")).click();
+  await button("How it works").click();
+  const guide = page.getByRole("dialog", { name:"How it works" });
+  const steps = await guide.locator("li h3").allTextContents();
+  assert.equal(steps.length, 4);
+  await guide.getByRole("link", { name:"Full guide and example" }).click();
+  await page.locator(".how figure").waitFor();
+  assert.deepEqual(await page.locator(".how li h2").allTextContents(), steps);
+  assert.equal(await page.locator('.how a[href="/#saved"]').count(), 1);
+  assert.doesNotMatch(await page.locator("main").innerText(), /Pipeline/);
+  await page.locator('.how a[href="/#tools"]').click();
+  await page.getByRole("combobox", { name:"Pay currency" }).waitFor();
+  await page.setViewportSize({ width:1024, height:768 });
+  await button("My profile", page.locator(".head")).tap();
+  await button("Add your résumé").waitFor();
+  assert.deepEqual(me.wrong, []);
+});
+
 test("My profile is one page: fix a line where it stands, add a job, take one off, and undo", async t => {
   const me = await visitor(t, { path:"#profile" }), { page, button } = me, work = page.getByRole("region", { name:"Work", exact:true });
   const said = () => work.getByRole("textbox").evaluateAll(list => list.map(box => box.value));
@@ -874,6 +959,8 @@ test("Profile pairs the work on the résumé with a responsibility and opens tha
     "Riya Sharma\nData Analyst\nBengaluru, India\n\nEXPERIENCE\nData Analyst, Hill Farm, Jan 2022 - Present\n• " + sentence + "\n\nSKILLS\nSQL, Power BI, Excel") });
   const toggle = button(/^Show [0-9]+ work match/);
   await toggle.waitFor();
+  const resume = button("Résumé", page.getByRole("group", { name:"Résumé views" }));
+  assert.equal(await resume.getAttribute("aria-pressed"), "true");
   assert.equal(await page.locator(".cv-desk aside, .work-example, .cv .ink, .cv-counts").count(), 0);
   await toggle.click();
   await example.getByText(/Build dashboards in Tableau/).waitFor();
@@ -881,6 +968,9 @@ test("Profile pairs the work on the résumé with a responsibility and opens tha
   assert.equal(await point.inputValue(), sentence);
   assert.equal(await page.locator(".cv .ink").getAttribute("data-t"), sentence);
   assert.match(await example.innerText(), /Power BI experience may help.*doesn’t list Tableau/);
+  await resume.click();
+  assert.equal(await example.count(), 0);
+  await toggle.click();
   const employer = (await page.locator(".work-link[aria-expanded=true]").innerText()).split(" · ")[0];
   await button("View job", example).click();
   await paper.locator(".match-story").getByText(/Build dashboards in Tableau/).waitFor();
@@ -906,10 +996,14 @@ test("the résumé is marked where jobs ask for what is written on it, and the m
   const place = () => page.locator(".cv-actions .pill").evaluate(node => Math.round(node.getBoundingClientRect().top)), before = await place();
   await button("Skill demand and gaps").waitFor({ timeout:90000 });
   assert.equal(await place(), before, "the comparison arrives without moving the upload button");
+  await page.evaluate(() => scrollTo(0, 640));
   await button("Skill demand and gaps").click();
-  await page.evaluate(() => scrollTo(0, 0));
   await asks.first().waitFor();
-  assert.equal(await place(), before, "the counts arrive without moving anything");
+  assert.ok(await asks.first().evaluate(node => {
+    const { top, bottom } = node.getBoundingClientRect();
+    return top >= 0 && bottom <= innerHeight;
+  }), "the first skill is in view from lower down the résumé");
+  assert.equal(await place(), before, "the upload button returns to its original position");
   const names = await asks.locator("b").allTextContents(), most = await asks.evaluateAll(list => list.map(tag => Number(tag.textContent.match(/([\d,]+) jobs?$/)[1].replace(/,/g, ""))));
   assert.ok(names.length > 1 && names.length <= 5 && most.every((n, i) => n > 0 && (!i || n <= most[i - 1])), names + " " + most);
   // Every skill in the list is marked somewhere on it, in its own colour.

@@ -5,6 +5,8 @@
 @keyframes pour { from { transform:scaleX(0) } } @keyframes show { from { opacity:0 } } @keyframes rise { from { opacity:0; transform:translateY(14px) } }
 
 :root[data-live] {
+  --job-blue:#43b0ff; --job-green:#46dd86; --job-orange:#ff9238; --job-violet:#a48dff; --job-pink:#ff82c6;
+  --welcome-title:clamp(38px,2.9vw,58px); --welcome-inset:clamp(30px,3.6vw,62px);
   --body:"Instrument Sans", system-ui, sans-serif; --inky:"Young Serif", Georgia, serif; --rest:#f3f3f7; --soft:#55555d; --ink:#000; --accent:#000; --copy:#55555d; --field:#f3f3f7;
   --go:cubic-bezier(.3,0,.1,1); --make:cubic-bezier(.16,.84,.24,1); --spring:cubic-bezier(.2,1.5,.4,1); --side:max(20px,50vw - 660px);
   font-variant-numeric:lining-nums;
@@ -100,6 +102,12 @@
 
   /* On a phone a tile in a list says what the cards say, with Apply in the same place. */
   .jobs[data-phone] {
+    .job-card { container-type:inline-size }
+    .job-name > span > span:first-child { min-width:0 }
+    @container (max-width:330px) {
+      .job-top .mark { display:none }
+      .job-name .pay-scrap { font-size:12.5px; padding-inline:6px }
+    }
     &:not([data-fits]) .job-card { background:var(--k) } .job-card, .job-top { border-radius:20px } .job-top { gap:10px; padding:0 86px 0 14px } .mark { width:34px; height:34px; border-radius:10px; font-size:14px }
     .job-name { font-size:13.5px; line-height:18px } .job-name > b { font-size:15.5px; -webkit-line-clamp:2 } .job-name > span { margin-top:1px; gap:8px } .job-name small { flex:none; font-weight:560; font-size:13px } .job-name small svg { display:block; width:14px; height:14px }
     .job-name > em { display:block; font-style:normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .job-name > em::first-letter { text-transform:uppercase } .job-card > .pill { position:absolute; right:14px; top:26px; height:32px; padding:0 14px; font-size:13px }
@@ -143,6 +151,9 @@
   .over button.over-link:hover { text-decoration-thickness:2.5px }
   .over-link svg { width:17px; height:17px; stroke-width:2.4; transition:transform .2s } .over-link[aria-expanded=true] svg { transform:rotate(180deg) }
   .over-posting > div { margin:10px -14px 0; border-radius:24px; background:#fff; padding:20px 24px; animation:show .2s }
+  .pay-note { display:block; font-size:14px; line-height:1.4; overflow-wrap:anywhere }
+  .over-facts .pay-note { flex-basis:100%; order:1 }
+  .comparison .pay-note { font-size:13px; color:var(--soft); margin-top:4px }
   .over .posting { font-size:16px; line-height:1.55; max-width:none; color:#1c1c22 } .over .posting h3 { font:400 20px/1.2 var(--inky); margin:1.3em 0 .4em } .over .posting h3:first-child { margin-top:0 }
   .over .posting li::marker { color:#000 } .over .posting-switch { border:0; gap:6px; margin-bottom:16px; flex-wrap:wrap }
   .over .posting-switch button.plain { border:0; margin:0; min-height:34px; border-radius:17px; padding:0 14px; background:var(--rest); color:#000; font:540 14.5px/1 var(--body) } .over .posting-switch button.plain[aria-pressed=true] { background:#000; color:#fff }
@@ -166,6 +177,7 @@
 
   .page { padding-inline:var(--side) }
   @media(max-width:760px) {
+    --welcome-title:clamp(28px,8.3vw,34px); --welcome-inset:20px;
     --side:16px; header.head { min-height:56px; gap:15px } .bird { width:34px } .lettering { width:92px } .head .brand { gap:8px } .head > button.plain, .head .action-list > button.plain { font-size:14px } .head .action-list > button.plain > svg { width:20px; height:20px }
     .pill { height:36px; padding:0 16px; font-size:14px } .pill.round { width:36px; padding:0 } .find, .narrowed, .did-you, .toast { font-size:13.5px }
     .find h1 { font-size:clamp(18px,5.4vw,21px) } .seek .asking { height:44px; border-radius:22px; padding:0 4px 0 15px; gap:4px } .asking > svg { width:18px; height:18px } .asking .refine { width:36px; padding:0; position:relative } .asking .refine span { display:none }

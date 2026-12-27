@@ -228,15 +228,22 @@ export function Resume({ profile, change, draft, aim, aiming, wants:form }) {
     keep({ portfolio:link });
   }
   const years = String(mine.years ?? "").trim(), has = kind => mine[kind]?.trim() || opened.includes(kind);
-  const wants = [mine.goal, years && years + (Number(years) === 1 ? " year" : " years"), mine.region, mine.workplace].filter(Boolean).join(", ");
+  const details = [years && years + (Number(years) === 1 ? " year" : " years"), mine.region, mine.workplace].filter(Boolean);
+  const wants = [mine.goal, ...details].filter(Boolean).join(", ") || "Say what work you want";
   return <div className="cv" onClickCapture={event => { byKey.current = !event.detail; }}>
     <h1><Line value={mine.full_name} label="Your name" fill="name" required max={100} save={save("full_name")} /></h1>
-    <button type="button" className="wants" title="Change the work you want" aria-expanded={form && !!aiming} onClick={aim}>{wants || "Say what work you want"}</button>
+    <button type="button" className="wants" title="Change the work you want" aria-expanded={form && !!aiming} onClick={aim}>
+      {draft ? wants : <>
+        <strong>{mine.goal || "Say what work you want"}</strong>
+        {details.map((part, i) => <span key={i}>{part}</span>)}
+        <Icon name="edit" />
+      </>}
+    </button>
     {form}
     <div className="reach">
-      <Line value={mine.email} label="Email" hint="Add your email" mode="email" fill="email" max={254} save={save("email")} />
-      <Line value={mine.phone} label="Phone" hint="Add your phone" mode="tel" fill="tel" max={40} save={save("phone")} />
-      <Line value={mine.portfolio?.replace(/^https:\/\//, "")} label="Link" hint="Add a link" mode="url" max={500} save={saveLink} />
+      <div><Icon name="mail" /><Line value={mine.email} label="Email" hint="Add your email" mode="email" fill="email" max={254} save={save("email")} /></div>
+      <div><Icon name="phone" /><Line value={mine.phone} label="Phone" hint="Add your phone" mode="tel" fill="tel" max={40} save={save("phone")} /></div>
+      <div><Icon name="link" /><Line value={mine.portfolio?.replace(/^https:\/\//, "")} label="Link" hint="Add a link" mode="url" max={500} save={saveLink} /></div>
     </div>
     <Line className="intro" value={mine.introduction} label="About you" hint="A sentence or two about you" marked paragraphs max={1800} save={save("introduction")} />
     {kinds.filter(has).map(kind => <Part key={kind} {...{ kind, refuse }} value={mine[kind]} start={opened.includes(kind)} save={save(kind)}

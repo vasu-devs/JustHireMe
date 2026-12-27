@@ -53,6 +53,14 @@ Most Workday sites refuse automated readers, and SmartRecruiters lets only Linke
 
 `server/listingFacts.js` fills in pay, workplace and hours only from explicit text. If a posting contradicts itself, the field stays empty.
 
+### Pay currency
+
+The board infers a currency from the device’s time zone, then its language region, with US dollars as the fallback. **Settings → Pay currency** overrides that choice in this browser. The public directory and RSS use USD. The underlying job, description and salary filters keep the employer’s amounts.
+
+The daily collector requests one USD reference table from [Frankfurter](https://frankfurter.dev/) for the last complete UTC day and stores it with the job list. No visitor requests rates. A dated copy covers older lists during rollout. The same seven-day expiry applies to both. If the chosen rate is missing, the board uses dollars where possible. If the source is unclear or there’s no usable source rate, open the job to read the original pay.
+
+Converted amounts carry **≈**. The job shows the posted range, period and date of the estimate. Check a non-USD listing in two currencies, reload, and compare the range with the employer’s text. `tests/currency.mjs` covers source currencies, expiry and public pages.
+
 **Adding an employer.** Find its board on one of the five platforms, confirm on the company’s own site that the board belongs to it (its careers page links to the board or loads its jobs from there), add it to `boards.js`, then run `npm run collect` and `npm test`. `server/careers.js` looks for board links on some company career pages and reports them under `runs[].discovery` in `/api/collection-status`. It never adds one by itself.
 
 ### How long a job stays
@@ -143,9 +151,11 @@ Import reads PDF (up to 30 pages), Word and text up to 10 MB, and JSON Résumé 
 
 Each job, project, course and certificate becomes one entry with its own points. A skill connects to the entries that show it in use. This is the profile graph, and both matching and documents read it. Nothing inferred ever becomes a claim.
 
-**My profile** is the editable résumé (`Resume.jsx`). It opens as one sheet. **Show work matches** reveals examples under the relevant work and project lines. It draws examples from the same shortlist as **For you**, skipping passed jobs. It pairs a highlighted work or project sentence with an employer responsibility. Only the selected posting needs its text loaded, and its quote must still match the ranked sentence and duty. Related tools are identified separately. If there are no such connections, a skill demonstrated in a work example can still be shown with the posting that names it. A skill list alone never supplies an example.
+**My profile** opens with an example and the choice to upload a résumé or type it in. Once saved, the same editable sheet (`Resume.jsx`) stays in place across three views. **Résumé** hides the annotations. **Work matches** reveals examples under the relevant work and project lines. It draws examples from the same shortlist as **For you**, skipping passed jobs. It pairs a highlighted work or project sentence with an employer responsibility. Only the selected posting needs its text loaded, and its quote must still match the ranked sentence and duty. Related tools are identified separately. If there are no such connections, a skill demonstrated in a work example can still be shown with the posting that names it. A skill list alone never supplies an example.
 
-**Skill demand and gaps** below the résumé reveals the five most requested skills present and three missing, using the same counts as Skill gaps (`demand.js`). Counts and highlights stay hidden until requested. A word is marked only where the ranking would count it, so “go to market” is not Go.
+**Skill demand and gaps** shows up to five skills present and three missing above the résumé, using the same counts as Skill gaps (`demand.js`). Counts and highlights stay hidden until requested. A word is marked only where the ranking would count it, so “go to market” is not Go.
+
+**More → How it works** and [the public guide](public/how-it-works/index.html) share the steps in `src/jobs/howItWorks.js`. After editing them, run `node scripts/public-info.mjs` from this folder to refresh the public pages. The guide follows the person from search through drafting and applying on the employer’s site to tracking a role in **My jobs**.
 
 The marks are drawn on a second copy of the line, under the box someone types in. That copy is made of `attr()` text, so searching the page or reading it aloud finds each word once. Both copies share one padding and one font rule in `resume.css`: change one and change the other, or the strokes drift off their words.
 

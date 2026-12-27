@@ -7,6 +7,7 @@ import { exportEntries } from "./resume.js";
 import { Marks, Notes, Resume } from "./Resume.jsx";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, StreetHeading } from "./Discovery.jsx";
+import { example as sample } from "./howItWorks.js";
 import { Welcome } from "./Front.jsx";
 import { unkept } from "./storage.js";
 
@@ -163,7 +164,7 @@ function WorkExample({ example, market, catalog, need, visit }) {
     {transfer && <p>The posting mentions <b>{transfer.to}</b>. Your {transfer.from} experience may help, but your résumé doesn’t list {transfer.to}.</p>}
     {skill && <p>The posting lists <b>{skill}</b>, which you used in this work.</p>}
     {note && <p className="work-check">{note}{!/[.!?]$/.test(note) && "."}</p>}
-    <button type="button" className="work-open" onClick={() => visit("find", job.id)}>View job <Icon name="arrow" /></button>
+    <button type="button" className="work-open pill black" onClick={() => visit("find", job.id)}>View job <Icon name="arrow" /></button>
   </div>;
 }
 
@@ -174,12 +175,14 @@ function LiveProfile({ board, market, catalog, need, edit, fix, upload, erase, v
   useEffect(() => { if (late) fix(late).then(() => setLate(null), () => {}); }, []);
   const shown = useMemo(() => late ? { ...profile, ...late } : profile, [profile, late]);
   const [mode, setMode] = useState(null), [selected, select] = useState(null);
-  const counts = mode === "skills", showWork = mode === "work";
   const current = market && !late && market.revision === board.revision;
   const examples = useMemo(() => current ? workExamples(market, market.profile.region ? "" : countryHere()) : [], [market, current]);
+  const showWork = mode === "work" && examples.length > 0;
   const example = examples.find(({ job }) => job.id === selected), line = example?.reason.line;
   function toggle(view) {
     const next = mode === view ? null : view;
+    // On wide screens the controls stay in reach further down the résumé.
+    if (next !== "work" && desk.current.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
     setMode(next);
     select(next === "work" ? examples[0].job.id : null);
     setNear(null);
@@ -205,6 +208,7 @@ function LiveProfile({ board, market, catalog, need, edit, fix, upload, erase, v
     </div>;
   }
   const { asks, gaps } = useMemo(() => market && graph ? wanted(shown, market) : { asks:[], gaps:[] }, [market, graph, shown]);
+  const hasSkills = asks.length > 0 || gaps.length > 0, counts = mode === "skills" && hasSkills;
   const names = counts && asks.map(ask => ask.skill).join("|");
   const waiting = !catalog.failed && (market === null || (market && !current));
   const find = useMemo(() => line ? markSentence(line) : names ? marker(names.split("|")) : null, [line, names]);
@@ -235,29 +239,52 @@ function LiveProfile({ board, market, catalog, need, edit, fix, upload, erase, v
   }
   if (!personal) return <main className="find cv-start">
     {notice && <p role="alert">{notice}</p>}
-    <Welcome state="ask" upload={upload} take={dropResume} type={() => edit()} />
+    <Welcome state="ask" upload={upload} take={dropResume} type={() => edit()}>
+      <div className="cv-sample">
+        <figure>
+          <figcaption>Example match</figcaption>
+          <h2>Asha Menon</h2>
+          <p>Data analyst in Bengaluru</p>
+          <h3>From Asha’s résumé</h3>
+          <p><mark className="m1">{sample.work}</mark></p>
+        </figure>
+        <div className="work-example">
+          <h3>What the job asks for</h3>
+          <p>“{sample.job}”</p>
+          <p>{sample.why}</p>
+        </div>
+      </div>
+    </Welcome>
     {board.stored && <p>Your saved work is in this browser only. <button type="button" className="plain" onClick={erase}>Delete local data</button></p>}
   </main>;
   return <main className="cv-page">
     {notice && <p role="alert">{notice}</p>}
     <div className="cv-desk" ref={desk} data-work={line ? true : undefined} data-on={line || on < 0 ? undefined : on}>
       <div className="cv-actions">
-        {waiting ? <span role="status">Finding matches…</span> : examples.length > 0 &&
-          <button type="button" className="work-toggle" aria-expanded={showWork} onClick={() => toggle("work")}>
-            {showWork ? "Hide work matches" : "Show " + examples.length + (examples.length === 1 ? " work match" : " work matches")}
-            <Icon name="down" />
+        <div className="cv-top">
+          <div>
+            <p className="cv-title">My profile</p>
+            <p>Edit any line. Changes save in this browser.</p>
+          </div>
+          <button type="button" className="pill black" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}><Icon name="upload" />{original ? "Replace" : "Upload"}<span> résumé</span></button>
+        </div>
+        <div className="cv-views" role="group" aria-label="Résumé views">
+          <button type="button" aria-pressed={!showWork && !counts} onClick={() => toggle(null)}>
+            <Icon name="documents" />Résumé
+          </button>
+          {waiting ? <span role="status">Finding matches…</span> : examples.length > 0 &&
+            <button type="button" className="work-toggle" aria-expanded={showWork} onClick={() => toggle("work")}
+              aria-label={showWork ? "Hide work matches" : "Show " + examples.length + (examples.length === 1 ? " work match" : " work matches")}>
+              <Icon name="hiring" /><span><span>Work </span>matches</span><b>{examples.length}</b>
+            </button>}
+          {hasSkills && <button type="button" aria-expanded={counts}
+            aria-label="Skill demand and gaps" onClick={() => toggle("skills")}>
+            <Icon name="skills" /><span>Skill<span> demand and</span> gaps</span>
           </button>}
-        <button type="button" className="pill black" aria-label={original ? "Replace résumé" : "Upload résumé"} onClick={upload}><Icon name="upload" />{original ? "Replace" : "Upload"}<span> résumé</span></button>
+        </div>
       </div>
-      <div className="cv-sheet" onClick={() => setHeld(null)}>
-        <Notes.Provider value={showWork ? note : null}><Marks.Provider value={find}>{resume}</Marks.Provider></Notes.Provider>
-      </div>
-      {(asks.length > 0 || gaps.length > 0) && <div className="cv-demand">
-        <button type="button" className="work-toggle" aria-expanded={counts}
-          onClick={() => toggle("skills")}>
-          Skill demand and gaps <Icon name="down" />
-        </button>
-        {counts && <div className="cv-counts">
+      {counts && <div className="cv-demand">
+        <div className="cv-counts">
           {asks.length > 0 && <section className="asks"><h2>Skills in demand</h2>
             <p>Select a skill to find it on your résumé.</p>
             <ul>{asks.map(({ skill, jobs }, i) => <li key={skill}>
@@ -273,17 +300,20 @@ function LiveProfile({ board, market, catalog, need, edit, fix, upload, erase, v
               <button type="button" className="tag" title="See the jobs that ask for it" onClick={() => visit("skills")}><b>{skill}</b><span>{jobCount(jobs)}</span><Icon name="next" /></button>
             </li>)}</ul>
           </section>}
-        </div>}
+        </div>
       </div>}
+      <div className="cv-sheet" onClick={() => setHeld(null)}>
+        <Notes.Provider value={showWork ? note : null}><Marks.Provider value={find}>{resume}</Marks.Provider></Notes.Provider>
+      </div>
     </div>
     <footer>
-      <p><Icon name="lock" />Saved in this browser only. Clearing site data removes it.</p>
+      <p><Icon name="lock" />Clearing site data removes your profile and saved work.</p>
       <div>
-        <button type="button" onClick={() => visit("skills")}>Skill gaps</button>
-        <button type="button" onClick={() => visit("graph")}>Profile graph</button>
-        {original && <button type="button" onClick={() => downloadFile(original, original.name || "original-resume.json")}>Download original résumé</button>}
-        <button type="button" onClick={() => downloadProfile(profile, skills)}>Export profile</button>
-        <button type="button" onClick={erase}>Delete local data</button>
+        <button type="button" onClick={() => visit("skills")}><Icon name="skills" />Skill gaps</button>
+        <button type="button" onClick={() => visit("graph")}><Icon name="graph" />Profile graph</button>
+        {original && <button type="button" onClick={() => downloadFile(original, original.name || "original-resume.json")}><Icon name="download" />Download original résumé</button>}
+        <button type="button" onClick={() => downloadProfile(profile, skills)}><Icon name="outward" />Export profile</button>
+        <button type="button" onClick={erase}><Icon name="trash" />Delete local data</button>
       </div>
     </footer>
   </main>;

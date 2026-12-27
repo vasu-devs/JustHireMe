@@ -1,4 +1,5 @@
 import { CompanyFilter } from "./Hiring.jsx";
+import { PayFact } from "./Pay.jsx";
 import { Picker } from "./Picker.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { rpc } from "./api.js";
@@ -353,7 +354,7 @@ export function Compare({ job:original, alternatives, choices, close, select, li
       )}</tr></thead>
       {rows.map(([label, key]) => <tbody key={key}>
         <tr><th scope="rowgroup" colSpan="2">{label}</th></tr>
-        <tr>{[job,second].map(role => <td key={role.id}>{role[key] && (!live || role[key] !== "Other") ? role[key] : "Not listed"}</td>)}</tr>
+        <tr>{[job,second].map(role => <td key={role.id}>{live && key === "pay" ? <PayFact job={role} /> : role[key] && (!live || role[key] !== "Other") ? role[key] : "Not listed"}</td>)}</tr>
       </tbody>)}
       {live && <tbody>
         <tr><th scope="rowgroup" colSpan="2">Experience in the posting</th></tr>

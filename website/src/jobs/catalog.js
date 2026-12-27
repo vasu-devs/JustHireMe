@@ -90,7 +90,7 @@ function accept(list) {
   // One employer in a hundred being unreachable is an ordinary day. Say so
   // only when enough are missing to change what someone would find.
   const failed = boards.filter(board => board.failed).length;
-  return pruneCatalog({ checked, boards, jobs, retentionDays:retentionDays(days), revision, whole, facts,
+  return pruneCatalog({ checked, boards, jobs, retentionDays:retentionDays(days), revision, whole, facts, exchange:list.exchange,
     places:parts.map(part => part.place), missing:parts.map((_, i) => i),
     partial: failed * 10 > boards.length || !whole });
 }

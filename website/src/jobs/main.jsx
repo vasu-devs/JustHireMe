@@ -27,7 +27,7 @@ import { PageTop } from "./PageTop.jsx";
 import { age } from "./Tiles.jsx";
 import { readFile, skillLimit } from "./resume.js";
 import { profileGraph, withEvidence } from "./fit.js";
-import { payLabel } from "./pay.js";
+import { PayContext, PayFact, useCurrency, usePay } from "./Pay.jsx";
 import { countryHere, placeLabel, placeSummary } from "./places.js";
 import "./notebook.css";
 import "./workspace.css";
@@ -176,7 +176,7 @@ function Navigation({ view, session, busy, action, open, board, home, browse, br
   }
 
   const services = live && <>
-    <button className="plain" onClick={() => open("demo")}><Icon name="lock" />How it works</button>
+    <button className="plain" onClick={() => open("demo")}><Icon name="help" />How it works</button>
     <button className="plain" aria-current={view === "contact" || view === "post-job" ? "page" : undefined} onClick={() => action("post-job")}><Icon name="plus" />Post a job</button>
     <button className="plain sponsor-item" aria-current={view === "sponsor" ? "page" : undefined} onClick={() => action("sponsor")}><Icon name="sponsor" />Sponsor JustHireMe</button>
     <DesktopLink />
@@ -270,7 +270,8 @@ function listed(value) {
 const fitLabels = {direct:"Role match", review:"Check details", related:"Other role", conflict:"Outside preferences"};
 
 function Listing({ item, current, select, save, busy, view }) {
-  const pay = live ? payLabel(item.pay) : item.pay;
+  const { label } = usePay(item);
+  const pay = live ? label : item.pay;
   const place = live ? placeSummary(item.location) : item.location;
   const terms = [place, item.workplace, item.commitment].filter(listed).join(" · ");
   return <div className={"result" + (current ? " current" : "")}>
@@ -398,7 +399,7 @@ function Detail({ job, session, view, back, from = "All jobs", action, busy, com
         <dd>{openings.length > 1 ? <Places {...{ job, openings, choose }} /> : placeLabel(job.location) || job.location}</dd></div>}
       {listed(job.workplace) && <div><dt>Workplace</dt><dd>{job.workplace}</dd></div>}
       {listed(job.commitment) && <div><dt>Type</dt><dd>{job.commitment}</dd></div>}
-      {listed(job.pay) && <div><dt>Pay</dt><dd>{job.pay}</dd></div>}
+      {listed(job.pay) && <div><dt>Pay</dt><dd><PayFact job={job} /></dd></div>}
       {job.posted && <div><dt>Posted</dt><dd>{live || job.is_open ? <time dateTime={job.posted} title={date(job.posted)}>{age(job.posted, true)}</time> : "Closed"}</dd></div>}
     </dl>
     </> : <>
@@ -418,7 +419,7 @@ function Detail({ job, session, view, back, from = "All jobs", action, busy, com
       {listed(job.location) && <div><dt><Icon name="place" /><span>Location</span></dt><dd>{live && placeLabel(job.location) || job.location}</dd></div>}
       {listed(job.workplace) && <div><dt><Icon name="office" /><span>Workplace</span></dt><dd>{job.workplace}</dd></div>}
       {listed(job.commitment) && <div><dt><Icon name="hiring" /><span>Job type</span></dt><dd>{job.commitment}</dd></div>}
-      {(!live || listed(job.pay)) && <div className="pay"><dt><Icon name="pay" /><span>Pay</span></dt><dd>{job.pay || "Not listed"}</dd></div>}
+      {(!live || listed(job.pay)) && <div className="pay"><dt><Icon name="pay" /><span>Pay</span></dt><dd>{live ? <PayFact job={job} /> : job.pay || "Not listed"}</dd></div>}
     </dl>
     </>}
     {job.guidance && <div className="guide-proof" aria-label="Why this role is here">
@@ -508,6 +509,7 @@ function Notebook() {
     return () => window.removeEventListener("pagehide",forget);
   }, []);
   const [session, setSession] = useState(() => demo ? { demo: true, device, live, catalog: { jobs: [] }, email: "mira@example.org" } : readSession());
+  const pay = useCurrency(session?.catalog?.exchange);
   const [since, setSince] = useState(() => live ? lastVisit() : null);
   const [feedRevision, setFeedRevision] = useState(0);
   const [view, setView] = useState(() => device ? locationView() : "find");
@@ -783,6 +785,7 @@ function Notebook() {
     forgetRanking(true);
     if (live) {
       clearVisit();
+      pay.change("");
       setSince(null);
       // Forget the cache marker as well. Don't recreate the erased
       // snapshot until the next successful refresh.
@@ -1689,7 +1692,7 @@ function Notebook() {
     {welcome !== "ask" && <SponsorStrip quiet ask={() => action("sponsor")} />}
     {credits}
   </main>;
-  return <WritingSession.Provider value={{config:writingKey,change:setWritingKey}}>
+  return <PayContext.Provider value={pay}><WritingSession.Provider value={{config:writingKey,change:setWritingKey}}>
     <Navigation {...{ view, session, busy, action }} open={setSheet} board={overview} home={goHome} mine={personal || overview === null && joined} browsing={leavesFront(filters)} browse={allJobs} refresh={live && onWall && !checking && checkAgain} />
     {device && <input hidden type="file" ref={fileInput} accept=".pdf,.docx,.txt,.json" onChange={event => {
       importResume(event.target.files[0]);
@@ -1816,7 +1819,7 @@ function Notebook() {
         remove={() => setSheet("deleteProfile")} close={close} submit={sheet === "apply" ? apply : saveProfile} />}
     <DidYouSend job={applying} answer={answered} />
     <Toast notice={notice} />
-  </WritingSession.Provider>;
+  </WritingSession.Provider></PayContext.Provider>;
 }
 
 createRoot(document.getElementById("root")).render(configured || demo ? <Notebook /> :

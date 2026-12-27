@@ -104,6 +104,8 @@
   .desk-page .block { background:none; border:0; --inset:0px }
   .desk-page .settings-row { border:0; border-radius:24px; background:var(--rest); padding:22px 24px 24px; margin-bottom:10px }
   .settings-row > h2 { font-size:20px }
+  .pay-setting .picker { width:min(100%,340px); background-color:#fff; border-radius:16px }
+  .pay-setting .picker ~ p { margin:12px 0 0 }
   .settings-row p { font-size:15px; max-width:62ch }
   .desk-page .settings-row :is(button:not(.plain,.picker,.primary), .doc-export button) { border-radius:20px; min-height:40px; padding:0 18px; font:560 15px/1 var(--body); background:#fff } .desk-page .settings-row .primary { border-radius:20px; min-height:40px; padding:0 18px; font:560 15px/1 var(--body) } .desk-page .settings-row button:not(.plain,.picker,.primary):hover { background:#e6e6ee; color:#000 }
   .settings-row .writing-mode { background:none; padding:0; border-radius:0; color:#000 } .settings-row .writing-mode :is(input, .picker, textarea) { border-radius:16px; font-size:16px }
@@ -159,4 +161,25 @@
     .page-top:has(.network-mode) { display:grid } .page-actions:has(.network-mode) { justify-content:flex-start } .page-actions:has(.network-mode) .leave { margin-left:auto }
   }
   @media(prefers-reduced-motion:reduce) { .stages button, .fit-notes summary::after { transition:none } }
+}
+
+:root[data-live] {
+  dialog.quick-guide { width:min(580px,96%) }
+  .quick-guide ol { display:grid; gap:18px; list-style:none; margin:0; padding:0 }
+  .quick-guide li { position:relative; padding-left:42px; counter-increment:step }
+  .quick-guide li::before { content:counter(step); position:absolute; inset:0 auto auto 0; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--job-blue); color:var(--ink); font:400 17px/1 var(--inky) }
+  .quick-guide li:nth-child(2)::before { background:var(--job-green) }
+  .quick-guide li:nth-child(3)::before { background:var(--job-orange) }
+  .quick-guide li:nth-child(4)::before { background:var(--job-violet) }
+  .quick-guide p { margin:4px 0 0; font-size:15px; line-height:1.45; color:var(--ink) }
+  .quick-guide .guide-pay { display:flex; align-items:flex-start; gap:11px; background:var(--rest); border-radius:14px; padding:14px 16px; margin:0; font-size:14px }
+  .guide-pay svg { flex:none }
+  .quick-guide form > div:last-child { display:flex; flex-wrap:wrap; gap:12px 22px; font:540 14px/1.4 var(--body) }
+  .quick-guide a:not(.pill) { text-underline-offset:4px; text-decoration:underline }
+  @media(max-width:480px) {
+    .quick-guide li { padding-left:34px }
+    .quick-guide li::before { width:25px; height:25px; font-size:15px }
+    .quick-guide p { font-size:14px }
+    .quick-guide h3 { font-size:17px }
+  }
 }

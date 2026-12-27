@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { sources, readBoard } from "./sources.js";
+import { exchangeRates } from "./exchange.js";
 import { reviewed } from "../src/jobs/reviewed.js";
 import { countBoards, day as DAY, expiresAt, freshJobs, retentionDays } from "../src/jobs/freshness.js";
 
@@ -9,6 +10,7 @@ const windowDays = () => retentionDays(process.env.JOB_RETENTION_DAYS || 60);
 export async function collect(previous, now = Date.now(), read = readBoard, targets = sources, retryFailed = false, days = windowDays(), budget = 120000) {
   days = retentionDays(days);
   const checked = new Date(now).toISOString();
+  const exchange = read === readBoard ? exchangeRates(now, previous?.exchange) : previous?.exchange;
   const old = new Map(previous?.jobs.map(job => [job.id, job]));
   const bySource = new Map();
   for (const job of old.values()) {
@@ -115,7 +117,7 @@ export async function collect(previous, now = Date.now(), read = readBoard, targ
       unavailable.has(job.provider + ":" + job.source)) changes.expired++;
     else changes.removed++;
   }
-  return { checked, retentionDays: days, previousCheck: previous?.checked, boards: countBoards(boards, rows), changes, partial: unavailable.size > 0, jobs: rows };
+  return { checked, exchange:await exchange, retentionDays: days, previousCheck: previous?.checked, boards: countBoards(boards, rows), changes, partial: unavailable.size > 0, jobs: rows };
 }
 
 export function due(meta, now, recovery = false) {

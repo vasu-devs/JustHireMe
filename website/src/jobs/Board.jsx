@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { gist, headline, listing, reach, read, shortPay, terms } from "./gist.js";
+import { gist, headline, listing, reach, read, terms } from "./gist.js";
+import { usePay } from "./Pay.jsx";
 import { Icon } from "./Icon.jsx";
 
 const making = { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" };
@@ -15,10 +16,18 @@ export function posted(value) {
   const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(value).setHours(12, 0, 0, 0)) / 86400000);
   return "Posted " + (days < 1 ? "today" : days < 2 ? "yesterday" : days < 14 ? days + " days ago" : Math.floor(days / 7) + " weeks ago");
 }
-export const Pay = ({ job }) => {
-  const pay = shortPay(job.pay);
-  return pay && <span className="pay-scrap" style={{ "--p":scraps[job.title.length % 4] }}>{pay}</span>;
-};
+export function Pay({ job, detail = false }) {
+  return <PayLabel job={job} pay={usePay(job)} detail={detail} />;
+}
+function PayLabel({ job, pay, detail }) {
+  const { short, note } = pay;
+  if (!short) return detail && job.pay && <span className="pay-note">{job.pay}</span>;
+  const amount = detail || short.length < 16 ? short : short.replace(" an hour", "/hr").replace(" a month", "/mo").replace(" a week", "/wk").replace(" a day", "/day");
+  return <>
+    <span className="pay-scrap" title={note || job.pay} style={{ "--p":scraps[job.title.length % 4] }}>{amount}</span>
+    {detail && note && <span className="pay-note">{note}</span>}
+  </>;
+}
 export function Where({ role }) {
   const { how, place, extra } = terms(role);
   return <>{how && <b>{how}</b>}{how && place && " "}{place}{(how || place) && extra && ", "}{extra}</>;
@@ -58,14 +67,15 @@ function More({ role, profile, waiting, live, save, applied }) {
 
 const Tile = memo(function Tile({ role, at, colour, hot, by, wait, tab, long, stage, short, Mark, shared }) {
   const { job } = role, { saved:kept, url } = lead(role), [seen, setSeen] = useState(false), mark = (stage || kept) && <small>{stage || <Icon name="saved" filled />}</small>;
+  const pay = usePay(job);
   // Once read, the words stay in the tile, so closing it doesn't blank it.
   if (hot && !seen) setSeen(true);
   return <div className="job" data-at={at} data-lit={hot ? "" : undefined} data-on={hot?.on ? "" : undefined}
     style={{ "--k":colour, "--f":reach(job.fit) + "%", "--n":at, ...(by && { translate:`0 ${by}px`, "--w":wait + "ms" }), ...(hot && { "--x":hot.x + "px", "--y":hot.y + "px" }), ...(hot?.on && { "--tall":(hot.tap || tall + hot.room) + "px" }), ...(hot?.tap && { height:hot.tap }) }}>
     <div className="job-card">
-      <button className="job-top" tabIndex={tab ? 0 : -1} aria-label={[job.title + " at " + job.company, shortPay(job.pay), stage || kept && "Saved"].filter(Boolean).join(", ")}>
+      <button className="job-top" tabIndex={tab ? 0 : -1} aria-label={[job.title + " at " + job.company, pay.label, stage || kept && "Saved"].filter(Boolean).join(", ")}>
         <Mark company={job.company} />
-        <span className="job-name"><b data-long={long || undefined}>{headline(job)}</b><span><span>{job.company}</span><Pay job={job} />{short && mark}</span>{short && <em><Where role={role} /></em>}</span>
+        <span className="job-name"><b data-long={long || undefined}>{headline(job)}</b><span><span>{job.company}</span><PayLabel job={job} pay={pay} />{short && mark}</span>{short && <em><Where role={role} /></em>}</span>
         {!short && mark}
       </button>
       {short && url && <Apply job={lead(role)} applied={shared.applied}>Apply</Apply>}

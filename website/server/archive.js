@@ -7,7 +7,7 @@ import { catalogAge, expiresAt } from "../src/jobs/freshness.js";
 import { slugId } from "../src/jobs/publicLinks.js";
 import { landingPages } from "./discovery.js";
 import { decodeFeed, joinFeed, lendPart, splitFeed } from "./feed.js";
-import { listingFacts } from "./listingFacts.js";
+import { listingFacts, restoreCurrency } from "./listingFacts.js";
 import { minePhrases } from "./phrases.js";
 import { store as database } from "./store.js";
 
@@ -137,7 +137,8 @@ export function bundled(file = snapshotFile) {
   return shipped ||= (async () => {
     let body;
     try { body = await readFile(file); } catch { return null; }
-    const { jobs, phrases, ...meta } = decodeFeed(body);
+    const { jobs:rows, phrases, ...meta } = decodeFeed(body);
+    const jobs = rows.map(restoreCurrency);
     const pages = landingPages(jobs);
     const links = new Map(pages.map(job => [job.id, job]));
     let cut;

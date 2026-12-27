@@ -9,7 +9,7 @@ import { Icon } from "./Icon.jsx";
 import { SponsorCard } from "./Sponsors.jsx";
 import { stretch } from "./stretch.js";
 
-const colours = ["#43b0ff", "#46dd86", "#ff9238", "#a48dff", "#ff82c6"];
+const colours = ["var(--job-blue)", "var(--job-green)", "var(--job-orange)", "var(--job-violet)", "var(--job-pink)"];
 const gap = 10, reasons = 320, leaning = 16, opening = 680, step = { wide:5, phone:1 };
 
 // One card in a row stands open and the rest share what is left, so a row is always full and always as tall.
@@ -389,7 +389,7 @@ function Magic({ roles, Mark, choose }) {
 }
 
 // A sheet of paper. It asks for a résumé, then becomes it.
-export function Welcome({ state, graph, profile, words, busy, roles, Mark, choose, upload, take, type, aim, opened }) {
+export function Welcome({ state, graph, profile, words, busy, roles, Mark, choose, upload, take, type, aim, opened, children }) {
   const box = useRef(null), sheet = useRef(null), [over, setOver] = useState(false), since = useRef(0);
   const reading = state === "read", marking = reading && !!words;
   const lines = useMemo(() => !reading ? [] : [profile?.goal, ...graph ? linesOf(graph).slice(0, 5).map(unit => unit.text.replace(/\s*·\s*/g, ", ")) : [], profile?.skills].filter(Boolean), [reading, graph, profile]);
@@ -412,12 +412,18 @@ export function Welcome({ state, graph, profile, words, busy, roles, Mark, choos
     {...(state === "ask" && { onDragOver:event => { event.preventDefault(); setOver(true); }, onDragLeave:event => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }, onDrop:bring })}>
     {state === "ask" && <>
       <div className="say">
-        <h1>Job hunting is hard enough.</h1>
-        <p>Add your résumé. We’ll read {roles?.length ? <span className="count">{roles.length.toLocaleString()} open jobs</span> : "every open job"} and show you the ones that want what you’ve already done.</p>
+        {children ? <>
+          <h1>Start your profile</h1>
+          <p>See which lines of your résumé match open jobs and which skills you might be missing. You can edit every line before you save.</p>
+        </> : <>
+          <h1>Job hunting is hard enough.</h1>
+          <p>Add your résumé. We’ll read {roles?.length ? <span className="count">{roles.length.toLocaleString()} open jobs</span> : "every open job"} and show you the ones that want what you’ve already done.</p>
+        </>}
         <div><button className="pill black add-resume" onClick={upload}>Add your résumé</button><span>or <button className="plain" onClick={type}>type it in</button></span></div>
-        <p className="safe">Free, with no sign-up. Your résumé never leaves this {machine}.</p>
+        {children ? <p className="safe">PDF, Word, text or JSON Résumé<br />Saved in this browser. No account needed.</p> :
+          <p className="safe">Free, with no sign-up. Your résumé never leaves this {machine}.</p>}
       </div>
-      <Magic {...{ roles, Mark, choose }} />
+      {children || <Magic {...{ roles, Mark, choose }} />}
     </>}
     <div className="sheet" ref={sheet} aria-hidden={state === "ask" && !over || undefined}>
       {reading ? <div className="page-lines" role="status" aria-label="Reading your résumé">

@@ -1,9 +1,9 @@
 // What a posting pays, from the employer's own words or their structured ranges. Nothing here is worked out:
 // a span over several places is the lowest and the highest figure they give, and it says so.
-const codes = "USD|CAD|AUD|NZD|SGD|HKD|GBP|EUR|INR|CHF|SEK|NOK|DKK|PLN|AED";
+const codes = "USD|CAD|AUD|NZD|SGD|HKD|GBP|EUR|INR|CHF|SEK|NOK|DKK|PLN|AED|MXN|COP|CLP|ARS|BRL";
 const symbols = { USD:"$", CAD:"$", AUD:"$", NZD:"$", SGD:"$", HKD:"$", GBP:"£", EUR:"€", INR:"₹" };
-const dollars = { US:"USD", CA:"CAD", C:"CAD", AU:"AUD", A:"AUD", NZ:"NZD", S:"SGD", SG:"SGD", HK:"HKD" };
-const sign = String.raw`(?:(?:\b(US|CA|C|AU|A|NZ|SG|S|HK))?([$£€₹])|\b(${codes})(?=\s?\d))`;
+const dollars = { US:"USD", CA:"CAD", C:"CAD", AU:"AUD", A:"AUD", NZ:"NZD", S:"SGD", SG:"SGD", HK:"HKD", MX:"MXN", R:"BRL" };
+const sign = String.raw`(?:(?:\b(US|CA|C|AU|A|NZ|SG|S|HK|MX|R))?([$£€₹])|\b(${codes})(?=\s?\d))`;
 const figure = String.raw`(\d{1,3}(?:[,.'’ ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s?([kK]\b)?`;
 const plainSign = sign.replace(/\((?!\?)/g, "(?:");
 const after = String.raw`(?:\s?\(?(${codes})\b\)?)?(?:\s*(?:gross|base|OTE|before tax)\b)?(?:\s*(?:\/|per|an?|each)\s?(hour|hr|day|week|month|annum|year|yr)\b|\s*(hourly|monthly|annually|p\.?a\.?|per annum)(?![a-z]))?`;
@@ -59,7 +59,7 @@ export function statedPay(text, inside = () => false) {
     if (!label.test(before.replace(/\bU\.S\./gi, "US").split(/[.!?] +(?=[A-Z])/).slice(-2).join(". ")) && !/^[^.\n]{0,30}\b(?:base salary|salary|base pay|annual base)\b/i.test(next)) return;
     if (other.test(near.slice(-90)) && !/\b(?:salary|base pay|pay range|hourly|wage)\b[^.\n]{0,60}$/i.test(near) || /^\s*(?:million|billion|bn|m\b|mm\b|\+? (?:in|of) )/i.test(next) || /^\s*(?:LPA|lakhs?|crores?)\b/i.test(next)) return;
     const [, prefix, mark, code] = match, tail = match.at(-3), said = (match.at(-2) || match.at(-1) || "").toLowerCase();
-    const listed = mark === "$" ? tail || dollars[prefix] || /\b(CAD|AUD|SGD|NZD|HKD)\b/.exec(near + next.slice(0, 12))?.[1] || "USD" : code?.toUpperCase() || { "£":"GBP", "€":"EUR", "₹":"INR" }[mark];
+    const listed = mark === "$" ? tail?.toUpperCase() || dollars[prefix?.toUpperCase()] || /\b(CAD|AUD|SGD|NZD|HKD|MXN|COP|CLP|ARS|BRL)\b/.exec(near + next.slice(0, 12))?.[1] || "USD" : code?.toUpperCase() || { "£":"GBP", "€":"EUR", "₹":"INR" }[mark];
     const per = paidPer(low, high, periods[said] || said || (/\bhour(?:ly)?\b/i.test(near) ? "hour" : /\bmonth(?:ly)?\b/i.test(near) ? "month" : undefined), listed);
     if (!per || !(low > 0) || !(high >= low) || open && !said && !/\b(?:salary|starts? at|starting at|base pay|pay rate|rate of pay)\b[^.\n]{0,40}$/i.test(near)) return;
     // "For Spain based hires" says nothing to someone in Berlin.
