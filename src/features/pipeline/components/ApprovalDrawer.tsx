@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { openExternalUrl } from "../../../shared/lib/openExternal";
+import { openDocumentPreview, openExternalUrl } from "../../../shared/lib/openExternal";
 import Icon from "../../../shared/components/Icon";
 import type { ApiFetch, KeywordCoverage, Lead } from "../../../types";
 import { GENERATION_TIMEOUT_MS, generationApi, isAbortLikeError, leadsApi, templatesApi } from "../../../api";
@@ -280,7 +279,7 @@ export function ApprovalDrawer({ j: initialLead, api, onClose }: {
     }
   };
 
-  const openPdf = () => { if (pdfBlobUrl) openUrl(pdfBlobUrl); };
+  const openPdf = () => openDocumentPreview(pdfBlobUrl);
 
   const submitFeedback = async (feedback: string) => {
     setFeedbackBusy(feedback);

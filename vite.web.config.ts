@@ -58,7 +58,6 @@ export default defineConfig({
     // absolute path to the same file reached a different way.
     alias: [
       // Tauri plugins -> browser equivalents (window.open, page reload, no-op invoke).
-      { find: "@tauri-apps/plugin-opener", replacement: r("./src/web/shims/tauri-opener.ts") },
       { find: "@tauri-apps/plugin-process", replacement: r("./src/web/shims/tauri-process.ts") },
       { find: "@tauri-apps/api/core", replacement: r("./src/web/shims/tauri-core.ts") },
       // Sidecar plumbing -> REST status polling (see shims/useWS.ts's docstring).

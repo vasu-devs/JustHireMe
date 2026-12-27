@@ -5,7 +5,7 @@ import { DiscoverySettings } from "./panels/DiscoverySettings";
 import { GlobalSettings } from "./panels/GlobalSettings";
 import { ResumeTemplatesPanel } from "./panels/ResumeTemplatesPanel";
 import { StepSettings } from "./panels/StepSettings";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openExternalUrl } from "../../shared/lib/openExternal";
 import { EMPTY, type Cfg } from "./panels/shared";
 import { SectionLabel } from "./panels/shared";
 import { useTheme, type ThemePref } from "../../shared/lib/theme";
@@ -24,7 +24,7 @@ function LegalSettings() {
       <SectionLabel label="Legal & Privacy" sub="JustHireMe is local-first — your data stays on this device" />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {LEGAL_LINKS.map(l => (
-          <button key={l.href} className="btn ghost" onClick={() => openUrl(l.href)}
+          <button key={l.href} className="btn ghost" onClick={() => openExternalUrl(l.href)}
             style={{ fontSize: 12, padding: "7px 11px" }}>
             <Icon name="external" size={12} /> {l.label}
           </button>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openDocumentPreview } from "../../shared/lib/openExternal";
 import Icon from "../../shared/components/Icon";
 import type { ApiFetch, ContactLookup, KeywordCoverage, Lead } from "../../types";
 import { generationApi, leadsApi } from "../../api";
@@ -371,7 +371,7 @@ export function ApplyJobView({ port, api, leads, openDrawer, initialInput, autoF
                       <span style={{ fontSize: 13, fontWeight: 800 }}>{doc.label}</span>
                       <span className="dot" style={{ color: doc.ready ? "var(--ok)" : "var(--ink-4)" }} />
                     </div>
-                    <button className="btn btn-ghost" disabled={!doc.blob} onClick={() => doc.blob && openUrl(doc.blob)} style={{ fontSize: 11, padding: "4px 9px" }}>
+                    <button className="btn btn-ghost" disabled={!doc.blob} onClick={() => openDocumentPreview(doc.blob)} style={{ fontSize: 11, padding: "4px 9px" }}>
                       <Icon name="download" size={12} /> Download PDF
                     </button>
                   </div>

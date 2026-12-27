@@ -11,8 +11,6 @@ import { hasRequiredApplicationIdentity } from "./opportunities/opportunityIdent
 import ErrorBoundary from "../shared/components/ErrorBoundary";
 import type { ApiFetch, Lead } from "../types";
 
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
-
 const okResponse = (body: unknown = {}) => ({
   ok: true,
   status: 200,
