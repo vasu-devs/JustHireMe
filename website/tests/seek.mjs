@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demoRequest, prepareSearch } from "../src/jobs/demo.js";
+import { merge } from "../src/jobs/gist.js";
 import { payAsked, paysAtLeast } from "../src/jobs/pay.js";
 import { readSearch, spelled, vocabulary } from "../src/jobs/seek.js";
 
@@ -119,6 +120,24 @@ test("the jobs someone can take from where they are come first", async () => {
   assert.deepEqual(found.rows.map(row => row.location), ["Pune, India", "Austin, TX", "Remote, India", "Boston, MA"]);
   assert.equal(found.read.near, "India");
   assert.equal((await search(jobs, "data analyst")).rows[0].location, "Austin, TX");
+});
+
+test("a selected company's openings follow the profile score, even across locations and match labels", async () => {
+  const jobs = [
+    job("Designer", { location:"Pune, India", fit:{ score:0.1, band:"related" } }),
+    job("Writer", { location:"Pune, India", fit:{ score:0.3, band:"conflict" } }),
+    job("Designer", { fit:{ score:4.7 } }),
+    job("Researcher", { fit:{ score:3.2 } }),
+    job("Analyst", { fit:{ score:3.2 }, posted:"2026-12-23T00:00:00Z" }),
+    job("Manager", { company:"Beta", fit:{ score:4.9 } }),
+  ];
+  const options = { employer:"Acme", near:"India" };
+  const { rows } = await search(jobs, "", options);
+  assert.deepEqual(rows.map(row => row.fit.score), [4.7, 3.2, 3.2, 0.3, 0.1]);
+  assert.deepEqual(merge(rows).map(role => role.job.title), ["Designer", "Analyst", "Researcher", "Writer"]);
+  assert.deepEqual(merge(rows)[0].openings.map(job => job.location), ["Austin, TX", "Pune, India"]);
+  const unrated = jobs.map(({ fit, ...job }) => job);
+  assert.deepEqual(titles(await search(unrated, "", options)), ["Designer", "Writer", "Analyst", "Designer", "Researcher"]);
 });
 
 test("words beside a role stay words", () => {
