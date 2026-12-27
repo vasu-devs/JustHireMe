@@ -263,7 +263,11 @@ function listings(board, filters, live) {
   const timestamp = view_name === "applications"
     ? job => Date.parse(applications.get(job.id)?.submitted || drafts.get(job.id).updated) : postedTime;
   rows = highest(rows, job => oldest_first ? -timestamp(job) : timestamp(job));
-  if (filters.best_match) {
+  // Within one company the score already accounts for location. Rank before grouping
+  // cities so the strongest opening represents each role. Newer postings win ties.
+  const companyFit = live && view_name === "find" && filters.employer && filters.best_match && rows.some(job => job.fit?.score > 0);
+  if (companyFit) rows = highest(rows, job => job.fit?.score ?? -1);
+  else if (filters.best_match) {
     const worth = live ? job => job.fit?.score || 0 : job => matching(profile, job).length;
     // Asking for a role by name puts it first, unless the person can't take it.
     const named = job => job.fit?.band === "conflict" ? 0 : Math.min(ranks.get(job) || 1, job.fit ? 4 : 6);
@@ -280,7 +284,7 @@ function listings(board, filters, live) {
     else if (named.length || asked.plan.role || asked.plan.pay) { rest = rows.filter(job => ranks.get(job) <= 1); rows = named; }
   }
   // Without a résumé or a place in the search, the jobs someone can take from where they are come first.
-  const home = live && filters.near && !asked?.place && !region ? remoteLocationMatcher(filters.near) : null;
+  const home = live && !companyFit && filters.near && !asked?.place && !region ? remoteLocationMatcher(filters.near) : null;
   // A job that arrived among another country's is in that country, and needs no reading.
   const country = home && readPlaces(filters.near).places[0]?.country, abroad = job => { const place = board.catalog?.places?.[job.part]; return place && place !== country && place !== "any" && place !== "other"; };
   const close = new Map(home && rows.map(job => [job, !abroad(job) && ["local", "remote", "global"].includes(home(job)) ? 1 : 0]));
