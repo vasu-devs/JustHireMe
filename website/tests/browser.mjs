@@ -853,16 +853,53 @@ test("My profile is one page: fix a line where it stands, add a job, take one of
   assert.deepEqual(me.wrong, []);
 });
 
+test("Profile pairs the work on the résumé with a responsibility and opens that exact job", async t => {
+  const me = await visitor(t, { path:"#profile" }), { page, button, paper } = me;
+  const example = page.locator(".work-example"), sentence = "Built sales dashboards in Power BI using SQL.";
+  await button("Add your résumé").waitFor();
+  await addResume(me, { name:"analyst.txt", mimeType:"text/plain", buffer:Buffer.from(
+    "Riya Sharma\nData Analyst\nBengaluru, India\n\nEXPERIENCE\nData Analyst, Hill Farm, Jan 2022 - Present\n• " + sentence + "\n\nSKILLS\nSQL, Power BI, Excel") });
+  const toggle = button(/^Show [0-9]+ work match/);
+  await toggle.waitFor();
+  assert.equal(await page.locator(".cv-desk aside, .work-example, .cv .ink, .cv-counts").count(), 0);
+  await toggle.click();
+  await example.getByText(/Build dashboards in Tableau/).waitFor();
+  const point = page.locator(".cv li:has(.work-example) textarea");
+  assert.equal(await point.inputValue(), sentence);
+  assert.equal(await page.locator(".cv .ink").getAttribute("data-t"), sentence);
+  assert.match(await example.innerText(), /Power BI experience may help.*doesn’t list Tableau/);
+  const employer = (await page.locator(".work-link[aria-expanded=true]").innerText()).split(" · ")[0];
+  await button("View job", example).click();
+  await paper.locator(".match-story").getByText(/Build dashboards in Tableau/).waitFor();
+  assert.ok((await paper.innerText()).includes(employer));
+  assert.ok((await paper.locator(".match-story").innerText()).includes(sentence));
+  await button("Close this job", paper).click();
+  await me.go("profile");
+  await toggle.click();
+  await example.getByText(/Build dashboards in Tableau/).waitFor();
+  await point.fill("Reviewed monthly spending and prepared budgets.");
+  await page.keyboard.press("Tab");
+  await example.waitFor({ state:"detached" });
+  await page.locator(".cv-actions [role=status]").waitFor({ state:"detached" });
+  assert.equal(await page.locator(".work-link").count(), 0);
+  assert.equal(await example.count(), 0, "an edited sentence cannot keep its old comparison");
+  assert.deepEqual(me.wrong, []);
+});
+
 test("the résumé is marked where jobs ask for what is written on it, and the marks follow what is typed", async t => {
   const me = await visitor(t, { path:"#profile" }), { page, button } = me, asks = page.locator(".asks button.tag");
   await button("Add your résumé").waitFor();
   await addResume(me, join(root, "tests/resumes/developer.txt"));
-  const place = () => page.locator(".cv-desk > aside > .pill").evaluate(node => Math.round(node.getBoundingClientRect().top)), before = await place();
-  await asks.first().waitFor({ timeout:90000 });
+  const place = () => page.locator(".cv-actions .pill").evaluate(node => Math.round(node.getBoundingClientRect().top)), before = await place();
+  await button("Skill demand and gaps").waitFor({ timeout:90000 });
+  assert.equal(await place(), before, "the comparison arrives without moving the upload button");
+  await button("Skill demand and gaps").click();
+  await page.evaluate(() => scrollTo(0, 0));
+  await asks.first().waitFor();
   assert.equal(await place(), before, "the counts arrive without moving anything");
   const names = await asks.locator("b").allTextContents(), most = await asks.evaluateAll(list => list.map(tag => Number(tag.textContent.match(/([\d,]+) jobs?$/)[1].replace(/,/g, ""))));
   assert.ok(names.length > 1 && names.length <= 5 && most.every((n, i) => n > 0 && (!i || n <= most[i - 1])), names + " " + most);
-  // Every skill beside the page is marked somewhere on it, in its own colour.
+  // Every skill in the list is marked somewhere on it, in its own colour.
   for (let i = 0; i < names.length; i++) assert.ok(await page.locator(".cv .ink.m" + i).count(), names[i] + " is not marked");
   const written = names.map(name => name.toLowerCase()), missing = await page.locator(".gaps .tag b").allTextContents();
   assert.ok(missing.length && missing.every(name => !written.includes(name.toLowerCase())));
@@ -1141,7 +1178,8 @@ test("an unavailable server keeps the last board, and a first visit says what to
   await early.button("Add your résumé").waitFor();
   await addResume(early, join(root, "tests/resumes/developer.txt"));
   await line(early.page, "Line 1 of Frontend Engineer").waitFor();
-  await early.page.locator(".cv-desk aside .tag").first().waitFor({ state:"detached" });
+  await early.page.locator(".cv-actions [role=status]").waitFor({ state:"detached" });
+  assert.equal(await early.page.locator(".cv-demand, .cv-actions .work-toggle").count(), 0);
   assert.equal(await early.page.locator(".cv .ink").count(), 0, "nothing is counted or marked when there are no jobs to count");
   const stranger = await visitor(t, { front:true });
   await stranger.page.getByRole("button", { name:/try again|retry|refresh/i }).first().waitFor();
@@ -1424,13 +1462,51 @@ test("a browser that keeps no files still keeps a résumé, whole", async t => {
   assert.deepEqual(me.wrong, []);
 });
 
+test("Tableau keeps a Looker role for comparable work without claiming Looker", async t => {
+  const now = Date.now(), { jobs, site } = await fixture(now, (rows, post) => {
+    let i = 0;
+    for (const list of rows.values()) {
+      const tool = i < 4 ? "Looker" : i < 8 ? "Tableau" : "Excel";
+      list.splice(1);
+      Object.assign(list[0], { title:"Data Analyst", location:{ name:"Bengaluru, India" }, first_published:new Date(now - ++i * 3600000).toISOString(),
+        content:post(["Create interactive reports to track important metrics."], [tool + " and SQL are required."]) });
+    }
+  });
+  const me = await visitor(t, { front:true, serviceWorkers:"block", start:context => context.route(/\/api\/openings(?:\?|$)/, route => {
+    const url = new URL(route.request().url()), body = site.get(url.pathname + url.search);
+    return route.fulfill({ contentType:"application/json", body, status:body ? 200 : 404 });
+  }) });
+  const { page, button, paper } = me, company = jobs.find(job => job.description.includes("Looker")).company;
+  await page.locator(".front .card").first().waitFor();
+  await addResume(me, { name:"analyst.txt", mimeType:"text/plain", buffer:Buffer.from("Riya Sharma\nData Analyst\nBengaluru, India\n\nEXPERIENCE\nData Analyst, Hill Farm, Jan 2022 - Present\n• Built sales dashboards in Tableau using SQL.\n\nSKILLS\nSQL, Tableau, Python, Excel") });
+  await button("Filter by skill").click();
+  await button("Tableau", page.locator(".skills")).click();
+  const related = page.getByLabel("Include related tools"), face = page.locator(".rows.mine .card-face").filter({ hasText:company });
+  await face.waitFor();
+  assert.ok(await related.isChecked());
+  await related.uncheck();
+  await face.waitFor({ state:"detached" });
+  await page.locator(".narrowing p").filter({ hasText:/^4 jobs/ }).waitFor();
+  await related.check();
+  await page.locator(".narrowing p").filter({ hasText:/^8 jobs/ }).waitFor();
+  await face.click();
+  const story = paper.locator(".match-story");
+  await story.getByText(/Create interactive reports/).waitFor();
+  assert.match(await story.innerText(), /Built sales dashboards in Tableau using SQL[\s\S]*Looker/);
+  assert.equal(await paper.locator(".skill:not(.want)").filter({ hasText:"Looker" }).count(), 0);
+  assert.deepEqual(me.wrong, []);
+});
+
 test("someone's skills narrow their list, and the best jobs still come first", async t => {
   if (!server) return t.skip("needs the made-up board");
   const me = await visitor(t, { front:true }), { page, button } = me, skills = page.locator(".skills");
   await page.locator(".front .card").first().waitFor();
   await addResume(me, { name:"both.txt", mimeType:"text/plain", buffer:Buffer.from("Riya Sharma\nSoftware Engineer\n\nEXPERIENCE\nSoftware Engineer, Hill Farm, 2020 - 2025\nBuilt interfaces in React and TypeScript.\nRan services in Go on PostgreSQL and AWS.\n\nSKILLS\nReact, TypeScript, Go, PostgreSQL, AWS, Docker") });
-  await skills.waitFor({ timeout:60000 });
+  await button("Filter by skill").waitFor({ timeout:60000 });
   await page.locator(".opening").waitFor({ state:"detached" });
+  assert.equal(await skills.count(), 0);
+  await button("Filter by skill").click();
+  await skills.waitFor();
   const read = () => page.evaluate(() => [document.querySelector(".narrowing p").innerText, ...[...document.querySelectorAll(".rows.mine .card-face")].map(card => card.getAttribute("aria-label"))]), all = await read();
   assert.ok(all.some(name => /^Backend/.test(name)), all.join());
   await button("React", skills).click();

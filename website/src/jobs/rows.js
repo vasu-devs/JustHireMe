@@ -55,12 +55,24 @@ function takeTurns(roles, most = 3) {
 }
 
 export const shownIn = ({ job }) => [...new Set([...job.fit.proof.map(item => item.skill), ...job.fit.listed])];
-export const asking = (roles, wanted) => !wanted.length ? roles : roles.filter(role => { const has = shownIn(role); return wanted.every(skill => has.includes(skill)); });
+// Related tools can keep a role in the shortlist without ever becoming
+// a direct match, a résumé highlight or a claim in an application.
+const relevantTo = (role, related) => {
+  const connection = related && role.job.fit.connection, skills = shownIn(role);
+  if (!connection) return skills;
+  for (const { transfer } of [connection, ...connection.otherTransfers || []])
+    if (transfer && !skills.includes(transfer.from)) skills.push(transfer.from);
+  return skills;
+};
+export const asking = (roles, wanted, related = true) => !wanted.length ? roles : roles.filter(role => {
+  const has = relevantTo(role, related);
+  return wanted.every(skill => has.includes(skill));
+});
 
 // The skills worth narrowing by: ones that several of these jobs ask for, and not nearly all of them.
 export function skillsIn(roles, limit = 9) {
   const times = new Map();
-  for (const role of roles) for (const skill of shownIn(role)) times.set(skill, (times.get(skill) || 0) + 1);
+  for (const role of roles) for (const skill of relevantTo(role, true)) times.set(skill, (times.get(skill) || 0) + 1);
   const useful = [...times].filter(([, count]) => count >= few && count <= roles.length * .9).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([skill]) => skill);
   return useful.length > 1 ? useful : [];
 }

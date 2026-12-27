@@ -2,9 +2,10 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { flushSync } from "react-dom";
 import { Apply, Over, Pay, Where, calm, lead } from "./Board.jsx";
 import { examples, waiting as unread } from "./examples.js";
-import { gist, headline, inWords, listing, read } from "./gist.js";
+import { gist, headline, inWords, listing, read, reasonFor } from "./gist.js";
 import { homeCountry } from "./places.js";
 import { asking, isStretch, linesOf, markUp, seat, shortList, skillsIn } from "./rows.js";
+import { Icon } from "./Icon.jsx";
 import { SponsorCard } from "./Sponsors.jsx";
 import { stretch } from "./stretch.js";
 
@@ -51,21 +52,31 @@ function within(names, room) {
   return listing([...shown, ...names.filter(name => !shown.includes(name))], shown.length);
 }
 
-// On a phone a card only tells one job from the next. Why it fits, Save and Not for me are in the job itself.
-const Short = ({ role, applied }) => {
-  const kept = lead(role);
-  return <><p><Where role={role} /></p>{kept.url && <div className="card-foot"><Apply job={kept} applied={applied}>Apply</Apply></div>}</>;
+// Keep the link to the work visible even on a phone.
+function Reason({ reason }) {
+  const { activity, transfer, line, skill } = reason;
+  return <span className="work-reason">
+    {skill ? <b>You have {skill}</b> : <b>{activity || (transfer ? "Related tools" : "Related work")}</b>}
+    {transfer ? <span>Your {transfer.from} experience may help with {transfer.to}.</span> : <span>“{line}”</span>}
+  </span>;
+}
+const Short = ({ role, applied, mine, wanted }) => {
+  const kept = lead(role), reason = mine && reasonFor(role.job.fit, wanted);
+  return <><p><Where role={role} />{reason && <Reason reason={reason} />}</p>{kept.url && <div className="card-foot"><Apply job={kept} applied={applied}>Apply</Apply></div>}</>;
 };
 
 function Why({ role, profile, mine, wanted, waiting, save, applied, pass }) {
   const { job } = role, { have:all, want, watch } = gist(job, profile), kept = lead(role), named = job.title + " at " + job.company;
+  const reason = mine && reasonFor(job.fit, wanted);
   // What they narrowed by is said first.
   const have = wanted?.length ? [...all].sort((a, b) => wanted.includes(b) - wanted.includes(a)) : all;
   return <>
     <div className="card-place"><p><Where role={role} /></p><Pay job={job} /></div>
-    {have.length > 0 && <p><b>You have</b> {within(have, 34)}</p>}
-    {want.length > 0 ? <p><b>{have.length ? "They also want" : "They want"}</b> {within(want, 60)}</p> : have.length > 0 && <p>That’s everything they name</p>}
-    {!want.length && watch[0] && <p><b>Heads up</b> {watch[0]}</p>}
+    {reason ? <Reason reason={reason} /> : <>
+      {have.length > 0 && <p><b>You have</b> {within(have, 34)}</p>}
+      {want.length > 0 ? <p><b>{have.length ? "They also want" : "They want"}</b> {within(want, 60)}</p> : have.length > 0 && <p>That’s everything they name</p>}
+      {!want.length && watch[0] && <p><b>Heads up</b> {watch[0]}</p>}
+    </>}
     {waiting && !job.description && !job.facts && <p>Reading the posting…</p>}
     <div className="card-foot">
       {kept.url && <Apply job={kept} applied={applied}>Apply</Apply>}
@@ -93,7 +104,7 @@ function Card({ role, on, gone, late, side, colour, tab, stage, short, Mark, sha
       <b data-long={title.length > 34 || undefined}>{title.replace(/\//g, "/\u200b")}</b>
       {short ? <span><span>{job.company}</span><Pay job={job} />{stage && <small>{stage}</small>}</span> : <><span>{job.company}</span>{stage && <small>{stage}</small>}</>}
     </button>
-    <div className="card-why" inert={!on || gone}>{short ? <Short role={role} applied={shared.applied} /> : seen && <Why {...shared} role={role} pass={pass} />}</div>
+    <div className="card-why" inert={!on || gone}>{short ? <Short role={role} mine={shared.mine} wanted={shared.wanted} applied={shared.applied} /> : seen && <Why {...shared} role={role} pass={pass} />}</div>
   </li>;
 }
 
@@ -207,16 +218,21 @@ function glide(change) {
     document.querySelectorAll(".rows.mine .card").forEach(card => card.getAnimations({ subtree:true }).forEach(item => item.finish()));
     name();
   });
+  // A resize or a newer transition can cancel the animation before it starts.
+  // The new list still renders and finished still owns cleanup.
+  move.ready.catch(error => {
+    if (error.name !== "InvalidStateError" && error.name !== "AbortError") throw error;
+  });
   // Pressed again before it was done, the names belong to the next move.
   move.finished.finally(() => moving === move && named.forEach(node => { node.style.viewTransitionName = node.style.viewTransitionClass = ""; }));
 }
 
 // Where each of their jobs sits. The jobs can be read again while someone is looking at them. Until they move on,
 // every job keeps its place and only what the cards say is brought up to date.
-function useSeats(best, passed, wanted, size, deep, held) {
+function useSeats(best, passed, wanted, related, size, deep, held) {
   const kept = useRef(null), [, again] = useState(0), order = useMemo(() => best?.map(role => role.id).join("\n"), [best]);
-  const left = useMemo(() => shortList((best || []).filter(role => !passed?.has(role.id))), [best, passed]), roles = useMemo(() => asking(left, wanted), [left, wanted]);
-  const ask = [size, ...wanted].join("\n"), gone = passed?.size || 0, last = kept.current;
+  const left = useMemo(() => shortList((best || []).filter(role => !passed?.has(role.id))), [best, passed]), roles = useMemo(() => asking(left, wanted, related), [left, wanted, related]);
+  const ask = [size, related, ...wanted].join("\n"), gone = passed?.size || 0, last = kept.current;
   const stay = last?.ask === ask && last.gone <= gone && (last.order === order || held.current);
   const lanes = seat(roles, stay ? last.lanes : [], size, deep), here = new Map(roles.map(role => [role.id, role]));
   kept.current = { ask, gone, order:stay ? last.order : order, lanes };
@@ -225,9 +241,10 @@ function useSeats(best, passed, wanted, size, deep, held) {
 
 export function Front({ best, home, everyone, total, passed, profile, tracker, waiting, need, Mark, open, choose, close, save, applied, pass, all, every, arrival, children }) {
   const box = useRef(null), held = useRef(false), origin = useRef(null), [width, setWidth] = useState(() => Math.min(innerWidth < 1700 ? 1320 : 1652, document.documentElement.clientWidth - (innerWidth > 760 ? 40 : 32)));
+  const [filtering, setFiltering] = useState(false), [related, setRelated] = useState(true);
   const [chosen, setChosen] = useState([]), phone = width < 700, pace = phone ? step.phone : step.wide, [deep, setDeep] = useState(pace);
   const skills = useMemo(() => best ? skillsIn(shortList(best)) : [], [best]), wanted = useMemo(() => chosen.filter(skill => skills.includes(skill)), [chosen, skills]);
-  const { left, roles, lanes, letGo } = useSeats(best, passed, wanted, phone ? 8 : shares(width, 6).count, deep, held);
+  const { left, roles, lanes, letGo } = useSeats(best, passed, wanted, related, phone ? 8 : shares(width, 6).count, deep, held);
   const near = home?.here ? roles.filter(role => home.here.has(role.id)).length : 0, counted = roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs");
   const narrow = next => glide(() => { setChosen(next); setDeep(pace); });
   useLayoutEffect(() => {
@@ -314,13 +331,18 @@ export function Front({ best, home, everyone, total, passed, profile, tracker, w
     onPointerLeave={event => { if (event.pointerType !== "touch") { held.current = false; letGo(); } }}>
     {best?.length > 0 && <div className="rows mine">
       <div className="narrowing">
-        {skills.length > 0 && <div className="skills" role="group" aria-label="Only jobs that ask for">
+        <p role="status">{!left.length ? "You’ve passed on every one." : near && near < roles.length ? near.toLocaleString() + (near === 1 ? " job" : " jobs") + " from " + inWords(home.place) + ", best fit first, then " + (roles.length - near).toLocaleString() + " elsewhere" : counted + ", best fit first"}</p>
+        {skills.length > 0 && <button className="filter-work" aria-expanded={filtering} onClick={() => setFiltering(!filtering)}>
+          <Icon name="filters" />{wanted.length ? "Skills · " + wanted.join(", ") : "Filter by skill"}
+        </button>}
+        {skills.length > 0 && filtering && <div className="skills" role="group" aria-label="Filter by skill">
           <button className="pill soft" aria-pressed={!wanted.length} onClick={() => narrow([])}>All</button>
           {skills.map(skill => { const on = wanted.includes(skill), next = on ? wanted.filter(item => item !== skill) : [...wanted, skill];
-            return <button className="pill soft" key={skill} aria-pressed={on} disabled={!asking(left, next).length} onClick={() => narrow(next)}>{skill.length > 3 && skill === skill.toLowerCase() ? skill[0].toUpperCase() + skill.slice(1) : skill}</button>; })}
+            return <button className="pill soft" key={skill} aria-pressed={on} disabled={!on && !asking(left, next, related).length} onClick={() => narrow(next)}>{skill.length > 3 && skill === skill.toLowerCase() ? skill[0].toUpperCase() + skill.slice(1) : skill}</button>; })}
+          <label><input type="checkbox" checked={related} onChange={event => { setRelated(event.target.checked); setDeep(pace); }} /> Include related tools</label>
         </div>}
-        <p role="status">{!left.length ? "You’ve passed on every one." : near && near < roles.length ? near.toLocaleString() + (near === 1 ? " job" : " jobs") + " from " + inWords(home.place) + ", best fit first, then " + (roles.length - near).toLocaleString() + " elsewhere" : counted + ", best fit first"}</p>
       </div>
+      {!roles.length && !!left.length && <p>No jobs match all those skills. <button className="plain" onClick={() => narrow([])}>Show all matches</button></p>}
       {group(lanes.map((roles, i) => ({ id:"best-" + i, text:"Your jobs, part " + (i + 1), roles })), true)}
       {(more > 0 || passed?.size > 0) && <div className="on">
         {more > 0 && <button className="pill soft" onClick={() => glide(() => setDeep(deep + pace))}>Show more</button>}

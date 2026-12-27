@@ -129,6 +129,10 @@
   .skill { display:inline-flex; align-items:center; gap:7px; min-height:32px; border:0; border-radius:16px; padding:5px 13px; font:520 14.5px/1.25 var(--body); color:#000; background:#fff; transition:transform .2s var(--spring), background-color .12s }
   .skill.want { background:rgba(255,255,255,.42) }
   @media(hover:hover) { button.skill:hover:not(:disabled) { transform:scale(1.04); background:#fff } } button.skill:active { transform:scale(.95) } .skill[aria-pressed=true] { background:#000 !important; color:#fff }
+  .over .match-story { font-size:15px; overflow-wrap:anywhere }
+  .over .match-story p { padding-left:13px; border-left:2px solid currentColor }
+  .over .match-story p + p { padding-top:6px }
+  .over .match-story .transfer { margin-top:10px; padding:0; border:0 }
   .over .over-proof { margin-top:9px; font-size:15px; line-height:1.45; color:#000; animation:show .18s; overflow-wrap:anywhere }
   .over [role=status] { color:#000; margin-bottom:0 }
   .over-do { display:flex; align-items:center; gap:8px; margin-top:4px } .over-do .pill { height:48px; border-radius:24px; font-size:16px; padding:0 24px } .over-do .pill.black { min-width:0; overflow:hidden; text-overflow:ellipsis; flex-shrink:1; display:block; line-height:48px }

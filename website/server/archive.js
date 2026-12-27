@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
-import { withFacts } from "../src/jobs/facts.js";
+import { upgradeDuties, withFacts } from "../src/jobs/facts.js";
 import { reader } from "../src/jobs/fit.js";
 import { catalogAge, expiresAt } from "../src/jobs/freshness.js";
 import { slugId } from "../src/jobs/publicLinks.js";
@@ -141,7 +141,13 @@ export function bundled(file = snapshotFile) {
     const pages = landingPages(jobs);
     const links = new Map(pages.map(job => [job.id, job]));
     let cut;
-    const split = () => cut ||= splitFeed({ ...meta, jobs });
+    const split = () => {
+      if (!cut) {
+        upgradeDuties({ ...meta, jobs });
+        cut = splitFeed({ ...meta, jobs });
+      }
+      return cut;
+    };
     return { meta, shipped:true, list:async () => split().list, part:async (at, from) => from !== meta.revision ? undefined : at === "skills" ? phrases && squeeze({ revision:from, phrases }) : split().parts[at],
       jobs:async () => decodeFeed(body), index:async () => pages, listing:async slug => links.get(slugId(slug)) };
   })();

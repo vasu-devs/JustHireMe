@@ -165,7 +165,7 @@ export function FeatureGuide({ close, live }) {
     <p>We collect public listings daily from employer boards including Greenhouse, Ashby and Lever. Some listings may close between checks.</p>
     <strong>Your device ranks the jobs</strong>
     <p>We ask whether each opening is your kind of work, your level, covered by your skills and somewhere you can work. The ones you could take now come first, then work close to yours, then a few that ask for more experience than you have, marked as a stretch. A skill you’ve used counts more than a skill on a list.</p>
-    <p>Open a job to see which lines of your résumé support the match.</p>
+    <p>Open a job to compare your work with what the employer describes. Related tools can help a job surface. You can switch them off under Filter by skill.</p>
     <p>These are clues. Check the posting for eligibility, location and required qualifications.</p>
     <strong>You decide what to share</strong>
     <p>Local drafts and matching run in this browser. Optional AI rewrites send the text you approve directly to your provider. Opening a job takes you to the employer’s site. You submit the application yourself.</p>
@@ -242,7 +242,7 @@ export function DeskView({ view, board, catalog, go, track, filter, setFilter, e
     <div className="nothing"><h2>Start with your résumé</h2><p>It’s compared with what employers ask for, here in your browser.</p>
       <div><button className="primary" onClick={upload}>Upload résumé</button></div></div>
   </main>;
-  if (view === "profile") return <Profile {...{board, market, catalog, edit, fix, upload, erase, searches, notice, dropResume}} visit={go} />;
+  if (view === "profile") return <Profile {...{board, market, catalog, need, edit, fix, upload, erase, searches, notice, dropResume}} visit={go} />;
   return <main className={board.live ? "page desk-page" : "wrap desk-page"}>
     {notice && <p role="status">{notice}</p>}
     {view === "pipeline" && <Pipeline {...{board, track, filter, setFilter, Mark, prepare, go}} />}

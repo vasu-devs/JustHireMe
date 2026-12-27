@@ -3,6 +3,8 @@ import { headingParts, readEntries } from "./entries.js";
 import { compareIntent, postingFacts, searchIntent } from "./intent.js";
 import { chanceOf, creditFor } from "./chance.js";
 import { jobsNaming, recall } from "./facts.js";
+import { dutiesOf, workMatcher } from "./work.js";
+import { specialtyOf } from "./specialty.js";
 import { kindOf } from "./kinds.js";
 import { implied, spellings, standard, vocabulary } from "./skills.js";
 export { locationMatches } from "./intent.js";
@@ -40,6 +42,8 @@ const negatives = /\b(?:no (?:prior )?(?:experience (?:in|with) |knowledge of )?
 function counts(text, start, length) {
   const before = text.slice(Math.max(0, start - 72), start), after = text.slice(start + length, start + length + 60);
   return isTool(text.slice(start, start + length), before, after) && !negatives.test(before) &&
+    !/\b(?:never|did not|didn['’]t|(?:want|hope|plan|planning|learning|intend) to) [^.;!?\n]{0,55}$/i.test(before) &&
+    !(/\b(?:sold|selling|resold|reselling)\s+$/i.test(before) && /^\s+(?:licen[cs]es?|subscriptions?|seats?)\b/i.test(after)) &&
     !/\b(?:no experience (?:in|with)|never used|without using|unfamiliar with) [\w.+# -]+(?:, | or | and )$/i.test(before) &&
     !/^\s+(?:(?:is |experience is )?(?:not required|not needed|unnecessary)|(?:or|and) [\w.+#-]+ (?:are |is )?not required)/i.test(after);
 }
@@ -233,7 +237,7 @@ export function reader(now = Date.now()) {
       if (help && everyJob.has(skill.id)) { skill.weight = 0.35; skill.passing = true; }
       if (titled.has(skill.id)) { skill.weight = 1.5; skill.titled = true; }
     }
-    return { job, text, role, qualifications, checks, conditional:checks.length > 0, skills, groups:alternatives(text, skills), limits:hurdles(job.description || ""), facts:postingFacts(job), age:ageOf(job, now) };
+    return { job, text, role, ...dutiesOf(role), qualifications, checks, conditional:checks.length > 0, skills, groups:alternatives(text, skills), limits:hurdles(job.description || ""), facts:postingFacts(job), age:ageOf(job, now) };
   };
 }
 
@@ -273,12 +277,13 @@ export function openIndex(jobs, now = Date.now()) {
     // "MS Excel" is Excel, and "Flutter/Dart" is both.
     for (const { label } of skills) if (standard(label) === label && !spellings.has(label.toLowerCase())) for (const name of detectedSkills(label)) if (!(has.get(name) >= .75)) { has.set(name, .75); assumed.add(name); }
     // An "iOS Engineer" who never lists iOS most likely knows it. That is a guess, so it counts half.
-    for (const name of detectedSkills(profile.goal || "")) if (!has.has(standard(name))) has.set(standard(name), 0.5);
+    const goalSkills = detectedSkills(profile.goal || "");
+    for (const name of goalSkills) if (!has.has(standard(name))) has.set(standard(name), 0.5);
     const intent = searchIntent(profile, new Date(now)), { person } = intent;
     // A product manager who never writes "product management" has done it all the same.
     for (const name of fields) if (!has.has(name) && person.done.has(kindOf(name))) { has.set(name, 0.7); assumed.add(name); }
     const aims = new Map();
-    const credit = creditFor(has), empty = !person.aims.length && !has.size && !person.wantsIntern;
+    const compareWork = workMatcher(graph), specialty = specialtyOf(has, goalSkills), credit = creditFor(has), empty = !person.aims.length && !has.size && !person.wantsIntern;
     // Preferences influence ordering only. They are never evidence of a skill.
     const priorities = [...new Set((profile.priorities || "").split(",").map(s => s.trim()).filter(Boolean))].slice(0, 5).map(name => {
       const stock = vocabulary.findIndex(term => term.stock && term.name.toLowerCase() === name.toLowerCase() || spellings.get(name.toLowerCase()) === term.name), find = lookup(name);
@@ -307,7 +312,10 @@ export function openIndex(jobs, now = Date.now()) {
         else if (known.has(term.name)) listed.push(term.name);
         else if (term.weight > 0 && !term.passing && !assumed.has(term.name)) gaps.push(term.name);
       }
-      const { chance, kind, level, step } = chanceOf(person, job, facts.standing, { aims, asked:relevant.map(({ name, weight, titled }) => ({ name:standard(name), weight, titled, soft:soft(name) })), credit, where, age, blocked });
+      const work = blocked ? undefined : compareWork(entry.duties, relevant.filter(term => gaps.includes(term.name)));
+      const needs = relevant.map(({ name, weight, titled }) => ({ name:standard(name), weight, titled, soft:soft(name) }));
+      const { chance, kind, level, step } = chanceOf(person, job, facts.standing, { aims, asked:needs, credit, where, age, blocked,
+        work:work?.value, specialty:blocked ? undefined : specialty?.(needs, entry.duties) });
       // Preferences say what someone would like more of, among the jobs that already fit.
       const focus = priorities.filter(term => term.asked(entry)).map(term => term.name), wish = focus.length / Math.max(1, priorities.length);
       const roleMatch = kind >= 0.7, sameLevel = person.stage !== null && level >= 0.9;
@@ -325,7 +333,9 @@ export function openIndex(jobs, now = Date.now()) {
       // The step decides the order, then the chance inside it.
       const band = step >= 2 ? step === 4 && roleMatch && ready && !check && !checks.length && !entry.conditional ? "direct" : "review" : blocked || level < 0.5 ? "conflict" : "related";
       const score = empty ? 0 : step + 0.98 * (chance + (1 - chance) * 0.3 * wish);
-      return { ...job, matches, fit: { score, band, checks, requirement, proof, evidence:evidence.slice(0, 16).map(at => units[at].id), focus, missing, aligned:kind >= 0.6 || !person.aims.length && proof.length > 1,
+      // Transfer is a reason to look, never a skill claim or a qualification.
+      const connection = step >= 2 && work ? { ...work, posting:entry.lines?.[work.duty] } : undefined;
+      return { ...job, matches, fit: { score, band, connection, checks, requirement, proof, evidence:evidence.slice(0, 16).map(at => units[at].id), focus, missing, aligned:kind >= 0.6 || !person.aims.length && proof.length > 1,
         roleMatch, local, workplace, sameLevel, listed, gaps, concerns, hurdles:entry.limits, shared, adjacent:Boolean(person.aims.length && !roleMatch && proof.length), excerpt, brief:text === undefined } };
     });
   }

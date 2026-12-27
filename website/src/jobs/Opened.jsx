@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { kinds } from "./Application.jsx";
 import { Apply, Pay, Where, posted } from "./Board.jsx";
 import { withEvidence } from "./fit.js";
-import { gist, headline, howMany } from "./gist.js";
+import { gist, headline, howMany, reasonFor } from "./gist.js";
 import { Icon } from "./Icon.jsx";
 import { postingKey } from "./openingLinks.js";
 import { Picker } from "./Picker.jsx";
@@ -30,6 +30,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
   const sent = !!progress && !!job.track?.stage && job.track.stage !== "Interested";
   const compared = useMemo(() => personal ? withEvidence(job, board) : job, [job, board, personal]);
   const { have, want, watch, proof:lines } = useMemo(() => gist(compared, personal ? board.profile : undefined), [compared]);
+  const reason = personal && reasonFor(compared.fit), transfer = reason?.transfer;
   useEffect(() => setProof(null), [job.id]);
   const notes = [job.stale && "We couldn’t recheck this opening. Confirm it on their site", ...watch].filter(Boolean);
   return <article className="paper" tabIndex={-1} aria-label={job.title}>
@@ -48,6 +49,17 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     {progress && !job.is_open && <p>{"This job has left our list, and " + job.company + " may still be hiring for it." + (job.description ? " Here is the copy you saved." : "")}</p>}
     {progress && job.outside && !job.description && <p>Add the description under Edit details, and your résumé is compared with it.</p>}
     {job.guidance?.map(({ label, proof }) => <p key={label}><b>{label}</b>{proof && proof !== job.location && " " + proof.replace(/^[-•]\s*/, "")}</p>)}
+    {reason && <section className="match-story">
+      <h3>Why this fits</h3>
+      <p><b>Your résumé</b> “{reason.line}”</p>
+      {reason.posting && <p><b>The role</b> “{reason.posting}”</p>}
+      {reason.activity && !reason.posting && !compared.description && <p><b>The role</b> {reason.activity}</p>}
+      {transfer && <p className="transfer">Your {transfer.from} experience may help here. The posting mentions <b>{transfer.to}</b>, which we couldn’t find on your résumé.</p>}
+      {reason.otherTransfers?.map(({ transfer, line }) => <p className="transfer" key={transfer.from}>
+        Your {transfer.from} experience may help with <b>{transfer.to}</b>.{line !== reason.line && <> “{line}”</>}
+      </p>)}
+      {reason.skill && <p>The posting mentions {reason.skill}.</p>}
+    </section>}
     {have.length > 0 && <section>
       <h3>You have{lines.size > 0 && !proof && <span>Press one to see where your résumé says so.</span>}</h3>
       <div className="skills-row">{have.map(name => lines.has(name) ? <button key={name} className="skill" aria-pressed={proof === name} onClick={() => setProof(proof === name ? null : name)}><Tick />{name}</button> :
