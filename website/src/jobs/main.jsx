@@ -2,7 +2,7 @@ import { Contact, Coffee, DesktopLink, CatalogInfo, clearVisit, lastVisit } from
 import { OpenSource, repository } from "./OpenSource.jsx";
 import { setAside, unkept, watchNotebook } from "./storage.js";
 import { forgetRanking, prepareRanking } from "./ranking.js";
-import { arriving, loadCatalog, loadText, nearby, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, frugal, withText } from "./catalog.js";
+import { absent, arriving, loadCatalog, loadText, nearby, nextExpiry, offlineCatalog, pruneCatalog, recentCatalog, frugal, withText } from "./catalog.js";
 import { postingKey } from "./openingLinks.js";
 import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx";
 import { Writer, HiringEditor } from "./Writer.jsx";
@@ -1647,7 +1647,7 @@ function Notebook() {
     {job?.is_open && !job.stale && !job.outside && <CopyLink job={job} tell={setNotice} />}
   </ActionList>;
   const openedJob = (role, progress, pass) => <Opened key={role.id} role={role} job={job} progress={progress} pass={pass} board={overview} Mark={Mark} busy={busy} close={backToList} choose={openRole} save={bookmark} applied={applied} write={write} more={roleMenu}
-    addResume={() => action("match")} allFrom={!keeping && filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} />;
+    addResume={() => action("match")} allFrom={!keeping && filters.employer !== job.company && (company => filterBy({ ...initialFilters, employer:company }))} waiting={!session.catalog.stuck} absent={live && isOpen && !job.description && absent(session.catalog, job)} />;
   const findScreen = () => <main className="find" aria-busy={filtering || undefined}>
     {welcome && <Welcome key="welcome" state={welcome} graph={fresh?.graph} profile={welcome === "goal" ? overview.profile : fresh?.profile} words={shown} busy={!!aiming} roles={everyone} Mark={Mark} choose={openRole}
       upload={() => action("match")} take={importResume} type={() => { setTarget(null); setSheet("profile"); }} aim={aim} opened={from => { unfolding.current = from; setFresh(null); }} />}

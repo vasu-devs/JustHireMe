@@ -114,6 +114,9 @@ export function withText(catalog, parts, filled) {
   return { ...catalog, jobs:catalog.jobs.map(job => filled.get(job.id) || job), missing:catalog.missing.filter(at => !parts.includes(at)) };
 }
 
+// Its part has come without it. A copy lent during an outage doesn't know the newest jobs (see server/archive.js).
+export const absent = (catalog, job) => job.part !== undefined && !!catalog.missing && !catalog.missing.includes(job.part) && !catalog.jobs.find(row => row.id === job.id)?.description;
+
 // Let the page show the list, paint and answer clicks between batches of
 // descriptions. A plain timer waits its turn behind them. scheduler.yield()
 // comes back ahead of the browser's own store, which the list waits for.

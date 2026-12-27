@@ -5,6 +5,8 @@ import { reviewed } from "../src/jobs/reviewed.js";
 import { countryCode, readPlaces } from "../src/jobs/places.js";
 
 export const base = "https://justhireme.ai";
+const shareImage = base + "/board-share.png?v=2";
+const shareAlt = "JustHireMe — Find jobs that fit your résumé.";
 const entities = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
 export const escape = value => String(value ?? "").replace(/[&<>"']/g,ch=>entities[ch]);
 const schema = data => JSON.stringify(data).replaceAll("<","\\u003c");
@@ -26,8 +28,10 @@ export function page(path,title,summary,content,structured={},noindex=false) {
     '<link rel="alternate" type="application/rss+xml" title="New openings" href="/jobs.xml"><link rel="stylesheet" href="/info.css">'+
     '<meta property="og:type" content="website"><meta property="og:site_name" content="JustHireMe"><meta property="og:title" content="'+escape(title)+'">'+
     '<meta property="og:description" content="'+escape(summary)+'"><meta property="og:url" content="'+escape(canonical)+'">'+
-    '<meta property="og:image" content="'+base+'/board-share.png"><meta property="og:image:alt" content="JustHireMe job search and application drafts">'+
+    '<meta property="og:image" content="'+shareImage+'"><meta property="og:image:alt" content="'+shareAlt+'">'+
+    '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'+
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@vasu_devs">'+
+    '<meta name="twitter:image" content="'+shareImage+'"><meta name="twitter:image:alt" content="'+shareAlt+'">'+
     '<script type="application/ld+json">'+schema(data)+'</script></head><body>'+
     '<header><a href="/"><img src="/shortlist.svg" width="166" height="40" alt="JustHireMe"></a><nav aria-label="Main"><a href="/openings">Open jobs</a><a class="action" href="/#profile">My profile</a></nav></header>'+
     '<main>'+content+'</main><footer><a href="/">Job board</a><a href="/how-it-works/">How it works</a><a href="/about/">About</a><a href="/web-privacy/">Web privacy</a><a href="/#post-job">Post a job</a><a href="/#sponsor">Sponsor</a><a href="/jobs.xml">RSS</a></footer></body></html>';

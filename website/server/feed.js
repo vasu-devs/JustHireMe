@@ -58,6 +58,8 @@ function placed(jobs, own) {
   for (const place of at.values()) sizes.set(place, (sizes.get(place) || 0) + 1);
   return Map.groupBy(jobs, job => at.get(job) === "any" || sizes.get(at.get(job)) >= own ? at.get(job) : "other");
 }
+const packed = (revision, rows, quality) => squeeze(Buffer.from(JSON.stringify({ revision }).slice(0,-1) + ',"text":[\n' +
+  rows.map(row => JSON.stringify([row.id, written(row)])).join(",\n") + "\n]}"), quality);
 export function splitFeed({ jobs, ...meta }, quality = 6, enough = own) {
   const parts = [];
   for (const [place, rows] of placed(ordered(jobs), enough)) {
@@ -73,10 +75,16 @@ export function splitFeed({ jobs, ...meta }, quality = 6, enough = own) {
   const { revision } = meta;
   return {
     list:squeeze(Buffer.from(JSON.stringify({ ...meta, parts:parts.map(({ place, rows }) => ({ place, jobs:rows.length })), jobs:listed(parts.flatMap(part => part.rows)) })), quality),
-    parts:parts.map(({ rows }) => squeeze(Buffer.from(JSON.stringify({ revision }).slice(0,-1) + ',"text":[\n' +
-      rows.map(row => JSON.stringify([row.id, written(row)])).join(",\n") + "\n]}"), quality)),
+    parts:parts.map(({ rows }) => packed(revision, rows, quality)),
     rows:parts.flatMap(part => part.rows),
   };
+}
+
+// One part of a list, with the descriptions another collection has for the same jobs.
+export function lendPart(list, at, jobs) {
+  const { revision, parts, jobs:rows } = JSON.parse(brotliDecompressSync(list)), start = parts.slice(0, at).reduce((sum, part) => sum + part.jobs, 0);
+  const wanted = new Set(rows.slice(start, start + (parts[at]?.jobs || 0)).map(row => row.id)), found = jobs.filter(job => wanted.has(job.id));
+  return found.length ? packed(revision, found, 6) : undefined;
 }
 
 export function joinFeed(list, parts) {
