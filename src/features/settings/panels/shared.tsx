@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Icon from "../../../shared/components/Icon";
 import { settingsApi } from "../../../api/settings";
+import { openExternalUrl } from "../../../shared/lib/openExternal";
 import type { ApiFetch } from "../../../types";
 
 export interface Cfg {
@@ -490,7 +491,8 @@ export function SubscriptionNote({ provider, status, onSignIn, busy }: {
         {h && <>
           <div style={{ fontSize: 11.5, color: "var(--ink-3)" }}>Install it, then click Sign in:</div>
           <code style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, background: "var(--paper-3)", border: "1px solid var(--line)", borderRadius: 7, padding: "6px 9px", userSelect: "all" }}>{h.cmd}</code>
-          <a href={h.url} target="_blank" rel="noreferrer" style={{ fontSize: 11.5, color: "var(--accent)" }}>installation guide ↗</a>
+          <a href={h.url} target="_blank" rel="noreferrer" style={{ fontSize: 11.5, color: "var(--accent)" }}
+            onClick={event => { event.preventDefault(); void openExternalUrl(h.url); }}>installation guide ↗</a>
         </>}
       </div>
     );

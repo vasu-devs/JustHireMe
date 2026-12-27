@@ -62,16 +62,55 @@ fn get_sidecar_error(state: State<SidecarError>) -> Result<String, String> {
         .ok_or_else(|| "No sidecar error recorded".into())
 }
 
-#[tauri::command]
-fn notify_high_score_lead(app: tauri::AppHandle, title: String, body: String) {
-    use tauri_plugin_notification::NotificationExt;
+// Scraped links are untrusted. Check them again at the boundary with the OS.
+fn web_url(raw: &str) -> Result<tauri::Url, &'static str> {
+    tauri::Url::parse(raw)
+        .ok()
+        .filter(|url| matches!(url.scheme(), "http" | "https") && url.has_host())
+        .ok_or("Expected an HTTP or HTTPS URL")
+}
 
-    let _ = app
-        .notification()
-        .builder()
-        .title(&title)
+#[tauri::command]
+fn open_web_url(url: String) -> Result<(), String> {
+    open::that_detached(web_url(&url)?.as_str()).map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+fn notify_high_score_lead(app: AppHandle, title: String, body: String) {
+    let mut alert = notify_rust::Notification::new();
+    alert
+        .appname(&app.package_info().name)
+        .summary(&title)
         .body(&body)
-        .show();
+        .auto_icon();
+
+    #[cfg(windows)]
+    if !tauri::is_dev() {
+        alert.app_id(&app.config().identifier);
+    }
+    #[cfg(target_os = "macos")]
+    let _ = notify_rust::set_application(if tauri::is_dev() {
+        "com.apple.Terminal"
+    } else {
+        &app.config().identifier
+    });
+
+    #[cfg(any(windows, target_os = "macos"))]
+    tauri::async_runtime::spawn_blocking(move || {
+        let _ = alert.show();
+    });
+    #[cfg(all(unix, not(target_os = "macos")))]
+    tauri::async_runtime::spawn(async move {
+        // GNOME closes the alert when its D-Bus client disconnects. Keep the
+        // handle alive until dismissal, with a bound for silent daemons.
+        if let Ok(handle) = alert.show_async().await {
+            let _ = tokio::time::timeout(
+                std::time::Duration::from_secs(60),
+                handle.wait_for_action_async(|_| {}),
+            )
+            .await;
+        }
+    });
 }
 
 #[cfg(target_os = "macos")]
@@ -164,8 +203,27 @@ fn macos_update_block_reason(
 
 #[cfg(test)]
 mod tests {
-    use super::{find_app_bundle_path, macos_update_block_reason};
+    use super::{find_app_bundle_path, macos_update_block_reason, web_url};
     use std::path::Path;
+
+    #[test]
+    fn opens_only_web_links_in_the_system_browser() {
+        for url in [
+            "https://jobs.example.org/role?q=rust",
+            "http://localhost:9000/",
+        ] {
+            assert_eq!(web_url(url).unwrap().as_str(), url);
+        }
+        for url in [
+            "not a URL",
+            "file:///tmp/doc",
+            "javascript:void(0)",
+            "blob:local",
+            "data:,text",
+        ] {
+            assert!(web_url(url).is_err(), "{url}");
+        }
+    }
 
     #[test]
     fn finds_macos_app_bundle_from_executable_path() {
@@ -953,9 +1011,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
-        .plugin(tauri_plugin_notification::init())
         .manage(SidecarPort(Mutex::new(None)))
         .manage(ApiTokenState(Mutex::new(None)))
         .manage(SidecarChild(Mutex::new(None)))
@@ -967,6 +1023,7 @@ pub fn run() {
             get_api_token,
             get_sidecar_error,
             get_update_install_status,
+            open_web_url,
             notify_high_score_lead
         ])
         .setup(|app| {
