@@ -232,7 +232,7 @@ export function Resume({ profile, change, draft, aim, aiming, wants:form }) {
   const wants = [mine.goal, ...details].filter(Boolean).join(", ") || "Say what work you want";
   return <div className="cv" onClickCapture={event => { byKey.current = !event.detail; }}>
     <h1><Line value={mine.full_name} label="Your name" fill="name" required max={100} save={save("full_name")} /></h1>
-    <button type="button" className="wants" title="Change the work you want" aria-expanded={form && !!aiming} onClick={aim}>
+    <button type="button" className="wants" title="Change the work you want" aria-label={mine.goal ? wants : undefined} aria-expanded={form && !!aiming} onClick={aim}>
       {draft ? wants : <>
         <strong>{mine.goal || "Say what work you want"}</strong>
         {details.map((part, i) => <span key={i}>{part}</span>)}
