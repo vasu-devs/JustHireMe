@@ -584,6 +584,19 @@ test("when descriptions don’t arrive every job is still listed, and opening on
   assert.deepEqual(me.wrong, []);
 });
 
+test("a job whose posting is not among the ones that came says where to read it", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const me = await visitor(t, { start:context => context.route(/openings\?part=\d/, async route => {
+    const lines = (await (await route.fetch()).text()).split("\n");
+    await route.fulfill({ contentType:"application/json", body:[lines[0], ...lines.slice(-2)].join("\n") });
+  }) }), { page, cards, paper } = me;
+  await cards.nth(5).waitFor();
+  await cards.first().click();
+  await me.button("The whole posting", paper).click();
+  await paper.getByText(/^It didn’t load\. It’s on .+’s own page\.$/).waitFor();
+  assert.deepEqual(me.wrong, []);
+});
+
 test("a posting splits into duties and qualifications", async t => {
   const me = await visitor(t), { page, cards, paper } = me;
   await me.search.fill("engineer");

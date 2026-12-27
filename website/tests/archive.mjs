@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import openings from "../api/openings.js";
 import { Writable } from "node:stream";
 import { brotliDecompressSync } from "node:zlib";
-import { failure, forget, handOut, publish, readArchive } from "../server/archive.js";
+import { failure, forget, handOut, publish, readArchive, readPart } from "../server/archive.js";
 import { store } from "../server/store.js";
 import { memoryStore } from "./memory-store.mjs";
-import { joinFeed, splitFeed } from "../server/feed.js";
+import { joinFeed, lendPart, splitFeed } from "../server/feed.js";
 import { jobPath } from "../src/jobs/publicLinks.js";
 
 const now = Date.now();
@@ -129,6 +129,36 @@ test("each route reads only what it shows, and an outage never empties the board
   await assert.rejects(readArchive(c=>c,{spare:async()=>null,now:now+1}),{code:"STORE_QUOTA"});
   await assert.rejects(readArchive(c=>c,{spare,now:now+8*86400000}),/No recent catalog/);
   assert.match(JSON.stringify(log.mock.calls.map(call=>call.arguments)),/STORE_QUOTA/);
+});
+
+test("when the store refuses a new list's descriptions, the release lends those it knows",async t=>{
+  const held = memoryStore(), log = t.mock.method(console,"error",()=>{});
+  await held.call("claim",{token:"a",slot:"a",known:null,report:{},seconds:60});
+  const { revision } = await publish({...snapshot,jobs:jobs.slice(0,40)},"a",{store:held});
+  await handOut(await held.call("catalog"),held);
+  forget();
+  const refusing = {...held,ready:true,call:async(name,values)=>{ if (name==="file") throw new Error("Store request failed with P0001: Daily read limit reached"); return held.call(name,values); }};
+  for (const name of [...held.kept.keys()]) if (name.includes("/text.")) held.kept.delete(name);
+  // This release left before the first ten jobs arrived, and still has ten that have gone.
+  const known = jobs.slice(10,50), lend = async(list,at)=>lendPart(list,at,known);
+  const spare = async()=>({meta:{...snapshot,revision:"b".repeat(36)},part:async()=>undefined,lend}), ask = (at,from=revision,copy=spare)=>readPart(at,from,{store:refusing,spare:copy});
+  const { body, lent } = await ask(0), part = JSON.parse(brotliDecompressSync(body));
+  assert.equal(lent,true);
+  assert.equal(part.revision,revision);
+  assert.deepEqual(new Map(part.text),new Map(jobs.slice(10,40).map(job=>[job.id,job.description])));
+  // The browser reads one description a line, up to a last line of its own.
+  assert.equal(brotliDecompressSync(body).toString().split("\n").length,32);
+  assert.match(JSON.stringify(log.mock.calls.map(call=>call.arguments)),/JOBS_PART_LENT.*STORE_QUOTA/);
+  // Nothing is lent for a list that isn't the live one, a part that isn't there, or a release with no words for it.
+  assert.equal((await ask(0,"0".repeat(36))).body,undefined);
+  assert.equal((await ask(9)).body,undefined);
+  assert.equal((await ask(0,revision,async()=>({...await spare(),lend:async list=>lendPart(list,0,jobs.slice(60))}))).body,undefined);
+  assert.equal((await ask(0,revision,async()=>null).catch(error=>error)).code,"STORE_QUOTA");
+  // The store answers again.
+  forget();
+  const whole = await readPart(0,revision,{store:{...held,ready:true},spare});
+  assert.equal(whole.lent,false);
+  assert.equal(JSON.parse(brotliDecompressSync(whole.body)).text.length,40);
 });
 
 test("outage codes separate a used-up plan from a bad key, bad data and no connection",()=>{

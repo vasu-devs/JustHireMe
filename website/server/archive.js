@@ -6,7 +6,7 @@ import { reader } from "../src/jobs/fit.js";
 import { catalogAge, expiresAt } from "../src/jobs/freshness.js";
 import { slugId } from "../src/jobs/publicLinks.js";
 import { landingPages } from "./discovery.js";
-import { decodeFeed, joinFeed, splitFeed } from "./feed.js";
+import { decodeFeed, joinFeed, lendPart, splitFeed } from "./feed.js";
 import { listingFacts } from "./listingFacts.js";
 import { minePhrases } from "./phrases.js";
 import { store as database } from "./store.js";
@@ -149,7 +149,7 @@ export function bundled(file = snapshotFile) {
       return cut;
     };
     return { meta, shipped:true, list:async () => split().list, part:async (at, from) => from !== meta.revision ? undefined : at === "skills" ? phrases && squeeze({ revision:from, phrases }) : split().parts[at],
-      jobs:async () => decodeFeed(body), index:async () => pages, listing:async slug => links.get(slugId(slug)) };
+      lend:async (list, at) => lendPart(list, at, jobs), jobs:async () => decodeFeed(body), index:async () => pages, listing:async slug => links.get(slugId(slug)) };
   })();
 }
 
@@ -210,6 +210,24 @@ export async function readArchive(view, { store = database, now = Date.now(), sp
   if (!copy || catalogAge(copy.meta.checked, now) === "expired")
     throw Object.assign(new Error("No recent catalog"), { code:reason });
   return view(copy);
+}
+
+// Descriptions for one part of a list. When the store refuses them, the release's own copy
+// lends those of the jobs it knows, so a new list doesn't leave every posting blank.
+export async function readPart(at, revision, { spare = bundled, ...options } = {}) {
+  let lent = false;
+  const body = await readArchive(async catalog => {
+    try { return await catalog.part(at, revision); }
+    catch (error) {
+      const words = at !== "skills" && catalog.meta.revision === revision && await (await spare())?.lend?.(await catalog.list(), at);
+      if (!words) throw error;
+      console.error("JOBS_PART_LENT", { code:failure(error), part:at });
+      lent = true;
+      return words;
+    }
+  }, { ...options, spare });
+  // The list may have come from a release's own copy while the store was away.
+  return { lent, body:body || await (await spare())?.part(at, revision) };
 }
 
 // The earliest moment a rendered page would show an expired listing.

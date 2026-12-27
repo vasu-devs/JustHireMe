@@ -24,7 +24,7 @@ export function Places({ job, openings, choose }) {
 }
 
 // A job someone pressed: what overlaps, what doesn't, what to know, then apply. The posting itself waits until it's wanted.
-export function Opened({ role, job, board, Mark, busy, close, choose, save, applied, write, more, addResume, allFrom, waiting, progress, pass }) {
+export function Opened({ role, job, board, Mark, busy, close, choose, save, applied, write, more, addResume, allFrom, waiting, absent, progress, pass }) {
   const [proof, setProof] = useState(null), [reading, setReading] = useState(!!progress && !job.is_open), personal = !!board?.personal;
   // Once it has been sent, applying is no longer the thing to do.
   const sent = !!progress && !!job.track?.stage && job.track.stage !== "Interested";
@@ -89,7 +89,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     </section>
     {(job.description || !job.outside) && <div className="over-posting" data-open={reading || undefined}>
       <button className="over-link" aria-expanded={reading} onClick={() => setReading(!reading)}>The whole posting<Icon name="down" /></button>
-      {reading && <div>{job.description ? <Posting text={job.description} /> : <p role="status">{waiting ? "Loading the description…" : "It didn’t load. Close this job and open it again to retry."}</p>}</div>}
+      {reading && <div>{job.description ? <Posting text={job.description} /> : <p role="status">{absent ? "It didn’t load. It’s on " + job.company + "’s own page." : waiting ? "Loading the description…" : "It didn’t load. Close this job and open it again to retry."}</p>}</div>}
     </div>}
     {allFrom && <button className="over-link" onClick={() => allFrom(job.company)}>{"More at " + job.company}</button>}
   </article>;

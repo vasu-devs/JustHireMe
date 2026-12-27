@@ -1,4 +1,4 @@
-import { bundled, readArchive, until } from "../server/archive.js";
+import { readArchive, readPart, until } from "../server/archive.js";
 import { pageTag } from "../server/collector.js";
 import { publicPage } from "../server/discovery.js";
 import { sendFeed } from "../server/feed.js";
@@ -52,9 +52,9 @@ async function sendList(req, res) {
 // outlives the next collection for anyone still holding the last list.
 async function sendPart({ part, revision }, req, res) {
   const at = part === "skills" ? part : /^\d{1,2}$/.test(part) ? Number(part) : -1;
-  // The list may have come from a release's own copy while the store was away.
-  const body = await readArchive(catalog => catalog.part(at, revision)) || await (await bundled())?.part(at, revision);
-  hold(res, body ? 48 * hour : 60);
+  const { body, lent } = await readPart(at, revision);
+  // Lent descriptions can miss the newest jobs, so ask the store again soon.
+  hold(res, !body ? 60 : lent ? 900 : 48 * hour);
   res.removeHeader("Vercel-Cache-Tag");
   if (!body) {
     res.statusCode = 404;
