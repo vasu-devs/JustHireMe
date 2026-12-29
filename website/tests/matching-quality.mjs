@@ -22,7 +22,20 @@ for(const [input,n] of [
  ["5 years of experience or 3 years of experience with a master's degree.",3],
  ["At least five years of professional experience.",5],
  ["10 years of experience preferred.",null],
- ["Our company was founded 15 years ago.",null]
+ ["Our company was founded 15 years ago.",null],
+ ["Exp : 9+ yrs.",9],
+ ["About us\nWe serve banks.\nExperience: 13 - 20 Years",13],
+ ["Years of Exp - 7 to 14 Years",7],
+ ["1. 1+ yrs. of experience in distribution sales.",1],
+ ["• 3-4 years in business development or account management.",3],
+ ["• 10+ years running programs in a technology organization.",10],
+ ["• 5–8 years of growth or product marketing experience, with at least 3 years in retail.",5],
+ ["• 5+ years of software engineering experience, with Golang strongly preferred.",5],
+ ["• 2+ years of development experience (PHP is preferred)",2],
+ ["• 2+ years of retail experience preferred.",null],
+ ["We have been 15 years in business and running strong.",null],
+ ["• 12 years in business",null],
+ ["• 18+ years of age",null]
 ])probe("Numeric lower bound (null means none extracted)",input,n,experienceMinimum(input));
 for(const [input,expected] of [
  ["Must reside in the United States.",true],["US residents only.",true],["This position is open exclusively to candidates based in Canada.",true],["Remote worldwide.",false],

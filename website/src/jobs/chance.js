@@ -126,6 +126,14 @@ function takeable(person, kinds, where) {
   return where === "anywhere" ? 1 : where === "check" && local ? .7 : (where === "different" || where === "unclear" || where === "moving" && !person.moves) && local ? .25 : settings[where];
 }
 
+// What a title usually asks for when its posting doesn't say, from the 12,643 that do: a year for a first job, three a few years in, five for a senior.
+const usual = ({ rung, open }) => open ? 1 : Math.max(0, 2.25 * rung - 1.25);
+// Every year asked for beyond theirs costs nearly a third. A posting that keeps quiet is no safer than its title, but only half as sure.
+function met({ years }, standing) {
+  const { minimum } = standing, gap = years === null ? 0 : (minimum ?? usual(standing)) - years, lost = gap < .5 ? 0 : Math.min(.9, .3 * gap);
+  return 1 - (minimum === null ? lost / 2 : lost);
+}
+
 // Weights learned from 479 jobs that were graded one by one for twelve invented people, tested each time on a person left out.
 const weights = [1.62, 1.18, 1.53, 2.28, .31], cut = -1.95;
 export function chanceOf(person, job, standing, { asked = [], credit, aims = new Map(), where = "anywhere", age = NaN, blocked = false, work = 0, specialty }) {
@@ -148,11 +156,10 @@ export function chanceOf(person, job, standing, { asked = [], credit, aims = new
   // The last time we looked, a stale job's own site didn't answer. It may be gone.
   const chance = (job.stale ? .85 : 1) / (1 + Math.exp(cut - answers.reduce((sum, answer, i) => sum + weights[i] * Math.log(Math.max(.03, answer)), 0)));
   const step = blocked ? 0 : stepOf(person, standing, { chance, kind, level, place });
-  // Within a step, prefer a minimum the person meets. If several core
-  // requirements are missing, a shared tool alone is weaker evidence than
-  // an example of the same work. Neither adjustment removes a role.
-  const short = person.years !== null && standing.minimum - person.years >= .5;
-  const order = chance * (short ? .9 : 1) * (1 - .2 * (1 - confidence) * (1 - work));
+  // If several core requirements are missing, a shared tool alone is weaker
+  // evidence than an example of the same work. This and the years only order
+  // the jobs within a step. Neither removes one.
+  const order = chance * met(person, standing) * (1 - .2 * (1 - confidence) * (1 - work));
   return { chance:order, kind, level, step };
 }
 
