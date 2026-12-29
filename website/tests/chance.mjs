@@ -62,6 +62,7 @@ test("years come from the dates, half for an internship and a fifth for another 
   assert.equal(Math.round(work(["Data Analyst · Acme · Jan 2023 – Dec 2024"]).years * 10) / 10, 2);
   assert.equal(Math.round(work(["Data Analyst Intern · Acme · Jan 2023 – Dec 2024"]).years * 10) / 10, 1);
   assert.equal(work(["Barista · Corner Cafe · Jan 2015 – Dec 2024"]).years, 1, "ten years of something else is still a first job here");
+  assert.equal(Math.round(personOf({ goal:"Sales Development Representative", experience:"Sales Development Representative · Acme · Mar 2026 – Present\n\nServer · Corner Cafe · Jan 2024 – Feb 2026" }, now).years * 10) / 10, 1.3, "waiting tables is another trade");
   assert.equal(personOf({ goal:"Data Analyst", years:"6", experience:"Data Analyst · Acme · Jan 2023 – Dec 2024" }, now).years, 6);
   assert.deepEqual([personOf({ goal:"Data Analyst" }, now).years, personOf({ goal:"Data Analyst" }, now).stage], [null, null], "nothing said is not zero");
   assert.equal(personOf({ goal:"Senior Data Analyst" }, now).stage, 3);
@@ -142,6 +143,19 @@ test("what a job page says about a match never contradicts where the job stands"
     if (fit.band === "direct") assert.ok(step === 4 && fit.roleMatch, said);
     if (step === 2) assert.ok(fit.concerns.some(text => /years? of experience|seniority/.test(text)), said);
   }
+});
+
+test("of jobs alike, the one asking for years they have comes first, then one just out of reach, then one that doesn't say, then one far off", () => {
+  const helper = { goal:"Customer Support Specialist", region:"Bengaluru, India", years:"1", skills:"Zendesk, Excel", experience:"Customer Support Associate · Sample Software · Dec 2025 – Present\n• Answered billing tickets in Zendesk" };
+  const asking = (id, years) => job("Customer Support Specialist", years + "\nZendesk is required.", { id }), order = (jobs, profile) => ranked(jobs, profile).map((row, i) => [row.fit.score, jobs[i].id]).sort((a, b) => b[0] - a[0]).map(([, id]) => id);
+  const jobs = [asking("three", "3+ years of experience."), asking("quiet", ""), asking("two", "2+ years of experience."), asking("one", "1+ years of experience.")];
+  assert.deepEqual(order(jobs, helper), ["one", "two", "quiet", "three"]);
+  // A closer fit doesn't lift a job asking for more years, or one that doesn't say, over one they could take today.
+  const today = job("Customer Support Specialist", "1+ years of experience.\nZendesk, Salesforce, Intercom and SQL are required.", { id:"today" });
+  for (const years of ["3+ years of experience.", "2+ years of experience.", ""]) assert.deepEqual(order([job("Customer Support Specialist", years + "\nZendesk and Excel are required.", { id:"closer" }), today], helper), ["today", "closer"], years || "says nothing");
+  // It only orders the jobs. None moves to another step, and none leaves.
+  assert.deepEqual(new Set(steps([jobs[1], jobs[2], jobs[3]], helper)), new Set([4]));
+  assert.ok(ranked(jobs, { ...helper, years:"", experience:"" }).every(row => row.fit.score > 0), "nobody is judged on years they never gave");
 });
 
 test("a job's place depends on the person and the job, never on the jobs around it", () => {
