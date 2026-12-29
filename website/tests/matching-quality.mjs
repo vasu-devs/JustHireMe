@@ -26,6 +26,7 @@ for(const [input,n] of [
  ["Exp : 9+ yrs.",9],
  ["About us\nWe serve banks.\nExperience: 13 - 20 Years",13],
  ["Years of Exp - 7 to 14 Years",7],
+ ["Requirements\nExcel\nNice to have\n• Experience: 5+ Years",null],
  ["1. 1+ yrs. of experience in distribution sales.",1],
  ["• 3-4 years in business development or account management.",3],
  ["• 10+ years running programs in a technology organization.",10],

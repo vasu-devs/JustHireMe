@@ -167,7 +167,7 @@ export function experienceRequirement(text) {
     // can set a bound, so skip the expensive clause checks otherwise.
     if (!years) continue;
     // "Why this role?" can stand above a list whose own heading is missing.
-    if (footer || preferred && !labelled.test(raw) && !/\b(?:minimum of|must have|at least)\b/i.test(raw) && !(preferred === "ignore" && /^\W*(?:minimum\s+)?\d.{0,12}\b(?:years?|yrs?) of\b.*\bexperience\b/i.test(raw))) continue;
+    if (footer || preferred && !(preferred === "ignore" && labelled.test(raw)) && !/\b(?:minimum of|must have|at least)\b/i.test(raw) && !(preferred === "ignore" && /^\W*(?:minimum\s+)?\d.{0,12}\b(?:years?|yrs?) of\b.*\bexperience\b/i.test(raw))) continue;
     const line = raw.replace(numberWord, word => String(numbers.indexOf(word.toLowerCase())));
     if (!/\d/.test(line)) continue;
     const listed = /^\s*[•●◦▪■➢✔✓*·–-]/.test(line), bounds = [];
