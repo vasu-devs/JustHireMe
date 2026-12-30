@@ -43,6 +43,14 @@ Run `npm test` and `npm run build` in `website/`. For browser changes, install C
 
 **Desktop development is on hold.** Existing [downloads](https://justhireme.ai/desktop/), [releases](https://github.com/vasu-devs/JustHireMe/releases/latest) and the [desktop guide](docs/desktop.md) remain available. The website runs independently of the desktop app.
 
+## Sponsors
+
+![Exa logo](https://exa.imgix.net/site/brand/exa-mark-email.png)
+
+Sponsored by **Exa**, the search engine for AI. [Try Exa Search →](<https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_dee6503b467fdcba74b059f1d2baebd2>)
+
+Exa provided free API credits for JustHireMe.
+
 ## Maintainer
 
 Built by Vasudev Siddh. [Sponsor JustHireMe](https://github.com/sponsors/vasu-devs) to support the job board.
