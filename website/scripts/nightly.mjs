@@ -13,7 +13,9 @@ if (!database.ready) throw new Error("No database address in this environment");
 const store = patient(database, process.env.COLLECTED || join(homedir(), ".local/share/justhireme/collected"));
 const say = ({ action, catalog }) => console.log(new Date().toISOString(), action, catalog?.total ?? 0, "jobs, checked", catalog?.checked);
 
-let result = await runCollection({ store });
+// Only this offline process has the discovery key. The recovery run never spends it.
+const exaKey = process.env.EXA_DISCOVERY === "1" ? process.env.EXA_API_KEY?.trim() || "" : undefined;
+let result = await runCollection({ store, exaKey });
 say(result);
 // From 04:00 UTC on, a day that failed or missed some employers gets its one more try.
 const late = () => new Date().getUTCHours() >= 4;

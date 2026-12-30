@@ -3,6 +3,7 @@ import { createPortal, flushSync } from "react-dom";
 import { gist, headline, listing, reach, read, terms } from "./gist.js";
 import { usePay } from "./Pay.jsx";
 import { Icon } from "./Icon.jsx";
+import { applyNote } from "./addon.js";
 
 const making = { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" };
 const tall = 84, gap = 10, least = 282, spare = 6;
@@ -33,7 +34,7 @@ export function Where({ role }) {
   return <>{how && <b>{how}</b>}{how && place && " "}{place}{(how || place) && extra && ", "}{extra}</>;
 }
 export const Apply = ({ job, applied, children }) => <a className="pill black" href={job.url} target="_blank" rel="noopener noreferrer"
-  title={"Opens " + job.company + "’s hiring page in a new tab. Nothing is sent automatically."} onClick={() => applied(job)}>{children}</a>;
+  title={applyNote(job)} onPointerEnter={event => { event.currentTarget.title = applyNote(job); }} onClick={event => applied(job, event)}>{children}</a>;
 
 let pen;
 const widths = new Map();
@@ -399,7 +400,7 @@ export function Board({ rows, asked, fits, profile, tracker, waiting, need, Mark
   }, [open]);
   const calls = useRef(null);
   calls.current = { save, applied };
-  const shared = useMemo(() => ({ profile, waiting, save:job => calls.current.save(job), applied:job => calls.current.applied(job) }), [profile, waiting]);
+  const shared = useMemo(() => ({ profile, waiting, save:job => calls.current.save(job), applied:(...at) => calls.current.applied(...at) }), [profile, waiting]);
   return <>
     <section className="jobs" aria-label="Open jobs" ref={grid} tabIndex={-1} data-phone={phone || undefined} data-fits={fits || undefined} data-fresh={fresh || undefined}
       style={{ gridTemplateColumns:`repeat(${across},minmax(0,1fr))`, paddingTop:first * step + extra[0], paddingBottom:Math.max(0, lines - end) * step + extra[1] }}

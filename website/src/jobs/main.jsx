@@ -8,6 +8,8 @@ import { DeskView, FeatureGuide, TrackEditor, deskPages } from "./Workspace.jsx"
 import { Writer, HiringEditor } from "./Writer.jsx";
 import { JobDrafts, Overview } from "./Application.jsx";
 import { WritingSession } from "./Generation.jsx";
+import { ApplySheet } from "./ApplySheet.jsx";
+import { canFill, findAddon, recordConfirmed } from "./addon.js";
 import { jobPath } from "./publicLinks.js";
 import { Picker } from "./Picker.jsx";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -1301,8 +1303,39 @@ function Notebook() {
     } catch (e) { setError(e.message); }
   }
 
+  // With our add-on, the form opens filled in, and the employer's own confirmation is what marks the job as applied.
+  const confirmed = useRef();
+  confirmed.current = async role => {
+    const item = overview.tracker.find(entry => entry.id === role.id);
+    if (item?.stage && item.stage !== "Interested") return true;
+    return keepProgress({ ...role, linked:true }, { stage:"Applied", note:item?.note || "", deadline:item?.deadline || "" });
+  };
+  const known = live && !!overview;
+  useEffect(() => {
+    if (!known) return;
+    let asking = false;
+    const look = async () => {
+      if (asking || document.visibilityState !== "visible") return;
+      asking = true;
+      await findAddon(overview.personal);
+      const count = await recordConfirmed(role => confirmed.current(role)).catch(() => 0);
+      asking = false;
+      if (count) { hop(); setNotice("They confirmed it. It’s in My jobs, under Applied."); }
+    };
+    look();
+    document.addEventListener("visibilitychange", look);
+    window.addEventListener("focus", look);
+    return () => { document.removeEventListener("visibilitychange", look); window.removeEventListener("focus", look); };
+  }, [known, overview?.personal]);
+
   // Asked once, when someone is back from the employer's page.
-  function applied(role) {
+  function applied(role, event) {
+    if (event && !event.metaKey && !event.ctrlKey && !event.shiftKey && live && canFill(role)) {
+      event.preventDefault();
+      setTarget(role);
+      setSheet("fill");
+      return;
+    }
     const stage = overview?.tracker.find(item => item.id === role.id)?.stage;
     if (!stage || stage === "Interested") setApplying({ ...role });
   }
@@ -1636,7 +1669,7 @@ function Notebook() {
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !compared ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
   const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
     silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
-  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this " + machine + "." : near ? "The more colour, the better it fits. Your résumé never leaves this " + machine + "." : "New jobs arrive every day. Here is everything that’s open." :
+  const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this " + machine + "." : near ? "The more colour, the better it fits. Matching runs on this " + machine + "." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
   // "No jobs" only counts once it is said about the list that is here, not about the moment before it came.
   const arrived = roles?.length || jobs && (checked && (answeredFrom.current === checked || error) || session.catalog.failed);
@@ -1785,6 +1818,7 @@ function Notebook() {
       remove={() => saveTool("untrack", { id: target.id, title: target.title, company: target.company })} />}
     {sheet === "writer" && <Writer {...target} board={overview} close={close} remove={() => { setTarget({ ...target.role, kind:target.kind }); setSheet("removeDocument"); }}
       save={fields => saveTool("document", { ...fields, job_id: target.role.id, kind: target.kind })} />}
+    {sheet === "fill" && <ApplySheet job={target} board={overview} close={close} myself={() => { close(); applied(target); }} />}
     {sheet === "hiringContact" && <HiringEditor role={target} saved={overview.contacts.get(target.id)} close={close}
       save={contact=>saveTool("hiringContact", {job_id:target.id, contact})} />}
     {sheet === "removeDocument" && <Sheet title="Delete document?" close={close} action="Confirm deletion"
@@ -1793,7 +1827,7 @@ function Notebook() {
     </Sheet>}
     {sheet === "demo" && !device && <Sheet title="Try both sides" close={close} submit={() => location.reload()} action="Reset demo">
       <p>Apply to a sample job, then open Hiring to review the application. Change its status and check Applications to see the update.</p>
-      <p>Nothing leaves this page. Reloading clears your demo activity.</p>
+      <p>Sample applications stay on this page. Reloading clears your demo activity.</p>
     </Sheet>}
     {sheet === "account" && session && <Sheet title="Account" close={close} submit={logout} action="Sign out">
       <p>Signed in as <strong>{session.email}</strong></p>

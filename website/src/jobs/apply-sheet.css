@@ -1,0 +1,39 @@
+/* The sheet before a form opens. Pink paper, white answers, and orange for anything we wrote. */
+#root dialog.apply-sheet {
+  --card:#ff82c6; --line:#00000024; --copy:#000; --accent:#000; --field:#fff;
+  width:min(640px,96%); background:var(--card); color:#000; scrollbar-width:none;
+  &::-webkit-scrollbar { display:none }
+  form { gap:22px } form > p { margin:-12px 0 0; font-size:16.5px } form > .small { margin:0 }
+  .close { background:none }
+  a:not(.pill) { color:#000; text-decoration:underline }
+  .small { margin:0; font-size:14.5px; line-height:1.45; overflow-wrap:anywhere }
+  details { margin:0 } .ask > label + details { margin-top:-4px } details > summary { cursor:pointer; font-size:14.5px } details[open] > summary { margin-bottom:8px }
+
+  .ask { display:grid; gap:9px; min-width:0 } .ask > label { font:560 16.5px/1.35 var(--body); overflow-wrap:anywhere } .ask > label + .small { margin-top:-4px }
+  :is(input,textarea,.picker) { border-color:transparent; background-color:#fff; color:#000; transition:background-color .3s }
+  textarea { min-height:104px; line-height:1.5; resize:none; field-sizing:content; max-height:320px; scrollbar-width:none }
+  [data-draft] :is(input,textarea) { background-color:#ffce9f }
+  [data-waiting] { animation:drafting 1.5s ease-in-out infinite alternate }
+
+  .pills { display:flex; flex-wrap:wrap; gap:8px }
+  :is(.pills,.offer,.kept) button { min-height:42px; padding:8px 17px; border:0; border-radius:21px; background:#fff; color:#000; font:500 15.5px/1.3 var(--body); text-align:left; transition:transform .16s cubic-bezier(.2,.8,.2,1), background .16s, color .16s }
+  :is(.pills,.offer,.kept) button:hover { transform:scale(1.03) } :is(.pills,.offer,.kept) button:active { transform:scale(.97) }
+  .pills [aria-pressed=true], .offer button { background:#000; color:#fff }
+  [data-draft] .pills [aria-pressed=true] { background:#ffce9f; color:#000; box-shadow:0 0 0 2px #000 }
+
+  .offer { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:14px 16px; border-radius:22px; background:#ffffff80 } .offer p { flex:1 1 260px; margin:0; font-size:15px; line-height:1.45; color:#000 }
+  .review { display:grid; grid-template-columns:minmax(0,1fr) }
+  .review textarea { max-height:220px; scrollbar-width:auto; resize:vertical }
+  .review .cancel { background:transparent; color:var(--ink); text-decoration:underline }
+  .attachment > label { display:flex; align-items:center; gap:9px; cursor:pointer }
+  .attachment input { width:19px; height:19px; flex:none; margin:0; accent-color:#000 }
+  .kept ul + p { margin-top:8px }
+  button:disabled { opacity:.55; cursor:default }
+  :is(button, input, textarea, summary):focus-visible { outline:2px solid #000; outline-offset:3px }
+  .writing-mode { background:#ffffff80; border-radius:22px; color:#000 } .writing-mode button:not(.plain,.primary,.picker) { background:#000; color:#fff; border-radius:21px; padding:9px 17px } .writing-mode .plain { text-decoration:underline }
+  .kept ul { list-style:none; margin:0; padding:0; display:grid; gap:10px } .kept li { display:flex; gap:14px; align-items:start; justify-content:space-between; font-size:14.5px; line-height:1.4 } .kept li > span { min-width:0; overflow-wrap:anywhere } .kept b { display:block; font-weight:600 }
+  .kept button { flex:none; min-height:32px; padding:4px 13px; font-size:14px }
+  .sheet-actions .pill { flex:0 1 auto } .sheet-actions .primary { border:0; background:#000; color:#fff; transition:transform .16s cubic-bezier(.2,.8,.2,1) } .sheet-actions .primary:hover { transform:scale(1.012) } .sheet-actions .primary:active { transform:scale(.985) }
+}
+@keyframes drafting { to { background-color:#ffce9f } }
+@media(prefers-reduced-motion:reduce) { #root dialog.apply-sheet :is(button,input,textarea) { transition:none; animation:none } }

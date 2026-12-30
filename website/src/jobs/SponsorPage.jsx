@@ -10,7 +10,7 @@ const ways = [
   ["card", "A card between the jobs", "Never in a job’s colours, and always marked Sponsor.", "#46dd86"],
   ["gift", "Something useful, free", "No budget? Give people looking for work a course, credits or a tool, and we’ll show it.", "#ff82c6"],
 ];
-const never = ["A better place for a job. Matches come from the résumé and nothing else.", "Anyone’s résumé. It stays on their own device, so we don’t have it either.",
+const never = ["A better place for a job. Matches come from the résumé and nothing else.", "Anyone’s résumé. Sponsoring the board gives you no access to applicant information.",
   "An ad that hides what it is. Every paid place says Sponsor.", "A flattering number. You get the real visitor count, every month."];
 
 // Each place drawn small, so there is no guessing where a name would go.

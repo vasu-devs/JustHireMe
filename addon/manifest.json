@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "JustHireMe",
+  "version": "0.2.0",
+  "description": "Fills in the application form you open from JustHireMe. You read it and press submit.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtd0lAXrImXDPbcIGiHDyW3+PuOpAksuFTurNQeMHQDNVsaPh86wOsLunasA5kVjpwXLryBcs9ZmtpZGk3k210kzQSlr847sY2qaPt4ZszuVPlBnc0yUXoSC3qAqYrVXL+0G72vCWD8u48rTME2NXebbOMRkGfPKtBm5NwPSHsNRfOYr7XvToC3+gQQcc8OjwaNSAIT4ckbLg4d0hc2NT+HsqfIqJK8TEG8u6k6K7anRN9asluC6RDQ8g+rZ8D5BIzeqROmfJSXLv4tCEhC97VISLiVcMZ1T+ufz3m4MGIta9TgniP9LBaKoeWm6wdPUd5jvw/DGRZar44ofwopdPzwIDAQAB",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://job-boards.greenhouse.io/embed/job_app*",
+        "https://job-boards.greenhouse.io/embed/job_board*",
+        "https://job-boards.eu.greenhouse.io/embed/job_app*",
+        "https://job-boards.eu.greenhouse.io/embed/job_board*"
+      ],
+      "js": [
+        "greenhouse.js",
+        "bird.js",
+        "form.js"
+      ],
+      "css": [
+        "form.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "externally_connectable": {
+    "ids": [],
+    "matches": [
+      "https://justhireme.ai/*",
+      "https://www.justhireme.ai/*"
+    ]
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/instrument-sans.woff2"
+      ],
+      "matches": [
+        "https://job-boards.greenhouse.io/*",
+        "https://job-boards.eu.greenhouse.io/*"
+      ]
+    }
+  ]
+}
