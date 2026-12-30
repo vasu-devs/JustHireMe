@@ -1,0 +1,216 @@
+{
+ "id": "f-us-switch-02",
+ "about": "US teacher turned developer: projects before work, bootcamp after MA, two roles overlap",
+ "lang": "en",
+ "name": "Devin Okonski-Alvarado",
+ "headline": "Junior Software Developer (ex-teacher)",
+ "email": "devin.oa@example.net",
+ "phone": "+1 503-555-0182",
+ "place": {
+  "city": "Portland",
+  "country": "United States",
+  "printed": "Portland, Oregon",
+  "also": []
+ },
+ "links": [
+  "github.com/devin-oa-example",
+  "devinoa.example.dev"
+ ],
+ "summary": "Taught high school math for six years, now writing software. I'm good at explaining things and at sticking with a bug until it gives up.",
+ "experience": [
+  {
+   "title": "Apprentice Developer",
+   "employer": "Fernwheel Labs",
+   "place": "Portland, OR",
+   "start": "2026-02",
+   "end": "present",
+   "bullets": [
+    "Ship features in a React/TypeScript dashboard used by ~60 school districts",
+    "Cut the nightly report job from 47 min to 6 min by batching queries",
+    "Write Playwright tests"
+   ]
+  },
+  {
+   "title": "Freelance Web Developer",
+   "employer": "Self-employed",
+   "place": "Remote",
+   "start": "2025-07",
+   "end": "2026-03",
+   "bullets": [
+    "Built 5 small business sites (bakery, two dentists, a florist, a climbing gym)"
+   ]
+  },
+  {
+   "title": "Math Teacher",
+   "employer": "Cedar Hollow High School",
+   "place": "Gresham, OR",
+   "start": "2018-08",
+   "end": "2024-06",
+   "bullets": [
+    "Algebra II, Pre-Calc and AP Statistics, 150+ students a year",
+    "Department lead 2022–24",
+    "Rebuilt the gradebook spreadsheet the whole dept still uses"
+   ]
+  },
+  {
+   "title": "Barista",
+   "employer": "Kettle & Crow Coffee",
+   "place": "Eugene",
+   "start": "2016-06",
+   "end": "2018-07",
+   "bullets": [
+    "Opening shift"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Full-Stack Web Development Certificate",
+   "school": "Northbank Code School",
+   "place": "Portland",
+   "start": "2024-09",
+   "end": "2025-04",
+   "note": ""
+  },
+  {
+   "degree": "M.A.T., Secondary Mathematics",
+   "school": "University of Oregon",
+   "place": "Eugene",
+   "start": "2017",
+   "end": "2018",
+   "note": ""
+  },
+  {
+   "degree": "B.S. Mathematics",
+   "school": "University of Oregon",
+   "place": "Eugene",
+   "start": "2013",
+   "end": "2017",
+   "note": "GPA 3.6, minor in Theater"
+  }
+ ],
+ "projects": [
+  {
+   "name": "BellSchedule",
+   "link": "github.com/devin-oa-example/bellschedule",
+   "date": "2025-03",
+   "bullets": [
+    "PWA that shows minutes left in class. 900 weekly users at three schools, mostly students who found it on their own",
+    "Works offline"
+   ]
+  },
+  {
+   "name": "Parabola Golf",
+   "link": "parabolagolf.example.dev",
+   "date": "2025",
+   "bullets": [
+    "Game where you hit targets by editing a quadratic",
+    "Canvas + vanilla JS"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Languages",
+   "items": [
+    "JavaScript",
+    "TypeScript",
+    "Python",
+    "SQL"
+   ]
+  },
+  {
+   "label": "Frameworks",
+   "items": [
+    "React",
+    "Node",
+    "Express",
+    "Tailwind CSS"
+   ]
+  },
+  {
+   "label": "Other",
+   "items": [
+    "Git",
+    "PostgreSQL",
+    "Figma (basic)",
+    "Accessibility (WCAG 2.2)"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [],
+ "awards": [],
+ "volunteering": [
+  {
+   "title": "Mentor",
+   "employer": "Code & Cocoa Saturdays",
+   "place": "Portland",
+   "start": "2025-05",
+   "end": "present",
+   "bullets": [
+    "Help teens with their first websites"
+   ]
+  }
+ ],
+ "interests": [
+  "bouldering",
+  "community theater",
+  "sourdough (badly)"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "summary": "Hi, I'm Devin",
+  "experience": "Where I've Worked",
+  "education": "Education",
+  "projects": "Things I've Built",
+  "skills": "Toolbox",
+  "languages": "Spoken Languages",
+  "certificates": "Courses",
+  "awards": "Awards",
+  "volunteering": "Volunteer Work",
+  "interests": "Outside Work",
+  "contact": "Contact",
+  "personal": "Personal",
+  "references": "References",
+  "present": "Now",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "skills",
+  "projects",
+  "experience",
+  "education",
+  "volunteering",
+  "interests"
+ ]
+}

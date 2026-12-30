@@ -1,0 +1,207 @@
+{
+ "id": "h1-sophomore",
+ "about": "US college sophomore; campus jobs and clubs, overlapping dates, future graduation, R as a skill, cafe employer that reads like a publisher",
+ "lang": "en",
+ "name": "Maya Okonkwo-Reyes",
+ "headline": "",
+ "email": "mokonkworeyes@example.org",
+ "phone": "+1 (614) 555-0172",
+ "place": {
+  "city": "Columbus",
+  "country": "United States",
+  "printed": "Columbus, OH",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/maya-okonkwo-reyes-example"
+ ],
+ "summary": "",
+ "experience": [
+  {
+   "title": "Barista / Shift Opener",
+   "employer": "Campus Gazette Café",
+   "place": "Columbus, OH",
+   "start": "2025-10",
+   "end": "present",
+   "bullets": [
+    "Open the café at 6:45am three days a week",
+    "Trained 3 new hires on the espresso bar"
+   ]
+  },
+  {
+   "title": "Student Assistant, Circulation Desk",
+   "employer": "Thompson Branch Library",
+   "place": "Columbus, OH",
+   "start": "2025-09",
+   "end": "2026-05",
+   "bullets": [
+    "Shelving, holds and about a million laminated signs"
+   ]
+  },
+  {
+   "title": "Lifeguard",
+   "employer": "Fernbrook Hollow Parks & Recreation",
+   "place": "Fernbrook Hollow, OH",
+   "start": "2024-06",
+   "end": "2026-08",
+   "bullets": [
+    "Seasonal, summers of 2024, 2025 and 2026",
+    "2 assists, 0 incidents on my chair"
+   ]
+  },
+  {
+   "title": "Peer Mentor",
+   "employer": "Residence Life",
+   "place": "",
+   "start": "2026-08",
+   "end": "present",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.S. in Public Health, Minor in Statistics",
+   "school": "The Ohio State University",
+   "place": "Columbus, OH",
+   "start": "2025",
+   "end": "2029",
+   "note": "GPA: 3.71/4.00"
+  },
+  {
+   "degree": "High School Diploma",
+   "school": "Linden Ridge High School",
+   "place": "Dayton, OH",
+   "start": "2021",
+   "end": "2025",
+   "note": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Food access by ZIP code",
+   "link": "",
+   "date": "2026-04",
+   "bullets": [
+    "Mapped SNAP retailers against census tracts in Franklin County using R (tidyverse, sf); presented at the spring undergraduate poster session"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Software",
+   "items": [
+    "R",
+    "Excel",
+    "Tableau (beginner)",
+    "Canva",
+    "Qualtrics"
+   ]
+  },
+  {
+   "label": "Certifications & other",
+   "items": [
+    "CPR/AED",
+    "Lifeguard certification"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Dean's List",
+   "issuer": "College of Public Health",
+   "date": "2026"
+  },
+  {
+   "name": "Maroon and Gold Service Scholarship",
+   "issuer": "Linden Ridge Alumni Fund",
+   "date": "2025"
+  }
+ ],
+ "volunteering": [
+  {
+   "title": "Treasurer",
+   "employer": "Public Health Student Association",
+   "place": "",
+   "start": "2026-04",
+   "end": "present",
+   "bullets": [
+    "Manage a $4,200 annual budget",
+    "Bake sale record: $611 in one afternoon"
+   ]
+  },
+  {
+   "title": "Volunteer",
+   "employer": "Buckthorn Street Food Pantry",
+   "place": "Columbus, OH",
+   "start": "2025-09",
+   "end": "present",
+   "bullets": [
+    "Saturday intake; I built the sign-in spreadsheet they still use"
+   ]
+  },
+  {
+   "title": "Member",
+   "employer": "Club Ultimate Frisbee",
+   "place": "",
+   "start": "2025-09",
+   "end": "present",
+   "bullets": []
+  }
+ ],
+ "interests": [
+  "ultimate",
+  "crochet",
+  "true crime podcasts (sorry)"
+ ],
+ "personal": [],
+ "references": "",
+ "words": {
+  "education": "Education",
+  "experience": "Campus & Summer Jobs",
+  "volunteering": "Leadership and Activities",
+  "projects": "Class Projects",
+  "skills": "Skills",
+  "awards": "Honors",
+  "interests": "Interests",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "education",
+  "experience",
+  "volunteering",
+  "projects",
+  "skills",
+  "awards",
+  "interests"
+ ]
+}

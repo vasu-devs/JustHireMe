@@ -1,0 +1,241 @@
+{
+ "id": "h1-itsm",
+ "about": "IT services manager, 14 years, long client project lists, promotions inside one employer, '&' and '.' in names",
+ "lang": "en",
+ "name": "Venkatesh Raghunathan",
+ "headline": "Senior Manager - Service Delivery",
+ "email": "venkatesh.r@example.org",
+ "phone": "+91 99000 55012",
+ "place": {
+  "city": "Hyderabad",
+  "country": "India",
+  "printed": "Gachibowli, Hyderabad 500032, India",
+  "also": []
+ },
+ "links": [
+  "linkedin.com/in/venkatesh-raghunathan-example"
+ ],
+ "summary": "IT service delivery leader with 14+ years across application support, infrastructure and transition programmes for BFSI and retail clients. Currently accountable for a portfolio of USD 11.4M and 120 associates across Hyderabad, Pune and Manila.",
+ "experience": [
+  {
+   "title": "Senior Manager, Service Delivery",
+   "employer": "Orvanta Infotech Ltd.",
+   "place": "Hyderabad",
+   "start": "2021-10",
+   "end": "present",
+   "bullets": [
+    "Own delivery for 4 accounts (2 BFSI, 1 retail, 1 utilities) with 120 FTE",
+    "Revenue grew from USD 7.8M in FY2022 to USD 11.4M in FY2026",
+    "Attrition: brought down from 27% to 14% through a rotation plan and quarterly skip-levels",
+    "Chair the weekly Major Incident Review; P1 count down 41% year on year.",
+    "Negotiated a 3 year renewal with the largest retail client, including outcome based pricing for 30% of the contract value",
+    "Set up the Manila night desk (18 seats) in 11 weeks",
+    "Member of the unit's bid core team",
+    "Escalation point for client CIO-1 level",
+    "Introduced automation that removes approx. 2,100 tickets a month"
+   ]
+  },
+  {
+   "title": "Delivery Manager",
+   "employer": "Orvanta Infotech Ltd.",
+   "place": "Hyderabad",
+   "start": "2018-04",
+   "end": "2021-09",
+   "bullets": [
+    "Managed 45 member L2/L3 support team for a UK retail bank",
+    "Transitioned 62 applications from incumbent vendor with zero Sev-1 during hypercare",
+    "During 2020 lockdown moved the whole team to remote working in 6 days"
+   ]
+  },
+  {
+   "title": "Team Lead",
+   "employer": "Kestrel & Rowe Technologies",
+   "place": "Chennai",
+   "start": "2015-06",
+   "end": "2018-03",
+   "bullets": [
+    "Led 11 engineers on Java/Oracle maintenance",
+    "SLA compliance 99.2% against a target of 97%"
+   ]
+  },
+  {
+   "title": "Senior Systems Engineer",
+   "employer": "Kestrel & Rowe Technologies",
+   "place": "Chennai",
+   "start": "2012-07",
+   "end": "2015-05",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "MBA (Operations), Executive Programme",
+   "school": "Osmania University",
+   "place": "Hyderabad",
+   "start": "2016",
+   "end": "2018",
+   "note": ""
+  },
+  {
+   "degree": "B.E., Electronics and Communication",
+   "school": "Anna University",
+   "place": "Chennai",
+   "start": "2008",
+   "end": "2012",
+   "note": "First class"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Core banking support, UK retail bank",
+   "link": "",
+   "date": "2018",
+   "bullets": [
+    "Team 45, 24x7, 62 apps",
+    "Tech: Java, Oracle 12c, Control-M, mainframe batch"
+   ]
+  },
+  {
+   "name": "Store systems rollout for a Nordic grocery chain (client name under NDA)",
+   "link": "",
+   "date": "2022",
+   "bullets": [
+    "Rolled out new POS middleware to 640 stores in 3 waves",
+    "Budget held within 3% of plan"
+   ]
+  },
+  {
+   "name": "Utility billing migration",
+   "link": "",
+   "date": "2023",
+   "bullets": [
+    "Migrated 2.3 million customer accounts from a legacy billing platform to SAP IS-U over two weekends; reconciliation closed with 99.98% match and the residual 400-odd records were fixed by hand within the week"
+   ]
+  },
+  {
+   "name": "ITSM consolidation: 3 tools into ServiceNow",
+   "link": "",
+   "date": "2024",
+   "bullets": [
+    "Retired 2 licences, saved USD 190K a year"
+   ]
+  },
+  {
+   "name": "Insurance claims L1 desk",
+   "link": "",
+   "date": "2025",
+   "bullets": [
+    "Set up knowledge base of 800+ articles"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Delivery",
+   "items": [
+    "P&L ownership",
+    "SLA / XLA governance",
+    "Transition & Transformation",
+    "Vendor management"
+   ]
+  },
+  {
+   "label": "Frameworks",
+   "items": [
+    "ITIL v4",
+    "Agile (Scrum, Kanban, SAFe)",
+    "Six Sigma"
+   ]
+  },
+  {
+   "label": "Tools",
+   "items": [
+    "ServiceNow",
+    "Jira",
+    "Power BI",
+    "Splunk"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "PMP",
+   "issuer": "PMI",
+   "date": "2017"
+  },
+  {
+   "name": "ITIL 4 Managing Professional",
+   "issuer": "PeopleCert",
+   "date": "2022"
+  },
+  {
+   "name": "SAFe 5 Agilist",
+   "issuer": "Scaled Agile",
+   "date": "2021"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Delivery Excellence Award - Platinum",
+   "issuer": "Orvanta Infotech",
+   "date": "2023"
+  },
+  {
+   "name": "Star Lead",
+   "issuer": "Kestrel & Rowe",
+   "date": "2017"
+  }
+ ],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "summary": "Executive Summary",
+  "experience": "Professional Experience",
+  "projects": "Key Client Engagements",
+  "skills": "Core Competencies",
+  "certificates": "Certifications",
+  "education": "Education",
+  "awards": "Recognition",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "skills",
+  "experience",
+  "projects",
+  "certificates",
+  "awards",
+  "education"
+ ]
+}

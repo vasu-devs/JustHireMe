@@ -1,0 +1,213 @@
+{
+ "id": "f-lk-design-02",
+ "about": "Sri Lankan graphic designer: portfolio projects, concurrent freelance, no summary heading fluff",
+ "lang": "en",
+ "name": "Nethmi Weerasooriya",
+ "headline": "Graphic Designer & Illustrator",
+ "email": "hello.nethmi@example.net",
+ "phone": "+94 70 000 0419",
+ "place": {
+  "city": "Kandy",
+  "country": "Sri Lanka",
+  "printed": "Peradeniya Road, Kandy",
+  "also": []
+ },
+ "links": [
+  "behance.net/nethmiw-example",
+  "nethmi.example.org"
+ ],
+ "summary": "I draw, I set type, I make packaging that survives the monsoon. Mostly tea, spice and small food brands.",
+ "experience": [
+  {
+   "title": "Freelance designer",
+   "employer": "Nethmi Draws",
+   "place": "",
+   "start": "2022-01",
+   "end": "present",
+   "bullets": [
+    "Labels, menus, wedding invites",
+    "30+ repeat clients"
+   ]
+  },
+  {
+   "title": "Senior Visual Designer",
+   "employer": "Mosswater Creative (Pvt) Ltd",
+   "place": "Colombo",
+   "start": "2023-09",
+   "end": "present",
+   "bullets": [
+    "Art direct 3 juniors",
+    "Rebranded a 40 yr old spice exporter, new packs now sold in 12 countries",
+    "Pitch decks"
+   ]
+  },
+  {
+   "title": "Graphic Designer",
+   "employer": "Lotus Lane Print House",
+   "place": "Kandy",
+   "start": "2020-02",
+   "end": "2023-08",
+   "bullets": [
+    "Pre-press: trapping, bleeds, CMYK proofs",
+    "Election season = 20 hour days"
+   ]
+  },
+  {
+   "title": "Intern",
+   "employer": "Daily Hillside (newspaper)",
+   "place": "Kandy",
+   "start": "2019-05",
+   "end": "2019-12",
+   "bullets": [
+    "Infographics and one very small cartoon column"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Bachelor of Fine Arts (Visual Communication)",
+   "school": "University of the Visual & Performing Arts",
+   "place": "Colombo",
+   "start": "2016",
+   "end": "2019",
+   "note": ""
+  },
+  {
+   "degree": "G.C.E. Advanced Level (Arts)",
+   "school": "Hillcrest Girls' College",
+   "place": "Kandy",
+   "start": "",
+   "end": "2015",
+   "note": "2A 1B"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Ceylon Leaf tin series",
+   "link": "behance.net/nethmiw-example/leaf",
+   "date": "2024-06",
+   "bullets": [
+    "Six illustrated tea tins, one per estate region"
+   ]
+  },
+  {
+   "name": "Sinhala display typeface “Wala”",
+   "link": "",
+   "date": "2025-03",
+   "bullets": [
+    "212 glyphs, OFL licence",
+    "Downloaded ~3k times"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Software",
+   "items": [
+    "Illustrator",
+    "InDesign",
+    "Photoshop",
+    "Procreate",
+    "Glyphs",
+    "Blender (beginner)"
+   ]
+  },
+  {
+   "label": "Craft",
+   "items": [
+    "Packaging dielines",
+    "Lettering",
+    "Risograph printing"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Sinhala",
+   "level": "native"
+  },
+  {
+   "name": "Tamil",
+   "level": "conversational"
+  },
+  {
+   "name": "English",
+   "level": "fluent"
+  }
+ ],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Merit, Packaging category",
+   "issuer": "Island Design Awards",
+   "date": "2024-11"
+  }
+ ],
+ "volunteering": [],
+ "interests": [
+  "linocut",
+  "train journeys"
+ ],
+ "personal": [
+  [
+   "Date of birth",
+   "3rd April 1996"
+  ]
+ ],
+ "references": "",
+ "words": {
+  "summary": "who am i",
+  "experience": "the work so far",
+  "education": "learning",
+  "projects": "selected projects",
+  "skills": "i can do",
+  "languages": "i speak",
+  "certificates": "short courses",
+  "awards": "nice things",
+  "volunteering": "for free",
+  "interests": "off screen",
+  "contact": "say hello",
+  "personal": "about me",
+  "references": "references",
+  "present": "ongoing",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "projects",
+  "experience",
+  "skills",
+  "education",
+  "awards",
+  "languages",
+  "interests",
+  "personal"
+ ]
+}

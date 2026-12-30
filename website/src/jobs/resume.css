@@ -1,0 +1,270 @@
+/* A résumé that is its own editor: My profile, and the check after an upload. */
+@keyframes ink { from { -webkit-mask-size:0 100%; mask-size:0 100% } }
+:root[data-live] {
+  .cv { font:440 15.5px/1.5 var(--body); color:#000 }
+  .cv :is(h1, h2, h3) { margin:0; letter-spacing:-.015em }
+  .cv h1 { font:400 38px/1.2 var(--inky); letter-spacing:-.02em }
+  .cv h2 { display:flex; align-items:center; gap:6px; min-height:34px; margin:15px 0 2px; font:400 22px/1.2 var(--inky) }
+  .cv h3 { font:600 16px/1.45 var(--body); letter-spacing:0 }
+  .cv .pill { background:var(--rest) } @media(hover:hover) { .cv .pill:hover { background:#e6e6ee } }
+
+  /* A box the size of its words. The copy in ::after holds it open. */
+  .cv .line { display:grid; margin-inline:-9px; border-radius:9px; transition:background-color .12s }
+  .cv .line::after { content:attr(data-text) " "; visibility:hidden }
+  .cv .line::after, .cv .line > * { grid-area:1/1; min-width:0; padding:2px 9px; font:inherit; letter-spacing:inherit; white-space:pre-wrap; overflow-wrap:anywhere; text-wrap:wrap }
+  .cv .line textarea { position:relative; width:0; min-width:100%; height:100%; min-height:0; margin:0; border:0; border-radius:inherit; background:none; box-shadow:none; color:inherit; resize:none; overflow:hidden; outline:0; cursor:text; transition:color .2s }
+  .cv .line textarea:focus { background:none } .cv .line textarea::placeholder { color:#6b6b74; opacity:1 }
+  .cv .line:focus-within { background:#fff; box-shadow:0 0 0 2px #000 }
+  @media(hover:hover) { .cv :is(.line, .wants):hover:not(:focus-within) { background:var(--rest) } }
+
+  /* The highlighter. It takes no room of its own, so the words over it never move. */
+  .m0 { --k:var(--job-blue) } .m1 { --k:var(--job-green) } .m2 { --k:var(--job-orange) } .m3 { --k:var(--job-violet) } .m4 { --k:var(--job-pink) }
+  .cv .under { color:transparent; pointer-events:none } .cv .under i { font-style:normal } .cv .under > ::before { content:attr(data-t) }
+  .cv .ink { padding:1px 2.5px; margin:0 -2.5px; background:var(--k); color:transparent; --stroke:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M1 12 99 0 100 88 0 100Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; -webkit-mask:var(--stroke); mask:var(--stroke); transition:background-color .2s, color .2s; animation:ink .24s var(--go) var(--d,0ms) backwards }
+
+  .cv button.wants { display:block; width:auto; max-width:100%; min-height:0; margin:7px -9px 0; padding:2px 9px; border:0; border-radius:9px; background:none; color:#000; font:inherit; text-align:left; white-space:normal; transition:background-color .12s, color .2s }
+  .cv .reach { display:flex; flex-wrap:wrap; gap:0 22px; color:var(--soft) } .cv .reach .line { max-width:calc(100% + 18px) }
+  .cv .intro { margin-block:14px 10px }
+
+  /* What it was and where on the left, when on the right, and what was done under both. */
+  .cv article { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 30px; padding:7px 0 25px }
+  .cv .who { grid-column:1; display:flex; flex-wrap:wrap; gap:0 17px } .cv .who > * { min-width:0; max-width:calc(100% + 18px) }
+  .cv .dates { color:var(--soft) } .cv .detail { color:#000000a8 } .cv .detail .ink { color:#000 } .cv .dates { grid-area:1/2; align-self:start; font-variant-numeric:tabular-nums }
+  .cv ul { grid-column:1/-1; margin:2px 0 0; padding:0; list-style:none }
+  .cv li .line::after, .cv li .line > * { padding-block:3px }
+
+  .cv .tools { position:absolute; left:0; bottom:2px; display:flex; gap:16px; opacity:0; pointer-events:none; transition:opacity .14s }
+  .cv article:has(.line:focus-within,.tools:focus-within) .tools { opacity:1; pointer-events:auto } @media(hover:hover) { .cv article:hover:not(:has(.work-note:hover)) .tools { opacity:1; pointer-events:auto } }
+  :is(.cv .tools, .cv .kept, .cv-page footer) button { min-height:24px; padding:0; border:0; background:none; color:var(--soft); font:500 14px/1.3 var(--body); white-space:nowrap }
+  :is(.cv .tools, .cv .kept, .cv-page footer) button:hover:not(:disabled) { background:none } :is(.cv .tools, .cv-page footer) button:hover:not(:disabled) { color:#000 }
+  .cv h2 .add { width:32px; height:32px; min-height:0; padding:0; border:0; border-radius:50%; background:none; color:var(--soft) } .cv h2 .add:hover { background:var(--rest); color:#000 } .cv h2 .add svg { width:17px; height:17px; stroke-width:2.4 }
+  .cv .known { line-height:1.75 }
+  .cv .more-parts { display:flex; flex-wrap:wrap; gap:7px; margin-top:30px } .cv .more-parts .pill { height:36px; padding:0 15px 0 12px; font-weight:500 } .cv .more-parts svg { width:16px; height:16px }
+
+  .cv .kept { position:fixed; z-index:9; inset:auto 16px max(24px, env(safe-area-inset-bottom)); display:grid; justify-items:center; pointer-events:none; color:#fff } .cv .kept p { display:flex; align-items:center; gap:16px; margin:0; max-width:100%; pointer-events:auto; padding:9px 20px; border-radius:22px; background:#000; font-weight:520; animation:rise .24s var(--make) }
+  .cv .kept button { color:#fff; font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:4px } .cv .kept svg { width:15px; stroke-width:3 }
+  .cv button.wants:hover:not(:disabled) { background:var(--rest) } .resume-sheet .close { width:48px; height:48px; min-height:0 }
+  .cv button:focus-visible { outline:2.5px solid #000; outline-offset:2px } .cv .kept button:focus-visible { outline-color:#fff }
+
+  /* The same violet panel as Home. The paper stays straight while someone types. */
+  .cv-page { --rule:#e2e2e8; padding:0 var(--side) 60px }
+  .cv-desk { isolation:isolate; padding:26px }
+  .cv-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 6px 22px }
+  .cv-top .cv-title { margin:0; font:400 var(--welcome-title)/1.04 var(--inky); letter-spacing:-.02em }
+  .cv-top p + p { margin:8px 0 0; font-size:16px; line-height:1.42 }
+  .cv-top .pill { gap:0 }
+  .cv-top .pill svg { margin-right:9px; width:17px }
+  .cv-top .pill span { white-space:pre }
+  .cv-views { display:flex; align-items:flex-end; gap:6px; min-height:46px }
+  .cv-views > span { padding:0 12px 12px; font-size:14px }
+  .cv-views button {
+    position:relative; min-height:46px; border:none; border-radius:15px 15px 0 0; padding:0 22px;
+    color:var(--ink); background:var(--job-green); gap:9px; font:570 15px/1.2 var(--body);
+  }
+  .cv-views button:first-child { background:var(--job-orange) }
+  .cv-views button.work-toggle { background:var(--job-blue) }
+  .cv-views button:is([aria-pressed=true],[aria-expanded=true]) { background:white }
+  .cv-views button:hover:not(:disabled) { color:var(--ink); text-decoration:underline; text-underline-offset:4px }
+  .cv-views button:focus-visible { outline:2.5px solid var(--ink); outline-offset:-4px }
+  .cv-views button b { background:white; border-radius:12px; min-width:22px; padding:3px 5px; font:650 13px/1.2 var(--body) }
+  .cv-views button[aria-expanded=true] b { background:var(--rest) }
+  .cv-sheet {
+    position:relative; padding:36px clamp(32px,3.35vw,58px) 52px; border-radius:16px; background:#fff;
+  }
+  @media(min-width:1024px) {
+    .cv-desk { display:grid; grid-template-columns:max(278px,29%) minmax(0,1fr); column-gap:var(--welcome-inset); padding:40px 40px 40px var(--welcome-inset) }
+    .cv-actions { grid-row:1 / span 2; align-self:start; padding-top:24px }
+    .cv-top { display:block; margin:0 0 38px }
+    .cv-top p + p { margin:15px 0 24px; max-width:28ch; text-wrap:balance; font-size:clamp(16.5px,.95vw,19px) }
+    .cv-top .pill { height:50px; padding-inline:25px; border-radius:25px; font-size:16.5px }
+    .cv-views { display:grid; gap:12px }
+    .cv-views button { min-height:70px; padding:12px 16px; border-radius:22px; gap:13px; justify-content:flex-start; font:400 18px/1.2 var(--inky); letter-spacing:-.018em; text-align:left; white-space:normal }
+    .cv-views button svg { width:38px; height:38px; padding:9px; border-radius:12px; background:white; flex:none }
+    .cv-views button:is([aria-pressed=true],[aria-expanded=true]) svg { background:var(--rest) }
+    .cv-views button b { margin-left:auto; text-align:center; min-width:26px; padding:5px 7px }
+    .cv-views > span { padding:6px 16px }
+  }
+  @media(min-width:1024px) and (min-height:570px) {
+    .cv-actions { position:sticky; top:16px }
+  }
+  @media(max-width:1023px) {
+    .cv-actions:has([aria-pressed=true]) + .cv-sheet { border-top-left-radius:0 }
+  }
+  .cv-sheet::after {
+    content:""; position:absolute; pointer-events:none; top:-19px; right:9%; width:28px; height:56px; rotate:10deg;
+    background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 56'%3E%3Cpath d='M3 20V14C3 0 25 0 25 14V44C25 56 8 56 8 44V17C8 10 19 10 19 17V42' fill='none' stroke='%23000' stroke-width='2.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  .cv-sheet .cv h1 { font-size:clamp(30px,2.4vw,40px); line-height:1.2 }
+  .cv-sheet .cv button.wants { display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:5px 14px; margin-top:5px; font-size:16px; font-weight:480; overflow-wrap:anywhere }
+  .cv-sheet .wants strong { font-weight:630; position:relative; isolation:isolate }
+  .cv-sheet .wants strong::before { content:""; position:absolute; inset:2px -4px 0; z-index:-1; background:var(--job-green); clip-path:polygon(1% 12%,99% 0,100% 88%,0 100%) }
+  .cv-sheet .wants span { color:var(--soft) }
+  .cv-sheet .wants svg, .cv-sheet .reach svg { width:16px; height:16px; color:var(--ink); flex:none }
+  .cv-sheet .reach { margin-top:10px; font-size:14.5px }
+  .cv .reach > div { display:contents } .cv .reach svg { display:none }
+  .cv-sheet .cv .reach > div { display:flex; min-width:0; align-items:center; gap:6px }
+  .cv-sheet .cv .reach svg { display:block }
+  .cv-sheet .cv .reach .line { min-width:0 }
+  .cv-sheet .intro { margin-top:18px }
+  .cv-sheet .cv h2 { gap:14px; margin:23px 0 6px }
+  .cv-sheet h2::after { content:""; flex:1; height:1px; background:var(--rule) }
+  .cv-sheet .cv h2 .add { order:1; background:var(--rest); color:var(--ink) }
+  .cv-sheet .cv h2 .add:hover { background:#e6e6ee }
+  .cv-sheet .cv h3 { font-size:17px; font-weight:650 }
+  .cv-sheet .cv .who { align-items:baseline; column-gap:18px }
+  .cv-sheet section[aria-label="Work"] article { padding-left:25px }
+  .cv-sheet section[aria-label="Work"] article:not(:last-child)::before { content:""; position:absolute; top:23px; left:5px; height:100%; width:1px; background:var(--rule) }
+  .cv-sheet section[aria-label="Work"] article::after { content:""; position:absolute; top:16px; left:0; border-radius:50%; box-sizing:border-box; width:11px; height:11px; border:2px solid var(--ink); background:white }
+  .cv-sheet section[aria-label="Work"] article:first-of-type::after { background:var(--ink) }
+  .cv-sheet section[aria-label="Work"] .tools { left:25px }
+  .cv-sheet section[aria-label="Work"] .who { flex-direction:column; align-items:flex-start }
+  .cv-sheet .cv .detail { color:var(--soft) }
+  .cv-sheet .dates { padding-top:2px; font-size:14px }
+  .cv-sheet .cv ul { margin-top:4px; padding-left:17px; list-style:disc }
+  .cv-sheet .cv li::marker { font-size:.85em; color:var(--soft) }
+
+  /* Employer evidence opens beneath the corresponding point, outside its editable text. */
+  .cv-desk[data-work] .ink { background:var(--job-blue); mask:none; -webkit-mask:none; animation:none; -webkit-box-decoration-break:clone; box-decoration-break:clone }
+  .cv-desk button.work-link {
+    padding:0; border:0; background:none; min-height:30px; color:var(--ink); border-radius:0;
+    font:600 14px/1.35 var(--body); text-align:left; white-space:normal; gap:7px;
+  }
+  .cv-desk button.work-link:hover:not(:disabled) { background:none; text-decoration:underline; text-underline-offset:4px }
+  .cv-desk button:is(.work-link,.work-open,.tag)::after { content:none }
+  .cv-desk .work-link svg { width:16px; flex-shrink:0 }
+  .cv-desk .work-link[aria-expanded=true] svg { rotate:180deg }
+  .cv-desk .work-note { margin:0 0 6px; overflow-wrap:anywhere }
+  .work-example { margin:5px 0 14px; padding:18px 20px; background:var(--job-blue); color:var(--ink); border-radius:22px; font:440 15px/1.42 var(--body) }
+  .work-example > :is(strong,h3) { display:block; font:400 18px/1.2 var(--inky); letter-spacing:-.018em }
+  .work-example p { margin:6px 0 0 }
+  .work-example .work-check { font-size:14px }
+  .cv-desk .work-open.pill { margin-top:14px; height:36px; font-size:14px; background:var(--ink) }
+  .cv-demand { position:relative; background:#fff; border-radius:16px 16px 0 0; padding:14px clamp(22px,3.35vw - 10px,48px); border-bottom:1px solid var(--rule) }
+  .cv-demand + .cv-sheet { border-radius:0 0 16px 16px }
+  .cv-demand + .cv-sheet::after { content:none }
+  .cv-counts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px; padding:18px 10px }
+  .cv-counts h2 { margin:0; color:var(--ink); font:400 21px/1.25 var(--inky); letter-spacing:-.02em }
+  .cv-counts p { margin:6px 0 0; color:var(--soft); font:440 14px/1.45 var(--body) }
+  .cv-counts ul { list-style:none; padding:0; margin:12px 0 0 }
+  .cv-desk .tag {
+    position:relative; display:grid; align-items:center; gap:7px 12px; width:calc(100% + 20px);
+    min-height:44px; margin:0 -10px; padding:9px 10px; border:0; border-radius:9px;
+    background:none; color:var(--ink); font:450 15px/1.3 var(--body); text-align:left; white-space:normal;
+  }
+  .cv-desk .tag b { font-size:16px; font-weight:600; overflow-wrap:anywhere }
+  .cv-desk .tag span { color:var(--soft); white-space:nowrap; font-variant-numeric:tabular-nums }
+  .asks .tag { grid-template-columns:minmax(0,1fr) auto; min-height:54px }
+  .demand-bar { grid-area:2/1/3/-1; height:8px; border-radius:2px; background:var(--rest) }
+  .demand-bar::before { content:""; display:block; height:100%; width:max(2px,100% * var(--share)); background:var(--k); border-radius:inherit; transform:skewX(-9deg) }
+  .gaps .tag { grid-template-columns:minmax(0,1fr) auto 16px; column-gap:8px }
+  .gaps .tag b { font-weight:520; font-size:15px }
+  .gaps .tag svg { width:16px; height:16px; color:var(--soft) }
+  .cv-desk button.tag:hover:not(:disabled) { background:var(--rest) }
+  .cv-desk button.tag[aria-pressed=true] { background:#fff; box-shadow:0 0 0 1px var(--k) }
+  .cv-desk .tag:focus-visible { outline:2px solid var(--ink); outline-offset:1px }
+  /* One skill in hand: its marks stay, and everything else steps back. */
+  .cv-desk[data-on] .cv :is(.line textarea, h2, button.wants), .cv-desk[data-on] .cv textarea::placeholder { color:#00000073 }
+  .cv-desk[data-on="0"] .ink:not(.m0), .cv-desk[data-on="1"] .ink:not(.m1), .cv-desk[data-on="2"] .ink:not(.m2), .cv-desk[data-on="3"] .ink:not(.m3), .cv-desk[data-on="4"] .ink:not(.m4) { background:transparent; color:transparent }
+  .cv-desk[data-on="0"] .cv .m0, .cv-desk[data-on="1"] .cv .m1, .cv-desk[data-on="2"] .cv .m2, .cv-desk[data-on="3"] .cv .m3, .cv-desk[data-on="4"] .cv .m4 { color:#000 }
+
+  .cv-page footer { margin:22px auto 0; padding:0; border:0; color:var(--soft); font-size:14px } .cv-page footer p { display:flex; align-items:center; gap:7px; margin:0 } .cv-page footer svg { width:16px }
+  .cv-page footer div { display:flex; flex-wrap:wrap; gap:4px 20px; margin-top:8px } .cv-page footer button { min-height:32px; gap:5px } .cv-page footer button:focus-visible { outline:2.5px solid #000; outline-offset:2px }
+
+  /* The check after an upload: the same résumé in a sheet. */
+  dialog.resume-sheet { width:min(820px,96%) } .resume-sheet form { gap:14px } .resume-sheet form > p { margin:0; color:var(--soft); font-size:15px; line-height:1.45 }
+  .resume-sheet .cv h1 { font-size:27px } .resume-sheet .cv h2 { font-size:20px } .resume-sheet .kept { bottom:max(104px, env(safe-area-inset-bottom)) }
+  .cv button.wants[aria-expanded]::after { content:""; display:inline-block; width:7px; height:7px; margin:0 0 3px 9px; border:solid; border-width:0 2px 2px 0; rotate:45deg; transition:rotate .2s } .cv button.wants[aria-expanded=true]::after { rotate:225deg; margin-bottom:-1px }
+  .wants-form { display:grid; gap:14px; margin:10px 0 16px; animation:show .2s } .wants-form[hidden] { display:none } .wants-form label { font-size:15px }
+  .cv-start > p { margin-top:14px; color:var(--soft) } .cv-start > p button.plain { display:inline; min-height:0; padding:0; color:#000; text-decoration:underline; text-underline-offset:4px; font:inherit }
+
+  /* Use Home’s upload panel, with one fixed example before the board loads. */
+  .cv-start .welcome[data-state=ask] { display:grid; grid-template-columns:39% 61%; align-items:center; height:auto; min-height:460px }
+  .cv-start .welcome .say { position:static; width:auto; padding-block:34px }
+  .cv-sample { margin:42px var(--welcome-inset) 42px 8%; font:440 15px/1.45 var(--body) }
+  .cv-sample figure { position:relative; width:min(88%,520px); margin:0; padding:32px clamp(22px,2.7vw,36px) 98px; background:white; border-radius:16px; rotate:-1.4deg }
+  .cv-sample figcaption { float:right; color:var(--soft); font-size:13.5px; line-height:2.3 }
+  .cv-sample h2 { margin:0; font:400 27px/1.2 var(--inky); letter-spacing:-.018em }
+  .cv-sample h2 + p { color:var(--soft) }
+  .cv-sample figure h3 { font:620 15px/1.4 var(--body); margin:22px 0 4px }
+  .cv-sample figure h3 + p { text-wrap:balance }
+  .cv-sample mark { white-space:normal; background:var(--k); -webkit-box-decoration-break:clone; box-decoration-break:clone }
+  .cv-sample mark::before { content:none }
+  .cv-sample .work-example { position:relative; margin:-68px 0 0 auto; width:min(84%,480px); box-shadow:0 16px 34px -20px #2a146080 }
+  .cv-start .welcome[data-over] .cv-sample { opacity:.2 }
+  .cv-start .welcome[data-state=ask][data-over] .sheet { top:30%; height:auto; padding:36px 14px }
+  @media(max-width:760px) {
+    .cv-start .welcome[data-state=ask] { display:block; min-height:0 }
+    .cv-start .welcome .say { padding-block:24px 0 }
+    .cv-sample { margin:28px 12px 14px; font-size:13.5px }
+    .cv-sample figure { width:auto; padding:18px 17px 80px; margin:0 8px }
+    .cv-sample h2 { font-size:19px }
+    .cv-sample figcaption { font-size:12px; line-height:1.8 }
+    .cv-sample figure h3 { font-size:13.5px; margin:12px 0 2px }
+    .cv-sample .work-example { width:auto; margin-top:-61px }
+    .work-example { border-radius:20px; padding:14px 16px; font-size:14px }
+    .work-example > :is(strong,h3) { font-size:16px }
+  }
+
+  @media(max-width:940px) {
+    .cv-desk { padding:14px }
+    .cv-sheet { padding:32px 34px 46px }
+    .cv-top { margin:5px 6px 20px }
+    .cv-top p + p { font-size:15px }
+    .cv-views button { padding-inline:14px; font-size:14px; gap:6px }
+    .cv-top .pill { padding-inline:14px }
+    .cv-top .pill span { display:none }
+    .cv-demand { padding:10px 18px }
+    .cv-counts { grid-template-columns:minmax(0,1fr); gap:20px; padding:12px 6px }
+    .cv-desk .asks ul { display:grid; grid-template-columns:fit-content(42%) minmax(0,1fr) auto; column-gap:12px; margin-top:6px }
+    .cv-desk .asks li, .cv-desk .asks .tag { display:grid; grid-template-columns:subgrid; grid-column:1/-1 }
+    .cv-desk .asks .tag { min-height:40px; padding-block:5px; width:auto; text-align:right }
+    .cv-desk .asks b { text-align:left }
+    .demand-bar { grid-area:auto; height:7px }
+    .cv-desk .tag, .cv-desk .tag b { font-size:14px }
+    .cv-desk .work-note button { min-height:40px }
+    .cv-desk .work-example { font-size:14px }
+  }
+  @media(max-width:680px) {
+    .cv-top { display:grid; grid-template-columns:1fr auto; gap:8px; margin:7px 5px 19px }
+    .cv-top > div { display:contents } .cv-top p + p { grid-area:2/1/3/-1; font-size:13.5px; margin:0 }
+    .cv-views { min-height:42px; gap:3px }
+    .cv-views button { flex:auto; min-height:42px; padding-inline:6px; border-radius:12px 12px 0 0; gap:5px; font-size:13.5px }
+    .cv-views svg, .cv-views button > span > span, .cv-sheet::after { display:none }
+    .cv-views button > span::first-letter { text-transform:uppercase }
+    .cv-views button b { font-size:12px; min-width:18px; padding:2px 4px }
+    .cv-views > span { padding-inline:5px; font-size:13px }
+    .cv-sheet, .cv-demand { border-top-right-radius:0 }
+  }
+  @media(max-width:365px) {
+    .cv-desk { padding:12px 9px 10px }
+    .cv-top .pill svg { display:none }
+    .cv-top p + p, .cv-views button { font-size:12.5px }
+  }
+  /* On a phone the dates stand under the job. */
+  @media(max-width:760px) {
+    .cv { font-size:14px } .cv h1, .resume-sheet .cv h1 { font-size:22px } .cv h2, .resume-sheet .cv h2 { margin-top:11px; font-size:17px } .cv h3 { font-size:14.5px } .cv-sheet { padding:19px 17px 28px }
+    .cv-sheet::after { width:18px; height:36px; top:-13px }
+    .cv-sheet .cv h1 { font-size:clamp(23px,6.8vw,31px) }
+    .cv-sheet .cv button.wants { margin-top:0; font-size:14px; gap:1px 10px }
+    .cv-sheet .wants strong { max-width:100% }
+    .cv-sheet .reach { margin-top:6px; font-size:13.5px; column-gap:14px }
+    .cv-sheet .intro { margin-top:10px }
+    .cv-sheet .cv h2 { font-size:19px; margin:16px 0 2px }
+    .cv-sheet .cv h3 { font-size:15px }
+    .cv-sheet .dates { font-size:13.5px; padding:0 }
+    .cv-sheet .cv ul { margin-top:0; padding-left:14px }
+    .cv-sheet section[aria-label="Work"] article { padding-left:20px }
+    .cv-sheet section[aria-label="Work"] .tools { left:20px }
+    .cv-desk .work-example { margin-left:-14px; padding:14px }
+    .cv article { grid-template-columns:minmax(0,1fr) } .cv .dates { grid-area:auto } .cv .tools { right:0; gap:12px; overflow:auto hidden; scrollbar-width:none }
+  }
+
+  /* A finger needs 40px. Lines of text get a little more room, and buttons take a press around them. */
+  @media(max-width:760px), (pointer:coarse) {
+    .cv .line::after, .cv .line > *, .cv li .line::after, .cv li .line > * { padding-block:5px } .cv h1 .line::after, .cv h1 .line > * { padding-block:6px } .cv button.wants { min-height:40px; margin-top:0 }
+    .cv .more-parts .pill { height:40px } .cv h2 .add { width:42px; height:42px; margin-block:-3px } .cv-page footer div { gap:0 20px } .cv-page footer button, .resume-sheet .check { min-height:40px }
+    .cv article { padding-bottom:30px } .cv article:focus-within { z-index:1 } .cv .tools { bottom:-10px; align-items:start } .cv .tools button { min-height:40px; padding:2px 0 20px }
+    .cv .kept button { position:relative } .cv .kept button::after { content:""; position:absolute; inset:-8px }
+  }
+  @media(prefers-reduced-motion:reduce) { .cv *, .cv .kept p, .tag { transition:none !important; animation:none !important } }
+}

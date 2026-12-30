@@ -1,0 +1,85 @@
+@font-face{font-family:"Instrument Sans";src:url('/fonts/instrument-sans.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:"Young Serif";src:url('/fonts/young-serif.woff2') format('woff2');font-weight:400;font-display:swap}
+*{box-sizing:border-box}
+html{scrollbar-width:none}
+body{background:#fff;color:#000;font:16px/1.55 "Instrument Sans",system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
+header,main,footer{max-width:760px;width:calc(100% - 32px);margin:auto}
+header,nav,footer,.actions{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+header{justify-content:space-between;min-height:80px;padding:16px 0}
+header a{display:inline-flex}
+a{color:#000;font-weight:560;text-decoration-thickness:1.5px;text-underline-offset:4px}
+nav a:not(.action),footer a{color:#55555d;font-weight:440;text-decoration:none}
+a:hover{color:#000}
+:is(nav,footer) a:not(.action):hover{text-decoration:underline}
+a:focus-visible{outline:2.5px solid #000;outline-offset:3px;border-radius:6px}
+input,code{font:15px/1.6 monospace}
+.action{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:22px;background:#000;color:#fff;font-size:15px;text-decoration:none}
+.action:hover{color:#fff;background:#26262c}
+.action:focus-visible{border-radius:22px}
+main{margin:26px auto 60px}
+h1,h2,p{margin:0}
+h1{font:400 clamp(30px,5vw,42px)/1.12 "Young Serif",Georgia,serif;letter-spacing:-.018em;text-wrap:balance;margin:0 0 18px}
+h2{font:400 22px/1.25 "Young Serif",Georgia,serif;letter-spacing:-.018em;margin-top:34px}
+p{margin-top:10px;max-width:68ch}
+.byline{font-weight:640}
+.posting{white-space:pre-wrap;margin-top:18px}
+.actions{margin:28px 0}
+header,footer,.end,.pager{font-size:15px}
+footer{padding:0 0 40px}
+.end{padding:24px 0}
+.jobs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.jobs a{display:grid;grid-template-columns:1fr auto;gap:3px 18px;align-items:center;padding:16px 18px 17px;border-radius:24px;background:#43b0ff;font-weight:440;text-decoration:none}
+.jobs li:nth-child(5n+2) a{background:#ff9238}.jobs li:nth-child(5n+3) a{background:#ff82c6}.jobs li:nth-child(5n+4) a{background:#a48dff}.jobs li:nth-child(5n) a{background:#46dd86}
+.jobs strong{font:400 18px/1.2 "Young Serif",Georgia,serif;letter-spacing:-.018em}
+.jobs a:hover strong{text-decoration:underline}
+.jobs a:focus-visible{border-radius:24px}
+.jobs span{grid-column:1;font-size:15px;line-height:1.4}
+.jobs time{grid-column:2;grid-row:1/3;font-size:15px}
+.pager{justify-content:space-between;margin-top:24px}
+main>a:first-child{display:inline-block;margin-bottom:14px}
+p+.action{margin-top:20px}
+code{display:block;padding:16px;border-radius:16px;background:#f3f3f7;user-select:all;margin:14px 0}
+@media(max-width:480px){body{font-size:14.5px}h1{font-size:25px;margin-bottom:14px}h2{font-size:18px;margin-top:26px}main{margin-top:16px}.jobs strong{font-size:15.5px}.jobs a{padding:12px 14px 13px;border-radius:20px}.jobs :is(span,time),header,footer,.end,.pager{font-size:13.5px}header{flex-wrap:nowrap;min-height:56px;padding:12px 0;gap:8px}header nav{flex-wrap:nowrap;gap:12px}header img{width:112px;height:auto}header .action{min-height:36px;padding:0 14px;font-size:14px}header a{white-space:nowrap}.jobs a{display:block}.jobs :is(span,time){display:block;margin-top:4px}}
+
+/* The guide opens with the board’s résumé and job example. Keep the steps at reading width. */
+body:has(.how) :is(header,main,footer){max-width:1320px;width:calc(100% - 40px)}
+body:has(.how) header{padding:0}
+body:has(.how) header img{width:214px;height:auto}
+main:has(.how){margin-top:4px}
+.how-intro{display:grid;grid-template-columns:40% 54%;gap:6%;align-items:center;border-radius:30px;background:#a48dff;padding:44px clamp(30px,3.6vw,62px)}
+.how h1{font-size:clamp(38px,2.9vw,58px);line-height:1.04;letter-spacing:-.02em}
+.how-intro>div>p{max-width:25em;font-size:clamp(16.5px,.95vw,19px);line-height:1.42}
+.how .actions{margin:26px 0 0;gap:14px 18px}
+.how .action{min-height:50px;border-radius:25px;padding:0 25px;font-size:16.5px}
+.how figure{margin:0;font-size:15px;line-height:1.42}
+.how figcaption{width:min(88%,520px);padding:26px 32px 78px;background:#fff;border-radius:16px;rotate:-1.4deg}
+.how figcaption span{font:400 21px/1.2 "Young Serif",Georgia,serif;letter-spacing:-.018em}
+.how figcaption p{margin-top:16px}
+.how figure strong{display:block;margin-bottom:4px}
+.how figure>div{position:relative;width:min(84%,480px);margin:-56px 0 0 auto;padding:18px 20px;border-radius:22px;background:#43b0ff;box-shadow:0 16px 34px -20px #2a146080}
+.how mark{color:inherit;background:#46dd86;padding:1px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.how ol,.how>h2,.how>p{max-width:760px;margin-inline:auto}
+.how ol{list-style:none;padding:0}
+.how li,.how>h2,.how>p{position:relative;padding-left:52px}
+.how li{counter-increment:step}
+.how li::before{content:counter(step);position:absolute;left:0;top:-3px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#43b0ff;font:400 20px/1 "Young Serif",Georgia,serif}
+.how li:nth-child(2)::before{background:#46dd86}.how li:nth-child(3)::before{background:#ff9238}.how li:nth-child(4)::before{background:#a48dff}
+@media(min-width:1700px){body:has(.how) :is(header,main,footer){max-width:1652px}}
+@media(max-width:760px){
+  body:has(.how) :is(header,main,footer){width:calc(100% - 32px)}
+  body:has(.how) header{min-height:56px}
+  body:has(.how) header img{width:134px}
+  .how-intro{display:block;padding:24px 20px 14px;border-radius:24px}
+  .how h1{font-size:clamp(28px,8.3vw,34px);margin-bottom:10px}
+  .how-intro>div>p{font-size:15px}
+  .how .actions{margin-top:16px;font-size:14px}
+  .how .action{min-height:42px;padding:0 20px;font-size:15px}
+  .how figure{margin:24px 0 0;font-size:14px}
+  .how figcaption{width:100%;padding:18px 17px 78px}
+  .how figcaption span{font-size:18px}
+  .how figcaption p{margin-top:10px}
+  .how figure>div{width:auto;margin-inline:-8px;padding:14px 16px;border-radius:20px}
+  .how li,.how>h2,.how>p{padding-left:35px}
+  .how li::before{width:26px;height:26px;font-size:16px}
+}
+@media(max-width:370px){body:has(.how) header img{width:106px}.how .actions{column-gap:10px}.how .action{padding-inline:14px}}

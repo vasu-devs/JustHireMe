@@ -1,0 +1,162 @@
+{
+ "id": "h1-fresher",
+ "about": "Fresher with class X/XII marks, father's name, DOB and declaration under references; almost no experience",
+ "lang": "en",
+ "name": "Pooja Kumari",
+ "headline": "",
+ "email": "pooja.kumari07@example.net",
+ "phone": "+91 80000 23190",
+ "place": {
+  "city": "Patna",
+  "country": "India",
+  "printed": "Kankarbagh, Patna, Bihar - 800020",
+  "also": []
+ },
+ "links": [],
+ "summary": "To obtain a position in a reputed organisation where I can utilise my knowledge of accounts and computers and grow along with the company. I am a quick learner and can work in a team.",
+ "experience": [],
+ "education": [
+  {
+   "degree": "B.Com (Accounts Honours)",
+   "school": "Patliputra Commerce College",
+   "place": "Patna",
+   "start": "2023",
+   "end": "2026",
+   "note": "68.5%"
+  },
+  {
+   "degree": "Intermediate (Class XII), Commerce",
+   "school": "Bihar School Examination Board",
+   "place": "Patna",
+   "start": "2021",
+   "end": "2023",
+   "note": "Marks: 364/500"
+  },
+  {
+   "degree": "Matriculation (Class X)",
+   "school": "Bihar School Examination Board",
+   "place": "Patna",
+   "start": "2020",
+   "end": "2021",
+   "note": "71.2%"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "MS Word",
+    "MS Excel (VLOOKUP, Pivot Table)",
+    "Tally Prime",
+    "Internet & E-mail",
+    "Typing 35 wpm"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Hindi",
+   "level": "Read, Write, Speak"
+  },
+  {
+   "name": "English",
+   "level": "Read, Write"
+  },
+  {
+   "name": "Maithili",
+   "level": "Speak"
+  }
+ ],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Second prize, inter college rangoli competition",
+   "issuer": "Patliputra Commerce College",
+   "date": "2024"
+  },
+  {
+   "name": "DCA (Diploma in Computer Application) passed with A grade",
+   "issuer": "Sai Computer Centre",
+   "date": "2023"
+  }
+ ],
+ "volunteering": [],
+ "interests": [
+  "Drawing",
+  "Listening music",
+  "Teaching small children"
+ ],
+ "personal": [
+  [
+   "Father's Name",
+   "Shri Ramesh Prasad"
+  ],
+  [
+   "Date of Birth",
+   "07/02/2005"
+  ],
+  [
+   "Gender",
+   "Female"
+  ],
+  [
+   "Marital Status",
+   "Unmarried"
+  ],
+  [
+   "Nationality",
+   "Indian"
+  ]
+ ],
+ "references": "I hereby declare that all the information given above is true to the best of my knowledge and belief.",
+ "words": {
+  "summary": "Career Objective",
+  "education": "Educational Qualification",
+  "skills": "Computer Knowledge",
+  "languages": "Languages Known",
+  "personal": "Personal Profile",
+  "interests": "Hobbies",
+  "awards": "Achievements",
+  "references": "Declaration",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "education",
+  "skills",
+  "awards",
+  "interests",
+  "languages",
+  "personal",
+  "references"
+ ]
+}

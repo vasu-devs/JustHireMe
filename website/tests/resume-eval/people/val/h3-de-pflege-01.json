@@ -1,0 +1,232 @@
+{
+ "id": "h3-de-pflege-01",
+ "about": "German nurse Lebenslauf: promotions inside one clinic, overlapping side job, employer with full stops, personal data block, title with (komm.) and comma",
+ "lang": "de",
+ "name": "Katharina Wölfl-Brandt",
+ "headline": "Pflegefachfrau · Praxisanleiterin",
+ "email": "k.woelfl-brandt@example.org",
+ "phone": "+49 941 5550 3187",
+ "place": {
+  "city": "Regensburg",
+  "country": "Deutschland",
+  "printed": "93047 Regensburg",
+  "also": [
+   "Ratisbon"
+  ]
+ },
+ "links": [],
+ "summary": "Seit über 11 Jahren in der Akutpflege, davon die letzten Jahre mit Leitungsverantwortung auf einer internistischen Station. Ich leite gern Azubis an und kann auch in der Nachtschicht ruhig bleiben.",
+ "experience": [
+  {
+   "title": "Stationsleitung (komm.), Innere Medizin",
+   "employer": "Klinikum St. Veit gGmbH",
+   "place": "Regensburg",
+   "start": "2024-02",
+   "end": "present",
+   "bullets": [
+    "Dienstplanung für 27 Pflegekräfte, seit 2025 mit digitalem Wunschplan",
+    "Einführung der Übergabe am Bett: Dauer von 40 auf 25 Minuten gesenkt, Rückfragen im Spätdienst deutlich weniger",
+    "Ansprechpartnerin für Angehörige und Sozialdienst",
+    "Sturzprotokoll überarbeitet"
+   ]
+  },
+  {
+   "title": "Praxisanleiterin",
+   "employer": "Klinikum St. Veit gGmbH",
+   "place": "Regensburg",
+   "start": "2019-04",
+   "end": "2024-01",
+   "bullets": [
+    "Anleitung von bis zu 6 Auszubildenden pro Ausbildungsjahr, inklusive Vorbereitung auf die praktische Prüfung.",
+    "Lernzielkatalog für den Außeneinsatz neu geschrieben."
+   ]
+  },
+  {
+   "title": "Gesundheits- und Krankenpflegerin",
+   "employer": "Klinikum St. Veit gGmbH",
+   "place": "Regensburg",
+   "start": "2015-10",
+   "end": "2019-03",
+   "bullets": [
+    "Grund- und Behandlungspflege, Wundversorgung, Portversorgung",
+    "3-Schicht-System inkl. Wochenenden"
+   ]
+  },
+  {
+   "title": "Pflegekraft auf Minijob-Basis",
+   "employer": "Ambulanter Dienst Donau-Aue e.V.",
+   "place": "Neutraubling",
+   "start": "2017-06",
+   "end": "2020-03",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "Weiterbildung zur Praxisanleiterin (300 Std.)",
+   "school": "Bildungswerk Pflege Oberpfalz",
+   "place": "Regensburg",
+   "start": "2018-09",
+   "end": "2019-03",
+   "note": ""
+  },
+  {
+   "degree": "Ausbildung zur Gesundheits- und Krankenpflegerin",
+   "school": "Berufsfachschule für Krankenpflege St. Veit",
+   "place": "Regensburg",
+   "start": "2012-10",
+   "end": "2015-09",
+   "note": "Abschlussnote 1,7"
+  },
+  {
+   "degree": "Mittlere Reife",
+   "school": "Maria-Ward-Realschule am Weinberg",
+   "place": "Straubing",
+   "start": "2006",
+   "end": "2012",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "EDV",
+   "items": [
+    "ORBIS",
+    "MS Office (Word, Excel, Outlook)",
+    "Vivendi PEP"
+   ]
+  },
+  {
+   "label": "Fachlich",
+   "items": [
+    "Wundmanagement",
+    "Basale Stimulation",
+    "Kinaesthetics (Grundkurs, Aufbaukurs)",
+    "Reanimation/BLS"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Deutsch",
+   "level": "Muttersprache"
+  },
+  {
+   "name": "Englisch",
+   "level": "B1"
+  },
+  {
+   "name": "Tschechisch",
+   "level": "Grundkenntnisse"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Wundexpertin ICW",
+   "issuer": "Initiative Chronische Wunden",
+   "date": "2021"
+  },
+  {
+   "name": "Basic Life Support Refresher",
+   "issuer": "Klinikum St. Veit gGmbH",
+   "date": "2026-03"
+  }
+ ],
+ "awards": [],
+ "volunteering": [
+  {
+   "title": "Sanitätshelferin",
+   "employer": "Wasserwacht Ortsgruppe Sinzing",
+   "place": "Sinzing",
+   "start": "2010",
+   "end": "present",
+   "bullets": [
+    "Wachdienst am Badesee an ca. 8 Wochenenden im Sommer"
+   ]
+  }
+ ],
+ "interests": [
+  "Klettern",
+  "Gemüsegarten",
+  "Blasmusik (Klarinette)"
+ ],
+ "personal": [
+  [
+   "Geburtsdatum",
+   "07.11.1995"
+  ],
+  [
+   "Geburtsort",
+   "Straubing"
+  ],
+  [
+   "Staatsangehörigkeit",
+   "deutsch"
+  ],
+  [
+   "Familienstand",
+   "verheiratet, 1 Kind"
+  ],
+  [
+   "Führerschein",
+   "Klasse B"
+  ]
+ ],
+ "references": "",
+ "words": {
+  "experience": "Berufserfahrung",
+  "education": "Ausbildung & Weiterbildung",
+  "projects": "Projekte",
+  "skills": "Kenntnisse",
+  "languages": "Sprachen",
+  "certificates": "Fortbildungen",
+  "awards": "Auszeichnungen",
+  "volunteering": "Ehrenamt",
+  "interests": "Interessen",
+  "summary": "Über mich",
+  "contact": "Kontakt",
+  "personal": "Persönliche Daten",
+  "references": "Referenzen",
+  "present": "heute",
+  "months": [
+   "Jan",
+   "Feb",
+   "März",
+   "Apr",
+   "Mai",
+   "Juni",
+   "Juli",
+   "Aug",
+   "Sept",
+   "Okt",
+   "Nov",
+   "Dez"
+  ],
+  "monthsLong": [
+   "Januar",
+   "Februar",
+   "März",
+   "April",
+   "Mai",
+   "Juni",
+   "Juli",
+   "August",
+   "September",
+   "Oktober",
+   "November",
+   "Dezember"
+  ]
+ },
+ "order": [
+  "personal",
+  "summary",
+  "experience",
+  "education",
+  "certificates",
+  "skills",
+  "languages",
+  "volunteering",
+  "interests"
+ ]
+}

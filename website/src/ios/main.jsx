@@ -11,20 +11,14 @@ import {
   WifiHigh,
   XLogo,
 } from "@phosphor-icons/react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
-import Lenis from "lenis";
-import "lenis/dist/lenis.css";
 import "./ios.css";
-
-gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 // The iPhone beta waitlist page. Visual language is lifted from the iOS app
 // (ios/JustHireMe/NotebookDesign.swift + Theme.swift): pencil-outline cards,
 // crayon strokes, ruled paper, Instrument Serif / Instrument Sans, pastel tints.
 
 const WAITLIST_LIST = "ios";
+const SHOW_COUNT_FROM = 25; // below this a public count reads as empty, not as proof
 const REPO_URL = "https://github.com/vasu-devs/JustHireMe";
 const X_URL = "https://x.com/vasu_devs";
 const CONTACT_EMAIL = "pls@justhireme.ai";
@@ -98,17 +92,14 @@ const questions = [
 
 /* ---------- notebook primitives (mirroring NotebookDesign.swift) ---------- */
 
-// Same wobble as PencilOutline in SwiftUI, expressed in a 100x100 box. Very wide
-// shapes (the nav bar) need smaller side insets or the corners stretch apart.
-const PENCIL_PATHS = {
-  card: "M3 1.2 Q50 -0.6 97 1.6 Q100.6 50 99.2 96.4 Q50 100.8 2.4 99 Q-0.8 50 3 1.2 Z",
-  wide: "M0.7 4 Q50 -1.5 99.3 3 Q100.3 50 99.5 95 Q50 101.5 0.5 97 Q-0.3 50 0.7 4 Z",
-};
-
-function PencilOutline({ shape = "card" }) {
+function PencilOutline() {
+  // Same wobble as PencilOutline in SwiftUI, expressed in a 100x100 box.
   return (
     <svg className="pencil" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <path d={PENCIL_PATHS[shape]} vectorEffect="non-scaling-stroke" />
+      <path
+        d="M3 1.2 Q50 -0.6 97 1.6 Q100.6 50 99.2 96.4 Q50 100.8 2.4 99 Q-0.8 50 3 1.2 Z"
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }
@@ -219,30 +210,18 @@ function TrackerScreen() {
   );
 }
 
-function ScreenContent({ screen, eager = false }) {
-  return screen.tracker ? (
-    <div className="screen-fill" role="img" aria-label={screen.alt}><TrackerScreen /></div>
-  ) : (
-    <img src={screen.src} alt={screen.alt} width="603" height="1170" loading={eager ? "eager" : "lazy"} decoding="async" />
-  );
-}
-
-function PhoneFrame({ className = "", children }) {
+function Phone({ screen, className = "", eager = false }) {
   return (
     <figure className={`phone ${className}`}>
       <div className="phone-glass">
         <StatusBar />
-        <div className="phone-screen">{children}</div>
+        {screen.tracker ? (
+          <div role="img" aria-label={screen.alt}><TrackerScreen /></div>
+        ) : (
+          <img src={screen.src} alt={screen.alt} width="603" height="1170" loading={eager ? "eager" : "lazy"} decoding="async" />
+        )}
       </div>
     </figure>
-  );
-}
-
-function Phone({ screen, className = "", eager = false }) {
-  return (
-    <PhoneFrame className={className}>
-      <ScreenContent screen={screen} eager={eager} />
-    </PhoneFrame>
   );
 }
 
@@ -297,49 +276,8 @@ function WaitlistProvider({ children }) {
   return <WaitlistContext.Provider value={value}>{children}</WaitlistContext.Provider>;
 }
 
-// Live number of people on the iPhone waitlist (read from Supabase via /api/waitlist).
-// Counts up when it first loads and ticks up again the moment someone joins.
-function WaitlistCounter({ className = "" }) {
-  const { count } = React.useContext(WaitlistContext);
-  const [display, setDisplay] = React.useState(0);
-  const shown = React.useRef({ value: 0 });
-
-  React.useEffect(() => {
-    if (count == null) return undefined;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      shown.current.value = count;
-      setDisplay(count);
-      return undefined;
-    }
-    const tween = gsap.to(shown.current, {
-      value: count,
-      duration: Math.min(1.4, 0.5 + Math.abs(count - shown.current.value) * 0.02),
-      ease: "power2.out",
-      onUpdate: () => setDisplay(Math.round(shown.current.value)),
-    });
-    return () => tween.kill();
-  }, [count]);
-
-  if (count == null) return <div className={`waitlist-counter is-loading ${className}`} aria-hidden="true" />;
-  return (
-    <div className={`waitlist-counter ${className}`} aria-live="polite">
-      {count === 0 ? (
-        <span className="counter-label">Be the first on the waitlist</span>
-      ) : (
-        <>
-          <strong className="counter-num" aria-label={count.toLocaleString()}>
-            {display.toLocaleString()}
-            <CrayonStroke tint="lavender" width={90} className="counter-stroke" />
-          </strong>
-          <span className="counter-label">{count === 1 ? "person on the waitlist" : "people on the waitlist"}</span>
-        </>
-      )}
-    </div>
-  );
-}
-
 function WaitlistForm({ id, size = "large" }) {
-  const { joined, join } = React.useContext(WaitlistContext);
+  const { count, joined, join } = React.useContext(WaitlistContext);
   const [email, setEmail] = React.useState("");
   const [website, setWebsite] = React.useState("");
   const [error, setError] = React.useState("");
@@ -409,7 +347,10 @@ function WaitlistForm({ id, size = "large" }) {
       {error ? (
         <p className="form-error" id={errorId} role="alert">{error}</p>
       ) : (
-        <p className="form-note">One email when it opens. No newsletter.</p>
+        <p className="form-note">
+          {count != null && count >= SHOW_COUNT_FROM ? `${count.toLocaleString()} people are on the list. ` : ""}
+          One email when it opens. No newsletter.
+        </p>
       )}
     </form>
   );
@@ -417,64 +358,20 @@ function WaitlistForm({ id, size = "large" }) {
 
 /* ---------- sections ---------- */
 
-const navLinks = [
-  { id: "how", label: "How it works", tint: "lavender" },
-  { id: "auto", label: "Auto-apply", tint: "butter" },
-  { id: "plans", label: "Pricing", tint: "mint" },
-  { id: "faq", label: "FAQ", tint: "peach" },
-];
-
 function Header() {
-  const [active, setActive] = React.useState(null);
-  const [scrolled, setScrolled] = React.useState(false);
-
-  React.useEffect(() => {
-    // Lift the bar once the page top leaves the viewport (no scroll listeners).
-    const top = document.getElementById("top");
-    const lift = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
-    if (top) lift.observe(top);
-
-    // Underline the link for the section currently in the middle of the screen.
-    const sections = navLinks.map((link) => document.getElementById(link.id)).filter(Boolean);
-    const spy = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(entry.target.id);
-          else setActive((current) => (current === entry.target.id ? null : current));
-        });
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    sections.forEach((section) => spy.observe(section));
-    return () => { lift.disconnect(); spy.disconnect(); };
-  }, []);
-
   return (
-    <div className="nav-wrap">
-      <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
-        <a className="brand" href="#top" aria-label="JustHireMe for iPhone, back to top">
-          <img src="/ios/icon-64.png" alt="" width="34" height="34" />
-          <span className="brand-name">JustHireMe</span>
-          <span className="brand-tag">iPhone beta</span>
-        </a>
-        <nav className="header-nav" aria-label="Sections">
-          {navLinks.map((link) => (
-            <a key={link.id} href={`#${link.id}`} aria-current={active === link.id ? "location" : undefined}>
-              {link.label}
-              <CrayonStroke tint={link.tint} width={64} className="nav-stroke" />
-            </a>
-          ))}
-        </nav>
-        <div className="header-actions">
-          <a className="header-quiet" href="/">Desktop app <ArrowUpRight weight="bold" aria-hidden="true" /></a>
-          <a className="nb-button header-cta" href="#join">
-            <span>Join the beta</span>
-            <ArrowRight weight="bold" aria-hidden="true" />
-          </a>
-        </div>
-        <PencilOutline shape="wide" />
-      </header>
-    </div>
+    <header className="site-header">
+      <a className="brand" href="/ios/" aria-label="JustHireMe for iPhone">
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        <span>JustHireMe</span>
+      </a>
+      <nav className="header-nav" aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#plans">Pricing</a>
+        <a href="/desktop/" className="hide-sm">Desktop app</a>
+      </nav>
+      <a className="header-cta" href="#join">Join the beta</a>
+    </header>
   );
 }
 
@@ -491,7 +388,6 @@ function Hero() {
             Upload your resume once. JustHireMe finds roles that fit, tailors your resume and applies for you.
           </p>
           <WaitlistForm id="hero" />
-          <WaitlistCounter />
         </div>
       </NotebookCard>
       <div className="hero-phone">
@@ -503,11 +399,8 @@ function Hero() {
 
 function HowItWorks() {
   const [active, setActive] = React.useState(0);
-  const sectionRef = React.useRef(null);
   const stepRefs = React.useRef([]);
 
-  // Which step is in the middle of the screen: drives the card highlight, the
-  // "Sample data" note, and the screen swap when scrubbing is off (mobile, reduced motion).
   React.useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -521,58 +414,15 @@ function HowItWorks() {
     return () => observer.disconnect();
   }, []);
 
-  // Desktop: one phone whose screens change like an iOS navigation push, driven by
-  // the scroll position. Each step owns one unit of the timeline; around each
-  // boundary the next screen slides in from the right over the current one, which
-  // eases a little to the left underneath. Transforms only, so it stays on the GPU.
-  useGSAP(() => {
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 901px) and (prefers-reduced-motion: no-preference)", () => {
-      const stack = sectionRef.current.querySelector(".screen-stack");
-      const screens = gsap.utils.toArray(".screen-stack .screen", sectionRef.current);
-      stack.classList.add("is-scrubbed");
-      gsap.set(screens, { autoAlpha: 1, xPercent: 100 });
-      gsap.set(screens[0], { xPercent: 0 });
-
-      const timeline = gsap.timeline({
-        defaults: { ease: "power2.inOut", duration: 0.5 },
-        scrollTrigger: {
-          trigger: sectionRef.current.querySelector(".how-steps"),
-          start: "top center",
-          end: "bottom center",
-          scrub: 0.6,
-        },
-      });
-      screens.forEach((screen, index) => {
-        if (index === 0) return;
-        const at = index - 0.25;
-        timeline
-          .to(screen, { xPercent: 0 }, at)
-          .to(screens[index - 1], { xPercent: -28 }, at)
-          .to(screens[index - 1].querySelector(".screen-shade"), { opacity: 1 }, at);
-      });
-      timeline.set({}, {}, screens.length); // keep one timeline unit per step
-
-      return () => stack.classList.remove("is-scrubbed");
-    });
-  }, { scope: sectionRef });
-
   return (
-    <section className="how" id="how" aria-labelledby="how-title" ref={sectionRef}>
+    <section className="how" id="how" aria-labelledby="how-title">
       <h2 id="how-title" className="section-title">From a resume to applications, in five screens.</h2>
       <div className="how-grid">
         <div className="how-phone" aria-hidden="true">
-          <div className="phone-sticky">
-            <PhoneFrame>
-              <div className="screen-stack">
-                {steps.map((step, index) => (
-                  <div key={step.chapter} className={`screen ${index === active ? "is-active" : ""}`}>
-                    <ScreenContent screen={step.screen} eager={index < 2} />
-                    <span className="screen-shade" />
-                  </div>
-                ))}
-              </div>
-            </PhoneFrame>
+          <div className="phone-stack">
+            {steps.map((step, index) => (
+              <Phone key={step.chapter} screen={step.screen} className={index === active ? "is-active" : ""} />
+            ))}
             <p className="sample-note stack-note" data-visible={steps[active].screen.tracker ? "true" : "false"}>Sample data</p>
           </div>
         </div>
@@ -607,7 +457,7 @@ function AutoApply() {
     ["Daily limit", "Up to 2 a day"],
   ];
   return (
-    <section className="auto" id="auto" aria-labelledby="auto-title">
+    <section className="auto" aria-labelledby="auto-title">
       <div className="auto-copy">
         <h2 id="auto-title" className="section-title">Or let it apply while you get on with your day.</h2>
         <p>
@@ -663,7 +513,7 @@ function Plans() {
 
 function Questions() {
   return (
-    <section className="faq" id="faq" aria-labelledby="faq-title">
+    <section className="faq" aria-labelledby="faq-title">
       <NotebookCard ruled className="faq-sheet">
         <h2 id="faq-title" className="section-title">Questions</h2>
         {questions.map((item) => (
@@ -687,7 +537,6 @@ function FinalCall() {
         <h2 id="final-title">Be one of the first to use it.</h2>
         <p>Leave your email and we'll send your invite when the beta opens.</p>
         <WaitlistForm id="final" size="compact" />
-        <WaitlistCounter className="is-compact" />
       </NotebookCard>
     </section>
   );
@@ -698,7 +547,7 @@ function Footer() {
     <footer className="site-footer">
       <span>JustHireMe</span>
       <nav aria-label="Footer">
-        <a href="/">Desktop app</a>
+        <a href="/desktop/">Desktop app</a>
         <a href={REPO_URL}><GithubLogo aria-hidden="true" /> GitHub</a>
         <a href={X_URL}><XLogo aria-hidden="true" /> @vasu_devs</a>
         <a href="/legal/privacy-policy.html">Privacy</a>
@@ -708,46 +557,9 @@ function Footer() {
   );
 }
 
-// Smooth, inertial wheel scrolling (touch keeps native scrolling). Lenis runs on
-// GSAP's ticker so ScrollTrigger reads the same scroll position every frame.
-const NAV_CLEARANCE = 100; // floating nav height + breathing room; matches scroll-padding-top
-
-function useSmoothScroll() {
-  React.useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
-    lenis.on("scroll", ScrollTrigger.update);
-    const tick = (time) => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-
-    // In-page links: glide to an exact pixel target that clears the floating nav.
-    const onClick = (event) => {
-      const link = event.target.closest('a[href^="#"]');
-      if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
-      const id = link.getAttribute("href").slice(1);
-      const target = id ? document.getElementById(id) : null;
-      if (!target) return;
-      event.preventDefault();
-      const y = id === "top" ? 0 : target.getBoundingClientRect().top + window.scrollY - NAV_CLEARANCE;
-      lenis.scrollTo(Math.max(0, y), { duration: 1.1 });
-      history.replaceState(null, "", `#${id}`);
-    };
-    document.addEventListener("click", onClick);
-
-    return () => {
-      document.removeEventListener("click", onClick);
-      gsap.ticker.remove(tick);
-      lenis.destroy();
-    };
-  }, []);
-}
-
 function App() {
-  useSmoothScroll();
   return (
     <WaitlistProvider>
-      <span id="top" className="top-sentinel" aria-hidden="true" />
       <Header />
       <main>
         <Hero />

@@ -54,6 +54,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import run_scrape  # noqa: E402  # sibling script, for resolve_db()
 import shortlist  # noqa: E402  # sibling script, for filtered_ranked_leads()
+from core.draft_folders import find_draft_folder, folder_suffix  # noqa: E402
 from core.logging import get_logger  # noqa: E402
 from data.sqlite.events import record_event  # noqa: E402
 from data.sqlite.leads import get_all_leads, update_lead_status  # noqa: E402
@@ -79,8 +80,7 @@ _LLM_SYSTEM = (
 def _slug(lead: dict) -> str:
     base = f"{lead.get('company', '')}-{lead.get('title', '')}"
     slug = re.sub(r"[^a-zA-Z0-9]+", "-", base).strip("-").lower()[:50]
-    job_id = str(lead.get("job_id", ""))[:8]
-    return f"{slug or 'role'}-{job_id}"
+    return f"{slug or 'role'}-{folder_suffix(lead.get('job_id'))}"
 
 
 def _project_sentence(project: dict) -> str:
@@ -177,7 +177,7 @@ def generate_draft(profile: dict, lead: dict, out_dir: Path, db_path: str | None
     llm_result = _llm_draft(profile, lead, projects)
     draft = llm_result or det
 
-    folder = out_dir / _slug(lead)
+    folder = find_draft_folder(lead.get("job_id"), out_dir) or out_dir / _slug(lead)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "resume_summary.md").write_text(
         f"# Tailored resume summary -- {lead.get('title', '')} @ {lead.get('company', '')}\n\n"

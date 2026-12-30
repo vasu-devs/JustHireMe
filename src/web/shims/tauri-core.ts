@@ -11,6 +11,10 @@
  * vite.web.config.ts's alias table).
  */
 export async function invoke<T = unknown>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  if (cmd === "open_web_url" && typeof args?.url === "string") {
+    window.open(args.url, "_blank", "noopener,noreferrer");
+    return undefined as T;
+  }
   if (cmd === "notify_high_score_lead") {
     // Real behavior, not a stub: the browser Notification API is the direct
     // web equivalent of the desktop OS notification useLeads.ts asks for.

@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 export function json(body, status = 200) {
   return { body, status };
@@ -26,89 +26,33 @@ export function countersWritable() {
   return process.env.COUNTER_WRITES_ENABLED !== "false";
 }
 
-export function redisConfigured() {
-  return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+// Only a page on this site may use its forms.
+export function fromThisSite({ headers }) {
+  const local = process.env.NODE_ENV !== "production" && headers.origin === "http://" + headers.host;
+  return headers["sec-fetch-site"] !== "cross-site" && (!headers.origin || local || headers.origin === "https://" + headers.host);
 }
 
-export async function redis(command) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+const hashed = value => createHmac("sha256", process.env.COUNTER_HASH_SALT || process.env.DATABASE_URL || "justhireme-public-counter")
+  .update(value).digest("base64url");
 
-  if (!url || !token) {
-    return null;
-  }
-
-  const response = await fetch(`${url}/pipeline`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify([command]),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Redis request failed with ${response.status}`);
-  }
-
-  const [payload] = await response.json();
-  if (payload?.error) {
-    throw new Error(payload.error);
-  }
-  return payload?.result;
+// Who is asking, for hourly limits. The address itself is never stored.
+export function caller({ headers, socket }) {
+  return hashed((headers["x-vercel-forwarded-for"] || headers["x-forwarded-for"] || socket?.remoteAddress || "unknown").split(",")[0].trim());
 }
 
-export async function redisPipeline(commands) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  if (!url || !token) {
-    return null;
-  }
-
-  const response = await fetch(`${url}/pipeline`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(commands),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Redis request failed with ${response.status}`);
-  }
-
-  const payload = await response.json();
-  const error = payload.find((item) => item?.error);
-  if (error) {
-    throw new Error(error.error);
-  }
-  return payload.map((item) => item?.result);
-}
-
-export async function redisScript(script, keys = [], args = []) {
-  return redis(["EVAL", script, keys.length, ...keys, ...args]);
+// True until server/carryover.js has brought over the old store's counts. A total
+// would look as if it had started from nothing, so none is given. Goes with it.
+export async function awaitingOldCounts(store) {
+  return Boolean(process.env.UPSTASH_REDIS_REST_URL) && !(await store.call("totals", { names: ["carried-over"] }))["carried-over"];
 }
 
 export function cleanId(value) {
   return String(value || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
 }
 
-export function hashVisitorId(value) {
-  const id = cleanId(value);
-  if (!id) return "";
-  const salt = process.env.COUNTER_HASH_SALT || process.env.UPSTASH_REDIS_REST_TOKEN || "justhireme-public-counter";
-  if (salt) {
-    return createHmac("sha256", salt).update(id).digest("base64url").slice(0, 48);
-  }
-  return createHash("sha256").update(id).digest("base64url").slice(0, 48);
-}
-
 export function visitorKey(prefix, visitorId, scope = "") {
-  const hashed = hashVisitorId(visitorId);
-  if (!hashed) return "";
-  return `${prefix}${scope ? `${scope}:` : ""}${hashed}`;
+  const id = cleanId(visitorId);
+  return id && `${prefix}${scope ? `${scope}:` : ""}${hashed(id)}`;
 }
 
 export function createMemoryCache(ttlMs) {

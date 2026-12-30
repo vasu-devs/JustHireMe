@@ -1,0 +1,195 @@
+{
+ "id": "h2-us-nurse-01",
+ "about": "US ICU nurse: licences and certifications with numbers, two jobs overlapping, 9 bullets on one job and none on another",
+ "lang": "en",
+ "name": "Danielle Okafor",
+ "headline": "Registered Nurse, BSN, CCRN",
+ "email": "dokafor.rn@example.com",
+ "phone": "(614) 555-0172",
+ "place": {
+  "city": "Columbus",
+  "country": "United States",
+  "printed": "Columbus, OH 43214",
+  "also": []
+ },
+ "links": [],
+ "summary": "ICU nurse with 9 years at the bedside, the last four mostly nights in a 24-bed medical ICU. Comfortable with CRRT, vented patients and hard family conversations. Looking for a day or rotating charge role.",
+ "experience": [
+  {
+   "title": "Charge Nurse, Medical ICU",
+   "employer": "St. Brendan's Medical Center",
+   "place": "Columbus",
+   "start": "2022-10",
+   "end": "present",
+   "bullets": [
+    "Charge for 12 nurses on nights, 3-4 shifts a month as acting house resource",
+    "Precepted 11 new grads; 10 still on the unit",
+    "Co-led CAUTI bundle: 7 infections in 2023 down to 2 in 2025",
+    "Super-user for Epic upgrade (Feb 2024)",
+    "CRRT, arterial lines, titration of vasoactive drips",
+    "Rapid response team, roughly 2 calls per shift",
+    "Rewrote the handoff sheet: one page, ordered by body system, now used by both ICUs",
+    "Unit council secretary",
+    "Float to CVICU as needed"
+   ]
+  },
+  {
+   "title": "PRN Hospice Nurse",
+   "employer": "Hope & Harbor Hospice",
+   "place": "Westerville",
+   "start": "2023-04",
+   "end": "2025-01",
+   "bullets": [
+    "Weekend admissions and symptom-management visits across a 40 mile radius."
+   ]
+  },
+  {
+   "title": "Staff RN - Med/Surg Telemetry",
+   "employer": "Riverbend Regional Hospital",
+   "place": "Dayton",
+   "start": "2017-07",
+   "end": "2022-09",
+   "bullets": [
+    "1:5 to 1:6 ratios; on the COVID unit from March 2020 to June 2021.",
+    "Falls committee member.",
+    "Trained float staff on the new tele monitors."
+   ]
+  },
+  {
+   "title": "Patient Care Technician",
+   "employer": "Riverbend Regional Hospital",
+   "place": "Dayton",
+   "start": "2015-05",
+   "end": "2017-06",
+   "bullets": []
+  }
+ ],
+ "education": [
+  {
+   "degree": "Bachelor of Science in Nursing",
+   "school": "Wright State University",
+   "place": "Dayton",
+   "start": "2013",
+   "end": "2017",
+   "note": "Magna cum laude"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Hemodynamic monitoring",
+    "CRRT (Prismaflex)",
+    "Ventilator management",
+    "Wound care",
+    "Epic",
+    "Pyxis",
+    "IV insertion (incl. ultrasound-guided)"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [
+  {
+   "name": "Registered Nurse, multistate compact license #RN.000000-XT",
+   "issuer": "Ohio Board of Nursing",
+   "date": "2017"
+  },
+  {
+   "name": "CCRN (Adult)",
+   "issuer": "AACN",
+   "date": "2021-03"
+  },
+  {
+   "name": "ACLS",
+   "issuer": "American Heart Association",
+   "date": "2025-08"
+  },
+  {
+   "name": "BLS",
+   "issuer": "American Heart Association",
+   "date": "2025-08"
+  },
+  {
+   "name": "TNCC",
+   "issuer": "Emergency Nurses Association",
+   "date": "2023"
+  }
+ ],
+ "awards": [
+  {
+   "name": "DAISY Award nomination",
+   "issuer": "St. Brendan's Medical Center",
+   "date": "2024"
+  }
+ ],
+ "volunteering": [
+  {
+   "title": "Volunteer Nurse",
+   "employer": "Linden Free Clinic",
+   "place": "Columbus",
+   "start": "2024",
+   "end": "present",
+   "bullets": [
+    "Blood pressure and A1c screenings, second Saturdays"
+   ]
+  }
+ ],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "experience": "Clinical Experience",
+  "education": "Education",
+  "projects": "Projects",
+  "skills": "Clinical Skills",
+  "languages": "Languages",
+  "certificates": "Licensure & Certifications",
+  "awards": "Honors",
+  "volunteering": "Community Service",
+  "interests": "Interests",
+  "summary": "Professional Summary",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "References",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "certificates",
+  "experience",
+  "education",
+  "skills",
+  "volunteering",
+  "awards"
+ ]
+}
