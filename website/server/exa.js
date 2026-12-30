@@ -46,16 +46,22 @@ function groupResults(results) {
     if (!key || !/^[a-z0-9][a-z0-9_-]{0,70}$/i.test(key.slug) || key.id.length > 36) continue;
     const id = boardId(key);
     if (known.has(id)) continue;
-    if (!leads.has(id)) leads.set(id, {provider:key.provider, slug:key.slug, ids:new Set()});
-    leads.get(id).ids.add(key.id);
+    const lead = leads.get(id) || {provider:key.provider, slug:key.slug, apiSlug:key.slug, ids:new Set()};
+    // A lowercase search alias can precede the spelling required by Lever's API.
+    // Use the first observed mixed-case path and keep one request per board.
+    if (key.provider === "lever" && lead.apiSlug === key.slug) {
+      lead.apiSlug = new URL(url).pathname.split("/")[1];
+    }
+    lead.ids.add(key.id);
+    leads.set(id, lead);
   }
   return [...leads.values()];
 }
 
-async function confirm({provider,slug,ids}, now, signal) {
+async function confirm({provider,slug,apiSlug,ids}, now, signal) {
   // Build the endpoint from an allowlisted platform and slug. Even a valid
   // search hit could be stale, so require that exact opening on the board.
-  const source = sourceFor(provider, slug, slug);
+  const source = sourceFor(provider, apiSlug, slug);
   const data = await json(source.url, {signal:AbortSignal.any([signal, AbortSignal.timeout(4000)])}, 4_000_000);
   const rows = provider === "lever" ? data : data.jobs;
   for (const row of rows) {

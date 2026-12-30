@@ -85,6 +85,29 @@ test("host lookalikes, redirects, credentials, paths and malformed results canno
   assert.equal(request.mock.callCount(),1);
 });
 
+test("a mixed-case Lever lead keeps its API path and deduplicates by canonical board identity", async t => {
+  const id = "12345678-1234-1234-1234-123456789abc";
+  const lever = `https://jobs.lever.co/NewEmployer/${id}`;
+  const lowercase = lever.replace("NewEmployer", "newemployer");
+  const endpoint = "https://api.lever.co/v0/postings/NewEmployer?mode=json";
+  const decoyId = "12345678-1234-1234-1234-123456789abd";
+  const found = { id, hostedUrl:lever, text:"Writer", descriptionPlain:"Write articles.", createdAt:now-day };
+  const orders = [[lowercase, `${lever}?source=tracker`], [lever, lowercase]];
+  const request = t.mock.method(globalThis, "fetch", async url => {
+    if (url === search) return searchResponse([`https://jobs.lever.co/WAYGround/${id}`, ...orders.shift()]);
+    if (url !== endpoint) return Response.json({}, { status:404 });
+    return Response.json([{ ...found, id:decoyId, hostedUrl:lever.replace(id,decoyId) }, found]);
+  });
+  for (const first of ["lowercase", "mixed case"]) {
+    assert.deepEqual(await discoverExa(now,key), {
+      state:"complete", checked:1, unavailable:0, review:[{
+        provider:"lever", slug:"newemployer", review:true, source:"exa", url:lever, path:"jobs.lever.co/newemployer",
+      }],
+    }, `${first} result first`);
+  }
+  assert.deepEqual(request.mock.calls.map(({ arguments: [url] }) => url), [search, endpoint, search, endpoint]);
+});
+
 test("limits and board outages leave other verified leads available", async t => {
   const uuid = "12345678-1234-1234-1234-123456789abc";
   const lever = "https://jobs.lever.co/mock-role/"+uuid;

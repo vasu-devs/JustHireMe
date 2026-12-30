@@ -34,7 +34,11 @@ const boards = {
     // Hiring in India, added 26 December 2026
     opengov:"OpenGov", sophos:"Sophos", tekion:"Tekion", certifyos:"CertifyOS", uipath:"UiPath", span:"SPAN", g2:"G2", ddn:"DDN", cognition:"Cognition",
     qlub:"qlub", "3y-health":"3Y Health", diagrid:"Diagrid", "bidgely-inc":"Bidgely", nivoda:"Nivoda", niural:"Niural", coderabbit:"CodeRabbit",
-    "liveramp-inc":"LiveRamp", beyondsoft:"Beyondsoft", "interview-kickstart":"Interview Kickstart", junipersquare:"Juniper Square" },
+    "liveramp-inc":"LiveRamp", beyondsoft:"Beyondsoft", "interview-kickstart":"Interview Kickstart", junipersquare:"Juniper Square",
+    // Verified in December 2026 (see EMPLOYER_COVERAGE.md).
+    airbound:"Airbound", bolna:"Bolna", certa:"Certa", exa:"Exa", freehand:"Freehand", glomo:"Glomopay", handshake:"Handshake", humanarchive:"Human Archive",
+    "level-ai":"Level AI", newtonx:"NewtonX", pebl:"Pebl", riveron:"Riveron",
+    alembic:"Alembic", antares:"Antares", plane:"Plane", "reo-dev":"Reo.Dev", sent:"Sent" },
   greenhouse: { purestorage:"Everpure", graphcore:"Graphcore", sigmoid:"Sigmoid", okx:"OKX", taketwo:"Take-Two", autotrader:"Auto Trader",
     tcs:"Thornbury Community Services", acumen:"Acumen", oneacrefund:"One Acre Fund", axios:"Axios", jumia:"Jumia", doordashusa:"DoorDash",
     twistbioscience:"Twist Bioscience", chargepoint:"ChargePoint", seatgeek:"SeatGeek", coalition:"Coalition",
@@ -92,7 +96,9 @@ const boards = {
     zinnov:"Zinnov", truveta:"Truveta", zyngacareers:"Zynga", taboola:"Taboola", teachforall:"Teach For All", plume:"Plume", dragos:"Dragos",
     astspacemobile:"AST SpaceMobile", prodigal:"Prodigal", aidashinc:"AiDASH", logicmonitor:"LogicMonitor", jamf:"Jamf",
     towerresearchcapital:"Tower Research Capital", yugabyte:"YugabyteDB", boomilp:"Boomi", suki:"Suki", modulrfinance:"Modulr", rtbhouse:"RTB House",
-    convera:"Convera", inizio:"Inizio", neweratech:"New Era Technology" },
+    convera:"Convera", inizio:"Inizio", neweratech:"New Era Technology",
+    missionhealthcare:"Mission Healthcare", singlestore:"SingleStore",
+    mechanicallicensingcollective:"The MLC", meltplan:"MeltPlan", topsort:"Topsort", xometry:"Xometry" },
   lever: { dozee:"Dozee", zopa:"Zopa", loadsmart:"Loadsmart", merklescience: "Merkle Science", wealthfront: "Wealthfront", paytm: "Paytm",
     hevodata: "Hevo Data", porter: "Porter", netomi: "Netomi", zeta: "Zeta", mindtickle: "Mindtickle",
     portcast: "Portcast", drivetrain: "Drivetrain", mactores: "Mactores",
@@ -104,7 +110,8 @@ const boards = {
     thinkahead:"AHEAD", gohighlevel:"HighLevel", jumpcloud:"JumpCloud", entrata:"Entrata", wmg:"Warner Music Group", pditechnologies:"PDI Technologies",
     aeratechnology:"Aera Technology", bpmcpa:"BPM", vendavo:"Vendavo", egen:"Egen", perforce:"Perforce", floqast:"FloQast", shyftlabs:"ShyftLabs",
     protolabs:"Protolabs", achievers:"Achievers", everbridge:"Everbridge", uei:"Universal Electronics", z1tech:"Z1 Tech", fireworkhq:"Firework",
-    parallelwireless:"Parallel Wireless", turvo:"Turvo", modeln:"Model N" },
+    parallelwireless:"Parallel Wireless", turvo:"Turvo", modeln:"Model N",
+    "cargo-partner":"cargo-partner", Sprinto:"Sprinto", Wayground:"Wayground" },
   workday: {postman:"Postman"},
   recruitee: { bunq:"bunq", channable:"Channable" },
 };
@@ -126,7 +133,9 @@ export function sourceFor(provider, slug, company) {
     recruitee: "https://" + slug + ".recruitee.com/api/offers/",
   }[provider];
   if (typeof url !== "string") throw Error("Unsupported provider");
-  return { provider, slug, company, url, ...(busiest.has(slug) ? { windowDays:busy } : {}), ...(homes[slug] ? { home:homes[slug] } : {}) };
+  // Lever's API path is case-sensitive. Posting links and catalog keys use lowercase IDs.
+  const key = provider === "lever" ? slug.toLowerCase() : slug;
+  return { provider, slug:key, company, url, ...(busiest.has(key) ? { windowDays:busy } : {}), ...(homes[key] ? { home:homes[key] } : {}) };
 }
 
 export const sources = Object.entries(boards).flatMap(([provider, employers]) =>
