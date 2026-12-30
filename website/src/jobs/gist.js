@@ -2,7 +2,7 @@
 // posting, or from the match with a résumé. What can't be read is left out.
 import { saysAction } from "./entries.js";
 import { asks } from "./fit.js";
-import { homeCountry, placeName, placeSummary, readPlaces } from "./places.js";
+import { homeCountry, knownPlace, placeName, placeSummary, readPlaces, sameName } from "./places.js";
 import { compactPay, payLabel } from "./pay.js";
 import { called } from "./titles.js";
 
@@ -44,13 +44,27 @@ export function howMany(openings) {
   return openings.length + (distinct(openings) === openings.length ? " places" : " openings");
 }
 
+// A residence list belongs to one opening. Count its cities independently of other openings on the tile.
+export function restrictedIndiaLabel(areas, requested) {
+  const names = areas.split("; ");
+  if (names.length < 2) return;
+  const eligible = names.filter(name => requested.some(place => place.country === "in" && sameName(name, place.city || place.area)));
+  const places = names.map(knownPlace), [one, many] = places.every(place => place?.city) ? ["city", "cities"] :
+    places.every(place => place?.area) ? ["state", "states"] : ["location", "locations"];
+  return eligible.length === 1 ? eligible[0] + " +" + (names.length - 1) + " " + (names.length === 2 ? one : many) : names.length + " Indian " + many;
+}
+
 // "Remote", "in the US", "5+ years"
-export function terms({ job, openings }) {
-  const how = known(job.workplace), home = homeCountry(), two = placeSummary(job.location, 2, home), more = /^(.*) \+(\d+)$/.exec(two);
+function openingPlace({ job, openings }) {
+  const home = homeCountry(), two = placeSummary(job.location, 2, home), more = /^(.*) \+(\d+)$/.exec(two);
   // "San Francisco, New York, US" is two cities in one country.
   const first = more ? placeSummary(job.location, 1, home).replace(/ \+\d+$/, "") : two.replace(" · ", " or ").replace(/^([^,]+?), ((?!.* or )[^,]+, [^,]+)$/, "$1 or $2");
   const others = Math.max(0, distinct(openings) - (more ? 1 : distinct([job])));
-  const place = first && first.split(" or ").map(name => the[name] || name).join(" or ") + (others ? " and " + others + (others > 1 ? " more places" : " more place") : "");
+  return first && first.split(" or ").map(name => the[name] || name).join(" or ") + (others ? " and " + others + (others > 1 ? " more places" : " more place") : "");
+}
+
+export function terms(role) {
+  const { job } = role, how = known(job.workplace), place = job.remoteLocationLabel || openingPlace(role);
   const years = (job.fit || read(job))?.requirement?.minimum;
   return { how, place:how && place ? "in " + place : place, extra:[known(job.commitment) !== "Full-time" && known(job.commitment), years > 0 && years + "+ years"].filter(Boolean).join(", ") };
 }
@@ -81,9 +95,10 @@ export function reasonFor(fit, wanted = []) {
 // `have` and `want` with a résumé, `want` alone without one.
 export function gist(job, profile) {
   if (job.fit) {
-    const { proof, listed, missing, gaps, concerns, hurdles } = job.fit, either = new Set(missing.flatMap(name => name.split(" or ")));
+    const { proof, listed, missing, gaps, concerns, hurdles, scopedYears } = job.fit, either = new Set(missing.flatMap(name => name.split(" or ")));
+    const preferences = scopedYears ? { ...profile, years:undefined } : profile;
     return { have:once([...proof.map(item => item.skill), ...listed]), want:once([...missing, ...gaps.filter(name => !either.has(name))]),
-      proof:new Map(proof.map(item => [item.skill, item.line])), watch:[...concerns.map(concern => said(concern, profile)).filter(Boolean), ...hurdles] };
+      proof:new Map(proof.map(item => [item.skill, item.line])), watch:[...concerns.map(concern => said(concern, preferences)).filter(Boolean), ...hurdles] };
   }
   const posting = read(job);
   if (!posting) return { have:[], want:[], watch:[] };

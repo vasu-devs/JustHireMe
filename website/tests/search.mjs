@@ -69,7 +69,7 @@ test("the place in a search is told apart from the role", () => {
   // What follows a town belongs to it, so it isn't looked for as a word.
   for (const [typed, place, others] of [["engineer austin, tx", "Austin", "engineer"], ["engineer austin tx remote", "Austin", "engineer remote"],
     ["engineer new york, ny", "New York", "engineer"], ["engineer in austin texas", "Austin", "engineer in"], ["nurse london, uk", "London", "nurse"],
-    ["nurse  london   united kingdom", "London", "nurse"], ["chef birmingham, al", "Birmingham, AL", "chef"], ["analyst london or paris", "London", "analyst or paris"],
+    ["nurse  london   united kingdom", "London", "nurse"], ["chef birmingham, al", "Birmingham, AL", "chef"], ["analyst london or paris", "London or Paris", "analyst"],
     ["designer remote us", "United States", "designer remote"], ["jobs in the us", "United States", "jobs in the"], ["us remote jobs", "United States", "remote jobs"],
     // The letters of a place inside another word stay where they are, and a job's initials are not a state.
     ["customer success us", "United States", "customer success"], ["trust and safety us", "United States", "trust and safety"], ["parisian baker paris", "Paris", "parisian baker"],
@@ -80,4 +80,34 @@ test("the place in a search is told apart from the role", () => {
     assert.equal(asked.others.trim().replace(/\s+/g, " "), others, typed);
   }
   for (const typed of ["us gaap accountant", "austin", "jobs near me", "work with us", "austin hr", "help us"]) assert.equal(placeAsked(typed).place, undefined, typed);
+});
+
+test("only complete, confidently named place alternatives become a location filter", () => {
+  for (const [typed, place, others] of [
+    ["software engineer in Bangalore or Hyderabad", "Bengaluru or Hyderabad", "software engineer in"],
+    ["software engineer in Bangalore or Austin", "Bengaluru or Austin", "software engineer in"],
+    ["software engineer in Austin or Bangalore", "Austin or Bengaluru", "software engineer in"],
+    ["software engineer remote from India or US 2 years", "India or United States", "software engineer remote from 2 years"],
+    ["software engineer remote from US or India 2 years", "United States or India", "software engineer remote from 2 years"],
+    ["software engineer remote from India or US with React", "India or United States", "software engineer remote from with React"],
+    ["engineer in London or Reading", "London or Reading", "engineer in"],
+    ["engineer in Reading or London", "Reading or London", "engineer in"],
+    ["Python jobs remote from NYC OR SF with 2 years", "New York or San Francisco", "Python jobs remote from with 2 years"],
+    ["React in Portland, OR or Seattle or London, UK", "Portland or Seattle or London", "React in"],
+    ["Python in New York or in the UK", "New York or UK", "Python in"],
+    ["React in Portland, OR", "Portland", "React in"],
+    ["React in Portland, OR with 2 years", "Portland", "React in with 2 years"],
+    ["analyst in London or remote", "London", "analyst in or remote"],
+    ["engineer or manager in London", "London", "engineer or manager in"],
+    ["Java OR Python in Bangalore", "Bengaluru", "Java OR Python in"],
+    ["engineer in Bengaluru or", "Bengaluru", "engineer in or"],
+    ["engineer in Bengaluru OR Hyderabad OR", "Bengaluru", "engineer in OR Hyderabad OR"],
+    ["engineer in Bengaluru or Python", "Bengaluru", "engineer in or Python"],
+    ["engineer in Bengaluru or mobile", "Bengaluru", "engineer in or mobile"],
+    ["engineer in Bengaluru or can work remotely", "Bengaluru", "engineer in or can work remotely"],
+    ["engineer in Bengaluru or us based in London", "Bengaluru", "engineer in or us based in London"],
+    ["engineer in Bengaluru or ARE hiring", "Bengaluru", "engineer in or ARE hiring"],
+    ["engineer London or us", "London", "engineer or us"],
+  ]) assert.deepEqual(placeAsked(typed), { place, others }, typed);
+  for (const typed of ["product designer OR researcher", "OR nurse"]) assert.deepEqual(placeAsked(typed), { others:typed }, typed);
 });

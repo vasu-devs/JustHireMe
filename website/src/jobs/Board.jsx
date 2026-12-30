@@ -4,6 +4,7 @@ import { gist, headline, listing, reach, read, terms } from "./gist.js";
 import { usePay } from "./Pay.jsx";
 import { Icon } from "./Icon.jsx";
 import { applyNote } from "./addon.js";
+import { remoteWorkPlace } from "./intent.js";
 
 const making = { duration:380, easing:"cubic-bezier(.16,.84,.24,1)" };
 const tall = 84, gap = 10, least = 282, spare = 6;
@@ -30,7 +31,10 @@ function PayLabel({ job, pay, detail }) {
   </>;
 }
 export function Where({ role }) {
-  const { how, place, extra } = terms(role);
+  const check = role.job.guidance?.find(reason => reason.label === "Check remote location");
+  if (check) return <b>{check.label}</b>;
+  const location = role.job.searchLocation === "global" ? "Worldwide" : !role.job.remoteLocationLabel && role.job.searchLocation && remoteWorkPlace(role.job);
+  const { how, place, extra } = terms(location ? { ...role, job:{ ...role.job, location } } : role);
   return <>{how && <b>{how}</b>}{how && place && " "}{place}{(how || place) && extra && ", "}{extra}</>;
 }
 export const Apply = ({ job, applied, children }) => <a className="pill black" href={job.url} target="_blank" rel="noopener noreferrer"

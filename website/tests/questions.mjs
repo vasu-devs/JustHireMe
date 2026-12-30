@@ -11,6 +11,7 @@ test("questions retain keywords, cities and zero years through a saved search", 
     ["Remote from Bangalore?", "Bengaluru", null, ""],
     ["Remote jobs in London?", "London", null, ""],
     ["Remote Python jobs from Kochi with 4 years of experience?", "Kochi", 4, "Python"],
+    ["Remote Python jobs from Bangalore or Hyderabad with 4 years of experience?", "Bengaluru or Hyderabad", 4, "Python"],
     ["0 years of experience", "", 0, ""],
     ["Which roles fit my years of experience?", "", 4, ""],
     ["remote with 2.5 yrs", "Anywhere", 2.5, ""],
@@ -24,6 +25,10 @@ test("questions retain keywords, cities and zero years through a saved search", 
   assert.equal(parseQuestion("Remote but not in India"),null);
   assert.equal(parseQuestion("Who is hiring?"),null);
   assert.equal(parseQuestion("300 years"),null);
+  assert.equal(parseQuestion("Which jobs are remote from Bengaluru or?"),null);
+  assert.equal(parseQuestion("Which jobs are remote from Bengaluru or Python?"),null);
+  assert.deepEqual(parseQuestion("Which jobs for React engineers in New York or San Francisco?"),
+    { region:"New York or San Francisco", search_text:"React engineers" });
 });
 
 test("city checks use employer restrictions, workplace and whole locations", () => {

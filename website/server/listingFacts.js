@@ -1,5 +1,5 @@
-import { remoteOnly } from "../src/jobs/intent.js";
-import { experienceMinimum } from "../src/jobs/requirements.js";
+import { indiaWorkAreas, remoteCountryScope } from "../src/jobs/intent.js";
+import { writtenExperience } from "../src/jobs/searchLimits.js";
 import { plainTitle } from "../src/jobs/titles.js";
 import { statedPay } from "./payFacts.js";
 
@@ -52,11 +52,13 @@ export function restoreCurrency(job) {
 }
 
 export function listingFacts(listing) {
-  const { called, years, only, ...job } = restoreCurrency(listing);
+  const { called, years, yearsMax, only, onlyCountries, indiaAreas, ...job } = restoreCurrency(listing);
   const name = job.title && plainTitle(job.title, job.location), fields = name === job.title ? {} : { called:name };
   if (!job.description || job.provider === "reviewed") return { ...job, ...fields };
   // The years of experience it asks for. Null says the posting was read and doesn't name any.
-  fields.years = experienceMinimum(job.description);
+  const experience = writtenExperience(listing);
+  fields.years = experience?.minimum ?? null;
+  if (experience?.maximum != null) fields.yearsMax = experience.maximum;
   if (!job.pay) {
     const pay = statedPay(job.description, name => (job.location || "").toLowerCase().includes(name.toLowerCase()));
     if (pay) fields.pay = pay;
@@ -70,8 +72,14 @@ export function listingFacts(listing) {
     const type = unique(job.description,hours);
     if (type) fields.commitment = type;
   }
-  const result = { ...job, ...fields }, country = remoteOnly(result);
-  if (country !== undefined) result.only = country;
+  const result = { ...job, ...fields }, scope = remoteCountryScope(result);
+  if (scope !== undefined) {
+    const multiple = scope?.includes("; ");
+    result.only = multiple ? null : scope;
+    if (multiple) result.onlyCountries = scope;
+  }
+  const areas = indiaWorkAreas(result);
+  if (areas) result.indiaAreas = areas;
   const names = Object.keys(result);
   return names.length === Object.keys(listing).length && names.every(name => result[name] === listing[name]) ? listing : result;
 }

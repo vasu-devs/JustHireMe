@@ -31,6 +31,7 @@ import { readFile, skillLimit } from "./resume.js";
 import { profileGraph, withEvidence } from "./fit.js";
 import { PayContext, PayFact, useCurrency, usePay } from "./Pay.jsx";
 import { countryHere, placeLabel, placeSummary } from "./places.js";
+import { experienceLimitText } from "./searchLimits.js";
 import "./notebook.css";
 import "./workspace.css";
 import { Posting } from "./Posting.jsx";
@@ -1627,7 +1628,7 @@ function Notebook() {
   const near = compared && jobs.some(row => row.fit?.score >= 1);
   const counted = roles ? roles.length.toLocaleString() + (roles.length === 1 ? " job" : " jobs") : "";
   const narrow = roles && narrowed(answer.question), words = answer?.question.search_text?.trim();
-  const { fixed, elsewhere, only, silent, near:country } = answer?.sense || {}, named = fixed || words;
+  const { fixed, elsewhere, only, silent, near:country, years:yearLimit, remoteFrom, checkPosting } = answer?.sense || {}, named = fixed || words;
   const loaded = roles && (roles.length > 0 || checked), noRows = best && !enoughFor(best, goal);
   useEffect(() => { if (fresh && (leavesFront(filters) || noRows)) setFresh(null); }, [fresh, filters, noRows]);
   useEffect(() => { if (aiming && (leavesFront(filters) || best && enoughFor(best, goal) || noRows && goal === aiming)) setAiming(""); }, [aiming, filters, best, noRows, goal]);
@@ -1667,8 +1668,10 @@ function Notebook() {
     question.every && !personal ? "Everyone’s jobs" : narrow ? only === true ? "Nothing called “" + named + "” today." : elsewhere ? "No " + elsewhere.words + " jobs in " + elsewhere.place + " today." :
     (roles.length ? counted : "No jobs") + (named ? " for “" + named + "”" : "") : overview === null ? joined ? "Finding your closest matches." : since ? "" : "Job hunting is hard enough." :
     !personal ? "Job hunting is hard enough." : near ? "Closest to you first." : !compared ? "Finding your closest matches." : goal ? "Nothing close to " + goal + " today." : "Nothing close today.";
-  const explained = narrow && [fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
-    silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2).join(" ");
+  const explained = narrow && [yearLimit !== undefined && experienceLimitText(yearLimit), remoteFrom && "Remote from " + remoteFrom + ".",
+    checkPosting && "Check the posting to confirm the work conditions you asked about.",
+    ...[fixed && "We read “" + words + "” as “" + fixed + "”.", only === "pay" ? "None of these say what they pay." : only === "years" ? "None of these say how much experience they want." : only && (roles.length === 1 ? "This job only mentions it." : "These " + counted + " only mention it."),
+      silent === "pay" && "Most employers don’t say what they pay.", country && only !== true && "The ones you can take from " + inWords(country) + " come first."].filter(Boolean).slice(0, 2)].filter(Boolean).join(" ");
   const subheading = front || browsing ? "" : explained ? explained : narrow && !roles.length ? "" : overview === null && since && !joined ? "" : personal || overview === null && joined ? !compared ? "Reading every job on this " + machine + "." : near ? "The more colour, the better it fits. Matching runs on this " + machine + "." : "New jobs arrive every day. Here is everything that’s open." :
     (roles && !narrow ? counted + ", straight" : "Straight") + " from the companies’ own sites. " + (country && !narrow ? "The ones you can take from " + inWords(country) + " come first." : "It’s free for you.");
   // "No jobs" only counts once it is said about the list that is here, not about the moment before it came.

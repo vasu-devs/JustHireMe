@@ -4,6 +4,7 @@ import { reviewed } from "./reviewed.js";
 import { catalogAge, catalogDays, countBoards, day, expiresAt, freshJobs, retentionDays } from "./freshness.js";
 import { homeCountry } from "./places.js";
 import { deviceStore } from "./storage.js";
+import { rankingOverrides } from "./searchLimits.js";
 
 // The offline copy holds only what was downloaded, compressed, and lives apart
 // from the notebook. Writing it can never hold up a save or a search.
@@ -50,7 +51,7 @@ export async function offlineCatalog() {
   // The rest is read when it is wanted, from here if it was ever downloaded.
   for (const at of nearby(catalog)) {
     const part = await kept(partUrl(catalog.revision, at));
-    if (part) catalog = withText(catalog, [at], fill(catalog, await readPart(part.body, catalog.revision)));
+    if (part) catalog = withText(catalog, [at], await fill(catalog, await readPart(part.body, catalog.revision)));
   }
   return { ...catalog, tag:saved.tag, failed:true, cached:true };
 }
@@ -108,7 +109,19 @@ export function nearby({ places, missing }, home = homeCountry()) {
 
 // Give the jobs their descriptions. A job keeps its object unless it gained one,
 // so nothing already worked out about the others is thrown away.
-const fill = (catalog, text) => new Map(catalog.jobs.filter(job => !job.description && text.has(job.id)).map(job => [job.id, { ...job, description:text.get(job.id) }]));
+async function fill(catalog, text) {
+  const filled = new Map();
+  let since = performance.now();
+  for (const job of catalog.jobs) {
+    if (job.description || !text.has(job.id)) continue;
+    const row = { ...job, description:text.get(job.id) };
+    // Older compact facts can disagree with their descriptions. Read them in short batches while the part loads.
+    rankingOverrides(row);
+    filled.set(job.id, row);
+    if (performance.now() - since >= 8) { await breathe(); since = performance.now(); }
+  }
+  return filled;
+}
 export function withText(catalog, parts, filled) {
   if (!parts.some(at => catalog.missing?.includes(at))) return catalog;
   return { ...catalog, jobs:catalog.jobs.map(job => filled.get(job.id) || job), missing:catalog.missing.filter(at => !parts.includes(at)) };

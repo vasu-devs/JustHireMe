@@ -119,7 +119,10 @@ test("generic benefits, quotas, contradictions and negated work arrangements sta
 test("the years a posting asks for are read once, by the collector",()=>{
   const read=facts("Requirements\n• 3+ years of experience in sales");
   assert.equal(read.years,3);
-  assert.equal(listingFacts({...read,description:"No experience needed."}).years,null);
+  assert.equal(listingFacts({...read,description:"No experience needed."}).years,0);
+  assert.equal(listingFacts({...read,description:"Help customers and run product demos."}).years,null);
+  assert.equal(facts("No experience required with our software. Training is available.").years,null);
+  assert.equal(facts("No experience required with our software.\nRequirements\n• 3+ years of experience in sales").years,3);
   assert.equal("years" in listingFacts({title:"Analyst",description:""}),false);
   // So is the country a remote job takes people from. Other jobs are where they are.
   const home=listingFacts({title:"Analyst",description:"You must reside in the United States.",workplace:"Remote",location:"Remote",commitment:"Full-time",pay:""});

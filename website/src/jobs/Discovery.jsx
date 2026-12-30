@@ -121,7 +121,7 @@ function guideNames(guide) {
 function readFilters({ region, work_filter, years }) {
   const place = region.trim(), worked = years.trim() === "" ? null : Math.max(0, Math.min(80, Number(years)));
   // Remote and a place means remote work you can do from there.
-  const from = place && work_filter === "Remote" && (parseQuestion("Remote from " + place)?.guide?.place || place);
+  const from = place && work_filter === "Remote" && place;
   return from ? { region:"", work_filter:"", guide:{ place:from, years:worked } } :
     { region:place, work_filter, guide:worked === null ? undefined : { place:"", years:worked } };
 }
@@ -189,8 +189,9 @@ export function Search({ filters, change, find, filtered, action, busy, loading,
       onBlur={() => setSubmitted(false)} onKeyDown={event => {
         if (event.key === "Enter" && event.target.type === "search" && !event.nativeEvent.isComposing) {
           event.preventDefault();
+          // Ordinary search already answers the words as typed. Keep them and any active filters on Enter.
           if (questions && event.target.getAttribute("aria-label") === "Search jobs" &&
-              /\?$|^compare\s|\b(?:remote(?:ly)? (?:jobs? )?(?:in|from)|\d+\s*(?:years?|yrs?|yoe))\b/i.test(filters.search_text.trim())) {
+              (/^(?:compare|which|what|where|how|can|could|do|does|are|is)\b/i.test(filters.search_text.trim()) || /\b(?:vs\.?|versus|side by side)\b/i.test(filters.search_text))) {
             const parsed = parseQuestion(filters.search_text, defaultYears);
             if (parsed && !parsed.compare) return ask(parsed);
             if (parsed?.compare) {

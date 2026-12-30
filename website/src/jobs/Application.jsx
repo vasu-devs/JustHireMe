@@ -47,7 +47,7 @@ export function Overview({role, profile, edit, upload, live}) {
   const examples = [...new Set(proof.map(p=>p.line))];
   const other = gaps.filter(skill=>!missing.some(group=>group.split(" or ").includes(skill)));
   const checks = [...concerns,...fit.checks].filter(message=>!message.startsWith("Check requirements for "));
-  const reasons = [fit.roleMatch && profile.goal,fit.local && profile.region,fit.workplace && profile.workplace,
+  const reasons = [fit.matchedGoal,fit.local && profile.region,fit.workplace && profile.workplace,
     fit.sameLevel && "Seniority"].filter(Boolean);
   return <section className="match-overview">
     <div className="kit-heading"><h2>Match overview</h2><button className="plain" onClick={()=>edit("goal")}>Adjust match</button></div>
@@ -74,7 +74,7 @@ export function Overview({role, profile, edit, upload, live}) {
       {other.length > 0 && <p><strong>Other mentions</strong> · {other.join(", ")}. These may be optional.</p>}
       {listed.length > 0 && <p>Consider adding a work example for {listed[0]} if you’ve used it.</p>}
       {checks.map(message=><p key={message}>{message}
-        {message.startsWith("Posting mentions") && profile.years && " · Your profile lists " + profile.years + (profile.years === "1" ? " year" : " years")}
+        {message.startsWith("Posting mentions") && !fit.scopedYears && profile.years && " · Your profile lists " + profile.years + (profile.years === "1" ? " year" : " years")}
         {message.startsWith("Location listed") && profile.region && " · You prefer " + profile.region}
         {message.startsWith("Workplace is") && profile.workplace && " · You prefer " + profile.workplace}</p>)}
       {!gaps.length && !checks.length && !listed.length && !!role.description && <p>Check the employer’s full requirements. Some qualifications can’t be assessed from your profile.</p>}

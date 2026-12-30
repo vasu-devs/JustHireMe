@@ -3,6 +3,7 @@ import { dutiesOf } from "./work.js";
 import { analyzePosting } from "./requirements.js";
 import { kindNames } from "./kinds.js";
 import { vocabulary } from "./skills.js";
+import { placed } from "./chance.js";
 
 // What a posting asks for, read once by the collector and sent with the list, so a page can rank every job without its description:
 //
@@ -66,7 +67,7 @@ export function adopt({ facts, jobs }) {
   return true;
 }
 
-export function recall([asked = [], minimum = null, rung = null, kinds = [], bits = 0, languages = [], limit = null, limits = [], duties = []], job) {
+export function recall([asked = [], packed = null, rung = null, kinds = [], bits = 0, languages = [], limit = null, limits = [], duties = []], job) {
   const skills = [], groups = [];
   let group;
   asked.forEach((number, position) => {
@@ -78,9 +79,12 @@ export function recall([asked = [], minimum = null, rung = null, kinds = [], bit
     if (!(number & joined)) group = undefined;
     else if (!group) groups.push(group = [id]);
   });
+  const corrected = Number.isFinite(job.years) && job.years > (packed ?? -1);
+  const minimum = corrected ? job.years : packed;
+  const standing = corrected ? placed(job, minimum) : { kinds:kinds.map(kind => kindNames[kind] || ""), rung,
+    open:(bits & open) > 0, minimum, first:(bits & first) > 0 };
   return { job, duties, skills:skills.sort((a, b) => a.id - b.id), groups, checks:[], conditional:(bits & conditional) > 0, limits,
-    facts:{ requirement:minimum === null ? null : { minimum, either:(bits & either) > 0 }, limit, languages,
-      standing:{ kinds:kinds.map(kind => kindNames[kind] || ""), rung, open:(bits & open) > 0, minimum, first:(bits & first) > 0 } } };
+    facts:{ requirement:minimum === null ? null : { minimum, either:!corrected && (bits & either) > 0 }, limit, languages, standing } };
 }
 
 // Someone's own skills, the ones our list doesn't know, are looked up in a second file (see server/phrases.js).

@@ -1,7 +1,7 @@
 import { analyzePosting, hurdles } from "./requirements.js";
 import { headingParts, readEntries } from "./entries.js";
-import { compareIntent, postingFacts, searchIntent } from "./intent.js";
-import { chanceOf, creditFor } from "./chance.js";
+import { compareIntent, postingFacts, roleTerms, searchIntent } from "./intent.js";
+import { careerFit, chanceOf, creditFor } from "./chance.js";
 import { jobsNaming, recall } from "./facts.js";
 import { dutiesOf, workMatcher } from "./work.js";
 import { specialtyOf } from "./specialty.js";
@@ -204,6 +204,27 @@ const everyJob = new Set(["training", "recruiting"].map(name => vocabulary.findI
 const peopleWork = /\b(?:train|enable|learn|teach|instruct|coach|curricul|recruit|talent|people|human|hr\b|sourc)/i;
 
 const ageOf = (job, now) => Math.max(0, (now - Date.parse(job.posted)) / 86400000);
+const available = new Set(["local", "remote", "global", "anywhere"]);
+const titleGrades = new Set(["associate", "specialist", "professional"]);
+
+// Match a role phrase in the headline. A department cannot turn one occupation into another.
+function roleEvidence(title) {
+  const [headline = "", ...details] = title.split(/\s[-–—|]\s|[,(\[]|\s+(?:for|supporting|to the)\s+/i)
+    .map(part => [...roleTerms(part)].filter(term => !titleGrades.has(term)).join(" ")).filter(Boolean);
+  const names = phrase => (` ${headline} `).includes(` ${phrase} `);
+  return wanted => {
+    if (!wanted.length) return false;
+    const phrase = wanted.join(" ");
+    if (names(phrase)) return true;
+    const role = wanted.at(-1), software = role === "engineer" && wanted.at(-2) === "software";
+    const specialism = wanted.slice(0, software ? -2 : -1).join(" ");
+    if (!specialism) return false;
+    // A generic job title can name its specialism after the role, as in "Software Engineer, Front-End".
+    if (role === "engineer" && !software && names(specialism + " software engineer")) return true;
+    const generic = role === "engineer" ? software ? ["software engineer"] : [role, "software engineer"] : [role];
+    return generic.some(base => headline === `${base} ${specialism}` || headline === base && details.some(detail => detail === specialism || detail === phrase));
+  };
+}
 
 // Reads postings one at a time: which skills each asks for and how firmly, and what else it says about who can take it.
 export function reader(now = Date.now()) {
@@ -280,6 +301,7 @@ export function openIndex(jobs, now = Date.now()) {
     const goalSkills = detectedSkills(profile.goal || "");
     for (const name of goalSkills) if (!has.has(standard(name))) has.set(standard(name), 0.5);
     const intent = searchIntent(profile, new Date(now)), { person } = intent;
+    person.goals = person.goals.map(goal => ({ ...goal, terms:[...roleTerms(goal.title)].filter(term => !titleGrades.has(term)) }));
     // A product manager who never writes "product management" has done it all the same.
     for (const name of fields) if (!has.has(name) && person.done.has(kindOf(name))) { has.set(name, 0.7); assumed.add(name); }
     const aims = new Map();
@@ -291,7 +313,11 @@ export function openIndex(jobs, now = Date.now()) {
     });
     return [...entries, ...extra.map(read)].map(entry => {
       const { job, text, facts, age } = entry;
-      const { where, local, workplace, blocked, concerns, requirement, shared, check, yearsUnknown } = compareIntent(intent, job, facts);
+      const career = careerFit(person, job, facts.standing, aims, person.goals.length ? roleEvidence(job.title) : () => false);
+      const applicant = career.stage === undefined && !career.experience ? person : {
+        ...person, ...career.experience, preferredStage:career.stage, pastFirst:person.stage >= 2,
+      };
+      const { where, local, workplace, blocked, concerns, requirement, shared, check, yearsUnknown } = compareIntent(applicant === person ? intent : { ...intent, person:applicant }, job, facts);
       const listed = [], proof = [], gaps = [], relevant = entry.skills.map(skill => ({ ...skill, name:vocabulary[skill.id].name }));
       for (const { name, find } of others) { const spot = find(entry); if (spot) relevant.push({ name, ...spot }); }
       choose(relevant, entry.groups, known);
@@ -314,14 +340,21 @@ export function openIndex(jobs, now = Date.now()) {
       }
       const work = blocked ? undefined : compareWork(entry.duties, relevant.filter(term => gaps.includes(term.name)));
       const needs = relevant.map(({ name, weight, titled }) => ({ name:standard(name), weight, titled, soft:soft(name) }));
-      const { chance, kind, level, step } = chanceOf(person, job, facts.standing, { aims, asked:needs, credit, where, age, blocked,
-        work:work?.value, specialty:blocked ? undefined : specialty?.(needs, entry.duties) });
+      const { chance, kind, level, step } = chanceOf(applicant, job, facts.standing, { aims, asked:needs, credit, where, age, blocked,
+        work:work?.value, specialty:blocked ? undefined : specialty?.(needs, entry.duties), titleSupported:!!career.goal });
       // Preferences say what someone would like more of, among the jobs that already fit.
+      const knownWorkplace = !!job.workplace && job.workplace !== "Not listed";
+      const arrangement = !intent.workplace || blocked ? 1 : !workplace ? .82 : available.has(where) ? 1 : .9;
       const focus = priorities.filter(term => term.asked(entry)).map(term => term.name), wish = focus.length / Math.max(1, priorities.length);
-      const roleMatch = kind >= 0.7, sameLevel = person.stage !== null && level >= 0.9;
-      const matches = [...new Set([...proof.map(item => item.skill), ...listed, roleMatch && level >= 0.5 && profile.goal].filter(Boolean))];
+      const grounded = !profile.goal || !!career.goal, roleMatch = kind >= 0.7 && grounded && career.matches !== false;
+      const short = requirement && applicant.years !== null && requirement.minimum - applicant.years >= .5;
+      const sameLevel = grounded && (applicant.stage !== null || career.matches === true) && level >= 0.9 && career.matches !== false && !short;
+      const matchedGoal = roleMatch && level >= 0.5 ? career.goal : undefined;
+      const matches = [...new Set([...proof.map(item => item.skill), ...listed, matchedGoal].filter(Boolean))];
       const missing = relevant.filter(({ name, weight }) => weight > 1 && !known.has(name) && !assumed.has(name)).map(({ name, alternative }) => alternative || name);
       if (missing.length) concerns.push("Check requirements for " + missing.slice(0, 3).join(", "));
+      if (career.matches === false && !person.wantsIntern) concerns.push("Check the career level against your target.");
+      if (intent.workplace && !knownWorkplace) concerns.push("Check the working arrangement. It isn’t listed.");
       if (age > 180) concerns.push("Posted over 180 days ago. Check that applications are still open.");
       const checks = [...entry.checks];
       if (requirement?.either) checks.push("Check which experience requirement applies to your qualifications.");
@@ -332,11 +365,11 @@ export function openIndex(jobs, now = Date.now()) {
       const ready = !missing.length ? shown.length > 1 || shown.length && asked.length <= 3 : missing.length === 1 && shown.length >= 3 && shown.length >= asked.length * 0.6;
       // The step decides the order, then the chance inside it.
       const band = step >= 2 ? step === 4 && roleMatch && ready && !check && !checks.length && !entry.conditional ? "direct" : "review" : blocked || level < 0.5 ? "conflict" : "related";
-      const score = empty ? 0 : step + 0.98 * (chance + (1 - chance) * 0.3 * wish);
+      const score = empty ? 0 : step + 0.98 * (chance + (1 - chance) * 0.3 * wish) * career.order * arrangement;
       // Transfer is a reason to look, never a skill claim or a qualification.
       const connection = step >= 2 && work ? { ...work, posting:entry.lines?.[work.duty] } : undefined;
       return { ...job, matches, fit: { score, band, connection, checks, requirement, proof, evidence:evidence.slice(0, 16).map(at => units[at].id), focus, missing, aligned:kind >= 0.6 || !person.aims.length && proof.length > 1,
-        roleMatch, local, workplace, sameLevel, listed, gaps, concerns, hurdles:entry.limits, shared, adjacent:Boolean(person.aims.length && !roleMatch && proof.length), excerpt, brief:text === undefined } };
+        roleMatch, matchedGoal, local, workplace, sameLevel, scopedYears:!!profile.years && Number(profile.years) !== applicant.years, listed, gaps, concerns, hurdles:entry.limits, shared, adjacent:Boolean(person.aims.length && !roleMatch && proof.length), excerpt, brief:text === undefined } };
     });
   }
   return { rank, read };
