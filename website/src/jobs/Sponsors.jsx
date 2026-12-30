@@ -1,5 +1,7 @@
 import React from "react";
 import { current, linkTo, sponsors } from "./sponsors.js";
+import neon from "./support/powered-by-neon.svg?inline";
+import exa from "./support/exa.png?inline";
 import "./sponsors.css";
 
 // `VITE_SPONSOR_SKETCH=1 vite build` fills every place with a plain stand-in, to look at before anyone has paid. Never for a release.
@@ -11,16 +13,26 @@ export const Sponsor = ({ item, className = "", children }) => <a className={cla
   {children}{item.logo ? <img src={item.logo} alt="" loading="lazy" /> : <b>{item.name}</b>}
 </a>;
 
-// Under the first thing everyone sees. With nobody in it there is one open place, never a row of empty ones.
+// Project credits don't buy a placement or give visitors an offer to redeem.
+export function ProjectSupport() {
+  return <div className="project-support">
+    <a href="https://neon.com/" target="_blank" rel="sponsored noopener noreferrer">
+      <img src={neon} alt="Powered by Neon" width="175" height="40" />
+    </a>
+    <a href="https://exa.ai/" target="_blank" rel="sponsored noopener noreferrer">
+      <span>API credits from <img src={exa} alt="" width="21" height="20" /><b>Exa</b></span>
+    </a>
+  </div>;
+}
+
 export function SponsorStrip({ ask, quiet }) {
   const { main, supporter } = now(), any = main.length + supporter.length > 0;
   if (quiet && !any) return null;
-  return <section className="paid" aria-label="Sponsors">
-    <p><b>Free for everyone looking for work.</b> Sponsors help it stay that way.</p>
-    {any ? <>
-      {main.map(item => <Sponsor key={item.name} item={item} className="slot main"><span>Main sponsor</span></Sponsor>)}
-      {supporter.map((item, i) => <Sponsor key={i} item={item} className="slot" />)}
-    </> : <button className="slot open" onClick={ask}><b>This place is open.</b><span>The first sponsor’s name goes here, on the first screen everyone sees.</span></button>}
+  return <section className="paid" aria-label="Project support">
+    <p><b>Free for everyone looking for work.</b> These teams help keep it that way.</p>
+    {main.map(item => <Sponsor key={item.name} item={item} className="slot main"><span>Main sponsor</span></Sponsor>)}
+    {supporter.map((item, i) => <Sponsor key={i} item={item} className="slot" />)}
+    {!quiet && <ProjectSupport />}
     <button className="pill black" onClick={ask}>Sponsor JustHireMe</button>
   </section>;
 }

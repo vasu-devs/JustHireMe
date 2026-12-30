@@ -1215,6 +1215,23 @@ test("posting a job writes an email, and never says it has arrived", async t => 
   assert.deepEqual(me.wrong, []);
 });
 
+test("the front page credits the database and search support without making them ads or job offers", async t => {
+  const { page, wrong } = await visitor(t, { front:true, width:320, height:850 });
+  const support = page.getByRole("region", { name:"Project support" });
+  await support.waitFor();
+  for (const [name, href] of [["Powered by Neon", "https://neon.com/"], ["API credits from Exa", "https://exa.ai/"]]) {
+    const link = support.getByRole("link", { name, exact:true });
+    assert.equal(await link.getAttribute("href"), href);
+    assert.match(await link.getAttribute("rel"), /\bnoreferrer\b/);
+    await link.locator("img").evaluate(image => image.decode());
+  }
+  assert.ok(await support.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await support.getByRole("button", { name:"Sponsor JustHireMe" }).click();
+  await page.getByRole("heading", { name:"Who supports JustHireMe" }).waitFor();
+  assert.equal(await page.getByRole("link", { name:/^(Neon|Exa), (sponsor|free for you)$/ }).count(), 0);
+  assert.deepEqual(wrong, []);
+});
+
 test("a sponsor who comes straight to the page sees how much there is, and every place writes to a person", async t => {
   const me = await visitor(t, { path:"#sponsor" }), { page } = me;
   await page.locator(".sponsor-top dl[data-ready]").waitFor();
@@ -1223,7 +1240,9 @@ test("a sponsor who comes straight to the page sees how much there is, and every
   assert.deepEqual(mails, ["", ": Main sponsor", ": Supporter", ": A card between the jobs", ": Something useful, free"].map(end => ["pls@justhireme.ai", "Sponsoring JustHireMe" + end]));
   await me.button("Copy").click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pls@justhireme.ai");
-  await page.getByText("Nobody yet.").waitFor();
+  await page.getByText("Neon hosts our job listings", { exact:false }).waitFor();
+  await page.getByText("Exa gave us search API credits", { exact:false }).waitFor();
+  assert.equal(await page.getByText("Nobody yet.", { exact:false }).count(), 0);
   assert.deepEqual(me.wrong, []);
 });
 
