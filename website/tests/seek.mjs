@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { demoRequest, prepareSearch } from "../src/jobs/demo.js";
 import { merge } from "../src/jobs/gist.js";
 import { payAsked, paysAtLeast } from "../src/jobs/pay.js";
-import { readSearch, spelled, vocabulary } from "../src/jobs/seek.js";
+import { allows, readSearch, spelled, vocabulary } from "../src/jobs/seek.js";
 
 const job = (title, more = {}) => ({ id:title + (more.location || "") + (more.company || ""), title, company:"Acme", location:"Austin, TX", workplace:"On-site", commitment:"Full-time",
   pay:"", description:"", posted:"2026-12-20T00:00:00Z", matches:[], is_open:true, ...more });
@@ -146,6 +146,175 @@ test("words beside a role stay words", () => {
   assert.equal(readSearch("senior product designer").role.phrase, "product designer");
   assert.equal(readSearch("contract manager").hours, undefined);
   assert.equal(readSearch("freelance designer").hours, "Contract");
+});
+
+test("experience and place still apply to mentions and widened results", async t => {
+  t.mock.method(globalThis, "fetch", () => assert.fail("search must not call a service"));
+  const at = (id, title, years, extra = {}) => job(title, { id, company:id, location:"Pune, India", years, ...extra });
+  const mention = "Work with a software engineer on business reporting.";
+  const jobs = [at("two", "Software Engineer", 2), at("three", "Software Engineer", 3), at("unknown", "Software Engineer"),
+    at("silent", "Software Engineer", null), at("overseas", "Software Engineer", 1, { location:"London, UK" }),
+    at("mention-one", "Business Analyst", 1, { description:mention }), at("mention-five", "Business Analyst", 5, { description:mention }),
+    at("mention-abroad", "Business Analyst", 1, { location:"London, UK", description:mention })];
+  const ids = result => result.rows.map(row => row.id).sort();
+  for (const [query, years, expected] of [["software engineer in India 2 years experience", 2, ["two"]],
+    ["software engineer in India 2 years or less", 2, ["two"]],
+    ["software engineer in India with 2 years of experience or less", 2, ["two"]],
+    ["software engineer in India with 2 years of experience or fewer", 2, ["two"]],
+    ["software engineer in India 2 yoe or fewer", 2, ["two"]],
+    ["software engineer in India with two years or less", 2, ["two"]],
+    ["software engineer in India with 0–2 years", 2, ["two"]], ["software engineer in India 3 yoe", 3, ["three", "two"]]]) {
+    const first = await search(jobs, query);
+    assert.equal(first.read.years, years, query);
+    assert.deepEqual(ids(first), expected, query);
+    assert.equal(await first.mentioned, 1, query);
+    assert.deepEqual(ids(await search(jobs, query, { wide:true })), ["mention-one", ...expected], query);
+  }
+  assert.deepEqual(titles(await search(jobs, "software engineer in India with 2 years of experience or less React")), []);
+});
+
+test("experience does not swallow a skill, pay or number in a title", async () => {
+  const at = (title, years, pay) => job(title, { location:"Pune, India", years, pay });
+  const paid = [at("React Software Engineer", 2, "₹22L–₹27L"), at("React Software Engineer II", 4, "₹22L–₹27L"),
+    at("React Software Engineer I", 1, "₹10L–₹15L"), at("Software Engineer", 2, "₹22L–₹27L")];
+  assert.deepEqual(titles(await search(paid, "React software engineer in India 2 years experience 20 lpa")), ["React Software Engineer"]);
+  const levels = [at("Software Development Engineer I", 1), at("Software Development Engineer II", 1),
+    at("Data Analyst 2026", 0), at("Data Analyst 2027", 0)];
+  assert.equal(readSearch("SDE 1").years, undefined);
+  assert.deepEqual(titles(await search(levels, "SDE 1 India")), ["Software Development Engineer I"]);
+  assert.deepEqual(titles(await search(levels, "Data Analyst 2026")), ["Data Analyst 2026"]);
+});
+
+test("beginner searches count the advert even when the title sounds junior", async () => {
+  const jobs = [job("Junior Engineer", { company:"Open", years:0 }), job("Graduate Engineer", { company:"First job", years:null }),
+    job("Junior Engineer", { company:"Three years", years:3 }), job("Graduate Engineer", { company:"One year", years:1 }),
+    job("Engineer Intern", { company:"Five years", years:5 })];
+  const companies = result => result.rows.map(row => row.company).sort();
+  assert.deepEqual(companies(await search(jobs, "fresher")), ["First job", "Open"]);
+  assert.deepEqual(companies(await search(jobs, "junior engineer")), ["First job", "One year", "Open"]);
+});
+
+test("the Internship filter recognises actual internship titles while preserving employment hours", async () => {
+  const jobs = [job("Software Engineer, Intern", { commitment:"Full-time" }), job("Museum assistant", { commitment:"Internship" }),
+    job("Intern program manager", { commitment:"Full-time" }), job("Head of Internships", { commitment:"Full-time" }),
+    job("Software Engineer", { commitment:"Full-time" })];
+  const expected = ["Software Engineer, Intern", "Museum assistant"].sort();
+  assert.deepEqual(titles(await search(jobs, "internship")).sort(), expected);
+  const result = await search(jobs, "", { job_type:"Internship" });
+  assert.deepEqual(titles(result).sort(), expected);
+  assert.equal(result.rows.find(row => row.title === "Software Engineer, Intern").commitment, "Full-time");
+});
+
+test("explicit place alternatives share the location filter and keep other limits", async t => {
+  t.mock.method(globalThis, "fetch", () => assert.fail("place alternatives run on this device"));
+  const at = (id, title, location, years, fields = {}) => job(title, { id, company:id, location, years, ...fields });
+  const mention = "Build reports alongside a software engineer.";
+  const jobs = [at("bengaluru", "Software Engineer", "Bengaluru, India", 2), at("hyderabad", "Software Engineer", "Hyderabad, India", 1),
+    at("pune", "Software Engineer", "Pune, India", 1), at("over", "Software Engineer", "Hyderabad, India", 5),
+    at("mention", "Business Analyst", "Hyderabad, India", 1, { description:mention }),
+    at("elsewhere mention", "Business Analyst", "Pune, India", 1, { description:mention }),
+    at("senior", "Senior Software Engineer", "Bengaluru, India", 2)];
+  const ids = result => result.rows.map(row => row.id).sort();
+  const query = "software engineer in Bangalore or Hyderabad 2 years -senior";
+  const first = await search(jobs, query);
+  assert.deepEqual(ids(first), ["bengaluru", "hyderabad"]);
+  assert.equal(await first.mentioned, 1);
+  assert.deepEqual(ids(await search(jobs, query, { wide:true })), ["bengaluru", "hyderabad", "mention"]);
+  assert.deepEqual(ids(await search(jobs, "software engineer 2 years -senior", { region:"Bangalore or Hyderabad" })), ids(first));
+
+  const remote = { workplace:"Remote" };
+  const from = [at("anywhere", "Software Engineer", "Remote, India", 2, remote),
+    at("Telangana only", "Software Engineer", "Remote, India", 2, { ...remote, indiaAreas:"Telangana" }),
+    at("Maharashtra only", "Software Engineer", "Remote, India", 2, { ...remote, indiaAreas:"Maharashtra" }),
+    at("Singapore only", "Software Engineer (Singapore only)", "Remote, APAC", 2, remote), ...jobs];
+  const remoteQuery = "software engineer remote from Bangalore OR Hyderabad 2 years";
+  const remoteResult = await search(from, remoteQuery, { wide:true });
+  assert.equal(remoteResult.read.remoteFrom, "Bengaluru or Hyderabad");
+  assert.deepEqual(ids(remoteResult), ["Telangana only", "anywhere"]);
+});
+
+test("role words, workplace words and state codes do not become place alternatives", async () => {
+  const at = (id, title, location, workplace = "On-site") => job(title, { id, company:id, location, workplace });
+  const jobs = [at("London", "Data Analyst", "London, UK"), at("remote London", "Data Analyst", "Remote, London, UK", "Remote"),
+    at("Paris", "Data Analyst", "Paris, France"), at("remote US", "Data Analyst", "Remote, US", "Remote"),
+    at("London manager", "Engineer and Manager", "London, UK"), at("Paris manager", "Engineer and Manager", "Paris, France"),
+    at("Portland", "Data Analyst", "Portland, OR"), at("Seattle", "Data Analyst", "Seattle, WA")];
+  const ids = async query => (await search(jobs, query, { wide:true })).rows.map(row => row.id).sort();
+  assert.deepEqual(await ids("analyst in London or remote"), ["remote London"]);
+  assert.deepEqual(await ids("analyst in London or Paris"), ["London", "Paris", "remote London"]);
+  assert.deepEqual(await ids("engineer or manager in London"), ["London manager"]);
+  assert.deepEqual(await ids("data analyst in Portland, OR"), ["Portland"]);
+  assert.deepEqual(await ids("data analyst in Portland, OR or Seattle, WA"), ["Portland", "Seattle"]);
+});
+
+test("explicit location wording carries across place alternatives in either order", async () => {
+  const at = (id, location, workplace, years = 2) => job("Software Engineer", { id, company:id, location, workplace, years });
+  const jobs = [at("Bengaluru", "Bengaluru, India", "On-site"), at("Austin", "Austin, TX", "On-site"),
+    at("London", "London, UK", "On-site"), at("Reading", "Reading, UK", "On-site"),
+    at("remote India", "Remote, India", "Remote"), at("remote US", "Remote, US", "Remote"),
+    at("remote Brazil", "Remote, Brazil", "Remote"), at("remote US over", "Remote, US", "Remote", 5)];
+  const ids = async query => (await search(jobs, query, { wide:true })).rows.map(row => row.id).sort();
+  for (const where of ["Bangalore or Austin", "Austin or Bangalore"])
+    assert.deepEqual(await ids("software engineer in " + where), ["Austin", "Bengaluru"]);
+  for (const where of ["London or Reading", "Reading or London"])
+    assert.deepEqual(await ids("software engineer in " + where), ["London", "Reading"]);
+  for (const where of ["India or US", "US or India"])
+    assert.deepEqual(await ids("software engineer remote from " + where + " 2 years"), ["remote India", "remote US"]);
+});
+
+test("career exclusions remove named levels without mistaking a hyphenated role or a mention", async () => {
+  const jobs = [job("Software Engineer"), job("Senior Software Engineer"), job("Sr. Software Engineer"),
+    job("Staff Software Engineer"), job("Software Engineer, Intern"), job("Head of Internships, Software Engineer"),
+    job("Front-End Software Engineer"), job("Application Engineer, Senior Care"),
+    job("Business Analyst", { description:"Work with a software engineer." }),
+    job("Senior Business Analyst", { description:"Work with a software engineer." }),
+    job("Business Analyst Intern", { commitment:"Full-time", description:"Work with a software engineer." })];
+  for (const word of ["-senior", "-sr"]) {
+    const result = await search(jobs, "software engineer " + word, { wide:true });
+    assert.deepEqual(titles(result).sort(), ["Business Analyst", "Business Analyst Intern", "Front-End Software Engineer",
+      "Head of Internships, Software Engineer", "Software Engineer", "Software Engineer, Intern"].sort());
+  }
+  for (const word of ["-intern", "-internship"]) {
+    const result = await search(jobs, "software engineer " + word, { wide:true });
+    assert.ok(titles(result).includes("Head of Internships, Software Engineer"));
+    assert.ok(titles(result).includes("Senior Software Engineer"));
+    assert.ok(!titles(result).includes("Software Engineer, Intern"));
+    assert.ok(!titles(result).includes("Business Analyst Intern"));
+  }
+  assert.deepEqual(titles(await search(jobs, "front-end software engineer")), ["Front-End Software Engineer"]);
+  assert.ok(titles(await search(jobs, "senior software engineer")).includes("Senior Software Engineer"));
+  assert.deepEqual(titles(await search([jobs[7]], "application engineer -senior")), ["Application Engineer, Senior Care"]);
+});
+
+test("career exclusions read punctuated and mixed title evidence independently", async () => {
+  const candidates = [job("Software Engineer"), job("Front-End Software Engineer"), job("Software Engineer, Senior Care"),
+    job("Head_Of_Internships, Software Engineer"), job("Senior_Software_Engineer"), job("Sr._Software_Engineer"),
+    job("Senior Software Engineer, Graduate Program"), job("Principal Software Engineer - Graduate Program"),
+    job("Senior Software Engineer", { commitment:"Internship" }), job("Software_Engineer_Intern", { commitment:"Full-time" }),
+    job("Software Engineer", { company:"Internship programme", commitment:"Internship" })];
+  for (const query of ["software engineer -senior,-intern", "software engineer -intern;-sr", "software engineer (-senior, -internship)"]) {
+    const plan = readSearch(query);
+    assert.equal(plan.humble, true);
+    assert.equal(plan.noIntern, true);
+    assert.equal(plan.intern, false);
+    assert.deepEqual(candidates.filter(job => allows(plan, job)), candidates.slice(0, 4), query);
+    const found = await search(candidates, query, { wide:true });
+    assert.ok(found.rows.some(job => job.title === "Software Engineer"));
+    assert.ok(found.rows.every(job => candidates.slice(0, 4).some(allowed => allowed.id === job.id)));
+  }
+  assert.equal(readSearch("front-end software engineer").noIntern, false);
+  assert.equal(readSearch("software engineer - senior").humble, false);
+});
+
+test("work preferences flag the posting while explicit location and experience still apply", async () => {
+  const jobs = [job("Software Engineer", { company:"Valid", location:"Bengaluru, India", years:2, description:"Occasional travel and customer calls required." }),
+    job("Software Engineer", { company:"Too much experience", location:"Bengaluru, India", years:4 }),
+    job("Software Engineer", { company:"Elsewhere", location:"Pune, India", years:2 })];
+  const found = await search(jobs, "software engineer in Bangalore 2 years no travel no calls", { wide:true });
+  assert.deepEqual(found.rows.map(row => row.company), ["Valid"]);
+  assert.equal(found.read.years, 2);
+  assert.equal(found.read.checkPosting, true);
+  assert.equal((await search(jobs, "software engineer in Bangalore 2 years")).read.checkPosting, false);
 });
 
 test("on arrival no employer takes more than three of the first 24 tiles", async () => {

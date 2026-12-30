@@ -100,6 +100,119 @@ const ranked = async me => {
 const names = page => page.locator(".job-name > b").evaluateAll(list => list.map(item => item.textContent.replace(/\s+/g, " ")));
 const text = locator => locator.innerText().then(value => value.trim());
 
+test("typed, filtered and saved search respect stated limits while details wait", async t => {
+  if (!server) return t.skip("needs the made-up board");
+  const examples = [
+    ["Software Engineer", "Bengaluru, India", "2 years of experience in software engineering."],
+    ["Senior Software Engineer", "Bengaluru, India", "5+ years of experience in software engineering."],
+    ["Software Engineer, Data", "Bengaluru, India", "Ability to work with large data sets."],
+    ["Business Analyst", "Bengaluru, India", "1 year of experience in analytics."],
+    ["Senior Business Analyst", "Bengaluru, India", "5+ years of experience in analytics."],
+    ["Worldwide Writer", "Remote, Worldwide; Sofia, Bulgaria; Zurich, Switzerland", "2 years of experience in copywriting."],
+    ["APAC Analyst (Japan, Singapore)", "Remote, APAC", "2 years of experience in analytics."],
+    ["Territory Writer - Dallas, TX", "Remote, Worldwide", "2 years of experience in copywriting."],
+    ["State-only Writer", "Remote, India", "2 years of experience in copywriting."],
+    ["City-list Writer", "Remote, India", "2 years of experience in copywriting."],
+  ];
+  const { site } = await fixture(Date.now(), (rows, post) => {
+    let at = 0;
+    for (const [slug, list] of rows) {
+      if (at >= examples.length) { rows.set(slug, []); continue; }
+      const [title, location, years] = examples[at++];
+      const duties = /Business Analyst/.test(title) ? ["Work with a software engineer on product reporting."] : ["Help the team make the product easier to use."];
+      const limit = title === "State-only Writer" ? "<p>This role is remotely based in India (only in Maharashtra).</p>" :
+        title === "City-list Writer" ? "<p>Applicants must live in Bengaluru, Delhi, Gurugram, Chennai, Mumbai or Pune.</p>" : "";
+      rows.set(slug, [{ ...list[0], title, location:{ name:location }, content:post(duties, [years]) + limit }]);
+    }
+  });
+
+  for (const width of [1366, 390]) {
+    let allowDetail = false;
+    const me = await visitor(t, { width, height:850, isMobile:width === 390, hasTouch:width === 390, serviceWorkers:"block", start:async context => {
+      await context.addInitScript(() => Object.defineProperty(navigator, "connection", { value:{ saveData:true } }));
+      await context.route(/\/api\/openings(?:\?|$)/, route => {
+        const { pathname, search } = new URL(route.request().url());
+        if (!allowDetail && /part=\d/.test(search)) return route.abort();
+        const body = site.get(pathname + search);
+        return route.fulfill({ contentType:"application/json", body, status:body ? 200 : 404 });
+      });
+    } });
+    const { page, search, button, cards, paper } = me;
+    const exact = title => cards.filter({ has:page.getByText(title, { exact:true }) });
+    const q = "software engineer in India 2 years experience";
+    const interpretation = page.getByText(/listed minimum of 2 years of experience or less/);
+    await cards.first().waitFor();
+    await search.fill(q);
+    await interpretation.waitFor();
+    assert.deepEqual(await names(page), ["Software Engineer"]);
+    await search.press("Enter");
+    assert.equal(await search.inputValue(), q);
+    assert.deepEqual(await names(page), ["Software Engineer"]);
+    assert.deepEqual(me.parts, [], "typing and submitting in data saver requests no descriptions");
+    await me.shot("years-search-" + width);
+
+    await button(/^Filters/).click();
+    await button("Save search").click();
+    await page.getByText("Search saved.", { exact:true }).waitFor();
+    await button("Clear keywords").click();
+    await button(/^Filters/).click();
+    await button("Saved searches").click();
+    await button(q).click();
+    await interpretation.waitFor();
+    assert.equal(await search.inputValue(), q);
+    assert.deepEqual(await names(page), ["Software Engineer"]);
+
+    allowDetail = true;
+    await exact("Software Engineer").click();
+    await button("The whole posting", paper).click();
+    await paper.getByText("We build things people use every day.", { exact:true }).waitFor();
+    await button("Close this job", paper).click();
+    await button("Show 1 more that only mention it").click();
+    await exact("Business Analyst").waitFor();
+    assert.deepEqual((await names(page)).sort(), ["Business Analyst", "Software Engineer"]);
+    assert.equal(me.parts.length, 1, "only the job’s public description part was requested");
+
+    await search.fill("remote from India");
+    await exact("State-only Writer").waitFor();
+    assert.equal(await exact("APAC Analyst (Japan, Singapore)").count(), 0);
+    await exact("Territory Writer - Dallas, TX").click();
+    await paper.getByText("Check remote location", { exact:true }).first().waitFor();
+    await button("Close this job", paper).click();
+    await exact("Worldwide Writer").click();
+    await paper.locator(".over-head p").filter({ hasText:/Remote\s*in any country/ }).waitFor();
+    await paper.getByText(/Other listed locations.*Sofia.*Zurich/).waitFor();
+    assert.equal(await paper.getByText("Check remote location", { exact:true }).count(), 0);
+    await button("Close this job", paper).click();
+
+    await search.fill("remote from Hyderabad or Pune");
+    await page.getByText("Remote from Hyderabad or Pune.", { exact:true }).waitFor();
+    const city = exact("City-list Writer"), pune = /Remote\s+in Pune \+5 cities/;
+    if (width === 390) await city.locator("em").filter({ hasText:pune }).waitFor();
+    await city.click();
+    await paper.locator(".over-head p").filter({ hasText:pune }).waitFor();
+    await paper.getByText(/Eligible locations.*Bengaluru.*Delhi.*Gurugram.*Chennai.*Mumbai.*Pune/).waitFor();
+    await button("Close this job", paper).click();
+
+    await search.fill("remote from Japan");
+    await exact("APAC Analyst (Japan, Singapore)").click();
+    await paper.locator(".over-head p").filter({ hasText:/Remote\s+in Japan or Singapore/ }).waitFor();
+    await button("Close this job", paper).click();
+
+    await button("Clear keywords").click();
+    await button(/^Filters/).click();
+    await page.getByLabel("Location", { exact:true }).fill("Bengaluru");
+    await page.getByLabel("Your years of experience", { exact:true }).fill("2");
+    await page.getByRole("combobox", { name:"Workplace", exact:true }).click();
+    await page.getByRole("option", { name:"Remote", exact:true }).click();
+    await button("Show results").click();
+    await button("Remove filter: Remote from Bengaluru").waitFor();
+    await exact("State-only Writer").waitFor({ state:"detached" });
+    await exact("Worldwide Writer").waitFor();
+    assert.equal(await exact("APAC Analyst (Japan, Singapore)").count(), 0);
+    assert.deepEqual(me.wrong, [], "all traffic stayed on the local public site and carried no private data");
+  }
+});
+
 test("someone browsing: search, filter, open, go back, refresh and save", async t => {
   const me = await visitor(t), { page, cards, paper, search, count, button } = me;
   await cards.nth(5).waitFor();

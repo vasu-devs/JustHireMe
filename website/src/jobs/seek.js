@@ -4,13 +4,17 @@ import { known, plain } from "./names.js";
 import { closeTo, hasWord, searchRank, searchTerms } from "./terms.js";
 import { payAsked } from "./pay.js";
 import { jobCategory, jobLevel } from "./facets.js";
+import { isInternship, isRemote } from "./intent.js";
+import { level } from "./kinds.js";
 import { asksYears } from "./questions.js";
+import { experienceAsked } from "./searchLimits.js";
 import { askedFor } from "./fit.js";
 import { vocabulary as skillNames } from "./skills.js";
 import { readPlaces } from "./places.js";
 
 const filler = /\b(?:careers?|hiring|vacancy|vacancies) *$|\b(?:i(?:'?m| am)? (?:want|need|would like|looking)(?: to| for)?(?: find| get| do)?|(?:something|anything|an? job|jobs?|work(?:ing)?) (?:with|in|as|for)|looking for|show me|find me|now hiring|urgent(?:ly)? hiring)\b/g;
-const starts = /\b(?:freshers?|(?:recent |fresh |new )?grad(?:uate)?s?(?: trainees?| program(?:me)?s?| schemes?| roles?)?|entry[- ]levels?|juniors?|jr\b\.?|trainees?|beginners?|first job|school leavers?|(?:no|zero|without(?: any)?|0) (?:prior |work )?experience|0 (?:years?|yrs?)(?: (?:of )?experience)?)(?![\p{L}\p{N}])/gu;
+const freshers = /\b(?:freshers?|first job|(?:no|zero|without(?: any)?|0) (?:prior |previous |work )?experience)\b/g;
+const starts = /\b(?:(?:recent |fresh |new )?grad(?:uate)?s?(?: trainees?| program(?:me)?s?| schemes?| roles?)?|entry[- ]levels?|juniors?|jr\b\.?|trainees?|beginners?|school leavers?)(?![\p{L}\p{N}])/gu;
 const studying = /\b(?:interns?|internships?|apprentice(?:ship)?s?|summer jobs?)\b/g;
 const hours = [["Part-time", /\bpart[- ]?time\b/g], ["Full-time", /\bfull[- ]?time\b/g], ["Contract", /\b(?:contract(?:or|ual)?|freelancer?|freelancing)\b(?! manage| admin| law| special| analyst| negot)/g], ["Temporary", /\btemp(?:orary)?\b/g]];
 // "12th pass" is how India asks for work without a degree.
@@ -18,6 +22,14 @@ const schooling = /\b(?:(?:after|with only|only) )?(?:10th|12th|tenth|twelfth)(?
 const noDegree = /\b(?:10|12)(?:th)? (?:pass|std|standard|class)\b|\bhigh school (?:diploma|graduate|or equivalent|degree)|\bhsc\b|higher secondary|\b10 ?\+ ?2\b|\bged\b|\bno (?:degree|(?:prior |previous )?experience) (?:is )?(?:required|needed|necessary)/i;
 const refused = /\b(?:no|without) (?:\p{L}+ )?(?:calls?|calling|selling|sales|weekends?|nights?|travel|coding|targets?|boss)\b/gu;
 const humble = /\bnot (?:too |very |a |that )?senior\b|\bnon[- ]senior\b/g;
+const careerExclusion = /(?:^|(?<=[\s,;(\[]))-(senior|sr|interns?|internships?)\.?(?=$|[\s,;?!\])])/g;
+const seniorLevels = new Set(["senior", "staff", "director"]);
+const seniorTitle = /\b(?:sr|senior(?![\s-]+(?:care|living|school|services)\b))\b/i;
+
+function hasSeniority(job) {
+  const title = (job.title || "").replaceAll("_", " ");
+  return seniorTitle.test(title) || title.split(/[,()[\]|/]|\s[-–—]\s/).some(part => seniorLevels.has(level(part)));
+}
 // A line of work rather than a role: every job in it counts, after the ones that say the word.
 const fields = { marketing:"marketing", design:"design", engineering:"engineering", finance:"finance", legal:"legal", law:"legal", healthcare:"health", hospitality:"service", retail:"service", education:"education", teaching:"education" };
 const places = [["Remote", /(?<!\w)from home\b|\bonline\b(?= (?:jobs?|work|teach|tutor))|\bremote(?:ly)?\b|\bwork(?:ing)?[- ]from[- ](?:home|anywhere)\b|\bwfh\b/g], ["Hybrid", /\bhybrid\b/g], ["On-site", /\bon[- ]?site\b|\bin[- ]office\b/g]];
@@ -68,14 +80,25 @@ export function readSearch(typed) {
   const plan = { typed:typed.trim() };
   const pay = payAsked(text);
   if (pay) { plan.pay = pay; text = pay.rest; }
+  const experience = experienceAsked(text);
+  if (experience) { plan.years = experience.maximum; text = experience.rest; }
   take(filler);
+  plan.humble = false;
+  plan.noIntern = false;
+  text = text.replace(careerExclusion, (_, excluded) => {
+    if (excluded.startsWith("intern")) plan.noIntern = true;
+    else plan.humble = true;
+    return " ";
+  });
   plan.intern = take(studying);
-  plan.early = take(starts);
+  plan.fresher = take(freshers);
+  plan.early = take(starts) || plan.fresher;
   plan.hours = hours.find(([, pattern]) => take(pattern))?.[0];
   plan.place = places.find(([, pattern]) => take(pattern))?.[0];
-  take(refused);
-  plan.humble = take(humble);
+  plan.checkPosting = take(refused);
+  plan.humble = take(humble) || plan.humble;
   plan.school = take(schooling);
+  take(/\b(?:in|from|near|within|around|across)(?:\s+the)?\s*$/);
   // "UI/UX" is two words, and a comma only stands between them.
   text = text.replace(/(\p{L})\/(?=\p{L})/gu, "$1 ").replace(/[,;?!()"“”]+/g, " ").replace(/\.(?=\s)/g, " ");
   const terms = searchTerms(text), words = plain(text).split(" ").filter(Boolean), role = terms.length ? roleIn(words, terms) : null;
@@ -99,22 +122,26 @@ export function readSearch(typed) {
 
 // The words that narrow the list, before anything is looked up.
 export function allows(plan, job) {
-  if (plan.place && job.workplace !== plan.place && !(plan.place === "Remote" && /\bremote\b/i.test(job.location + " " + job.title))) return false;
+  if (plan.place && (plan.place === "Remote" ? !isRemote(job) : job.workplace !== plan.place)) return false;
   if (plan.hours && job.commitment !== plan.hours && !hasWord(plain(job.title), plain(plan.hours), true)) return false;
-  if (plan.humble && !["intern", "junior", "mid"].includes(jobLevel(job))) return false;
+  if (plan.humble && hasSeniority(job)) return false;
+  if (plan.noIntern && isInternship(job)) return false;
   if (plan.school && !noDegree.test(job.description || "")) return false;
+  if (plan.years !== undefined) {
+    const years = asksYears(job);
+    if (years === null || years > plan.years) return false;
+  }
   return !plan.intern && !plan.early || newcomer(plan, job) > 0;
 }
-// 3: the title says it is for someone starting out. 2: it's an internship. 1: it asks for a year at most, or for nothing
-// where people learn on the job. .5: it doesn't say.
-const learnt = new Set(["service", "trades", "support", "other"]);
+// 3: the title says it is for someone starting out. 2: it's an internship. 1: the posting asks for no more than the limit.
+// .5: a relevant role with no clear figure.
 export function newcomer(plan, job) {
-  const level = jobLevel(job);
-  if (level === "intern") return plan.intern ? 3 : 2;
+  const level = jobLevel(job), years = asksYears(job);
+  if (years !== null && years > (plan.fresher ? 0 : 2)) return 0;
+  if (isInternship(job)) return plan.intern ? 3 : 2;
   if (!plan.early || level && level !== "junior" && level !== "mid") return 0;
   if (level === "junior") return 3;
-  const years = asksYears(job);
-  return years !== null ? years <= 1 ? 1 : 0 : plan.role ? learnt.has(jobCategory(job)) ? 1 : .5 : 0;
+  return years !== null ? 1 : plan.role ? .5 : 0;
 }
 
 // 6: the employer has that name. 5: the title says it as typed. 4.5: by its other name. 4: by a name close to it.

@@ -1,16 +1,30 @@
 import { arriving } from "./catalog.js";
 import { openIndex, profileGraph } from "./fit.js";
 import { phrasesFor } from "./phrases.js";
+import { rankingOverrides } from "./searchLimits.js";
 
 // Ranking runs in one worker that lives as long as it is being used. It takes
 // the feed once, so a new or edited profile only pays for its own comparison.
 const idle = 5 * 60000;
 let engine, last, timer, count = 0;
 const unnamed = new WeakMap();
+const catalogOverrides = new WeakMap();
 
-// Jobs age out of the list all day. The same collection keeps its ranking.
+function correctionsFor(jobs) {
+  if (catalogOverrides.has(jobs)) return catalogOverrides.get(jobs);
+  const rows = new Map();
+  for (const job of jobs) {
+    const overrides = rankingOverrides(job);
+    if (overrides) rows.set(job.id, overrides);
+  }
+  const corrections = { rows, key:rows.size ? JSON.stringify([...rows]) : "" };
+  catalogOverrides.set(jobs, corrections);
+  return corrections;
+}
+
+// A collection keeps its ranking as jobs age out or details arrive unless the matcher learns a new constraint.
 function feedOf(catalog) {
-  if (catalog.revision) return catalog.facts ? catalog.revision : [catalog.revision, ...catalog.missing || []].join(":");
+  if (catalog.revision) return catalog.facts ? catalog.revision + correctionsFor(catalog.jobs).key : [catalog.revision, ...catalog.missing || []].join(":");
   if (!unnamed.has(catalog.jobs)) unnamed.set(catalog.jobs, "feed-" + ++count);
   return unnamed.get(catalog.jobs);
 }
@@ -41,8 +55,15 @@ function start() {
 }
 
 // What the matcher needs. With the facts from the list it needs no descriptions.
-const slim = catalog => catalog.jobs.map(({ id, n, title, company, location, workplace, commitment, description, posted, stale, only, facts }) =>
-  ({ id, n, title, company, location, workplace, commitment, posted, stale, only, ...(facts ? { facts } : { description }) }));
+function slim(catalog) {
+  const { rows:corrected } = correctionsFor(catalog.jobs);
+  return catalog.jobs.map(job => {
+    const { id, n, title, company, location, workplace, commitment, description, posted, stale, years, only, onlyCountries, indiaAreas, facts } = job;
+    return { id, n, title, company, location, workplace, commitment, posted, stale, years, only,
+      ...(onlyCountries ? { onlyCountries } : {}), ...(indiaAreas ? { indiaAreas } : {}),
+      ...(facts ? { facts } : { description }), ...corrected.get(id) };
+  });
+}
 function sendFeed(catalog) {
   const feed = feedOf(catalog);
   if (engine.feed === feed) return;

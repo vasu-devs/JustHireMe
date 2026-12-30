@@ -3,6 +3,7 @@
 // can they take it from where they are, and is it still fresh.
 import { relatedSkill } from "./work.js";
 import { closeness, inPerson, kindsOf, level, loose, plain, rarity, technical } from "./kinds.js";
+import { careerLevel } from "./person.js";
 
 const numbered = { i:1, ii:2, iii:2.7, iv:3.5, v:4, 1:1, 2:2, 3:2.7, 4:3.5, 5:4, l1:1, l2:2, l3:2.7, l4:3.4, l5:4 };
 const byYears = years => years <= 1 ? 1 : years <= 2 ? 1.6 : years <= 3 ? 2 : years <= 4 ? 2.4 : years <= 5 ? 2.8 : years <= 7 ? 3.1 : years <= 9 ? 3.6 : 4.2;
@@ -44,15 +45,16 @@ export function placed(job, minimum = null) {
 const falling = (x, steep, middle) => 1 / (1 + Math.exp(steep * (x - middle)));
 // Is it their rung? Reaching up gets hard quickly. Stepping down is possible, and people rarely want to.
 export function reachable(person, { kinds, rung, open, minimum, first }) {
-  if (person.stage === null) return rung >= 3 ? .35 : rung === 0 ? .7 : .85;
-  const up = rung - person.stage;
-  let fits = up >= 0 ? falling(up, 3.2, 1.1) / falling(0, 3.2, 1.1) : rung === 0 ? person.studying || person.wantsIntern ? 1 : .06 : Math.max(.08, 1 - (inPerson.has(kinds[0]) ? .12 : .32) * Math.max(0, -up - .4) ** 1.2);
+  const stage = person.preferredStage ?? person.stage;
+  if (stage === null) return rung >= 3 ? .35 : rung === 0 ? .7 : .85;
+  const up = rung - stage;
+  let fits = up >= 0 ? falling(up, 3.2, 1.1) / falling(0, 3.2, 1.1) : rung === 0 ? person.studying || stage === .7 ? 1 : .06 : Math.max(.08, 1 - (inPerson.has(kinds[0]) ? .12 : .32) * Math.max(0, -up - .4) ** 1.2);
   if (person.wantsIntern && rung > .2 && !open) fits *= .8;
   // A desk job for new graduates is closed to someone well past that.
-  if (first && person.stage >= 2) fits = Math.min(fits, .3);
+  if (first && (person.pastFirst ?? person.stage >= 2)) fits = Math.min(fits, .3);
   const gap = minimum === null || person.years === null ? 0 : Math.max(0, minimum - person.years);
-  // Half as much again as they have is always a reach, however long they have worked.
-  if (gap >= 2.5 && minimum >= person.years * 1.5) fits = Math.min(fits, .49);
+  // A substantial stated shortfall is a stretch even when the title and skills line up.
+  if (gap >= 3 || gap >= 2.5 && minimum >= person.years * 1.5) fits = Math.min(fits, .49);
   // Three years short matters more to someone with one than to someone with ten.
   const short = gap && gap / (1 + person.years * .25);
   return short > .5 ? Math.min(fits, falling(short, 1.35, 1.4) / falling(.5, 1.35, 1.4)) : fits;
@@ -76,25 +78,28 @@ function worded(wanted, has) {
 }
 // What someone did long ago or in passing says less about what they do next.
 const sure = weight => .4 + .6 * weight;
-// Is it their kind of work? The closest of the things they point at.
-function ofKind(person, title, [head, tail], aims) {
-  // Knowing nothing of what someone does, no job can be called theirs. They are asked instead.
-  if (!person.aims.some(aim => aim.kind || aim.weight === 1)) return .2;
+function titleMatcher(title, [head, tail], aims) {
   let has;
-  return Math.max(...person.aims.map(({ title:goal, kind, weight }) => {
+  return ({ title:goal, kind }) => {
     const near = kind && head ? closeness(kind, head) : 0;
     if (kind && head && !near) return 0;
     has ??= new Set(words(title));
     if (!aims.has(goal)) aims.set(goal, words(goal));
     const wanted = aims.get(goal);
     // Two jobs in "operations" may have nothing else in common, so there the words of the title decide.
-    if (kind === head && loose.has(kind)) return (.3 + .7 * worded(wanted, has)) * sure(weight);
+    if (kind === head && loose.has(kind)) return .3 + .7 * worded(wanted, has);
     // In "Designer — Finance", finance describes the team. Let it inform
     // discovery without eclipsing a matching primary occupation.
     const secondary = head === kind ? .15 : .32;
-    const same = kind && head ? .8 * (tail ? (1 - secondary) * near + secondary * closeness(kind, tail) : near) + .2 * alike(wanted, has) : .75 * alike(wanted, has);
-    return same * sure(weight);
-  }));
+    return kind && head ? .8 * (tail ? (1 - secondary) * near + secondary * closeness(kind, tail) : near) + .2 * alike(wanted, has) : .75 * alike(wanted, has);
+  };
+}
+
+// Is it their kind of work? The closest of the things they point at.
+function ofKind(person, match) {
+  // Knowing nothing of what someone does, no job can be called theirs. They are asked instead.
+  if (!person.aims.some(aim => aim.kind || aim.weight === 1)) return .2;
+  return Math.max(...person.aims.map(aim => match(aim) * sure(aim.weight)));
 }
 
 // How far what someone knows covers one skill. A skill beside one of theirs is worth a little.
@@ -126,6 +131,37 @@ function takeable(person, kinds, where) {
   return where === "anywhere" ? 1 : where === "check" && local ? .7 : (where === "different" || where === "unclear" || where === "moving" && !person.moves) && local ? .25 : settings[where];
 }
 
+// Only a title, a stated minimum, or an explicit call for new starters can establish a career-level preference.
+// Keep plausible alternatives in their existing steps, after similarly supported jobs that meet the request.
+export function careerFit(person, job, { kinds, minimum, open, rung }, aims, supports) {
+  const match = titleMatcher(job.title, kinds, aims);
+  const options = person.goals.map(goal => {
+    const grounded = supports(goal.terms);
+    return { ...goal, relevance:Math.max(grounded ? .7 : 0, goal.title ? match(goal) : 0), grounded };
+  });
+  const grounded = options.filter(goal => goal.grounded), comparable = grounded.length ? grounded : options;
+  const relevance = Math.max(.7, ...comparable.map(goal => goal.relevance));
+  const closest = comparable.filter(goal => goal.relevance >= relevance);
+  const targeted = (closest.length ? closest : options).some(goal => goal.target);
+  const first = closest[0], years = first?.experience?.years ?? person.years;
+  const early = years !== null && years <= 2;
+  if (!targeted && !early) return { goal:first?.grounded ? first.text : undefined, experience:first?.experience, order:1 };
+  const named = careerLevel(job.title, job.commitment);
+  if (targeted) {
+    const junior = (named === "junior" && rung < 3 || !named && rung <= 2 && (open || minimum !== null)) && (minimum ?? 0) <= 2;
+    const possible = closest.length ? closest : options.filter(goal => !goal.title);
+    const role = possible.find(goal => goal.target && (goal.target === "junior" ? junior : goal.target === named)) || closest.find(goal => !goal.target);
+    const target = role?.target, matches = !!role;
+    const experience = role?.experience || first?.experience, standing = experience?.stage ?? person.stage;
+    // Judge a requested internship or junior role on its own terms. Keep years and the recent-graduate checks.
+    const stage = matches && target === "intern" ? .7 : matches && target === "junior" ? Math.max(rung, Math.min(standing ?? 1.6, 1.6)) : undefined;
+    return { matches, goal:role?.grounded ? role.text : undefined, experience, stage, order:matches ? 1 : .82 };
+  }
+  // An early-career profile with no level preference still benefits from a stated minimum they meet.
+  const order = ["senior", "staff", "director"].includes(named) ? .83 : minimum === null ? .96 : minimum <= years ? 1 : .9;
+  return { goal:first?.grounded ? first.text : undefined, experience:first?.experience, order };
+}
+
 // What a title usually asks for when its posting doesn't say, from the 12,643 that do: a year for a first job, three a few years in, five for a senior.
 const usual = ({ rung, open }) => open ? 1 : Math.max(0, 2.25 * rung - 1.25);
 // Every year asked for beyond theirs costs nearly a third. A posting that keeps quiet is no safer than its title, but only half as sure.
@@ -136,8 +172,9 @@ function met({ years }, standing) {
 
 // Weights learned from 479 jobs that were graded one by one for twelve invented people, tested each time on a person left out.
 const weights = [1.62, 1.18, 1.53, 2.28, .31], cut = -1.95;
-export function chanceOf(person, job, standing, { asked = [], credit, aims = new Map(), where = "anywhere", age = NaN, blocked = false, work = 0, specialty }) {
-  const { kinds } = standing, kind = ofKind(person, job.title, kinds, aims), level = reachable(person, standing), place = takeable(person, kinds, where);
+export function chanceOf(person, job, standing, { asked = [], credit, aims = new Map(), where = "anywhere", age = NaN, blocked = false, work = 0, specialty, titleSupported = false }) {
+  const { kinds } = standing, kind = Math.max(titleSupported ? .7 : 0, ofKind(person, titleMatcher(job.title, kinds, aims)));
+  const level = reachable(person, standing), place = takeable(person, kinds, where);
   // A comparable responsibility adds bounded evidence of ability. Never
   // change the title, seniority or eligibility tests, even for identical work.
   const skills = able(asked, credit, kind);
@@ -155,10 +192,11 @@ export function chanceOf(person, job, standing, { asked = [], credit, aims = new
   const answers = [kind, level, ability, place || .1, Number.isFinite(age) ? .82 + .18 * Math.exp(-age / 45) : .9];
   // The last time we looked, a stale job's own site didn't answer. It may be gone.
   const chance = (job.stale ? .85 : 1) / (1 + Math.exp(cut - answers.reduce((sum, answer, i) => sum + weights[i] * Math.log(Math.max(.03, answer)), 0)));
-  const step = blocked ? 0 : stepOf(person, standing, { chance, kind, level, place });
+  const short = standing.minimum !== null && person.years !== null && standing.minimum - person.years >= .5;
+  const step = blocked ? 0 : Math.min((person.startingOut || person.preferredStage !== undefined) && short ? 3 : 4, stepOf(person, standing, { chance, kind, level, place }));
   // If several core requirements are missing, a shared tool alone is weaker
-  // evidence than an example of the same work. This and the years only order
-  // the jobs within a step. Neither removes one.
+  // evidence than an example of the same work. Confidence and the experience
+  // weight order jobs within their step.
   const order = chance * met(person, standing) * (1 - .2 * (1 - confidence) * (1 - work));
   return { chance:order, kind, level, step };
 }

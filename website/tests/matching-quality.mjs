@@ -63,6 +63,30 @@ test("a job that asks for far more years than someone has is a conflict, and say
   assert.equal(b.requirement.line,far.description);
 });
 
+test("an exact senior title and strong skill evidence cannot hide a material experience gap", () => {
+  const profile = { ...p, goal:"Staff Frontend Engineer", years:"9" };
+  const compare = years => score(`Requirements\n${years}+ years of experience.\nReact and CSS are required.`, profile, { title:"Staff Frontend Engineer" });
+  const [within, short, stretch] = [compare(9), compare(10), compare(12)];
+  assert.equal(within.band, "direct");
+  assert.ok(within.sameLevel);
+  assert.equal(short.band, "review");
+  assert.ok(short.score > stretch.score);
+  assert.ok(stretch.score < 3);
+  assert.ok(!stretch.sameLevel);
+  assert.equal(stretch.requirement.minimum, 12);
+  assert.deepEqual(stretch.proof, within.proof);
+});
+
+test("an early-career profile sees compatible experience first and unknown years stay unknown", () => {
+  const title = "Data Analyst", profile = { goal:title, years:"2", region:"India", projects:"Built SQL and Tableau dashboards." };
+  const compare = text => score("Requirements\nSQL and Tableau are required.\n" + text, profile, { title });
+  const [within, unknown, more] = [compare("2 years of experience."), compare(""), compare("3 years of experience.")];
+  assert.ok(within.score > unknown.score && within.score > more.score);
+  assert.equal(unknown.requirement, null);
+  assert.equal(more.requirement.minimum, 3);
+  assert.equal(more.band, "review");
+});
+
 test("work examples outrank coursework and unknown years call for review", () => {
   const desc = "Build with React and CSS.";
   assert.ok(score(desc).score>score(desc,{...p,projects:"",certificates:p.projects}).score);
