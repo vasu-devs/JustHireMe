@@ -1,0 +1,230 @@
+{
+ "id": "f-in-mech-01",
+ "about": "Indian quality engineer, biodata habits: personal block with father's name, declaration as references, percentages",
+ "lang": "en",
+ "name": "Harpreet Singh Kalra",
+ "headline": "Quality Engineer",
+ "email": "harpreet.kalra@example.com",
+ "phone": "+91 90000 27153",
+ "place": {
+  "city": "Ludhiana",
+  "country": "India",
+  "printed": "Model Town, Ludhiana (Punjab)",
+  "also": []
+ },
+ "links": [],
+ "summary": "Seeking a challenging position in Quality Assurance where I can utilise my 5.5 years exp. in auto component manufacturing for growth of the organisation.",
+ "experience": [
+  {
+   "title": "Sr. Engineer - QA",
+   "employer": "Vardaan Autoforge Pvt. Ltd.",
+   "place": "Ludhiana",
+   "start": "2023-07",
+   "end": "present",
+   "bullets": [
+    "Handling customer complaints & 8D reports for 2 OEM customers",
+    "Reduced line rejection from 3.8% to 1.6% using Pareto & why-why analysis",
+    "PPAP documentation",
+    "Internal auditor for IATF 16949"
+   ]
+  },
+  {
+   "title": "Quality Engineer",
+   "employer": "Shivalik Precision Components",
+   "place": "Mohali",
+   "start": "2021-08",
+   "end": "2023-06",
+   "bullets": [
+    "Incoming & in-process inspection of forged crankshaft blanks",
+    "CMM, VMM, hardness tester"
+   ]
+  },
+  {
+   "title": "Graduate Engineer Trainee",
+   "employer": "Satluj Castings Ltd",
+   "place": "Phagwara",
+   "start": "2020-09",
+   "end": "2021-07",
+   "bullets": [
+    "Foundry shop floor, sand testing"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Tech (Mechanical Engineering)",
+   "school": "Doaba College of Engineering",
+   "place": "Jalandhar",
+   "start": "2016",
+   "end": "2020",
+   "note": "7.6 CGPA"
+  },
+  {
+   "degree": "10+2 (Non-Medical), PSEB",
+   "school": "Guru Teg Model Sr. Sec. School",
+   "place": "Ludhiana",
+   "start": "",
+   "end": "2016",
+   "note": "82%"
+  },
+  {
+   "degree": "Matriculation, PSEB",
+   "school": "Guru Teg Model Sr. Sec. School",
+   "place": "Ludhiana",
+   "start": "",
+   "end": "2014",
+   "note": "86.3%"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Pedal operated water pump",
+   "link": "",
+   "date": "2020",
+   "bullets": [
+    "Final year project, team of 5; lifted water 4.5 m at 30 L/min"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "Quality Tools",
+   "items": [
+    "7 QC Tools",
+    "SPC",
+    "MSA",
+    "FMEA",
+    "Poka-Yoke",
+    "5S"
+   ]
+  },
+  {
+   "label": "Software",
+   "items": [
+    "AutoCAD",
+    "SolidWorks",
+    "SAP QM",
+    "Minitab",
+    "MS Excel (pivot, VLOOKUP)"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Punjabi",
+   "level": "Mother tongue"
+  },
+  {
+   "name": "Hindi",
+   "level": "Fluent"
+  },
+  {
+   "name": "English",
+   "level": "Good"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Six Sigma Green Belt",
+   "issuer": "Indian Statistical Forum",
+   "date": "2024-02"
+  },
+  {
+   "name": "IATF 16949:2016 Internal Auditor",
+   "issuer": "TQ Cert Services",
+   "date": "2023-11"
+  }
+ ],
+ "awards": [
+  {
+   "name": "Best Kaizen of the Year",
+   "issuer": "Vardaan Autoforge",
+   "date": "2025"
+  }
+ ],
+ "volunteering": [],
+ "interests": [
+  "Playing volleyball",
+  "Listening Gurbani"
+ ],
+ "personal": [
+  [
+   "Father's Name",
+   "S. Gurmeet Singh Kalra"
+  ],
+  [
+   "Date of Birth",
+   "18-11-1998"
+  ],
+  [
+   "Marital Status",
+   "Unmarried"
+  ],
+  [
+   "Nationality",
+   "Indian"
+  ],
+  [
+   "Passport",
+   "Available"
+  ]
+ ],
+ "references": "I hereby declare that the above information is true to the best of my knowledge and belief.",
+ "words": {
+  "summary": "CAREER OBJECTIVE",
+  "experience": "WORK EXPERIENCE",
+  "education": "EDUCATIONAL QUALIFICATION",
+  "projects": "PROJECT UNDERTAKEN",
+  "skills": "TECHNICAL PROFICIENCY",
+  "languages": "LANGUAGES KNOWN",
+  "certificates": "TRAININGS",
+  "awards": "ACHIEVEMENTS",
+  "volunteering": "SOCIAL WORK",
+  "interests": "HOBBIES",
+  "contact": "CONTACT",
+  "personal": "PERSONAL PROFILE",
+  "references": "DECLARATION",
+  "present": "Till Date",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "education",
+  "certificates",
+  "skills",
+  "projects",
+  "awards",
+  "languages",
+  "interests",
+  "personal",
+  "references"
+ ]
+}

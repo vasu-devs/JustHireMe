@@ -1,0 +1,182 @@
+{
+ "id": "h3-mx-contadora-01",
+ "about": "Mexican accountant: two surnames, title 'Coordinadora de Nómina/RH', hyphenated Grupo employer with S.A. de C.V., '&' employer, bachillerato, references line, no links",
+ "lang": "es",
+ "name": "María Fernanda Olvera Quintanilla",
+ "headline": "Contadora Pública",
+ "email": "mf.olvera.q@example.net",
+ "phone": "+52 33 5550 7741",
+ "place": {
+  "city": "Guadalajara",
+  "country": "México",
+  "printed": "Zapopan / Guadalajara, Jalisco",
+  "also": [
+   "Zapopan"
+  ]
+ },
+ "links": [],
+ "summary": "Contadora con más de 12 años en nómina, impuestos y cierre contable para empresas manufactureras. Acostumbrada a auditorías y a plazos que no se mueven.",
+ "experience": [
+  {
+   "title": "Jefa de Contabilidad",
+   "employer": "Grupo Tequi-Pack, S.A. de C.V.",
+   "place": "El Salto",
+   "start": "2021-03",
+   "end": "present",
+   "bullets": [
+    "Cierre mensual en 5 días hábiles (antes eran 11)",
+    "Declaraciones provisionales y anual ante el SAT",
+    "Atención a auditoría externa 2022, 2023 y 2024 sin observaciones relevantes",
+    "Equipo a cargo: 4 auxiliares",
+    "Implementación de CONTPAQi Nóminas"
+   ]
+  },
+  {
+   "title": "Coordinadora de Nómina/RH",
+   "employer": "Textiles Los Altos",
+   "place": "Tepatitlán",
+   "start": "2017-01",
+   "end": "2021-02",
+   "bullets": [
+    "Nómina semanal y quincenal de 430 colaboradores.",
+    "Altas y bajas ante el IMSS e INFONAVIT."
+   ]
+  },
+  {
+   "title": "Auxiliar contable",
+   "employer": "Despacho Ruvalcaba & Asociados",
+   "place": "Guadalajara",
+   "start": "2014-02",
+   "end": "2016-12",
+   "bullets": [
+    "Pólizas, conciliaciones bancarias y lo que hiciera falta"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Licenciatura en Contaduría Pública",
+   "school": "Universidad de Guadalajara",
+   "place": "Guadalajara",
+   "start": "2009",
+   "end": "2013",
+   "note": "Titulada por promedio (92.4)"
+  },
+  {
+   "degree": "Diplomado en Impuestos",
+   "school": "Instituto Fiscal del Occidente",
+   "place": "Guadalajara",
+   "start": "2018-08",
+   "end": "2019-02",
+   "note": ""
+  },
+  {
+   "degree": "Bachillerato General",
+   "school": "Preparatoria Cabañas",
+   "place": "Guadalajara",
+   "start": "2006",
+   "end": "2009",
+   "note": ""
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "Sistemas",
+   "items": [
+    "CONTPAQi",
+    "SAP B1",
+    "Aspel NOI",
+    "Excel avanzado (tablas dinámicas, macros)"
+   ]
+  },
+  {
+   "label": "Fiscal",
+   "items": [
+    "ISR",
+    "IVA",
+    "CFDI 4.0",
+    "REPSE"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "name": "Español",
+   "level": "Lengua materna"
+  },
+  {
+   "name": "Inglés",
+   "level": "Intermedio, lectura técnica"
+  }
+ ],
+ "certificates": [
+  {
+   "name": "Certificación en Contabilidad y Auditoría Gubernamental",
+   "issuer": "",
+   "date": "2020"
+  }
+ ],
+ "awards": [],
+ "volunteering": [],
+ "interests": [
+  "Ciclismo de ruta",
+  "Repostería"
+ ],
+ "personal": [],
+ "references": "Referencias laborales y personales disponibles a solicitud.",
+ "words": {
+  "experience": "Trayectoria laboral",
+  "education": "Formación académica",
+  "projects": "Proyectos",
+  "skills": "Herramientas y conocimientos",
+  "languages": "Idiomas",
+  "certificates": "Certificaciones",
+  "awards": "Reconocimientos",
+  "volunteering": "Voluntariado",
+  "interests": "Pasatiempos",
+  "summary": "Perfil profesional",
+  "contact": "Contacto",
+  "personal": "Datos personales",
+  "references": "Referencias",
+  "present": "actualidad",
+  "months": [
+   "ene",
+   "feb",
+   "mar",
+   "abr",
+   "may",
+   "jun",
+   "jul",
+   "ago",
+   "sep",
+   "oct",
+   "nov",
+   "dic"
+  ],
+  "monthsLong": [
+   "enero",
+   "febrero",
+   "marzo",
+   "abril",
+   "mayo",
+   "junio",
+   "julio",
+   "agosto",
+   "septiembre",
+   "octubre",
+   "noviembre",
+   "diciembre"
+  ]
+ },
+ "order": [
+  "summary",
+  "experience",
+  "education",
+  "certificates",
+  "skills",
+  "languages",
+  "interests",
+  "references"
+ ]
+}

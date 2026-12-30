@@ -1,0 +1,156 @@
+{
+ "id": "h1-designer",
+ "about": "Designer's sparse one-pager: playful headings, year-only dates, hardly any bullets, freelance overlapping jobs",
+ "lang": "en",
+ "name": "Tenzin Dolma",
+ "headline": "designer — brand & interface",
+ "email": "hello.tenzin@example.net",
+ "phone": "+91 88000 01954",
+ "place": {
+  "city": "Dharamshala",
+  "country": "India",
+  "printed": "McLeod Ganj, Dharamshala / remote",
+  "also": [
+   "Dharamsala"
+  ]
+ },
+ "links": [
+  "tenzind.example.net",
+  "behance.net/tenzind-example"
+ ],
+ "summary": "I make identities and small apps feel like somebody made them. Type nerd. Slow mornings, fast Figma.",
+ "experience": [
+  {
+   "title": "Product Designer",
+   "employer": "Pixel.Pine Studio",
+   "place": "Remote",
+   "start": "2023",
+   "end": "present",
+   "bullets": []
+  },
+  {
+   "title": "freelance (brand)",
+   "employer": "Self-employed",
+   "place": "",
+   "start": "2021",
+   "end": "present",
+   "bullets": []
+  },
+  {
+   "title": "Visual Design Intern",
+   "employer": "Norbu-Hart & Co",
+   "place": "New Delhi",
+   "start": "2021",
+   "end": "2022",
+   "bullets": [
+    "posters, decks, whatever was on fire"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "B.Des (Communication Design)",
+   "school": "National Institute of Fashion Technology",
+   "place": "Kangra",
+   "start": "2018",
+   "end": "2022",
+   "note": ""
+  }
+ ],
+ "projects": [
+  {
+   "name": "Chai & Ledger",
+   "link": "",
+   "date": "2025",
+   "bullets": [
+    "identity, packaging, one very stubborn menu"
+   ]
+  },
+  {
+   "name": "Losar 2153 poster series",
+   "link": "",
+   "date": "2026",
+   "bullets": []
+  },
+  {
+   "name": "trailmate",
+   "link": "trailmate.example.dev",
+   "date": "2024",
+   "bullets": [
+    "UI for a trek-permit app: 4 screens became 1"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Figma",
+    "Illustrator",
+    "After Effects",
+    "Glyphs",
+    "HTML/CSS",
+    "screen printing",
+    "Procreate"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [],
+ "awards": [
+  {
+   "name": "Young Type Designers shortlist",
+   "issuer": "Akshar Forum",
+   "date": "2025"
+  }
+ ],
+ "volunteering": [],
+ "interests": [],
+ "personal": [],
+ "references": "",
+ "words": {
+  "summary": "hi",
+  "experience": "places",
+  "projects": "selected work",
+  "skills": "toolbox",
+  "education": "learnt at",
+  "awards": "nice things",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "projects",
+  "experience",
+  "skills",
+  "education",
+  "awards"
+ ]
+}

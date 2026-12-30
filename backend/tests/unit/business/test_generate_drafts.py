@@ -49,7 +49,7 @@ def test_slug_is_filesystem_safe_and_stable_per_job():
     slug = generate_drafts._slug(lead)
     assert all(c.isalnum() or c == "-" for c in slug)
     assert slug == generate_drafts._slug(lead)  # deterministic
-    assert slug.endswith("abcdef12")  # first 8 chars of job_id, for uniqueness
+    assert slug.endswith("-abcdef1234567890")  # the whole job_id: two leads never share a folder
 
 
 def test_llm_draft_returns_none_on_malformed_output(monkeypatch):

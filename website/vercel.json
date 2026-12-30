@@ -1,0 +1,63 @@
+{
+  "fluid": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/webtest/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=2592000" }
+      ]
+    },
+    {
+      "source": "/webtest-sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/openings?view=sitemap" },
+    { "source": "/jobs.xml", "destination": "/api/openings?view=rss" },
+    { "source": "/openings", "destination": "/api/openings?view=directory" },
+    { "source": "/openings/page/:number", "destination": "/api/openings?view=directory&number=:number" },
+    { "source": "/openings/:slug", "destination": "/api/openings?view=job&slug=:slug" }
+  ],
+  "redirects": [
+    { "source": "/jobs", "destination": "/", "permanent": false },
+    { "source": "/jobs/", "destination": "/", "permanent": false },
+    { "source": "/webtest", "destination": "/", "permanent": false },
+    { "source": "/webtest/", "destination": "/", "permanent": false },
+    { "source": "/webtest/index.html", "destination": "/", "permanent": false }
+  ],
+  "crons": [
+    { "path": "/api/new-list", "schedule": "0 5 * * *" }
+  ],
+  "functions": {
+    "api/openings.js": {
+      "includeFiles": "data/openings.br"
+    },
+    "api/new-list.js": {
+      "maxDuration": 300
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{"id":"us-accountant-01","about":"Senior accountant: firm name with commas, & and a full stop, one promotion then a move to industry, degrees with commas, skill R and bracketed lists","lang":"en","name":"Lorraine Okafor","headline":"Senior Accountant, CPA","email":"lorraine.okafor@example.org","phone":"+1 (713) 555-0129",
+"place":{"city":"Houston","country":"United States","printed":"Houston, TX","also":[]},"links":["linkedin.com/in/lorraine-okafor-cpa-example"],
+"summary":"CPA with 11 years across public accounting and industry. Strongest in month-end close, technical accounting memos and getting messy balance sheets reconciled. Looking to move into an assistant controller seat.",
+"experience":[
+{"title":"Senior Accountant (SEC Reporting)","employer":"Caprock Midstream Partners","place":"Houston, TX","start":"2021-01","end":"present","bullets":["Prepare 10-Q and 10-K footnotes, MD&A tie-outs and XBRL tagging review.","Shortened the monthly close from 11 business days to 6 by moving 40+ reconciliations into BlackLine and retiring the spreadsheets that fed them.","Own ASC 842 lease accounting for ~350 leases.","Technical memos: revenue recognition, asset retirement obligations, one business combination.","Primary contact for external auditors; zero material weaknesses in FY2022-FY2025."]},
+{"title":"Audit Senior","employer":"Harmon, Vale & Co. P.C.","place":"Houston, TX","start":"2018-09","end":"2020-12","bullets":["Led fieldwork for 8 to 10 engagements a year in oilfield services and nonprofits","Reviewed staff workpapers and wrote management letter comments","Single Audit under Uniform Guidance"]},
+{"title":"Audit Associate","employer":"Harmon, Vale & Co. P.C.","place":"Houston, TX","start":"2015-08","end":"2018-08","bullets":["Cash, AR, inventory and fixed asset testing","Passed all four CPA sections while working busy season"]}],
+"education":[
+{"degree":"Master of Science, Accountancy","school":"University of Houston","place":"Houston, TX","start":"2014","end":"2015","note":""},
+{"degree":"Bachelor of Business Administration, Accounting, Finance Minor","school":"Prairie Creek State University","place":"Beaumont, TX","start":"2010","end":"2014","note":"GPA 3.7"}],
+"projects":[{"name":"Flux analysis automation","link":"","date":"2024","bullets":["Wrote an R script that drafts variance explanations from the trial balance; saves about 2 days each quarter"]}],
+"skills":[{"label":"Accounting","items":["US GAAP","SOX 404","Consolidations","Technical research (ASC 606, 842, 805)"]},{"label":"Systems","items":["SAP S/4HANA","BlackLine","Workiva","Excel (Power Query, XLOOKUP, macros)","R"]}],
+"languages":[{"name":"English","level":"Native"},{"name":"Igbo","level":"Conversational"}],
+"certificates":[{"name":"Certified Public Accountant","issuer":"Texas State Board of Public Accountancy","date":"2017-05"}],
+"awards":[],
+"volunteering":[{"title":"Treasurer","employer":"Bayou City Literacy Project","place":"Houston","start":"2022-04","end":"present","bullets":["Annual budget of $420k and the Form 990"]}],
+"interests":[],"personal":[],"references":"",
+"words":{"experience":"Professional Experience","education":"Education","projects":"Selected Project","skills":"Core Competencies","languages":"Languages","certificates":"Licenses","awards":"Awards","volunteering":"Board Service","interests":"Interests","summary":"Professional Profile","contact":"Contact","personal":"Personal","references":"References","present":"Present","months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["summary","skills","experience","projects","education","certificates","volunteering","languages"]}

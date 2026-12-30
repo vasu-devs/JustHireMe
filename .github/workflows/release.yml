@@ -24,7 +24,9 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # pip-audit currently reports no fixed versions for these transitive ML advisories.
   # Keep the audit strict for all other packages; remove entries as upstream fixes land.
+  # CVE-2026-137940 needs Pillow's ImageMath division, which this app never calls.
   PIP_AUDIT_IGNORE_VULNS: >-
+    CVE-2026-137940
     PYSEC-2024-277 PYSEC-2026-89
     PYSEC-2025-210 PYSEC-2025-194 PYSEC-2025-196 PYSEC-2025-195 PYSEC-2025-193 PYSEC-2025-192
     PYSEC-2026-139 PYSEC-2025-191 PYSEC-2025-197 PYSEC-2025-189 PYSEC-2025-190

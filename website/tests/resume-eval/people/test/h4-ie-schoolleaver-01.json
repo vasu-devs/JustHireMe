@@ -1,0 +1,128 @@
+{
+ "id": "h4-ie-schoolleaver-01",
+ "about": "Irish school-leaver with one Saturday job, a future-dated exam year, a project and interests; almost nothing to read",
+ "lang": "en",
+ "name": "Oisín Farrelly",
+ "headline": "",
+ "email": "oisin.farrelly@example.com",
+ "phone": "+353 87 000 4821",
+ "place": {
+  "city": "Athlone",
+  "country": "Ireland",
+  "printed": "Athlone, Co. Westmeath",
+  "also": []
+ },
+ "links": [],
+ "summary": "I'm in 6th year and looking for summer work from June. Reliable, early riser, not afraid of the cold room.",
+ "experience": [
+  {
+   "title": "Saturday Assistant",
+   "employer": "Keaveney’s Butchers & Deli",
+   "place": "Athlone",
+   "start": "2025-09",
+   "end": "present",
+   "bullets": [
+    "Serving on the deli counter",
+    "Cleaning down slicers at close: blades off, soak, sanitise",
+    "Cash and card"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Leaving Certificate (Maths, English, Irish, Biology, Construction Studies, French, Business)",
+   "school": "Coosan Point Community School",
+   "place": "Athlone",
+   "start": "2021",
+   "end": "2027",
+   "note": "Junior Cycle: 3 Distinctions, 5 Higher Merits"
+  }
+ ],
+ "projects": [],
+ "skills": [
+  {
+   "label": "",
+   "items": [
+    "Food hygiene (in-house)",
+    "Turning up",
+    "Word and PowerPoint",
+    "Basic woodwork"
+   ]
+  }
+ ],
+ "languages": [],
+ "certificates": [],
+ "awards": [],
+ "volunteering": [
+  {
+   "title": "Junior Coach",
+   "employer": "Shannonside GAA Club",
+   "place": "Athlone",
+   "start": "2024-04",
+   "end": "present",
+   "bullets": [
+    "Under-10s on Saturday evenings in summer 2025 and 2026"
+   ]
+  }
+ ],
+ "interests": [
+  "Gaelic football",
+  "fixing old bikes",
+  "playing the bodhrán"
+ ],
+ "personal": [],
+ "references": "Mr. Keaveney and my year head, contacts on request.",
+ "words": {
+  "experience": "Job",
+  "education": "School",
+  "projects": "Projects",
+  "skills": "Good at",
+  "languages": "Languages",
+  "certificates": "Certifications",
+  "awards": "Awards",
+  "volunteering": "Helping out",
+  "interests": "Hobbies",
+  "summary": "Who I am",
+  "contact": "Contact",
+  "personal": "Personal Details",
+  "references": "Referees",
+  "present": "Present",
+  "months": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
+  "monthsLong": [
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June",
+   "July",
+   "August",
+   "September",
+   "October",
+   "November",
+   "December"
+  ]
+ },
+ "order": [
+  "summary",
+  "education",
+  "experience",
+  "volunteering",
+  "skills",
+  "interests",
+  "references"
+ ]
+}

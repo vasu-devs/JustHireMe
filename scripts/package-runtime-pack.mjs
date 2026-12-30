@@ -160,10 +160,11 @@ function runCapture(command, args, options = {}) {
 function archiveDirectory(sourceDir, archivePath) {
   rmSync(archivePath, { force: true });
   if (process.platform === "win32") {
+    const compressionLevel = process.env.JHM_RUNTIME_PACK_FAST_ZIP === "1" ? "Fastest" : "Optimal";
     const command = [
       "$ErrorActionPreference = 'Stop'",
       `$source = Join-Path ${psQuote(sourceDir)} '*'`,
-      `Compress-Archive -Path $source -DestinationPath ${psQuote(archivePath)} -Force`,
+      `Compress-Archive -Path $source -DestinationPath ${psQuote(archivePath)} -CompressionLevel ${compressionLevel} -Force`,
     ].join("; ");
     run("powershell.exe", ["-NoProfile", "-Command", command]);
   } else {

@@ -1,0 +1,18 @@
+{"id":"uk-chef-01","about":"Chef with no degree: employer called University Press Café, overlapping supper club, chatty first-person writing, mixed year-only dates","lang":"en","name":"Callum Rourke","headline":"Head Chef","email":"callum.rourke.cooks@example.com","phone":"07700 900482",
+"place":{"city":"Leeds","country":"United Kingdom","printed":"Chapel Allerton, Leeds","also":[]},"links":["callumrourke.example.net"],
+"summary":"13 years in kitchens, started on pot wash. I cook seasonal British food, keep GP where it should be and don't shout.",
+"experience":[
+{"title":"Head Chef","employer":"The Gilded Heron","place":"Leeds","start":"2023-02","end":"present","bullets":["60 covers, 2 AA rosette standard (awarded 2024)","Brigade of 6","Took food GP from 63% to 71% without shrinking portions - mostly by butchering whole carcasses and getting stricter about the walk-in","Menus change every 6 weeks","5* EHO rating, twice"]},
+{"title":"Sous Chef","employer":"University Press Café","place":"York","start":"2019-09","end":"2023-01","bullets":["Brunch for 200+ on a Saturday","Rotas, ordering, stock take","Kept the place going as a takeaway through lockdown in 2020"]},
+{"title":"Founder & Cook","employer":"Back Room Supper Club","place":"Leeds","start":"2021","end":"2024","bullets":["Monthly 16-seat dinner in a borrowed bakery. Sold out 29 of 31 nights."]},
+{"title":"Chef de Partie (Sauce/Grill)","employer":"Marlowe's at Saltbridge","place":"Harrogate","start":"2016-04","end":"2019-08","bullets":["Ran the sauce section"]},
+{"title":"Commis, then Demi Chef de Partie","employer":"Fox & Fennel","place":"Harrogate","start":"2013","end":"2016","bullets":[]}],
+"education":[{"degree":"NVQ Level 2, Professional Cookery","school":"Oakwell College","place":"Bradford","start":"2012","end":"2013","note":""}],
+"projects":[],
+"skills":[{"label":"","items":["Whole animal butchery","Fermentation","Menu costing","HACCP","Allergen management (Natasha's Law)","Training juniors"]}],
+"languages":[],
+"certificates":[{"name":"Level 3 Food Safety and Hygiene","issuer":"Highfield","date":"2022"},{"name":"Emergency First Aid at Work","issuer":"","date":"2025"}],
+"awards":[{"name":"Young Yorkshire Chef, finalist","issuer":"Dales Food Guild","date":"2018"}],
+"volunteering":[],"interests":["Foraging","Rugby league","My allotment"],"personal":[],"references":"Two references on request.",
+"words":{"experience":"Where I've worked","education":"Training","projects":"Projects","skills":"What I'm good at","languages":"Languages","certificates":"Tickets","awards":"Awards","volunteering":"Volunteering","interests":"Off shift","summary":"Hello","contact":"Get in touch","personal":"Personal","references":"Referees","present":"now","months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"monthsLong":["January","February","March","April","May","June","July","August","September","October","November","December"]},
+"order":["summary","experience","skills","awards","certificates","education","interests","references"]}

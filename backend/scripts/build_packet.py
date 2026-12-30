@@ -36,6 +36,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 sys.path.insert(0, str(BACKEND_DIR / "scripts"))
 
 import run_scrape  # noqa: E402  sibling script, for resolve_db()
+from core.draft_folders import find_draft_folder  # noqa: E402
 from data.sqlite.events import record_event  # noqa: E402
 from data.sqlite.leads import get_all_leads, get_lead_by_id  # noqa: E402
 from generate_drafts import _slug  # noqa: E402  reuse the existing folder-naming convention
@@ -143,10 +144,7 @@ def _draft_folder(job_id: str, drafts_dir: Path, lead: dict) -> Path:
     the SAME slug convention -- created on demand (never a second naming
     scheme) for a lead approved without ever going through the draft stage
     (e.g. manually marked approved)."""
-    matches = list(drafts_dir.glob(f"*-{str(job_id)[:8]}")) if drafts_dir.exists() else []
-    if matches:
-        return matches[0]
-    folder = drafts_dir / _slug(lead)
+    folder = find_draft_folder(job_id, drafts_dir) or drafts_dir / _slug(lead)
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
