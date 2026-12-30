@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { merge } from "./gist.js";
 import { Icon } from "./Icon.jsx";
-import { Sponsor, now } from "./Sponsors.jsx";
+import { ProjectSupport, Sponsor, now } from "./Sponsors.jsx";
 import { places } from "./sponsors.js";
 
 const ways = [
@@ -59,8 +59,10 @@ export function SponsorPage({ jobs, back }) {
       </a>; })}</div>
     <div className="sponsor-two">
       <section><h2>What money can’t buy here</h2><ul>{never.map(text => <li key={text}>{text}</li>)}</ul></section>
-      <section><h2>Our sponsors</h2>
-        {all.length ? <div className="paid">{all.map((item, i) => <Sponsor key={i} item={item} className="slot" />)}</div> : <p>Nobody yet. You’d be the first, and we’d remember it.</p>}
+      <section><h2>Who supports JustHireMe</h2>
+        <ProjectSupport />
+        <p>Neon hosts our job listings on its extended free plan. Exa gave us search API credits to test new ways to find openings.</p>
+        {all.length > 0 && <><h2>Paid sponsors</h2><div className="paid">{all.map((item, i) => <Sponsor key={i} item={item} className="slot" />)}</div></>}
         {gifts.length > 0 && <><h2>Free for people looking for work</h2><ul>{gifts.map(item => <li key={item.name}><Sponsor item={item} /> {item.line}</li>)}</ul></>}
       </section>
     </div>
