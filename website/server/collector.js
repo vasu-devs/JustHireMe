@@ -1,5 +1,6 @@
 import { carryOver } from "./carryover.js";
 import { discoverCareers } from "./careers.js";
+import { discoverExa, mergeDiscovery } from "./exa.js";
 import { sources } from "./boards.js";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
@@ -14,7 +15,7 @@ const leaseSeconds = 1800;
 const recoveryHour = 4;
 
 // Reads every employer and stores a new list. The maintainer's laptop runs this at night (scripts/nightly.mjs).
-export async function runCollection({ recovery = false, now = Date.now(), store = database, spare = bundled, read, targets } = {}) {
+export async function runCollection({ recovery = false, now = Date.now(), store = database, spare = bundled, read, targets, exaKey } = {}) {
   const started = new Date(now).toISOString();
   const prior = await store.call("catalog");
   if (recovery && new Date(now).getUTCHours() < recoveryHour) return { action: "early", catalog: prior };
@@ -48,11 +49,12 @@ export async function runCollection({ recovery = false, now = Date.now(), store 
     const copy = previous ? null : await spare();
     if (copy) previous = await copy.jobs();
     step = "collect";
-    const [snapshot, discovery] = await Promise.all([
+    const [snapshot, discovery, exa] = await Promise.all([
       collect(previous, now, read, targets, recovery && Boolean(prior)),
       !read && !targets && !recovery ? discoverCareers().catch(()=>({failed:true})) : null,
+      phase === "daily" && exaKey !== undefined ? discoverExa(now, exaKey).catch(()=>({state:"unavailable"})) : null,
     ]);
-    if (discovery) report.discovery = discovery;
+    if (discovery || exa) report.discovery = mergeDiscovery(discovery, exa);
     report.checked = snapshot.boards.filter(board => board.attempts > 0).length;
     report.failed = snapshot.boards.filter(board => board.failed).map(board => board.key);
     report.sources = snapshot.boards.length;

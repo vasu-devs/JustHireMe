@@ -234,9 +234,9 @@ export function ProfileEditor({ session, profile, close, submit, remove, importe
   </>;
   return <Sheet editor title={title} className="profile-sheet" close={close} action={action} submit={submit}>
     {imported ? <p>{replacing ? "Saving replaces your profile and previous résumé. Your saved jobs and notes stay as they are." :
-      "Check what we found. Your résumé stays in this browser."}{profile.dropped > 0 && " It’s a long one: the last " +
+      "Check what we found. It’s saved in this browser."}{profile.dropped > 0 && " It’s a long one: the last " +
       (profile.dropped === 1 ? "entry" : profile.dropped + " entries") + " didn’t fit, so check your older work."}</p> :
-      <p>{session.device ? "Your profile and board activity stay in this browser, including drafts. Anyone using this browser profile can see them." : session.demo ? "Try the sample profile. Changes last until you reload." :
+      <p>{session.device ? "Your profile and board activity are saved in this browser, including drafts. Anyone using this browser profile can see them." : session.demo ? "Try the sample profile. Changes last until you reload." :
         "Your profile is private. You decide what to include in each application."}</p>}
     <div className="pair">
       <label>Full name<input name="full_name" required maxLength={100} autoComplete={session.demo && !session.device ? "off" : "name"} spellCheck={false}

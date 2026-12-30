@@ -421,7 +421,7 @@ export function Welcome({ state, graph, profile, words, busy, roles, Mark, choos
         </>}
         <div><button className="pill black add-resume" onClick={upload}>Add your résumé</button><span>or <button className="plain" onClick={type}>type it in</button></span></div>
         {children ? <p className="safe">PDF, Word, text or JSON Résumé<br />Saved in this browser. No account needed.</p> :
-          <p className="safe">Free, with no sign-up. Your résumé never leaves this {machine}.</p>}
+          <p className="safe">Free, with no sign-up. Your résumé is matched on this {machine}.</p>}
       </div>
       {children || <Magic {...{ roles, Mark, choose }} />}
     </>}

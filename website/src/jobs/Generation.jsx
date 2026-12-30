@@ -1,14 +1,18 @@
 import React, {createContext, useContext, useEffect, useRef, useState} from "react";
 import { Picker } from "./Picker.jsx";
 import { DraftPreview } from "./DraftPreview.jsx";
-import { listModels, generate, prepareRequest, providers, validateProvider } from "./generation.js";
+import { listModels, generate, providers, validateProvider } from "./generation.js";
 import { connectOpenRouter } from "./openRouterConnect.js";
+import { sponsoredWrite, tooLong, useSponsoredAI } from "./sponsored.js";
+import { pointsIn, writingReview, suggestion, revisedText } from "./revision.js";
+import { ownWords } from "./form.js";
+import { unsupported } from "./backed.js";
 import "./generation.css";
 
 export const WritingSession = createContext(null);
 const options = Object.entries(providers).map(([id,item])=>[id,item.name]);
 
-function QuickConnect({manual}) {
+function QuickConnect({manual,idle="Written on this device"}) {
   const {change}=useContext(WritingSession);
   const attempt=useRef(null);
   const [waiting,setWaiting]=useState(false);
@@ -37,13 +41,13 @@ function QuickConnect({manual}) {
   }
   return <>
     <div className="writing-actions">
-      <strong>{waiting ? "Finish signing in with OpenRouter" : "Written on this device"}</strong>
+      <strong>{waiting ? "Finish signing in with OpenRouter" : idle}</strong>
       {waiting ? <button type="button" onClick={cancel}>Cancel sign-in</button> : <>
         <button type="button" onClick={connect}>Connect OpenRouter</button>
         <button type="button" className="plain" onClick={manual}>Use my API key</button>
       </>}
     </div>
-    <p>OpenRouter starts with a free model. You review each request before sending.</p>
+    <p>OpenRouter starts with a free model. Nothing is sent until you say so.</p>
     {error && <p role="alert">{error}</p>}
   </>;
 }
@@ -138,19 +142,30 @@ function Connection({done}) {
   </div>;
 }
 
+const draftKey = draft => draft && draft.kind + ":" + draft.role.id;
+
 export function Generation(props) {
   const {config} = useContext(WritingSession);
+  if (props.draft && ownWords([], {content:props.draft.role.description || ""}))
+    return <p>This posting mentions an AI restriction. Check the employer’s wording and use your own words.</p>;
   // Dropping the key (including on pagehide) also drops any pending review.
-  return <Controls key={config?.provider || "local"} {...props} />;
+  return <Controls key={[config?.provider,draftKey(props.draft)].join(":")} {...props} />;
 }
 
-function Controls({draft,apply}) {
+function Controls({draft,apply,idle}) {
   const {config,change} = useContext(WritingSession);
   const [editing,setEditing] = useState(false);
   const [review,setReview] = useState(null);
   const [result,setResult] = useState("");
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
+  const hosted = useSponsoredAI(!!draft);
+  const [point, setPoint] = useState("");
+  const points = draft && (hosted || config) && ["Résumé","CV"].includes(draft.kind) ? pointsIn(draft.text) : [];
+  const selected = points.find(item => String(item.start) === point);
+  const destination = review?.hosted ? "JustHireMe" : config && providers[config.provider].name;
+  const oversize = review?.hosted && tooLong(review.kind,review.source);
+  const changed = review && draft.text !== review.original;
   const controller = useRef(null);
   const provider = config && providers[config.provider].name;
   useEffect(()=>()=>controller.current?.abort(),[config]);
@@ -160,18 +175,17 @@ function Controls({draft,apply}) {
     setBusy(false); setReview(null); setError(""); setResult(""); setEditing(false);
   }
   async function request(){
-    if (controller.current || !review.source.trim()) return;
+    if (controller.current || changed || oversize || !review.source.trim()) return;
     const abort = new AbortController();
     controller.current=abort;
     const timer=setTimeout(()=>abort.abort(),45000);
     setBusy(true); setError("");
     try {
-      const text=await generate(config,draft.kind,review.source,abort.signal);
+      const text = review.hosted
+        ? await sponsoredWrite(review.kind,review.source,abort.signal)
+        : await generate(config,review.kind,review.source,abort.signal);
       if (controller.current!==abort) return;
-      const proposed=review.restore(text,review.source);
-      if (proposed.length>40000 || (draft.kind==="X DM" && Array.from(proposed).length>280))
-        throw new Error("The reply is too long. Shorten the input and try again.");
-      setResult(proposed);
+      setResult(suggestion(review,text));
     } catch (e) {
       if (controller.current===abort) setError(abort.signal.aborted ? "The request timed out. Your draft is unchanged." :
         e instanceof TypeError || e instanceof SyntaxError ? "Couldn’t reach the provider or read its reply. Your draft is unchanged." : e.message);
@@ -181,11 +195,25 @@ function Controls({draft,apply}) {
     }
   }
   return <div className="writing-mode">
-    {!config && !editing && <QuickConnect manual={()=>setEditing(true)}/>}
-    {config && <div className="writing-actions">
+    {!editing && !review && points.length > 0 && <label>What to improve
+      <Picker label="What to improve" value={selected ? point : ""} onChange={setPoint}
+        options={[["","Full document"], ...points.map((item,i)=>[String(item.start),(i+1)+". "+item.line])]} />
+    </label>}
+    {hosted && !editing && !review && <>
+      <div className="writing-actions">
+        <strong>{selected ? "Improve one bullet" : "Polish this draft"}</strong>
+        <button type="button" onClick={()=>setReview(writingReview(draft,true,selected))}>Review with JustHireMe</button>
+      </div>
+      <p>Free within daily limits. Review the text before it leaves your browser.</p>
+    </>}
+    {!config && !editing && !review && (hosted ?
+      <details className="writing-alternative"><summary>Use my own AI provider</summary>
+        <QuickConnect idle={idle} manual={()=>setEditing(true)}/>
+      </details> : <QuickConnect idle={idle} manual={()=>setEditing(true)}/>)}
+    {config && !review?.hosted && <div className="writing-actions">
       <strong>{provider} · {config.model==="openrouter/free" ? "Free model" : config.model}</strong>
       {!editing && !review && <>
-        {draft && <button type="button" onClick={()=>setReview({...prepareRequest(draft),original:draft.text})}>Review AI request</button>}
+        {draft && <button type="button" onClick={()=>setReview(writingReview(draft,false,selected))}>Review AI request</button>}
         <button type="button" className="plain" onClick={()=>setEditing(true)}>{config.connected ? "Change model" : "Change model or key"}</button>
       </>}
       <button type="button" className="plain forget-key" onClick={()=>{clear(); change(null);}}>{config.connected ? "Disconnect" : "Remove key"}</button>
@@ -193,24 +221,37 @@ function Controls({draft,apply}) {
     {config?.connected && !editing && !review && <p>Connected in this tab. Disconnecting clears this tab’s key. <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">Manage keys</a></p>}
     {editing && <Connection done={()=>setEditing(false)} />}
     {review && !result && <>
-      <label>Text to send to {provider}<textarea rows={8} value={review.source} maxLength={48000} disabled={busy}
-        onChange={e=>setReview({...review,source:e.target.value})}/></label>
-      <p>Check for sensitive details. We hide known contact fields and restore their placeholders locally. This text and writing instructions will go to {provider}{config.provider==="openrouter" ? " and its model provider" : ""}. {config.model==="openrouter/free" ? "OpenRouter picks an available free model. Usage limits apply." : "Charges may apply."}</p>
+      <label>Text to send to {destination}<textarea spellCheck={false} rows={8} value={review.source} maxLength={48000} disabled={busy}
+        onChange={e=>{setError("");setReview({...review,source:e.target.value});}}/></label>
+      {review.hosted ? <SponsoredNotice /> : <p>Check for sensitive details. We hide known contact fields and restore their placeholders locally. This text and writing instructions will go to {provider}{config.provider==="openrouter" ? " and its model provider" : ""}. {config.model==="openrouter/free" ? "OpenRouter picks an available free model. Usage limits apply." : "Charges may apply."}</p>}
+      {oversize && <p role="alert">Shorten the text before sending. Keep the most relevant examples.</p>}
+      {changed && <p role="alert">Your draft changed. Cancel and review the latest version.</p>}
       {error && <p role="alert">{error}</p>}
       <div className="writing-actions">
-        <button type="button" className="primary" disabled={busy || !review.source.trim()} onClick={request}>{busy ? "Writing…" : "Send to "+provider}</button>
+        <button type="button" className="primary" disabled={busy || changed || oversize || !review.source.trim()} onClick={request}>{busy ? "Writing…" : "Send to "+destination}</button>
         <button type="button" onClick={clear}>Cancel</button>
       </div>
     </>}
     {result && <>
-      <strong>Suggested draft</strong><DraftPreview kind={draft.kind} text={result}/>
+      {review.point ? <>
+        <strong>Original bullet</strong><p>{review.point.line}</p>
+        <strong>Suggested bullet</strong><p>{result}</p>
+      </> : <>
+        <strong>Suggested draft</strong><DraftPreview kind={draft.kind} text={result}/>
+        {unsupported(result,review.original,draft.role.title+" "+draft.role.company).length > 0 &&
+          <p role="alert">Check the numbers and quotes. Some didn’t appear in the original draft.</p>}
+      </>}
       <p>Check every claim before you use this version. You can edit it before saving.</p>
       {review.original!==draft.text && <p role="alert">Your draft changed. Review your latest version before replacing it.</p>}
       <div className="writing-actions">
-        <button type="button" className="primary" disabled={review.original!==draft.text} onClick={()=>{apply(result);clear();}}>Use suggestion</button>
+        <button type="button" className="primary" disabled={review.original!==draft.text} onClick={()=>{apply(revisedText(review,result));setPoint("");clear();}}>Use suggestion</button>
         <button type="button" onClick={clear}>Keep current draft</button>
       </div>
     </>}
 
   </div>;
+}
+
+export function SponsoredNotice() {
+  return <p>Remove anything private. JustHireMe sends the text you approve through Neon AI Gateway. Databricks may keep it for safety for up to 30 days. <a href="/web-privacy/" target="_blank" rel="noreferrer">How your data is used</a></p>;
 }

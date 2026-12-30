@@ -7,6 +7,7 @@ import { Icon } from "./Icon.jsx";
 import { postingKey } from "./openingLinks.js";
 import { Picker } from "./Picker.jsx";
 import { placeLabel } from "./places.js";
+import { Requirement } from "./Requirement.jsx";
 import { Posting } from "./Posting.jsx";
 
 const known = value => value && value !== "Not listed" && value !== "Other";
@@ -89,7 +90,7 @@ export function Opened({ role, job, board, Mark, busy, close, choose, save, appl
     </section>
     {(job.description || !job.outside) && <div className="over-posting" data-open={reading || undefined}>
       <button className="over-link" aria-expanded={reading} onClick={() => setReading(!reading)}>The whole posting<Icon name="down" /></button>
-      {reading && <div>{job.description ? <Posting text={job.description} /> : <p role="status">{absent ? "It didn’t load. It’s on " + job.company + "’s own page." : waiting ? "Loading the description…" : "It didn’t load. Close this job and open it again to retry."}</p>}</div>}
+      {reading && <div>{job.description ? <>{!job.outside && job.is_open && <Requirement key={job.id} description={job.description}/>}<Posting text={job.description} /></> : <p role="status">{absent ? "It didn’t load. It’s on " + job.company + "’s own page." : waiting ? "Loading the description…" : "It didn’t load. Close this job and open it again to retry."}</p>}</div>}
     </div>}
     {allFrom && <button className="over-link" onClick={() => allFrom(job.company)}>{"More at " + job.company}</button>}
   </article>;

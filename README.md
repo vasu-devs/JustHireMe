@@ -12,7 +12,7 @@ JustHireMe is a free, open-source job board. Browse openings from employers’ o
 2. **Check the fit.** Open a role to see which requirements your experience covers and what you still need to check.
 3. **Save and apply.** Keep a shortlist in **My jobs**, prepare a tailored résumé or cover letter, then follow the link to apply on the employer’s site.
 
-Your profile and saved jobs stay in this browser. Clearing site data removes them. If you choose an optional AI provider, you can review the text before sending it. [Read about privacy and storage](https://justhireme.ai/web-privacy/).
+Your profile and saved jobs are kept in this browser. Clearing site data removes them. You can write documents locally or review text before sending it for AI help. [Read about privacy and storage](https://justhireme.ai/web-privacy/).
 
 ## Run the website locally
 
@@ -34,6 +34,7 @@ The **website is the active project**. Start with the [browser guide](website/LO
 | --- | --- |
 | Search, matching and résumé import | [Browser code](website/src/jobs/) |
 | Employer sources and job collection | [Employer list](website/server/boards.js) and [collector](website/server/collector.js) |
+| Optional features | [Sponsored writing](website/NEON_AI.md), [employer discovery](website/EXA.md) and [Greenhouse form filling](addon/README.md) |
 | Public listings and the feed | [Openings API](website/api/openings.js) |
 | Tests | [Website tests](website/tests/) and [test commands](website/LOCAL_FIRST.md#commands) |
 

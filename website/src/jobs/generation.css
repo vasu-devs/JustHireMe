@@ -55,3 +55,9 @@ dialog.writer { width:min(790px,96%); scrollbar-width:none }
   .writer .subject-line { grid-template-columns:minmax(0,1fr) auto; align-items:end }
   .writer .subject-line .copy { min-height:42px }
 }
+
+.writing-mode :is(p, strong, label) { overflow-wrap:anywhere }
+.writing-alternative summary { cursor:pointer; color:var(--accent); font-weight:600 }
+.writing-alternative[open] summary { margin-bottom:10px }
+.writing-mode.explain { margin-block:10px 16px; color:var(--ink) }
+.writing-mode.explain textarea { min-width:0; padding:10px; font:inherit; border:1px solid var(--line); border-radius:7px; resize:vertical }

@@ -1,8 +1,8 @@
 # JustHireMe in the browser
 
-A server collects public jobs once a day and gives every visitor the same list. Everything about the visitor stays in their browser: the résumé, matching, documents, saved jobs and notes. There are no accounts.
+A daily collection gives every visitor the same public jobs. Matching, document preparation, saved jobs and notes work in the browser without an account. Optional writing and form filling have separate permissions.
 
-Keep that boundary. Never put a search, profile, match or opened job in a URL, a log or a request to our server.
+Never log a visitor’s search, profile, matches or opened job. The only content sent to our writing endpoint is the task and the exact text the visitor reviews and chooses to send. Never send the entire profile, search history or job ID alongside it.
 
 ## Commands
 
@@ -24,6 +24,8 @@ Three checks need extra setup. `tests/analytics-browser.mjs` takes a saved copy 
 ## Jobs
 
 ### Collecting
+
+Optional [Exa discovery](EXA.md) uses one public search on the daily run to find new employer boards. It checks individual openings against the hiring platform and proposes leads for manual review. It cannot publish jobs or change rankings.
 
 Employers are read by a timer on the maintainer’s laptop, not by Vercel. It runs `npm run nightly` at 05:32 IST and again at 09:32. The second run does nothing after a complete day. Otherwise it retries only the employers that didn’t answer. One whose board no longer exists is not retried. If the laptop is off, it catches up when it is next on, and until then the site keeps the last list. The database allows one attempt per run per day.
 
@@ -163,7 +165,13 @@ The marks are drawn on a second copy of the line, under the box someone types in
 
 ### Optional AI
 
-A person can connect OpenRouter or paste a key for OpenAI, Anthropic, Gemini, DeepSeek, Groq, Mistral, xAI, Together AI or Cerebras. The key lives in the tab’s memory and is gone on reload. Names, email and phone are masked, the exact text is shown first, and only **Send** posts it, straight to that provider. The suggested models in `generation.js` go out of date. Check them every few months.
+With [sponsored writing](NEON_AI.md) enabled, visitors can request a draft, improve one résumé or CV bullet, explain a job requirement or draft eligible application answers without a personal key. The browser checks availability without sending any text. **Send to JustHireMe** sends the reviewed text and task to `/api/assist`, which reserves a daily allowance in Postgres before calling Neon AI Gateway. A suggestion only replaces the local draft when accepted. Requirement explanations never affect ranking.
+
+For writing, visitors can also connect OpenRouter or paste a key for OpenAI, Anthropic, Gemini, DeepSeek, Groq, Mistral, xAI, Together AI or Cerebras. The key lives in the tab’s memory and is gone on reload. The browser sends approved text straight to the selected provider. Both writing paths mask known contact details, but the person should still remove anything sensitive before sending. The suggested models in `generation.js` go out of date. Check them every few months.
+
+## Applying with Greenhouse
+
+The [desktop Chromium add-on](../addon/README.md) prepares answers locally. Opening a supported application requests the employer’s public questions. The visitor reviews the fields and can separately choose to attach the original résumé. If selected, the upload starts when the form opens. The visitor submits on Greenhouse. The add-on records a completed application only after confirmation. Other browsers and hiring platforms keep the ordinary application link.
 
 ## Offline and storage
 

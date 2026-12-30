@@ -10,7 +10,7 @@ export const steps = [
   },
   {
     id:"draft", title:"Prepare a draft",
-    text:"Under “Write it for me”, choose a résumé, CV, cover letter, cold email or X DM. You can edit each draft. Optional AI rewrites send the text you approve to your provider.",
+    text:"Under “Write it for me”, choose a résumé, CV, cover letter, cold email or X DM. You can edit each draft. Before an optional AI rewrite, review the text and choose whether to send it.",
   },
   {
     id:"apply", title:"Apply and keep track",

@@ -138,7 +138,7 @@ export function Profile(props) {
     </div>
     <div className="profile-note">
       <p>{personal ? "Only this browser keeps your data. Clearing site data will remove it. Applications here are simulations." :
-        "Creating a profile clears the example pipeline. Your own entries stay in this browser."}</p>
+        "Creating a profile clears the example pipeline. Your own entries are saved in this browser."}</p>
       {board.stored && <button className="plain" onClick={erase}>Delete local data</button>}
     </div>
   </main>;

@@ -1,0 +1,14 @@
+@font-face { font-family:"JustHireMe Sans"; src:url("chrome-extension://__MSG_@@extension_id__/fonts/instrument-sans.woff2") format("woff2"); font-weight:400 700 }
+/* A field's own control, and the whole box when its question is printed inside it. */
+[data-jhm] { --jhm:transparent }
+[data-jhm=ours] { --jhm:#b4deff }
+[data-jhm=check] { --jhm:#ffd3ae }
+[data-jhm] :is(input:not([type=checkbox], [type=radio], [role=combobox], [aria-hidden]), textarea, .select__control, .file-upload__filename), [data-jhm]:is(.input-wrapper, .select__container) { transition:background-color .26s, box-shadow .2s }
+:is([data-jhm=ours], [data-jhm=check]) :is(input:not([type=checkbox], [type=radio], [role=combobox], [aria-hidden]), textarea, .select__control, .file-upload__filename) { background-color:var(--jhm) !important; color:#000 !important }
+[data-jhm=ours] .file-upload__filename { width:fit-content; padding:6px 10px; border-radius:6px }
+:is([data-jhm=ours], [data-jhm=check]) .select__single-value { color:#000 !important }
+:is([data-jhm=ours], [data-jhm=check]):is(.input-wrapper, .select__container):not([class*="--outside-label"]) { background-color:var(--jhm) !important; border-radius:5px }
+:is([data-jhm=ours], [data-jhm=check]):is(.input-wrapper, .select__container):not([class*="--outside-label"]) :is(.label, input, textarea, .select__control) { background-color:transparent !important; color:#000 !important }
+[data-jhm=yours]:is(.input-wrapper, .select__container):not([class*="--outside-label"]) { box-shadow:0 0 0 2px currentColor !important; border-radius:5px }
+[data-jhm=yours][class*="--outside-label"] :is(input:not([role=combobox], [aria-hidden]), textarea, .select__control) { box-shadow:0 0 0 2px currentColor !important; border-radius:5px }
+[data-jhm=yours]:is(fieldset, .file-upload, .checkbox__wrapper, .field-wrapper) { outline:2px solid currentColor; outline-offset:8px; border-radius:4px }

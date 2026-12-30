@@ -1793,3 +1793,92 @@ test("nothing overflows on a phone, and every tab opens by touch", async t => {
     assert.deepEqual(me.wrong, []);
   }
 });
+
+async function withWriting(t, width, replies) {
+  const requests = [];
+  const me = await visitor(t, { width, serviceWorkers:"block",
+    allow: r => r.url() === url+"api/assist" && r.method() === "POST",
+    start: context => context.route(url+"api/assist", async route => {
+      const r = route.request();
+      assert.equal(r.headers().authorization,undefined);
+      assert.equal(r.headers().referer,undefined);
+      if (r.method() === "GET") return route.fulfill({json:{enabled:true}});
+      const body = r.postDataJSON();
+      assert.deepEqual(Object.keys(body).sort(),["kind","source"]);
+      assert.doesNotMatch(body.source,secret);
+      requests.push(body);
+      return route.fulfill(replies[requests.length-1] || {status:503,json:{}});
+    }) });
+  await me.cards.first().waitFor();
+  await addResume(me);
+  await ranked(me);
+  await me.cards.first().click();
+  return {...me,requests};
+}
+
+test("sponsored editing sends one reviewed point and leaves the rest of a résumé untouched",async t=>{
+  const better = "Led the rebuild of the checkout in React and TypeScript with five engineers across two time zones, raising completed payments 14% in the first quarter after release.";
+  const me = await withWriting(t,1240,[{status:429,json:{}},{json:{text:better.replace("14%","24%")}},{json:{text:better}}]);
+  await me.button("Résumé",me.paper).click();
+  const original = me.page.locator('.writer [name="text"]');
+  await me.button("Review with JustHireMe").waitFor();
+  const before = await original.inputValue();
+  await me.page.getByRole("combobox",{name:"What to improve"}).click();
+  const choice = me.page.getByRole("option").nth(1);
+  const selected = (await choice.innerText()).replace(/^1\. /,"").trim();
+  await choice.click();
+  await me.button("Review with JustHireMe").click();
+  const source = me.page.getByLabel("Text to send to JustHireMe");
+  assert.ok((await source.inputValue()).includes(selected));
+  assert.equal(me.requests.length,0);
+  await source.fill("My draft:\n"+selected);
+  await me.button("Send to JustHireMe").click();
+  await me.sheet.getByText(/free writing limit/).waitFor();
+  assert.equal(await original.inputValue(),before);
+  assert.deepEqual(me.requests,[{kind:"Résumé bullet",source:"My draft:\n"+selected}]);
+  await me.button("Send to JustHireMe").click();
+  await me.sheet.getByText(/keep the original numbers and percentages/).waitFor();
+  assert.equal(await original.inputValue(),before);
+  assert.equal(await me.button("Use suggestion").count(),0);
+  await me.button("Send to JustHireMe").click();
+  await me.button("Use suggestion").waitFor();
+  assert.equal(await original.inputValue(),before);
+  await me.shot("single-bullet");
+  await me.button("Use suggestion").click();
+  assert.equal(await original.inputValue(),before.replace(selected,better));
+  assert.deepEqual(me.wrong,[]);
+});
+
+test("sponsored cover letter review on mobile can be cancelled or declined without changing the local draft",async t=>{
+  const me = await withWriting(t,390,[{json:{text:"Hello team,\n\nHere is my short example."}}]);
+  await me.button("Cover letter",me.paper).click();
+  const original = me.page.locator('.writer [name="text"]'), before=await original.inputValue();
+  await me.button("Review with JustHireMe").click();
+  await me.shot("writing-review-phone");
+  assert.ok(await me.sheet.evaluate(el=>el.scrollWidth <= el.clientWidth+1));
+  await me.button("Cancel",me.page.locator(".writing-mode")).click();
+  assert.equal(me.requests.length,0);
+  await me.button("Review with JustHireMe").click();
+  await me.button("Send to JustHireMe").click();
+  await me.button("Keep current draft").click();
+  assert.equal(await original.inputValue(),before);
+  assert.equal(me.requests.length,1);
+  assert.equal(me.requests[0].kind,"Cover letter");
+  assert.deepEqual(me.wrong,[]);
+});
+
+test("explain a requirement sends the selected excerpt without a profile or job ID",async t=>{
+  const me=await withWriting(t,1240,[{json:{text:"The team wants experience using React. Ask how they count project work."}}]);
+  await me.button("The whole posting",me.paper).click();
+  await me.button("Explain a requirement",me.paper).click();
+  const area=me.paper.getByLabel("Keep just the requirement you want explained");
+  assert.ok((await area.inputValue()).trim());
+  assert.equal(me.requests.length,0);
+  await area.fill("4+ years of experience with React");
+  await me.button("Send to JustHireMe",me.paper).click();
+  await me.paper.getByText(/Ask how they count/).waitFor();
+  assert.deepEqual(me.requests,[{kind:"Job requirement",source:"4+ years of experience with React"}]);
+  await me.shot("explain-requirement");
+  await me.button("Done",me.paper).click();
+  assert.deepEqual(me.wrong,[]);
+});
