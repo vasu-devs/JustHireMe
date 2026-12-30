@@ -44,7 +44,7 @@ A home line loses requests now and then, so `server/patient.js` asks again and c
 
 Ten workers share 120 seconds. Reading the postings and storing them takes one or two minutes more. A run on 18,000 jobs needs about 1.1 GB of memory and still finishes with 700 MB. To keep it there, `collect` lets go of old postings as each employer is read, `runCollection` lets go of the last collection before it packs the new one, and `phrases.js` reads one employer at a time. `npm run collect` does the same work without the database and allows 15 minutes.
 
-`server/boards.js` lists the employers: 466 on Ashby, Greenhouse, Lever, Recruitee and Workday. A few rules keep the list useful.
+`server/boards.js` lists 492 employer boards on Ashby, Greenhouse, Lever, Recruitee and Workday. A few rules keep the list useful.
 
 - **Window.** 60 days by default. Employers that post hundreds of jobs a month keep 30, so none fills the board.
 - **Newest first.** Workday needs one request per job, so an employer there is limited to its newest 150. Jobs already known are not requested again.
@@ -63,7 +63,7 @@ The daily collector requests one USD reference table from [Frankfurter](https://
 
 Converted amounts carry **≈**. The job shows the posted range, period and date of the estimate. Check a non-USD listing in two currencies, reload, and compare the range with the employer’s text. `tests/currency.mjs` covers source currencies, expiry and public pages.
 
-**Adding an employer.** Find its board on one of the five platforms, confirm on the company’s own site that the board belongs to it (its careers page links to the board or loads its jobs from there), add it to `boards.js`, then run `npm run collect` and `npm test`. `server/careers.js` looks for board links on some company career pages and reports them under `runs[].discovery` in `/api/collection-status`. It never adds one by itself.
+**Adding an employer.** Find its board on one of the five platforms, confirm on the company’s own site that the board belongs to it (its careers page links to the board or loads its jobs from there), add it to `boards.js`, then run `npm run collect` and `npm test`. Record the company page, exact board slug and a current job ID in [Employer coverage](EMPLOYER_COVERAGE.md). `server/careers.js` looks for board links on some company career pages and reports them under `runs[].discovery` in `/api/collection-status`. It never adds one by itself.
 
 ### How long a job stays
 
@@ -196,7 +196,7 @@ Both forms send only what was typed, limited to six attempts an hour per address
 
 ## Known limits
 
-- Only employers on six platforms are read. The board covers technology, finance, sales and design best. Hospitals, schools, shops and offices have fewer employers, mostly in the US, UK and India.
+- The collector reads only the five supported platforms. The board covers technology, finance, sales and design best. Hospitals, schools, shops and offices have fewer employers, mostly in the US, UK and India.
 - The matching model handles English best.
 - The `/jobs/` pages are an older version that can send data to Supabase if configured. Keep it off.
 - The desktop app’s interface in the repository’s `src/web/` still needs its Python service. It is not part of this site.
