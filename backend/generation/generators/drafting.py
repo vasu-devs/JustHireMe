@@ -7,6 +7,13 @@ from generation.generators.keywords import _extract_jd_keywords, _keyword_covera
 from generation.generators.resume import _profile_payload, _rank_projects
 
 
+_COVER_LAYOUT = (
+    "Use a short greeting on its own line, three short paragraphs (opening, evidence, closing), "
+    "and a sign-off. Leave a blank line between these blocks. Put the candidate's name directly "
+    "below the sign-off only if provided.\n"
+)
+
+
 def _draft_package(profile: dict, proof: str, j: dict, template: str = "") -> _DocPackage:
     from llm import call_llm
 
@@ -104,6 +111,7 @@ def _draft_package(profile: dict, proof: str, j: dict, template: str = "") -> _D
         "  proof over adjectives; trim filler before trimming evidence.\n\n"
 
         "### Cover letter (`cover_letter_markdown`)\n"
+        f"{_COVER_LAYOUT}"
         "Roughly 150-220 words, one page, distinct from the resume (narrative, not a bullet "
         "restatement). Open by naming the exact role and company and a genuine, specific reason for "
         "interest drawn from the JD. In the body, map 2-3 of the candidate's real "
@@ -194,7 +202,8 @@ def _draft(proof: str, j: dict, template: str = "") -> str:
         + template_instruction +
         "\n\n## Output\n"
         "Use `## Resume` and `## Cover Letter` as the two section headers, resume first. Weave the "
-        "provided match points into the resume where they are genuinely supported.\n\n"
+        "provided match points into the resume where they are genuinely supported.\n"
+        f"For the cover letter, follow this layout. {_COVER_LAYOUT}\n"
         "## Style rules\n"
         "- Truthfulness is absolute: use only candidate facts from the proof of work. NEVER invent "
         "metrics, employers, job titles, dates, degrees, tools, visa status, relocation, or years of "

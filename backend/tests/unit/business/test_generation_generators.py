@@ -107,3 +107,30 @@ def test_resume_fallback_scrubs_contact_summary_and_project_noise():
     assert "conditioning" not in resume
     assert "Applied FastAPI" not in resume
     assert "Certificate Link" not in resume
+
+
+def test_cover_letter_pdf_separates_paragraphs_but_keeps_signature_together(tmp_path, monkeypatch):
+    from itertools import pairwise
+
+    import pytest
+    from pypdf import PdfReader
+
+    from generation import pdf_renderer
+
+    monkeypatch.setattr(pdf_renderer, "_assets", str(tmp_path))
+    letter = "Dear Hiring Team,\n\nOpening paragraph.\n\nClosing paragraph.\n\nSincerely,\nAlex"
+    path = pdf_renderer.render(letter, "letter.pdf", kind="cover")
+    pages = PdfReader(path).pages
+    assert len(pages) == 1
+    baselines = {}
+
+    def record_line(text, cm, tm, font, size):
+        if text.strip():
+            baselines[text.strip()] = tm[5]
+
+    pages[0].extract_text(visitor_text=record_line)
+    line = baselines["Sincerely,"] - baselines["Alex"]
+    assert line > 0
+    blocks = [block.splitlines()[0] for block in letter.split("\n\n")]
+    for first, second in pairwise(blocks):
+        assert baselines[first] - baselines[second] == pytest.approx(2 * line, abs=0.1)
