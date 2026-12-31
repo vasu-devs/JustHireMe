@@ -10,7 +10,7 @@ dependencies = [
     "uvicorn[standard]>=0.50.2",
     "websockets>=16.0",
     "anthropic~=0.116.0",
-    "openai~=2.44.0",
+    "openai~=3.76.1",
     "instructor~=1.15.4",
     "kuzu~=0.11.3",
     # lancedb ships no x86_64-macOS wheels, which hard-blocked Intel-Mac source
