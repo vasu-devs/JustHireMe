@@ -75,15 +75,15 @@
     "@types/d3-force": "^3.0.10",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "^6.0.2",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.5.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.6.0",
+    "globals": "^17.15.1",
     "playwright": "^1.62.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.59.4",
-    "vite": "^8.0.13",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
     "vitest": "^4.1.12"
   }
 }
